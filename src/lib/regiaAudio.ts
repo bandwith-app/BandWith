@@ -1209,6 +1209,8 @@ export async function removeAllSavedAudio(): Promise<void> {
 export type RegiaPlayerStatus = 'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'ended' | 'error';
 
 export interface RegiaPlayerSnapshot {
+  /** The recording lasts no time. */
+  empty?: boolean;
   status: RegiaPlayerStatus;
   positionMs: number;
   durationMs: number | null;
@@ -1398,6 +1400,7 @@ export function createRegiaPlayer(): RegiaPlayer {
         positionMs: Math.round((audio.currentTime || 0) * 1000),
         durationMs: Number.isFinite(d) && d > 0 ? Math.round(d * 1000) : null,
         ...(taken ? { taken } : {}),
+        ...(d === 0 ? { empty: true } : {}),
         ...(status === 'playing' && (audio.seeking || audio.readyState < 3) ? { waiting: true } : {}),
       };
     },

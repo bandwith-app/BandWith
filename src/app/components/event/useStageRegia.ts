@@ -227,7 +227,7 @@ interface Taken {
 }
 
 /** Why Play didn't work: a download reason, the song is still coming down (no copy to play yet), or its link doesn't answer. */
-export type PlayFailure = AudioFailure | 'pending' | 'slow';
+export type PlayFailure = AudioFailure | 'pending' | 'slow' | 'empty';
 
 /** What the Regia card says after Play (or adding a song) didn't work. */
 export type RegiaError =
@@ -996,6 +996,15 @@ export function useStageRegia({
         const got = await loadRecording(player, song.audio, song.songId ?? song.id, current, how, at != null ? MIX_COUNTED_MS : MIX_MS);
         if (!got || !current()) return false;
         setOpening(false);
+        // A recording that lasts no time: said, instead of a Play after which nothing happens.
+        if (player.snapshot().empty) {
+          await player.stop(0);
+          if (!current()) return false;
+          player.unload();
+          setError({ kind: 'load', title: song.title, reason: 'empty' });
+          publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+          return false;
+        }
         // Put back in the setlist while it loaded: on its new row.
         const row = rowRef.current(song.id)!;
         if (got.mix) {
@@ -1331,7 +1340,7 @@ export function useStageRegia({
     const over =
       errorOn.current.song !== cur ||
       (error.kind === 'no-audio' && !!file) ||
-      (error.kind === 'load' && !!file && cached.has(file));
+      (error.kind === 'load' && error.reason !== 'empty' && !!file && cached.has(file));
     if (over) setError(null);
   }, [error, currentId, putBack, songs, loadedId, cached]);
   useEffect(() => {
@@ -1504,7 +1513,9 @@ export function useStageRegia({
     const song = ctx.current.songs.find((s) => s.id === next.songId);
     // A song with no file: the band plays on the count-in alone (no error card every time).
     if (!song?.id || !song.audio) {
-      if (prev) void stop();
+      // Its file removed from another phone while it plays: it goes on to its end, or to Stop.
+      const sounding = !!song?.id && prev?.songId === song.id && fileRef.current === song.id && playerRef.current?.snapshot().status === 'playing';
+      if (prev && !sounding) void stop();
       return;
     }
     // Silent here, and the playhead set again a little: still silent. Counted in again, it is a Play.
@@ -1820,6 +1831,15 @@ export function useStageRegia({
     const flying = swapRef.current?.op === playOp.current ? swapRef.current : null;
     if (flying ? flying.sign !== wantedSign : otherwise && (status === 'paused' || status === 'ready')) void loadAgain();
   }, [wantedSign, otherwise, made, status, loadedId, start, loadAgain]);
+  // Removed from its song meanwhile: what sounds goes on; at rest, the file is let go, so Play can't send it again.
+  const removed = on && !!held && !held.audio && fileRef.current === loadedId;
+  useEffect(() => {
+    if (!removed || status === 'playing' || status === 'loading') return;
+    playOp.current += 1;
+    fileRef.current = null;
+    playerRef.current?.unload();
+    publish({ on: true, playing: false, positionMs: 0, durationMs: null });
+  }, [removed, status, publish]);
   // The click goes on the right while the song in front has its own there, or the one sounding still does.
   const clickRight = !!(songs[here] && howOf(songs[here])?.split);
   const clickThere = clickRight || (status === 'playing' && !!sound?.split);

@@ -3,7 +3,9 @@ import type { PlayFailure } from './useStageRegia';
 
 /** Why a song file can't be played or downloaded, and what to do about it. */
 export const audioReasonText = (reason: PlayFailure, t: ReturnType<typeof useT>) =>
-  reason === 'pending'
+  reason === 'empty'
+    ? t('There is nothing to hear in this recording.')
+    : reason === 'pending'
     ? t('It’s still downloading: wait a moment, then press Play again.')
     : reason === 'slow'
     ? t('The recording isn’t loading. The connection may be too weak.')

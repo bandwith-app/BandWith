@@ -14,7 +14,7 @@ import { unchat } from './chatMarks';
 import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
 import { parseSectionName } from './songFormat';
 import { parseMusicXmlSong } from './musicxml';
-import { decodeText, looksLikeLrc, parseLrc, type LineTimes } from './lrc';
+import { decodeText, looksBinary, looksLikeLrc, parseLrc, type LineTimes } from './lrc';
 
 export interface ImportedSong {
   /** Lyrics in the app's format, or undefined when the source has none. */
@@ -285,11 +285,47 @@ export function songFileTooLarge(fileName: string, size: number): boolean {
 /** [ti:…], [ar:…]: a .lrc's own lines about the song. */
 const LRC_TAGS = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|offset)\s*:[^\]]*\]\s*$/gim;
 
+/** A sheet's own lines above the words: "Title: …", "Key: G". Each only with a value of its kind. */
+const SHEET_HEADER: { field: 'title' | 'artist' | 'key' | 'bpm' | null; re: RegExp }[] = [
+  { field: 'title', re: /^(?:title|song)\s*:\s*(\S.{0,80})$/i },
+  { field: 'artist', re: /^artist\s*:\s*(\S.{0,80})$/i },
+  { field: 'key', re: /^key\s*:\s*([A-G][#b♯♭]?\s?(?:m|min|minor|maj|major)?)$/i },
+  { field: 'bpm', re: /^(?:tempo|bpm)\s*:\s*(\d{2,3})(?:\s*bpm)?$/i },
+  { field: null, re: /^capo\s*:\s*\d{1,2}$/i },
+  { field: null, re: /^time(?: signature)?\s*:\s*\d{1,2}\/\d{1,2}$/i },
+];
+
+/**
+ * The header at the very top, taken for what it says and left out of the words. Two lines or more, or
+ * one with a blank line under it: a single line run into the words may well be sung.
+ */
+function sheetHeader(text: string): { rest: string; says: Pick<ImportedSong, 'title' | 'artist' | 'key' | 'bpm'>; lines: string[] } {
+  const all = text.split(/\r\n?|\n/);
+  let from = 0;
+  while (from < all.length && !all[from].trim()) from++;
+  const says: Record<string, string | number> = {};
+  const lines: string[] = [];
+  let at = from;
+  for (; at < all.length; at++) {
+    const line = all[at].trim();
+    const found = SHEET_HEADER.find((h) => h.re.test(line));
+    if (!found) break;
+    if (found.field) says[found.field] = found.field === 'bpm' ? Number(line.match(found.re)![1]) : line.match(found.re)![1].trim();
+    lines.push(line);
+  }
+  if (!lines.length || (lines.length === 1 && all[at]?.trim())) return { rest: text, says: {}, lines: [] };
+  while (at < all.length && !all[at].trim()) at++;
+  return { rest: all.slice(at).join('\n'), says, lines };
+}
+
 /** Plain words with chords, in any writing → the app's lyrics, what was read, and the words as they were. */
 function plainText(raw: string): ImportedSong {
-  const { text, found: chat } = unchat(raw);
+  const { text: whole, found: chat } = unchat(raw);
+  const { rest: text, says, lines } = sheetHeader(whole);
   const found = readChordNotation(text);
   return {
+    ...says,
+    ...(lines.length ? { leftOut: lines } : {}),
     ...(chat ? { chat: true as const } : {}),
     lyrics: textToLyrics(found.text),
     ...(found.read.length ? { chordsRead: found.read, asWritten: textToLyrics(text) } : {}),
@@ -319,6 +355,7 @@ export async function readSongFile(bytes: Uint8Array, fileName: string, names: S
   if (!['cho', 'chordpro', 'chopro', 'pro', 'crd', 'txt', 'text', 'lrc', ''].includes(e)) throw new Error('unsupported');
   if (bytes.length > 1024 * 1024) throw new Error('too-large');
   const text = decodeText(bytes);
+  if (looksBinary(text)) throw new Error('unsupported');
   if (!text.trim()) throw new Error('empty');
   if (e === 'lrc' || looksLikeLrc(text)) {
     // A .lrc with no times in it is plain words.
@@ -349,5 +386,6 @@ export function pastedLyrics(raw: string, names: SectionNames, song?: { title?: 
   const cleaned = cleanPastedLyrics(said.text, song);
   const read: ImportedSong = { ...plainText(cleaned.text), ...(said.found ? { chat: true as const } : {}) };
   const lyrics = nameSections(read.lyrics ?? '');
-  return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
+  const leftOut = [...cleaned.removed, ...(read.leftOut ?? [])];
+  return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(leftOut.length ? { leftOut } : {}) } : {};
 }

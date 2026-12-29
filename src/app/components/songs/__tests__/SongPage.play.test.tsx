@@ -161,6 +161,7 @@ vi.mock('@/lib/audioPlayer', async () => {
 });
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { isTakenOff } from '@/lib/takenOffFiles';
 import { useSongBehind } from '../reading/useSongFull';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import { handleBackFromStack } from '@/lib/backStack';
@@ -316,6 +317,26 @@ describe('a recording and a backing track (335)', () => {
     expect(state()).toBe('playing');
     expect(audio.log.filter((x) => x === 'play')).toHaveLength(1);
     expect(audio.log).not.toContain('pause');
+  });
+  // Walk 11 M1: a file that sounds keeps its Pause, and one taken off the song is never started again.
+  it('a track added while the recording plays: the page stays on what sounds, with its Pause', async () => {
+    const view = show({ song: { ...song, audio_url: TAKE } as Song });
+    press();
+    await flush();
+    wait(COUNTED);
+    await flush();
+    expect(state()).toBe('playing');
+    view.rerender(<SongPage {...view.p} song={two} />);
+    await flush();
+    expect(state()).toBe('playing');
+    press();
+    expect(audio.get()).toMatchObject({ ref: TAKE, status: 'paused' });
+  });
+  it('the recording removed while the page is open is marked taken off', async () => {
+    const view = show({ song: { ...song, audio_url: TAKE } as Song });
+    view.rerender(<SongPage {...view.p} song={song} />);
+    await flush();
+    expect(isTakenOff(song.id, TAKE)).toBe(true);
   });
   it('Files has both, each with its own Play', async () => {
     show({ song: two });

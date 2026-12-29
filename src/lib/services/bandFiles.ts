@@ -55,7 +55,8 @@ export function bandFileType(file: Pick<File, 'name' | 'type'>): string | null {
 
 /** Why a file can't be shared (the words to show), or null. */
 export function bandFileProblem(file: Pick<File, 'name' | 'type' | 'size'>, t: (k: string, v?: Record<string, string | number>) => string): string | null {
-  if (!bandFileType(file)) return t('This kind of file can’t be shared. Use a PDF, a picture, a recording, a text file or a Word document.');
+  if (!bandFileType(file)) return t('This kind of file can’t be shared. Use a PDF, a picture, an MP3, M4A, AAC or WAV recording, a text file or a Word document.');
+  if (!file.size) return t('{name} is empty.', { name: file.name });
   if (file.size > BAND_FILE_MAX_BYTES) return t('This file is over {mb} MB.', { mb: BAND_FILE_MAX_MB });
   return null;
 }

@@ -1375,6 +1375,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       setActionError(t('Attach a PDF or a picture of the signed contract.'));
       return;
     }
+    if (!file.size) {
+      setActionError(t('{name} is empty.', { name: file.name }));
+      return;
+    }
     if (file.size > SIGNED_COPY_MAX_BYTES) {
       setActionError(t('This file is over {mb} MB.', { mb: 25 }));
       return;

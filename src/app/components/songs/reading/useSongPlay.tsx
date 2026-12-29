@@ -195,6 +195,12 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
 
   const player = usePlayerSteps();
   const mine = on && !!file && player.id === song.id && (player.ref ?? file) === file;
+  // What sounds is another of its files (a track added while the recording played): the page is on that
+  // one, where its Pause is.
+  const sounds = on && player.id === song.id && !mine && (player.status === 'playing' || player.status === 'loading') ? (own.find((s) => isFile(s) && songFor(song, s).audio_url === player.ref) ?? null) : null;
+  React.useLayoutEffect(() => {
+    if (sounds) setPicked(sounds);
+  }, [sounds]);
   const songBpm = song.bpm && song.bpm > 0 ? song.bpm : null;
   // A file at an unknown tempo isn't followed: any other BPM would light the wrong line.
   const bpm = songBpm ?? (fileMode ? null : NO_BPM);

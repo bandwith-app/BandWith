@@ -22,8 +22,9 @@ import { resetDeferredDeletes, scheduleDelete } from '../deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 import { closeLyrics, currentLyricsDoc, openLyrics, useLyricsDoc } from '../lyrics';
 import { __resetMusicPlace, closeLyricsByHand, closeLyricsToLeave, formTakesAll, playsFrom, stopMusicForGood, useMusicBack, useMusicCovered, useMusicHost, useMusicList, useMusicPage, usePlayerSide } from '../musicPlace';
-import { __resetPracticeSession, endPractice, practiceSession, practiceStep, startPractice } from '../practiceSession';
+import { __resetPracticeSession, endPractice, practiceSession, practiceStep, resumePractice, startPractice } from '../practiceSession';
 import { askSpot, clearSpot } from '../spotlight';
+import { forgetTakenOff, songFilesChanged } from '../takenOffFiles';
 
 const song = (id: string, title: string, audio = true) => ({ id, title, artist: 'Hudson Line', lyrics: `${title} words`, bpm: 100, audio_url: audio ? `${id}.m4a` : null });
 const FERRY = song('s1', 'Ferry Lights');
@@ -109,6 +110,7 @@ afterEach(() => {
   clearSpot();
   resetDeferredDeletes();
   __resetDeviceAccount();
+  forgetTakenOff();
   window.removeEventListener(APP_TOAST_EVENT, hears);
   window.removeEventListener(APP_TOAST_DISMISS_EVENT, closes);
   vi.useRealTimers();
@@ -204,6 +206,31 @@ describe('leaving the page that plays', () => {
     await later(1);
     expect(playerState().track).toBeNull();
     expect(toasts).toMatchObject([{ message: 'Practice stopped' }]);
+  });
+});
+
+describe('a file taken off its song (walk 11 M1)', () => {
+  it('after leaving: Resume goes away, and nothing plays the removed file', async () => {
+    open({ page: 'song:s1', nav: 'rep' });
+    void track(FERRY);
+    await later(1);
+    await leaveTo({ page: 'songs', nav: 'rep' });
+    songFilesChanged('s1', ['s1.m4a'], []);
+    expect(dismissed).toContain(toasts[0].id);
+    await resume();
+    expect(playerState().track).toBeNull();
+  });
+
+  it('replaced under a setlist: the setlist stays, stopped, and goes on with the new one', async () => {
+    await setlist();
+    closeLyrics();
+    act(() => songFilesChanged('s1', ['s1.m4a'], ['new.m4a'], 'new.m4a'));
+    await later(1);
+    expect(playerState().track).toBeNull();
+    expect(practiceSession()?.songs[0].audio_url).toBe('new.m4a');
+    act(() => resumePractice());
+    await later(1);
+    expect(playerState().ref).toBe('new.m4a');
   });
 });
 

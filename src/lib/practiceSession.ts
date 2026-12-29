@@ -34,6 +34,7 @@ import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
 import { passage, passageKey } from './track/passages';
+import { onFilesTakenOff, takingOff } from './takenOffFiles';
 
 /** A song row as Practice reads it (songs columns). */
 export interface PracticeSongRow {
@@ -184,6 +185,12 @@ let byItself: 1 | -1 | null = null;
 let failedFrom: number | null = null;
 /** Gone back to that one, no other plays: if it starts and fails again it stays there (else round and round, nobody there). */
 let retried = false;
+// A file taken off its song: the setlist goes on with the one it has now.
+onFilesTakenOff(({ songId, gone, now }) => {
+  if (!session?.songs.some((s) => s.id === songId && s.audio_url && gone.includes(s.audio_url))) return;
+  session = { ...session, songs: session.songs.map((s) => (s.id === songId && s.audio_url && gone.includes(s.audio_url) ? { ...s, audio_url: now } : s)) };
+  emit();
+});
 /** The player before its last change: a recording paused, then failing, starts nothing. */
 let wasPaused = false;
 let unsubscribe: (() => void)[] = [];
@@ -208,7 +215,7 @@ function listen() {
       const song = session.songs[session.index];
       // Another song was played, or the player closed (its X, the system's stop, Stage's own audio): the setlist ends.
       // (Open on its page it stays there, with or without music.)
-      if (track ? track.id !== song?.id : !!song?.audio_url && !(session.page && pageOpen)) leave();
+      if (track ? track.id !== song?.id : !!song?.audio_url && !takingOff() && !(session.page && pageOpen)) leave();
       else if (session.done && status === 'playing') {
         session = { ...session, done: false };
         emit();

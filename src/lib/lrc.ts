@@ -386,6 +386,17 @@ export function otherLength(times: LineTimes, durationSeconds: number | null | u
   return { file: Math.round(file / 1000), song: Math.round(durationSeconds) };
 }
 
+/**
+ * Not text at all: a sound, a picture, a zip, a Word or PDF file read as if it were a list or words.
+ * By its opening, or by the control characters text never has (a few stray ones from a paste are fine).
+ */
+export function looksBinary(text: string): boolean {
+  if (/^(%PDF-|PK\x03\x04|\uFFFDPNG|\x89PNG|RIFF|ID3[\x02-\x04])/.test(text)) return true;
+  // Not tabs, line ends, the soft breaks of a word processor, nor the end mark of old DOS files.
+  const odd = text.match(/[\x00-\x08\x0E-\x19\x1B-\x1F]/g)?.length ?? 0;
+  return odd > 2 && odd > text.length * 0.005;
+}
+
 /** A text file's bytes: UTF-8, UTF-16 with its mark, else the old Western encoding (accents in files from old players). */
 export function decodeText(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);

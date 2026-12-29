@@ -4,6 +4,7 @@ import { onPlayerChange, playerClock, playerState, playTrack, type PlayerTrack }
 import { onDeletesChange, pendingDeletes } from './deferredDelete';
 import { onDeviceAccountLeaves } from './deviceAccount';
 import { t } from './i18n';
+import { onFilesTakenOff } from './takenOffFiles';
 import { stopOutsideSound } from './outsideSound';
 import { closeLyrics, currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { endPractice, onPracticeChange, practiceSession, returnToPractice, type PracticeSession } from './practiceSession';
@@ -296,6 +297,10 @@ export function stopMusicForGood(): void {
   if (active()) endPractice();
   stopOutsideSound();
 }
+// Its file is no longer the song's: nothing left to resume.
+onFilesTakenOff(({ songId, gone }) => {
+  if (offer && offer.track.id === songId && gone.includes(offer.ref)) dropOffer();
+});
 onDeviceAccountLeaves(() => {
   dropOffer();
   withLyrics = null;
