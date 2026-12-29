@@ -351,6 +351,9 @@ export const createEvent = async (
       venue_address: eventData.venue_address || null,
       venue_city: eventData.venue_city || null,
       client_name: eventData.client_name || null,
+      // How to reach them (a quote's date on hold brings them): only what was written. Read back through
+      // bw_event_private only (081): the returned row below never asks for them.
+      ...Object.fromEntries((['client_email', 'client_phone', 'client_company'] as const).filter((c) => eventData[c]).map((c) => [c, eventData[c]])),
       fee: eventData.fee != null ? eventData.fee : 0,
       // The fee's currency: the one the caller names (a quote's date on
       // hold: the quote's), else the band's (hub 12-17: a USD band's gigs
