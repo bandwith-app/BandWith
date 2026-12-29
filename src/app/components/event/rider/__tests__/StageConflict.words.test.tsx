@@ -71,4 +71,12 @@ describe('the stage conflict says what differs', () => {
     expect(said(details).theirs).toContain('long cable');
     expect(said(details).mine).toContain('her own mic');
   });
+
+  it('a section that differs where nothing shows is still decided by the choice: it is named, never hidden', () => {
+    const ch = (auto?: string) => [{ id: 'c1', source: 'Lead vocal', mic: 'SM58', kind: 'mic' as const, who: 'Ann', ...(auto ? { auto } : {}) }];
+    const [inputs] = sides(stage(BASE, { inputs: ch('k:0/1') }), stage(BASE, { inputs: ch() }), stage(BASE, { inputs: ch('k:-') }));
+    expect(inputs).toContain('INPUT LIST');
+    expect(inputs).toContain('They differ in ways not shown here. Toni saved theirs 5m ago.');
+    expect(inputs).not.toMatch(/look the same|either one/i);
+  });
 });
