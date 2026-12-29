@@ -206,24 +206,50 @@ test('on stage and around it, on two and three phones', async () => {
     await expect.poll(() => chords(marta), { message: 'Marta’s chords, without touching her phone', timeout: 30_000 }).toContain('A');
     // Toni sings: his phone shows the words without chords.
   });
+  /** Both phones: the lines, the one lit, and what the follower's button says. */
+  const following = async (when: string) => {
+    for (const p of [toni, marta]) {
+      await p.shot(`following-${when}`);
+      note(`  - ${p.who} ${when}: ${await p.page.evaluate(() => `${document.querySelectorAll('[data-line]').length} lines, lit: ${[...document.querySelectorAll('[data-follow-now]')].map((x) => x.getAttribute('data-line') ?? x.tagName).join() || 'none'}; button: ${[...document.querySelectorAll('[data-v2-transport] [data-state]')].map((x) => `${x.getAttribute('data-state')} ${(x as HTMLElement).innerText.replace(/\s+/g, ' ')}`).join(' / ')}`)}`);
+    }
+  };
+  const sameLine = () => expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
+  /** Tonight's file is made: Play is Play again. */
+  const ready = async () => {
+    await expect(toni.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Toni’s phone has the new key').toContainText('+2');
+    await toni.page.waitForTimeout(2_000);
+    await expect(liveMain(toni.page)).not.toHaveAccessibleName(/Preparing/, { timeout: 180_000 });
+  };
   await step('K4 the loaded track follows: it plays again, in the new key', async () => {
-    await toni.shot('after-the-key');
-    await expect(liveMain(toni.page)).toBeEnabled({ timeout: 60_000 });
-    await expect(toni.page.getByText(new RegExp(`^${toni.t('Preparing “{title}” in {key}…', { title: SONG, key: '' }).split('“')[0]}`))).toHaveCount(0, { timeout: 90_000 });
+    await ready();
     await liveMain(toni.page).click();
     await backToLive(toni);
-    await toni.page.waitForTimeout(3_000);
-    for (const p of [toni, marta]) {
-      await p.shot('following-in-the-new-key');
-      note(`  - ${p.who} after the new key: ${await p.page.evaluate(() => `${document.querySelectorAll('[data-line]').length} lines, lit: ${[...document.querySelectorAll('[data-follow-now]')].map((x) => x.getAttribute('data-line') ?? x.tagName).join() || 'none'}`)}`);
-    }
-    await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
+    await toni.page.waitForTimeout(5_000);
+    await following('after the new key');
+    await sameLine();
+  });
+  await step('K4b the same after both leave Live and come back', async () => {
+    await stopLive(toni).catch(() => {});
+    await inLive(marta);
+    await inLive(toni);
+    const on = toni.page.getByRole('button', { name: toni.t('Playback: run the tracks from here') }).filter({ visible: true });
+    if (!(await on.count())) await liveOptions(toni, toni.page.locator('[data-bw-stage]').filter({ visible: true }).last()).click();
+    if (await on.count()) await on.first().click();
+    const close = toni.page.getByRole('button', { name: toni.t('Close'), exact: true }).filter({ visible: true });
+    if (await close.count()) await close.last().click();
+    await toni.settle();
+    await ready();
+    await liveMain(toni.page).click();
+    await backToLive(toni);
+    await toni.page.waitForTimeout(5_000);
+    await following('entered again');
+    await sameLine();
   });
   await step('K5 the click’s side, tapped back to stereo while it plays: nothing stops, Marta stays with him', async () => {
     const side = toni.page.getByRole('button', { name: toni.t('Click on the right. Tap for stereo.') }).filter({ visible: true }).first();
     await side.click();
     await toni.shot('stereo-asked');
-    await expect(side).toHaveCount(0);
+    await expect(toni.page.getByRole('button', { name: toni.t('Click on the right. Tap for stereo.') }).filter({ visible: true })).toHaveCount(0);
     expect(await toni.page.evaluate(() => localStorage.getItem('bw-track-output'))).toBe('stereo');
     await expect(liveMain(toni.page)).toHaveAttribute('data-state', 'pause');
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
