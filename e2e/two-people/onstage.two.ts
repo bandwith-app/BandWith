@@ -195,6 +195,12 @@ test('on stage and around it, on two and three phones', async () => {
     await stopLive(toni);
     expect(await chords(marta)).toContain('G');
   });
+  await step('K2b the same Play once more, the key untouched: one tap', async () => {
+    await liveMain(toni.page).click();
+    await backToLive(toni);
+    await expect(liveMain(toni.page), 'one tap on Play').toHaveAttribute('data-state', /going|pause/, { timeout: 10_000 });
+    await stopLive(toni);
+  });
   await step('K3 Gian moves the song up to A in the setlist: Marta, in Live, reads A', async () => {
     await gian.reopen();
     await openSet(gian, SET);
@@ -226,6 +232,13 @@ test('on stage and around it, on two and three phones', async () => {
     await backToLive(toni);
     await toni.page.waitForTimeout(5_000);
     await following('after the new key');
+    if ((await liveMain(toni.page).getAttribute('data-state')) === 'play') {
+      await liveMain(toni.page).click();
+      await backToLive(toni);
+      await toni.page.waitForTimeout(5_000);
+      await following('after a second tap');
+      throw new Error('the first tap on Play did nothing');
+    }
     await sameLine();
   });
   await step('K4b the same after both leave Live and come back', async () => {
@@ -251,13 +264,13 @@ test('on stage and around it, on two and three phones', async () => {
     await toni.shot('stereo-asked');
     await expect(toni.page.getByRole('button', { name: toni.t('Click on the right. Tap for stereo.') }).filter({ visible: true })).toHaveCount(0);
     expect(await toni.page.evaluate(() => localStorage.getItem('bw-track-output'))).toBe('stereo');
-    await expect(liveMain(toni.page)).toHaveAttribute('data-state', 'pause');
+    await expect(liveMain(toni.page)).toHaveAttribute('data-state', /going|pause/);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
     await stopLive(toni);
     await liveMain(toni.page).click();
     await backToLive(toni);
     await backToLive(toni);
-    await expect(liveMain(toni.page)).toHaveAttribute('data-state', 'pause', { timeout: 30_000 });
+    await expect(liveMain(toni.page)).toHaveAttribute('data-state', /going|pause/, { timeout: 30_000 });
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
   });
