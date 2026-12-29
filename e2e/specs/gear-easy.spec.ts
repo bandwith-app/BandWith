@@ -160,6 +160,7 @@ test('@smoke a kit: find what is there, add what isn’t, without leaving it', a
 
 test.describe('pack the van', () => {
   test('@smoke what needs a look first, who packed it, all packed in words', async ({ app }) => {
+    test.slow(); // thirteen ticks and four pictures: 47 s of 60 on the laptop pose
     await packTheVan(app);
   });
 
