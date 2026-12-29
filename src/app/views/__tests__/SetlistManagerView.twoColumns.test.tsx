@@ -17,6 +17,11 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => now.shell }));
+const places = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/app/components/mysongs/RepertoirePlaces', async (o) => {
+  const real = await o<typeof import('@/app/components/mysongs/RepertoirePlaces')>();
+  return { ...real, useRepertoirePlace: (...a: Parameters<typeof real.useRepertoirePlace>) => { const its = real.useRepertoirePlace(...a); return places.value ?? its; } };
+});
 const song = (id: string, title: string, status = 'ready') => ({ id, band_id: 'band-1', title, artist: 'Hudson Line', key: 'G', bpm: 100, duration_seconds: 200, status, genre: null, lyrics: `## Verse\n[G]${title} words` });
 const svc = vi.hoisted(() => ({ getSongs: vi.fn(), getSetlist: vi.fn(), getSetlists: vi.fn() }));
 vi.mock('@/lib/services/songs', () => ({
@@ -55,6 +60,7 @@ afterEach(() => {
   __resetPracticeSession();
   delete (document as { elementFromPoint?: unknown }).elementFromPoint;
   now.shell = 'rail';
+  places.value = null;
   now.band = { id: 'band-1', name: 'Velvet Static', members: [] };
   localStorage.clear();
 });
@@ -285,6 +291,21 @@ describe('upright, over the dimmed list: a song opened from a gig (Dec 29)', () 
     await waitFor(() => expect(scrim()).toBeNull());
     expect(back).not.toHaveBeenCalled();
     expect(row('Wedding set')).toBeTruthy();
+  });
+
+  it('My songs, or another band: the list goes there, with nothing over it', async () => {
+    const go = vi.fn();
+    const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
+    places.value = {
+      place: 'band', band, bands: [band, { ...band, id: 'band-2', name: 'Night Owls' }], openBand: band, canAll: true, mineId: 'my-space', go, open: null, links: [],
+      lists: { 'band-1': { songs, setlists: [] } }, one: [], readAll: vi.fn(), others: [], nameOf: () => 'Velvet Static', refresh: vi.fn(), failed: false, retry: vi.fn(),
+    };
+    fromGig();
+    await waitFor(async () => expect((await reading()).textContent).toContain('Ferry Lights words'));
+    tapOver(screen.getByRole('tab', { name: /My songs/ }));
+    await waitFor(() => expect(scrim()).toBeNull());
+    expect(go).toHaveBeenCalledWith('mine', expect.anything());
+    expect(back).not.toHaveBeenCalled();
   });
 
   it('its setlist still being read: the song tapped meanwhile opens and stays', async () => {

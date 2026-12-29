@@ -2325,10 +2325,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** All of them, mine or a band's. First on the page: it decides everything under it (HubLayout's `lead`; in landscape over the list). */
   const goPlace = (to: Place, bandId?: string) =>
-    guardEditor(() => {
-      if (to === 'all') places?.refresh();
-      places?.go(to, { bandId });
-    });
+    guardEditor(() =>
+      leaveSetPage(() => {
+        if (to === 'all') places?.refresh();
+        places?.go(to, { bandId });
+      }),
+    );
   const whoseSongs = places && places.band !== undefined ? <PlaceChips places={places} onPick={goPlace} /> : null;
   // Members suggest changes; admins review them (108).
   const hasSuggestions = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true);
