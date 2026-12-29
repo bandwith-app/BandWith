@@ -7220,7 +7220,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       // Who answered what is told to the admins (a notice from when someone was one stays in their list).
       answer: (id, who) => {
         const m = isAdmin && lineupsOf(id) === 'read' ? (homeLineups[id] || []).find((x) => x.userId === who) : undefined;
-        return m && { name: dayNameOf(m), status: m.status, left: m.left };
+        return m && { name: dayNameOf(m), status: m.status, left: m.left, cantNights: m.cantNights };
       },
       mine: (id) => {
         const m = lineupsOf(id) === 'read' ? (eventMembersMap[id] || []).find((x) => x.userId === user?.id) : undefined;
@@ -8484,7 +8484,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             // In front of this one: Back from a gig's rehearsal is the gig again (third walk Q6).
             onOpenEvent={(eventId) => { void navigateToEvent(eventId, null, undefined, { again: false, ask: (go) => { go(); } }); }}
-            onOpenRehearsal={(eventId) => { void navigateToEvent(eventId, null, undefined, { again: false, ask: (go) => { go(); } }); }}
+            onOpenRehearsal={(eventId, date) => { void navigateToEvent(eventId, date, undefined, { again: false, ask: (go) => { go(); } }); }}
             // The gig stays beneath: Back from the quote is this gig again.
             onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
               window.dispatchEvent(new Event('bw:close-event-search'));

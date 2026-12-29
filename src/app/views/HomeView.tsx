@@ -1514,7 +1514,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onPractise={contextBand?.id ? () => openToPractise('home', contextBand.id) : undefined}
         />
       ))}
-      <DayNews changes={day.changes} above={runsNext && nextId && nextLineup?.length ? { eventIds: [nextId, String(nextEvent.occurrence_of || nextId)], kinds: ['in', 'out'] } : null} />
+      <DayNews changes={day.changes} above={runsNext && nextId && nextLineup?.length ? { eventIds: [nextId, String(nextEvent.occurrence_of || nextId)], kinds: ['in', 'out'], night: nextDate } : null} />
       {numbersShown && (
         <section className="flex flex-col gap-4">
           <HomeLabel>{t('Numbers')}</HomeLabel>
