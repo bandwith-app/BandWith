@@ -14,6 +14,7 @@ import { getActiveSymbol as sym } from '@/lib/currency';
 import { pollShareLabel } from './PollDetails';
 import { cn } from '@/app/components/ui/utils';
 import { IconButton, NavBackButton, PillButton, PillField, FormError } from '@/app/components/bw';
+import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 import { useSystemBack } from '@/lib/backStack';
@@ -1312,6 +1313,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
   }
 
+  const errorInView = useErrorInView();
   if (!isOpen) return null;
 
   if (composerOn) return (
@@ -1354,7 +1356,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         </header>
 
         <AboveButtonHome>
-        <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
+        <PeekingScrollContainer ref={errorInView} className="flex-1 px-4 pt-2 pb-6 min-h-0">
           <div className="w-full max-w-xl mx-auto flex flex-col gap-6">
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
 

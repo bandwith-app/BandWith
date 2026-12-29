@@ -180,3 +180,11 @@ describe('a new time on the same day', () => {
     expect(ownNights('series-1', series.recurrence_rule, [{ ...later, status: 'cancelled' }, { ...later, date: '2026-12-24' }])).toEqual({});
   });
 });
+
+describe('walk 9 G1: the dates I can’t make (355)', () => {
+  it('my list’s next dates leave them out; the whole series keeps the band’s', () => {
+    const weekly = { id: 1, eventId: 's', date: '2026-12-01', is_recurring: true, recurrence_rule: { frequency: 'weekly' }, onNight: { '2026-12-29': { myAnswer: 'out' }, '2027-01-12': { myAnswer: 'out' }, '2027-01-05': { myAnswer: 'in' } } };
+    expect(collapseSeries([weekly], '2026-12-28')[0].seriesNext).toEqual(['2026-12-29', '2027-01-05', '2027-01-19']);
+    expect(seriesUpcomingDates(weekly, '2026-12-28', 4)).toEqual(['2026-12-29', '2027-01-05', '2027-01-12', '2027-01-19']);
+  });
+});

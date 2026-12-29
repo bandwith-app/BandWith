@@ -29,6 +29,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
+import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, readFormDraft, useFormDraft, keepFormDraft } from '@/lib/formDraft';
 import { useSystemBack } from '@/lib/backStack';
@@ -416,6 +417,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     }
   };
 
+  const errorInView = useErrorInView();
   if (!isOpen) return null;
 
   const onlyYou = (
@@ -445,7 +447,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
           <AboveButtonHome>
           {/* Laptop pose: the header holds the Display, with the gig as it will be saved (as New gig); the form starts on the Deck. */}
-          <div className="bw-fold-form flex-1 overflow-y-auto">
+          <div ref={errorInView} className="bw-fold-form flex-1 overflow-y-auto scroll-pt-[calc(var(--safe-top)+72px)]">
             {/* Header block */}
             <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
               <div className="max-w-xl mx-auto w-full min-h-14 py-1 flex items-center gap-3">

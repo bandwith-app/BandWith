@@ -64,7 +64,7 @@ describe('money of a cancelled gig', () => {
 
   it('a musician paid for it counts in Money too: the totals, the profit and their own line, as in the year-end pack', () => {
     // Leo got $120 for a gig cancelled later; Marta, never paid for it, is owed nothing.
-    expect(o.musicians).toEqual([{ userId: 'leo', name: 'Leo M.', gigs: 0, total: 120, paid: 120, closed: 0, sent: 0, due: 0, dueBefore: 0, comingUp: 0, other: {} }]);
+    expect(o.musicians).toEqual([{ userId: 'leo', name: 'Leo M.', gigs: 0, total: 120, paid: 120, closed: 0, sent: 0, sentOther: 0, due: 0, dueBefore: 0, comingUp: 0, comingAfter: 0, unanswered: 0, other: {} }]);
     expect(moneyOverview(rows, { year: 2025, today: '2026-12-21', currency: 'USD' }).musicians).toEqual([]);
   });
 

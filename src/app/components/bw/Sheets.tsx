@@ -10,6 +10,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
 import { BwSheet, IconButton, type BwSheetProps, type IconButtonProps } from './Screen';
 import { SheetTitle } from './SheetTitle';
+import { useErrorInView } from './useErrorInView';
 import { FormError, PillButton } from './Form';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -327,6 +328,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
     return true;
   });
   useFocusTrap(ref, open);
+  const errorInView = useErrorInView();
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence>
@@ -357,7 +359,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
             </header>
             {top}
           </div>
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4" tabIndex={0}>
+          <div ref={errorInView} className="flex-1 min-h-0 overflow-y-auto scroll-pb-4 px-4 pb-4" tabIndex={0}>
             {children}
             <AboveButtonSlot />
           </div>

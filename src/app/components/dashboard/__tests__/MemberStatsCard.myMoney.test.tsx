@@ -99,9 +99,10 @@ describe('member stats: the whole own row opens My money', () => {
 
 // 2.0: Money had "Musicians · year totals" and "Members" one after the other: one list now.
 describe('with the overview: one row a musician, their money and what they played', () => {
+  afterEach(() => vi.useRealTimers());
   const totals = [
-    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, closed: 50, sent: 0, due: 250, dueBefore: 0, comingUp: 0, other: {} },
-    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, closed: 0, sent: 0, due: 0, dueBefore: 0, comingUp: 0, other: {} },
+    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, closed: 50, sent: 0, sentOther: 0, due: 250, dueBefore: 0, comingUp: 0, comingAfter: 0, unanswered: 0, other: {} },
+    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, closed: 0, sent: 0, sentOther: 0, due: 0, dueBefore: 0, comingUp: 0, comingAfter: 0, unanswered: 0, other: {} },
   ];
   it('says both on the same row, and nothing twice', async () => {
     stats.rows = [row('u2', 400)];
@@ -114,6 +115,29 @@ describe('with the overview: one row a musician, their money and what they playe
     expect(within(jonah).getByTestId('money-musician-closed').textContent).toMatch(/^.50 closed by the admin$/);
     expect(jonah.textContent).toContain('3 rehearsals');
     expect(within(jonah).queryByText(/ owed$/)).toBeNull();
+  });
+  // Walk 9, G2: "€750" over lines that add up to €1,000: next year's gigs were in "coming up".
+  it('the lines of the year add up to its total, and another year’s money has its own', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 28, 12));
+    const open = [{ ...totals[0], total: 850, paid: 250, closed: 0, due: 550, dueBefore: 300, comingUp: 500, comingAfter: 250, sentOther: 90, sent: 90, unanswered: 100 }];
+    stats.rows = [row('u2', 400)];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" totals={open} />);
+    await screen.findByText(/2 played/);
+    const line = (id: string) => screen.queryByTestId(`money-musician-${id}`)?.textContent;
+    expect(line('year')).toBe('Received €250 · still owed €250 · €250 coming up · €100 with no answer yet');
+    expect(line('before')).toBe('€300 still owed from before 2026');
+    expect(line('after')).toBe('€250 coming up after 2026');
+    expect(line('sent-other')).toBe('€90 sent for gigs of other years, not received yet');
+  });
+  it('someone with only last year’s debt has that line alone', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 10, 12));
+    stats.rows = [row('u2', 0)];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" totals={[{ ...totals[0], gigs: 0, total: 0, paid: 0, closed: 0, due: 600, dueBefore: 600 }]} />);
+    await screen.findByText(/2 played/);
+    expect(screen.queryByTestId('money-musician-year')).toBeNull();
+    expect(screen.getByTestId('money-musician-before').textContent).toBe('€600 still owed from before 2027');
   });
   it('keeps someone only the overview knows (a sub), with their gigs and money', async () => {
     stats.rows = [row('u2', 400)];

@@ -241,6 +241,9 @@ const HOLD_CELL_BG = 'color-mix(in srgb, var(--fg) 16%, transparent)';
 
 /** A date I haven't given a yes to: a possible gig (178), or another band asking me as a sub. */
 const isAsked = (e: EventData): boolean => !!e.holdOf || !!e.subOf?.asked;
+/** One date of a repeating rehearsal I can't make (355): gray, as in the list, never a color of mine. */
+const isOut = (e: EventData): boolean => e.myAnswer === 'out';
+const OUT_RING = 'inset 0 0 0 2px color-mix(in srgb, var(--fg) 25%, transparent)';
 
 const calendarKind = (event: EventData, isPast = false): EventKind => {
   if (isPast || isCancelledGig(event)) return 'past';
@@ -1518,7 +1521,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               style={{
                 backgroundColor: isAsked(e) ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
                 color: plain && isAsked(e) ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
-                ...(e.seriesRepeat ? { boxShadow: `inset 0 0 0 2px var(--accent-${kind})` } : null),
+                ...(e.seriesRepeat ? { boxShadow: isOut(e) ? OUT_RING : `inset 0 0 0 2px var(--accent-${kind})` } : null),
                 ...(isAsked(e) || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -1.5 } : null),
                 ...(e.draftOf ? { filter: 'saturate(0.3)' } : null),
                 ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
@@ -1569,16 +1572,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
           const onlyDrafts = hasEvents && eventsOnDay.every((e) => !!e.draftOf);
           const onlyHolds = hasEvents && eventsOnDay.every(isAsked);
           const onlyRepeats = hasEvents && eventsOnDay.every((e) => !!e.seriesRepeat);
+          const onlyOut = hasEvents && eventsOnDay.every(isOut);
           const onlyCancelled = hasEvents && eventsOnDay.every((e) => isCancelledGig(e));
           // Several bands: the bands playing that day, each once, in the order of the day.
           const dayBands = [...new Map(eventsOnDay.map((e) => [e.band_id, bandMarkOf(e)] as const)).values()].filter(
             (m): m is NonNullable<typeof m> => !!m,
           );
-          const cellColor = (e: EventData) => (isAsked(e) ? HOLD_CELL_BG : `var(--accent-${calendarKind(e, isPastDay)})`);
+          const cellColor = (e: EventData) => (isAsked(e) || isOut(e) ? HOLD_CELL_BG : `var(--accent-${calendarKind(e, isPastDay)})`);
           if (onlyHolds) {
             style = { backgroundColor: HOLD_CELL_BG, color: 'var(--fg)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
           } else if (hasEvents) {
-            const primary = eventsOnDay.find((e) => !e.draftOf && !isAsked(e) && !isCancelledGig(e)) || eventsOnDay.find((e) => !e.draftOf && !isAsked(e)) || eventsOnDay.find((e) => !isAsked(e)) || eventsOnDay[0];
+            const primary = eventsOnDay.find((e) => !e.draftOf && !isAsked(e) && !isCancelledGig(e) && !isOut(e)) || eventsOnDay.find((e) => !e.draftOf && !isAsked(e) && !isCancelledGig(e)) || eventsOnDay.find((e) => !e.draftOf && !isAsked(e)) || eventsOnDay.find((e) => !isAsked(e)) || eventsOnDay[0];
             const k = calendarKind(primary, isPastDay);
             style = { backgroundColor: `var(--accent-${k})`, color: `var(--accent-${k}-fg)` };
             if (multipleEvents) {
@@ -1590,7 +1594,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               style = { ...style, filter: 'saturate(0.3)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
             }
             if (onlyRepeats) {
-              style = { backgroundColor: 'transparent', color: 'var(--fg)', boxShadow: `inset 0 0 0 2px var(--accent-${k})` };
+              style = { backgroundColor: 'transparent', color: 'var(--fg)', boxShadow: onlyOut ? OUT_RING : `inset 0 0 0 2px var(--accent-${k})` };
             }
             // Nothing left on that day but what was cancelled: struck through.
             if (onlyCancelled) style = { ...style, textDecoration: 'line-through' };
@@ -1607,7 +1611,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
-          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => isAsked(e) && calendarKind(e) === 'gig') ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
+          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => isAsked(e) && calendarKind(e) === 'gig') ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyOut ? `, ${t("You can't make it")}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
           const pick = () => {
             if (!isInteractive) return;
             const whole = wholeDay(dateKey);
@@ -1875,7 +1879,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   onClick={() => onEventClick(ev)}
                                   className="w-full flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
                                 >
-                                  <span className={isAsked(ev) ? 'saturate-0 opacity-70' : undefined}>
+                                  <span className={isAsked(ev) || isOut(ev) ? 'saturate-0 opacity-70' : undefined}>
                                     <EventMark kind={kind} size={24} />
                                   </span>
                                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -1890,7 +1894,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                     <MetaLine
                                       wholeWords
                                       className="bw-body-sm text-muted-foreground"
-                                      text={[isCancelledGig(ev) ? t('CANCELED') : null, ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD'), ev.location && ev.location !== 'TBD' ? ev.location : null].filter(Boolean).join(' · ')}
+                                      text={[isCancelledGig(ev) ? t('CANCELED') : isOut(ev) ? t("You can't make it") : null, ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD'), ev.location && ev.location !== 'TBD' ? ev.location : null].filter(Boolean).join(' · ')}
                                     />
                                   </span>
                                   <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />

@@ -7,6 +7,7 @@ import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { FirstAmount } from './MoneyOverviewCards';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
@@ -316,6 +317,7 @@ export const MyMoneySheet: React.FC<{
     </div>
   );
 
+  const errorInView = useErrorInView();
   return (
     <>
       {createPortal(
@@ -333,7 +335,7 @@ export const MyMoneySheet: React.FC<{
               data-testid="my-money"
             >
               {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
-              <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+              <div ref={errorInView} className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
                 {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
                 <FoldColumn split={laptop}>
                 <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
