@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { nearTheEnd, openSetlist, playing, serveTrack, setlistOf } from '../support/practice';
+import { nearTheEnd, openSetlist, playing, pressPlay, serveTrack, setlistOf } from '../support/practice';
 import { editOpenSong, openSongMenus, openRepertoire, openSong, openTrack, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
@@ -99,7 +99,8 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   await expect(strip.locator('[data-next]')).not.toBeEmpty();
   await app.check('Song page: the track is playing');
   await expect(strip.getByRole('button', { name: app.t('Stop'), exact: true })).toHaveCount(0);
-  await pagePlay(app).click();
+  // Playing, on a phone the menus have gone by themselves: brought back, then Pause.
+  await pressPlay(app);
   await expect(songPage(app).locator('[data-play="playing"]')).toHaveCount(0);
 });
 

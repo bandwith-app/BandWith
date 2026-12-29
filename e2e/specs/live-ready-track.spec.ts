@@ -97,10 +97,12 @@ test('@smoke a cut track: Ready to play says it, the section it skips is taken o
   if (await which.count()) await which.getByRole('button', { name: app.t('Keep'), exact: true }).click();
   const inTime = track.getByRole('button', { name: app.t('In time'), exact: true });
   if (await inTime.count()) await inTime.click();
-  for (const [step, key] of [['sections', 'They match'], ['lyrics', 'They follow']]) {
+  // The sections left don't fill the file served here: then it is “Keep anyway”, else “They match”.
+  for (const [step, ...keys] of [['sections', 'They match', 'Keep anyway'], ['lyrics', 'They follow']]) {
     if (!(await track.count())) break;
     await track.locator(`[data-step="${step}"]`).click();
-    const yes = track.getByRole('button', { name: app.t(key), exact: true });
+    await app.settle();
+    const yes = track.getByRole('button', { name: new RegExp(`^(${keys.map((k) => app.t(k)).join('|')})$`) });
     if (await yes.count()) await yes.click();
   }
   if (await track.count()) await track.getByRole('button', { name: app.t('Back to the song'), exact: true }).click();

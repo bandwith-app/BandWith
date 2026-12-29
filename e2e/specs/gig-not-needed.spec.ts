@@ -78,7 +78,8 @@ test('Skip stays in place with Undo; opened again it is under the closed line, a
   await openReadiness(app);
   await expect(row(app, 'rider')).toHaveCount(0);
   await ready(app).getByRole('button', { name: 'Not needed for this gig · 2' }).click();
-  await row(app, 'contract').getByRole('button', { name: 'Bring back: Contract' }).click();
+  // A bar gig starts with no contract: it is added, not brought back (364).
+  await row(app, 'contract').getByRole('button', { name: 'Add: Contract' }).click();
   await expect(row(app, 'contract')).toHaveAttribute('data-state', 'to-do');
   await expect.poll(() => saved(app)).toEqual(['rider']);
 });
