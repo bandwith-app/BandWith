@@ -25,7 +25,7 @@ import { mustBeMade, outputNow, setOutput as setTrackOutput, signOf, type Playin
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
-import { startLead } from '@/lib/trackLead';
+import { followStartOutput, startLead } from '@/lib/trackLead';
 import { startsLate } from '@/lib/trackStart';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { App } from '@capacitor/app';
@@ -1472,6 +1472,8 @@ export function useStageRegia({
     if (keptRef.current?.row === from) setKept({ ...keptRef.current, row: to });
     if (mineRef.current?.on) publish({ on: true });
   }, [putBack, publish, setStandIn, holdsSound]);
+
+  useEffect(() => (on ? followStartOutput() : undefined), [on]);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;

@@ -25,7 +25,7 @@ import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { countRight, readyCount, stopCount } from '@/lib/track/countRight';
-import { startLead } from '@/lib/trackLead';
+import { followStartOutput, startLead } from '@/lib/trackLead';
 import { leadOf, startsLate } from '@/lib/trackStart';
 import { clickLevel } from '@/lib/track/playing';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
@@ -430,6 +430,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     setTempo(startPlayhead({ from: PRACTICE_CLIENT, songId: song.id, bpm: bpm ?? NO_BPM, startAt, bar }));
     light(startAt, bar);
   };
+  React.useEffect(followStartOutput, []);
   // Stopped any other way (the phone's own controls, another song, the page left): the count stops too.
   React.useEffect(() => stopCount, [song.id]);
   React.useEffect(() => {
@@ -473,7 +474,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       fileStarted.current = true;
       setGoing(true);
       if (lead == null) togglePlay(true);
-      else togglePlay(true, lead);
+      // Told later than the whole lead (it was known late): it leads by what is left.
+      else togglePlay(true, Math.min(lead, Math.max(0, run.fileAt - nowMs())));
     };
     const now = nowMs();
     let a: number | undefined;

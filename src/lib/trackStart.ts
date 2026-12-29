@@ -19,7 +19,11 @@ const READ_MS = 200;
 /** Closer than this is left as it is. */
 const CLOSE_MS = 20;
 /** Further off than this isn't a start: left to the stall's own way back. */
-const FAR_MS = 300;
+const FAR_MS = MAX_LEAD_MS;
+/** One start alone is trusted only this far: a cold one can take far longer than the next. */
+const ALONE_MS = 100;
+/** Told to play further into the file than this: its seek is in what was measured. */
+const FROM_TOP_S = 0.5;
 /** How much faster or slower: not heard as such. */
 const NUDGE = 0.04;
 
@@ -41,39 +45,70 @@ export const startsOn = (key: string) => {
   output = key;
 };
 
-/** The shortest of the last three: a little late is put right as it goes, early is never heard. Null: not measured. */
-export const leadOf = (key = output): number | null => {
+const timesOf = (key: string): number[] => {
   const last = read()[key];
-  return Array.isArray(last) && last.length ? Math.min(MAX_LEAD_MS, Math.max(0, Math.min(...last))) : null;
+  return Array.isArray(last) ? last : [];
+};
+/** How many starts are known on this output. */
+export const startsKnown = (key = output): number => timesOf(key).length;
+
+/**
+ * The shortest of the last three: a little late is put right as it goes, early is never heard. Never measured: null.
+ * Measured once: not far.
+ */
+export const leadOf = (key = output): number | null => {
+  const last = timesOf(key);
+  if (!last.length) return null;
+  return Math.max(0, Math.min(last.length > 1 ? MAX_LEAD_MS : ALONE_MS, ...last));
 };
 
 export function remember(lag: number, key = output): void {
   if (!Number.isFinite(lag) || lag < -CLOSE_MS || lag > MAX_LEAD_MS + FAR_MS) return;
   try {
     const all = read();
-    all[key] = [...(Array.isArray(all[key]) ? all[key] : []), Math.round(Math.max(0, lag))].slice(-3);
+    all[key] = [...timesOf(key), Math.round(Math.max(0, lag))].slice(-3);
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
     /* private mode: measured again next time */
   }
 }
 
+/** What is being put right on an element, to end it. */
+const nudged = new WeakMap<HTMLMediaElement, () => void>();
+
+export interface Start {
+  /** How long after play() it was heard. */
+  ms: number;
+  /** It says what a start takes here: from the top of the file, with nothing waited for. */
+  usual: boolean;
+}
+
 /** How late `el` is heard, told to play now: call before play(). Null: it didn't move, or was stopped. */
-export function measureStart(el: HTMLMediaElement): () => Promise<number | null> {
+export function measureStart(el: HTMLMediaElement): () => Promise<Start | null> {
+  nudged.get(el)?.();
   const from = el.currentTime;
   const at = performance.now();
+  let usual = from <= FROM_TOP_S;
+  const waited = () => {
+    usual = false;
+  };
+  el.addEventListener('waiting', waited);
   return () =>
     new Promise((resolve) => {
       const got: number[] = [];
       let moved: number | null = null;
+      const done = (ms: number | null) => {
+        el.removeEventListener('waiting', waited);
+        resolve(ms == null ? null : { ms, usual });
+      };
       const look = () => {
         const now = performance.now();
-        if (el.paused || el.ended || now - at > GIVE_UP_MS) return resolve(null);
+        if (el.paused || el.ended || now - at > GIVE_UP_MS) return done(null);
         // Its first moments are not steady.
         if (el.currentTime > from + 0.03) {
           moved ??= now;
           got.push(now - at - (el.currentTime - from) * 1000);
-          if (now - moved >= READ_MS) return resolve(got.sort((a, b) => a - b)[got.length >> 1]);
+          if (now - moved >= READ_MS) return done(got.sort((a, b) => a - b)[got.length >> 1]);
         }
         setTimeout(look, POLL_MS);
       };
@@ -81,28 +116,32 @@ export function measureStart(el: HTMLMediaElement): () => Promise<number | null>
     });
 }
 
-/** Late (`ms` > 0) or early: a touch faster or slower until it is in place. Paused or moved meanwhile: as it was. */
+/** Late (`ms` > 0) or early: a touch faster or slower until it is in place. Paused, moved or another file: as written. */
 export function nudge(el: HTMLMediaElement, ms: number): void {
+  nudged.get(el)?.();
   if (Math.abs(ms) <= CLOSE_MS || Math.abs(ms) > FAR_MS) return;
+  const events = ['pause', 'seeking', 'emptied'];
   const end = () => {
     clearTimeout(timer);
-    el.removeEventListener('pause', end);
-    el.removeEventListener('seeking', end);
+    events.forEach((e) => el.removeEventListener(e, end));
+    nudged.delete(el);
     el.playbackRate = 1;
   };
   el.playbackRate = ms > 0 ? 1 + NUDGE : 1 - NUDGE;
   const timer = setTimeout(end, Math.abs(ms) / NUDGE);
-  el.addEventListener('pause', end);
-  el.addEventListener('seeking', end);
+  events.forEach((e) => el.addEventListener(e, end));
+  nudged.set(el, end);
 }
 
 /**
  * Play, told `lead` ms before its moment: measured as it starts, remembered, and put in place. `measured`: from
  * measureStart, taken before play().
  */
-export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<number | null>): Promise<void> {
-  const lag = await measured();
-  if (lag == null) return;
-  remember(lag);
-  nudge(el, lag - lead);
+export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<Start | null>): Promise<void> {
+  const on = output;
+  const got = await measured();
+  if (!got) return;
+  // Not of this output if the sound moved meanwhile.
+  if (got.usual && on === output) remember(got.ms, on);
+  nudge(el, got.ms - lead);
 }

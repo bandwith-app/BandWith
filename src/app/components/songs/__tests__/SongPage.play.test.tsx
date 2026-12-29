@@ -27,6 +27,20 @@ vi.mock('@/lib/posture', async (orig) => {
   return { ...real, usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()) };
 });
 
+/** The lead's answer, late by this (a silent start still under way). */
+const leadLate = vi.hoisted(() => ({ ms: 0 }));
+vi.mock('@/lib/trackLead', async (orig) => {
+  const real = await orig<typeof import('@/lib/trackLead')>();
+  return {
+    ...real,
+    startLead: async (...a: Parameters<typeof real.startLead>) => {
+      const lead = await real.startLead(...a);
+      if (leadLate.ms) await new Promise((r) => setTimeout(r, leadLate.ms));
+      return lead;
+    },
+  };
+});
+
 /** The app's audio player, driven by the test; its clock runs with the timers. */
 const audio = vi.hoisted(() => {
   type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null; previous?: string | null; retry?: boolean; noSignal?: boolean; otherwise?: boolean };
@@ -257,7 +271,7 @@ describe('a recording and a backing track (335)', () => {
   it('on Android the file is told to play before the count’s end by the time its sound takes', async () => {
     const toldAfter = async (ua: string) => {
       const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
-      localStorage.setItem('bw.trackStart', JSON.stringify({ default: [150] }));
+      localStorage.setItem('bw.trackStart', JSON.stringify({ default: [150, 150] }));
       audio.reset();
       show({ song: alone });
       wait(450);
@@ -276,6 +290,12 @@ describe('a recording and a backing track (335)', () => {
     expect(android.lead).toBe(150);
     expect(ipad.ms - android.ms).toBeGreaterThan(140);
     expect(ipad.ms - android.ms).toBeLessThan(160);
+    // Known only 100 ms before the file's moment: it leads by what is left, not by what it would have.
+    leadLate.ms = ipad.ms - 100;
+    const short = await toldAfter('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    leadLate.ms = 0;
+    expect(short.lead).toBeGreaterThan(80);
+    expect(short.lead).toBeLessThanOrEqual(100);
   });
   // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
   it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {

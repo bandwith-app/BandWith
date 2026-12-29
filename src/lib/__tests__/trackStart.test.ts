@@ -1,14 +1,23 @@
 // The start of a recording on Android: measured, remembered for the output, and put in place with no jump.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { startLead } from '../trackLead';
-import { leadOf, measureStart, nudge, remember, settle } from '../trackStart';
+import { followStartOutput, startLead } from '../trackLead';
+import { leadOf, measureStart, nudge, remember, settle, startsOn } from '../trackStart';
 
-/** An element whose sound comes `late` ms after play(). */
-function slow(late: number) {
+const route = vi.hoisted(() => ({ now: { kind: 'speaker', name: '' }, change: null as ((o: { kind: string; name: string }) => void) | null }));
+vi.mock('../audioOutput', () => ({
+  currentAudioOutput: async () => route.now,
+  onAudioOutputChange: (fn: (o: { kind: string; name: string }) => void) => {
+    route.change = fn;
+    return () => (route.change = null);
+  },
+}));
+
+/** An element whose sound comes `late` ms after play(), from `at` seconds into its file. */
+function slow(late: number, at = 0) {
   const el = new EventTarget() as HTMLMediaElement & { begin: () => void };
   let told: number | null = null;
   Object.assign(el, { paused: true, ended: false, playbackRate: 1 });
-  Object.defineProperty(el, 'currentTime', { get: () => (told == null ? 0 : Math.max(0, performance.now() - told - late) / 1000) });
+  Object.defineProperty(el, 'currentTime', { get: () => at + (told == null ? 0 : Math.max(0, performance.now() - told - late) / 1000) });
   el.begin = () => {
     told = performance.now();
     (el as { paused: boolean }).paused = false;
@@ -29,7 +38,7 @@ describe('the start of a recording', () => {
     el.begin();
     const lag = measured();
     await vi.advanceTimersByTimeAsync(2000);
-    expect(await lag).toBeCloseTo(180, -1);
+    expect((await lag)?.ms).toBeCloseTo(180, -1);
   });
 
   it('keeps the shortest of the last three: early is never heard', () => {
@@ -48,6 +57,73 @@ describe('the start of a recording', () => {
     expect(el.playbackRate).toBeLessThanOrEqual(1.04);
     await vi.advanceTimersByTimeAsync(3000);
     expect(el.playbackRate).toBe(1);
+  });
+
+  // Never before the one: a single slow start (a cold file) is not trusted as far as it says.
+  it('trusts a long lead only when two starts say so', () => {
+    remember(600, 'speaker:');
+    expect(leadOf('speaker:')).toBeLessThanOrEqual(100);
+    remember(50, 'speaker:');
+    expect(leadOf('speaker:')).toBe(50);
+    remember(320, 'usb:');
+    remember(300, 'usb:');
+    expect(leadOf('usb:')).toBe(300);
+  });
+
+  const run = async (el: ReturnType<typeof slow>) => {
+    const measured = measureStart(el);
+    el.begin();
+    void settle(el, 0, measured);
+    await vi.advanceTimersByTimeAsync(600);
+  };
+
+  it('does not learn from a start in the middle of the file, or one that had to wait for data', async () => {
+    startsOn('speaker:');
+    await run(slow(300, 42));
+    expect(leadOf('speaker:')).toBeNull();
+    const el = slow(300);
+    const measured = measureStart(el);
+    el.begin();
+    void settle(el, 0, measured);
+    el.dispatchEvent(new Event('waiting'));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(leadOf('speaker:')).toBeNull();
+    // Heard late all the same: put right.
+    expect(el.playbackRate).toBeGreaterThan(1);
+  });
+
+  it('puts right a start as far off as the longest lead', () => {
+    const el = slow(0);
+    nudge(el, -380);
+    expect(el.playbackRate).toBeLessThan(1);
+  });
+
+  it('does not let an old correction end the new one, and ends with its file', async () => {
+    const el = slow(0);
+    nudge(el, 100);
+    await vi.advanceTimersByTimeAsync(2000);
+    nudge(el, -200);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(el.playbackRate).toBeLessThan(1);
+    el.dispatchEvent(new Event('emptied'));
+    expect(el.playbackRate).toBe(1);
+    // A new start begins as written, whatever was being put right.
+    nudge(el, 100);
+    measureStart(el);
+    expect(el.playbackRate).toBe(1);
+  });
+
+  it('keeps each output’s own lead as the sound moves', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
+    for (const ms of [200, 210]) remember(ms, 'bluetooth:Buds');
+    for (const ms of [60, 70]) remember(ms, 'speaker:');
+    const stop = followStartOutput();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(leadOf()).toBe(60);
+    route.change!({ kind: 'bluetooth', name: 'Buds' });
+    expect(leadOf()).toBe(200);
+    stop();
+    vi.restoreAllMocks();
   });
 
   it('leaves alone what is close, and what a pause cut', async () => {
@@ -79,16 +155,16 @@ describe('the first counted Play on Android', () => {
       return el;
     });
     const lead = startLead('blob:x', 3000);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(2000);
     expect(await lead).toBeCloseTo(120, -1);
-    expect(made).toHaveLength(1);
-    expect(made[0].muted).toBe(true);
-    expect(made[0].paused).toBe(true);
+    // Twice: one start alone says too little.
+    expect(made).toHaveLength(2);
+    expect(made.every((el) => el.muted && el.paused)).toBe(true);
     // Measured now: no second try; with little time and nothing measured, none either.
     expect(await startLead('blob:x', 3000)).toBeCloseTo(120, -1);
     localStorage.clear();
     expect(await startLead('blob:x', 200)).toBe(0);
-    expect(made).toHaveLength(1);
+    expect(made).toHaveLength(2);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

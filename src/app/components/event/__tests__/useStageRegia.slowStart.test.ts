@@ -163,7 +163,7 @@ const agent = (ua: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturn
 
 async function countedIn() {
   outputMock.mockResolvedValue({ kind: 'speaker', name: '' });
-  localStorage.setItem('bw.trackStart', JSON.stringify({ 'speaker:': [150] }));
+  localStorage.setItem('bw.trackStart', JSON.stringify({ 'speaker:': [150, 150] }));
   const h = setup();
   act(() => h.result.current.turnOn());
   const p = Object.assign(h.players[0], { seek: vi.fn(), source: () => 'local:x' });
