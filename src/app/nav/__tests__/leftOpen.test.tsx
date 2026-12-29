@@ -119,6 +119,37 @@ for (const two of [false, true])
         Object.defineProperty(Element.prototype, 'scrollHeight', real);
       }
     });
+
+    it('what is read after the page is drawn, over the place, doesn’t push it away', async () => {
+      render(<App two={two} />);
+      go(() => nav.openHub('members'));
+      go(() => pick('Nina'));
+      const before = screen.getByTestId('members');
+      Object.defineProperty(before, 'scrollHeight', { value: 3000, configurable: true });
+      before.scrollTop = 740;
+      go(() => nav.openHub('deputy'));
+      // Drawn again without the gigs, which are over the place and come a second later.
+      let tall = 2000;
+      const real = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;
+      Object.defineProperty(Element.prototype, 'scrollHeight', { get: () => tall, configurable: true });
+      try {
+        go(() => nav.back());
+        const page = screen.getByTestId('members');
+        await waitFor(() => expect(page.scrollTop).toBe(740));
+        await new Promise((r) => setTimeout(r, 900));
+        // The browser keeps the same words on screen as something grows over them.
+        tall = 3000;
+        page.scrollTop = 1740;
+        await waitFor(() => expect(page.scrollTop).toBe(740));
+        // All of it is there: from then on it is nobody's but the person's.
+        await new Promise((r) => setTimeout(r, 600));
+        page.scrollTop = 300;
+        await new Promise((r) => setTimeout(r, 100));
+        expect(page.scrollTop).toBe(300);
+      } finally {
+        Object.defineProperty(Element.prototype, 'scrollHeight', real);
+      }
+    });
   });
 
 it('two columns: under a gig opened since, the person waits for it to go', () => {

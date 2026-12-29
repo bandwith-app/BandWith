@@ -451,3 +451,50 @@ it.each([['the full screen', { 'data-regia-full': '' }], ['the halves of the Duo
     await waitFor(() => expect(at()).toBe(button('Options')));
   },
 );
+
+describe('back on a page that is scrolled, as the one in front closes', () => {
+  // Band files or New gig from a notification: the person's page is drawn again beneath, then the one in front goes.
+  const Two: React.FC = () => {
+    usePageLayers();
+    const [step, setStep] = useState(0);
+    return (
+      <>
+        <button data-testid="next" onClick={() => setStep((s) => s + 1)}>Next</button>
+        {step >= 1 && (
+          <div className="bw-pane-detail" data-testid="person" style={{ zIndex: 72 }}>
+            <h1>Jonah R.</h1>
+            <button>Back</button>
+          </div>
+        )}
+        {step < 2 && (
+          <div className="bw-pane-detail" data-testid="files" style={{ zIndex: 74 }}>
+            <h1>Band files</h1>
+          </div>
+        )}
+      </>
+    );
+  };
+  const frames = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
+  for (const out of [true, false])
+    it(out ? 'its first button is over the top: the page has the focus' : 'its first button is in sight: it has the focus', async () => {
+      const scrolled = vi.fn();
+      Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true, writable: true });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const top = this.textContent === 'Back' ? (out ? -152 : 8) : 0;
+        const height = this.tagName === 'BUTTON' ? 44 : window.innerHeight;
+        return { top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+      });
+      try {
+        render(<Two />);
+        await frames();
+        fireEvent.click(screen.getByTestId('next'));
+        await frames();
+        fireEvent.click(screen.getByTestId('next'));
+        await frames();
+        expect(at()).toBe(out ? screen.getByTestId('person') : button('Back'));
+        expect(scrolled).not.toHaveBeenCalled();
+      } finally {
+        delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView;
+      }
+    });
+});

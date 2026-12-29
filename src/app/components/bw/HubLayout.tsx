@@ -8,7 +8,8 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { useHubInFront } from '@/lib/restingPane';
+import { useHubInFront, useHubWaits } from '@/lib/restingPane';
+import { useNavOptional } from '@/app/nav/useNav';
 import { watchSize } from '@/lib/watchSize';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { EmptyPane } from './EmptyPane';
@@ -170,6 +171,9 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const rail = mode === 'rail';
   const book = mode === 'book';
   const inFront = useHubInFront();
+  const nav = useNavOptional();
+  /** Upright: a gig or a chat opened since stands over the page and what it has open. */
+  const covered = useHubWaits(hub);
   const scrolls = leftScroll(hub, `list ${tab ?? ''}`);
   const two = rail && (detailOpen || waiting || inFront);
   const pickTab = (key: string) => {
@@ -344,13 +348,15 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       {/* The detail slides over from the right; the hub and the tab bar dim
           behind it (a/18 a/21). On <body>, like the detail: inside this
           z-70 screen the scrim stayed under the bar (z-103). */}
-      {!rail && detailOpen &&
+      {!rail && (detailOpen || (covered && nav?.top.detail?.id === 'chat')) &&
         createPortal(
           <button
             type="button"
             aria-label={t('Close')}
             tabIndex={-1}
             onClick={(e) => {
+              // It is in front, not what the page has open: that one stays, and the tap goes back to it.
+              if (covered) return runGuarded(() => nav?.back());
               // Owner 12-18: a tap on the dimmed tab bar or on another
               // row of the list goes where it was aimed at once, instead
               // of only closing the detail and needing a second tap.

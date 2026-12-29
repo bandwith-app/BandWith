@@ -31,7 +31,7 @@ import { personFirstName, personName } from '@/lib/personName';
 import { dateName, useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
-import { besideList, paneMotion } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubWaits, waitsUnder } from '@/lib/restingPane';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
 
@@ -90,6 +90,7 @@ export const MemberDetail: React.FC<{
   actionError?: { message: string; onRetry?: () => void } | null;
 }> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, beside = false, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
+  const waits = useHubWaits('members');
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
   const year = new Date().getFullYear();
@@ -264,6 +265,7 @@ export const MemberDetail: React.FC<{
     <motion.div
       {...paneMotion(beside)}
       {...besideList(beside)}
+      {...waitsUnder(waits)}
       {...leftScroll('members', `person ${member.id}`)}
       className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}

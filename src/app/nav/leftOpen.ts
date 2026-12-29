@@ -104,7 +104,12 @@ const SCROLL = 'scroll ';
 export const leftScroll = (id: LayerId, what: string) => ({ 'data-left-scroll': `${id} ${what}` });
 const layerOf = (mark: string) => mark.slice(0, mark.indexOf(' ')) as LayerId;
 
-/** How long a page may take to be read and drawn again; and how long its place is held, while it settles. */
+interface LeftScroll {
+  at: number;
+  /** How tall it was: drawn again up to there, nothing more comes in over the place. */
+  tall: number;
+}
+/** How long a page may take to be read and drawn again; and how long its place is held after, while it settles. */
 const DRAWN_MS = 6000;
 const HOLD_MS = 400;
 
@@ -123,7 +128,7 @@ export function useLeftScroll(nav: Nav): void {
     const was = shown.current;
     for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
       const layer = layerIn(topOf(was.state), layerOf(el.dataset.leftScroll!));
-      if (layer && was.front.includes(layer.key)) put(layer.key, SCROLL + el.dataset.leftScroll, { value: el.scrollTop });
+      if (layer && was.front.includes(layer.key)) put(layer.key, SCROLL + el.dataset.leftScroll, { value: { at: el.scrollTop, tall: el.scrollHeight } satisfies LeftScroll });
     }
     shown.current = { state, front };
   }
@@ -134,11 +139,11 @@ export function useLeftScroll(nav: Nav): void {
   }, [state]);
   const keys = front.join();
   useEffect(() => {
-    const wanted = new Map<string, { at: number; since?: number }>();
+    const wanted = new Map<string, LeftScroll & { since?: number }>();
     // Also of a page that stayed in front: beside a gig on two columns, what it had open there left the screen.
     for (const key of keys.split(',').filter(Boolean).map(Number))
       left.get(key)?.forEach(({ value }, name) => {
-        if (name.startsWith(SCROLL) && (value as number) > 0) wanted.set(name.slice(SCROLL.length), { at: value as number });
+        if (name.startsWith(SCROLL) && (value as LeftScroll).at > 0) wanted.set(name.slice(SCROLL.length), { ...(value as LeftScroll) });
       });
     if (!wanted.size) return;
     let frame = 0;
@@ -150,15 +155,17 @@ export function useLeftScroll(nav: Nav): void {
         const want = wanted.get(el.dataset.leftScroll!);
         if (!want || (!late && el.scrollHeight - el.clientHeight < want.at - 1)) continue;
         if (Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
+        // Still shorter than it was: what is read last (their gigs, over the rest) would push the place away.
+        if (el.scrollHeight < want.tall - 1) continue;
         want.since ??= now;
         if (now - want.since > HOLD_MS) wanted.delete(el.dataset.leftScroll!);
       }
       frame = wanted.size && !late ? requestAnimationFrame(look) : 0;
     };
     look();
-    // Touched meanwhile: it is the person's again.
+    // Touched meanwhile, or something asked for from a notification: it is the person's again.
     const stop = () => cancelAnimationFrame(frame);
-    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown'] as const;
+    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
     touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
     return () => {
       stop();

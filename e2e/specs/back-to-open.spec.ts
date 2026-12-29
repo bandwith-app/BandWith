@@ -1,4 +1,4 @@
-import { test, expect, type App } from '../fixtures';
+import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { eventDetail, SEED, systemBack } from '../support/flows';
 import { openHubPage } from '../support/hub';
@@ -14,16 +14,16 @@ const push = async (app: App, detail: Record<string, unknown>) => {
   await app.page.evaluate((d) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: d })), detail);
   await app.settle();
 };
-type Ids = Record<'gig' | 'chat' | 'setlist' | 'quote', string>;
+type Ids = Record<'gig' | 'chat' | 'setlist' | 'quote' | 'member', string>;
 const idsOf = async (app: App): Promise<Ids> => {
   const db = (await app.readDb()) as Record<string, Array<Record<string, string>>>;
-  return { gig: db.events.find((e) => e.title === SEED.wedding)!.id, chat: db.chats[0].id, setlist: db.setlists[0].id, quote: db.quotes[0].id };
+  return { gig: db.events.find((e) => e.title === SEED.wedding)!.id, chat: db.chats[0].id, setlist: db.setlists[0].id, quote: db.quotes[0].id, member: db.band_members.find((m) => m.user_id !== DEMO_USER_ID && m.band_id === db.setlists[0].band_id)!.user_id };
 };
 
-/** What the notifications lead to. `backs`: how many Backs from there (a page over its own list takes two). `shows`: read first, then drawn. */
+/** What the notifications lead to. `backs`: how many Backs from there (a page over its own list takes two). `shows`: read first, then drawn, in front of what was open. */
 const TO: Record<string, { detail: (i: Ids) => Record<string, unknown>; backs?: number; shows?: (app: App) => Locator }> = {
   members: { detail: () => ({ screen: 'bandMembers' }) },
-  'a member who joined': { detail: () => ({ screen: 'bandMembers', focus: { kind: 'member' } }) },
+  'a member who joined': { detail: (i) => ({ screen: 'bandMembers', focus: { kind: 'member', id: i.member } }) },
   'Money flow': { detail: () => ({ screen: 'finance' }) },
   'the Repertoire': { detail: () => ({ screen: 'repertoire' }) },
   'a setlist': { detail: (i) => ({ screen: 'repertoire', focus: { kind: 'setlist', id: i.setlist } }), backs: 2 },
@@ -34,7 +34,7 @@ const TO: Record<string, { detail: (i: Ids) => Record<string, unknown>; backs?: 
   'song suggestions': { detail: () => ({ screen: 'songSuggestions' }), backs: 2 },
   'a quote': { detail: (i) => ({ screen: 'quotes', quoteId: i.quote }), backs: 2 },
   'a gig': { detail: (i) => ({ screen: 'event', eventId: i.gig }), shows: (app) => eventDetail(app).filter({ hasText: SEED.wedding }) },
-  'a chat': { detail: (i) => ({ screen: 'chat', chatId: i.chat }) },
+  'a chat': { detail: (i) => ({ screen: 'chat', chatId: i.chat }), shows: (app) => vis(app.page.locator('.bw-chat-detail')) },
   'how they plug in': { detail: () => ({ screen: 'plugIn' }), backs: 2 },
 };
 
@@ -57,6 +57,15 @@ const FROM: Record<string, { open: (app: App) => Promise<void>; page: (app: App)
     page: (app) => vis(app.page.locator('.bw-member-detail')).last(),
     scrolls: '.bw-member-detail',
   },
+  'a setlist': {
+    open: async (app) => {
+      await openRepertoire(app);
+      await vis(app.page.getByRole('tab', { name: new RegExp(app.t('Setlists'), 'i') })).first().click();
+      await vis(app.page.locator('[data-hub-row]')).nth(1).click();
+    },
+    page: (app) => vis(app.page.locator('.bw-pane-detail:has([data-left-scroll^="repertoire setlist"])')).last(),
+    scrolls: '[data-left-scroll^="repertoire setlist"]',
+  },
   'a gear item': {
     open: async (app) => {
       await openHubPage(app, 'Gear');
@@ -75,17 +84,20 @@ const FROM: Record<string, { open: (app: App) => Promise<void>; page: (app: App)
   },
 };
 
-/** What is open, by name, and where it is scrolled to; null while something covers it. */
-const seen = async (app: App, from: (typeof FROM)[string]) => {
-  const page = from.page(app);
-  const front = await page
+/** On screen, with nothing over it (a message that comes and goes covers nothing). */
+const inFront = (page: Locator) =>
+  page
     .evaluate((el) => {
       const r = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 3);
+      const hit = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 3).find((e) => !e.closest('.bw-toast'));
       return !!hit && el.contains(hit);
     }, undefined, { timeout: 1500 })
     .catch(() => false);
-  if (!front) return null;
+
+/** What is open, by name, and where it is scrolled to; null while something covers it. */
+const seen = async (app: App, from: (typeof FROM)[string]) => {
+  const page = from.page(app);
+  if (!(await inFront(page))) return null;
   const name = await page.getAttribute('aria-label', { timeout: 1500 }).catch(() => null) ?? (await page.getByRole('heading').first().textContent({ timeout: 1500 }).catch(() => null));
   const at = await vis(app.page.locator(from.scrolls)).last().evaluate((e) => Math.round(e.scrollTop / 8), undefined, { timeout: 1500 }).catch(() => 0);
   return { name, at };
@@ -106,11 +118,11 @@ async function goAndBack(app: App, what: string, names: string[]) {
   // One after the other on the same page: each finds it as the one before left it.
   for (const name of names) {
     await push(app, TO[name].detail(i));
-    if (TO[name].shows) await expect(TO[name].shows(app)).toBeVisible();
+    if (TO[name].shows) await expect.poll(() => inFront(TO[name].shows!(app).last()), { message: `${name} in front of ${what}` }).toBe(true);
     await app.settle();
     let now = await seen(app, from);
     // Two columns, asked for the list the person is beside: both are on screen already, nothing opened.
-    if (JSON.stringify(now) === JSON.stringify(was)) continue;
+    if (!TO[name].shows && JSON.stringify(now) === JSON.stringify(was)) continue;
     for (let n = 0; n < (TO[name].backs ?? 1); n++) {
       await systemBack(app);
       await app.settle();
@@ -128,5 +140,5 @@ async function goAndBack(app: App, what: string, names: string[]) {
 const ALL = Object.keys(TO);
 test('@smoke @desktop a song open, a notification, Back: the same song, where it was', async ({ app }) => goAndBack(app, 'a song', ALL));
 test('@smoke @desktop a member open, a notification, Back: the same person, where they were', async ({ app }) => goAndBack(app, 'a member', ALL));
-for (const what of ['a gear item', 'a document'])
-  test(`@smoke @desktop ${what} open, a notification, Back: it is there`, async ({ app }) => goAndBack(app, what, ['members', 'sub gigs', 'a gig']));
+for (const what of ['a setlist', 'a gear item', 'a document'])
+  test(`@smoke @desktop ${what} open, a notification, Back: it is there`, async ({ app }) => goAndBack(app, what, ['members', 'sub gigs', 'a chat', 'a gig']));
