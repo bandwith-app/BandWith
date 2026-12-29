@@ -7897,7 +7897,6 @@ const dict: Dictionary = {
   // 317: songs and setlists made with no signal.
   "Waiting to send": "Pendiente de envío",
   "No answer from the server. It may have been saved: check before you try again.": "El servidor no responde. Puede que se haya guardado: compruébalo antes de volver a intentarlo.",
-  "You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.": "Estás sin conexión. Un archivo nuevo necesita conexión: no se pierde nada, guarda otra vez cuando vuelvas a estar en línea.",
   "Song changes": "Cambios en la canción",
   "No answer from the server. Saved on this device, it will be sent when the signal is back.": "El servidor no responde. Guardado en este dispositivo, se enviará cuando vuelva la señal.",
   "Files need a connection. Add the song now and the file later.": "Los archivos necesitan conexión. Añade la canción ahora y el archivo después.",
@@ -8825,7 +8824,6 @@ const dict: Dictionary = {
   "Look for it in the iReal Pro forum": "Búscala en el foro de iReal Pro",
   "Import|title": "Importar",
   "Read|verb": "Leer",
-  "You’re offline: the song is added without its file. Add the file when the signal is back.": "Sin conexión: la canción se añade sin su archivo. Añade el archivo cuando vuelva la señal.",
   "Saved for the band": "Guardado para la banda",
   "The band already has “{title}”. Save again to add a second copy.": "La banda ya tiene “{title}”. Guarda otra vez para añadir una segunda copia.",
   "Not added yet. What you typed is kept on this device: Add song brings it back.": "Aún no se añadió. Lo que escribiste queda en este dispositivo: vuelve al abrir Añadir canción.",
@@ -10548,6 +10546,14 @@ const dict: Dictionary = {
   "{next} in {n} bars": "{next} en {n} compases",
   "This song couldn’t be prepared in the band’s key.": "No se ha podido preparar esta canción en la tonalidad de la banda.",
   "The click couldn’t be prepared.": "No se ha podido preparar el clic.",
+  "You’re offline": "Estás sin conexión",
+  "The backing track needs a connection. Everything else can be saved now.": "La pista necesita conexión. Lo demás se puede guardar ahora.",
+  "A new file needs a connection. Everything else can be saved now.": "Un archivo nuevo necesita conexión. Lo demás se puede guardar ahora.",
+  "Without the backing track: add it when you’re back online.": "Sin la pista: añádela cuando vuelvas a tener conexión.",
+  "Without the new file: add it when you’re back online.": "Sin el archivo nuevo: añádelo cuando vuelvas a tener conexión.",
+  "Save without the track": "Guardar sin la pista",
+  "Save without the file": "Guardar sin el archivo",
+  "To make the words follow, add a backing track.": "Para que la letra siga, añade una pista.",
 };
 
 export default dict;

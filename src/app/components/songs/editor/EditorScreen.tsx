@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyQuestion, useKeyQuestion } from './KeyQuestion';
+import { KeyQuestion, useKeyQuestion, TrackStays } from './KeyQuestion';
 import { foldSemitones } from '@/lib/transpose';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import '@/styles/song-editing.css';
@@ -524,9 +524,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             <span className="shrink-0 flex empty:hidden">
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} />
             </span>
-            <span data-head-name className="flex-1 min-w-[88px] flex flex-col gap-0.5">
+            <span data-head-name className="flex-1 min-w-min flex flex-col gap-0.5">
               {/* Never cut: a long name is smaller, on the lines it needs. */}
-              <h1 data-long={name.length > 60 ? 'very' : name.length > 30 || undefined} className={cn('bw-h3 !leading-[1.05] text-balance [overflow-wrap:anywhere]', name.length > 60 ? '!text-[14px]' : name.length > 30 && '!text-[17px]')}>{name}</h1>
+              <h1 data-long={name.length > 60 ? 'very' : name.length > 30 || undefined} className={cn('bw-h3 !leading-[1.05] min-w-[88px] text-balance [overflow-wrap:break-word]', name.length > 60 ? '!text-[14px]' : name.length > 30 && '!text-[17px]')}>{name}</h1>
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{suggest ? suggest.under : mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
@@ -612,7 +612,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 scoreParts={scoreParts?.row}
                 onWords={() => go('words')}
                 keyQuestion={
-                  keyQ.move && (
+                  <>
+                  {!isNew && <TrackStays was={loaded.key} draft={draft} onBack={(key) => edit.set('key', key)} />}
+                  {keyQ.move && (
                     <KeyQuestion
                       from={keyQ.move.from}
                       to={draft.key}
@@ -623,7 +625,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                       }}
                       onKeep={keyQ.keep}
                     />
-                  )
+                  )}
+                  </>
                 }
               />
             )}

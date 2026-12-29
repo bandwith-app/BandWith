@@ -4,6 +4,7 @@ import React from 'react';
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
+import { setLocalePref } from '@/lib/i18n';
 import { useChordPlacer } from '../../ChordEditor';
 import { useWordsBox } from '../useWordsBox';
 import { SectionChords, WordsBar } from '../WordsTools';
@@ -70,6 +71,31 @@ const foot = () => within(screen.getByTestId('foot'));
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+describe('section names (walk 8 B13)', () => {
+  afterEach(() => act(() => setLocalePref('en')));
+  it('read as on every other screen, and the words saved stay as written', async () => {
+    await act(() => setLocalePref('it'));
+    changes = [];
+    render(<Page start={SONG} />);
+    const drawn = document.querySelector('.bw-words-drawn')!;
+    await vi.waitFor(() => expect([...drawn.querySelectorAll('[data-as]')].map((e) => e.getAttribute('data-as'))).toEqual(['Strofa 1', 'Ritornello', 'Strofa 2']));
+    expect(drawn.textContent).toContain('Chorus');
+    expect(now).toBe(SONG);
+    expect(changes).toEqual([]);
+  });
+  it('the line being written shows what is written', async () => {
+    await act(() => setLocalePref('it'));
+    changes = [];
+    render(<Page start={SONG} />);
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement;
+    act(() => box.focus());
+    caret(box, 'Chor');
+    const as = [...document.querySelectorAll('.bw-words-drawn [data-as]')].map((e) => e.getAttribute('data-as'));
+    expect(as).not.toContain('Ritornello');
+    expect(as).toContain('Strofa 2');
+  });
 });
 
 describe('the text box', () => {
@@ -195,7 +221,10 @@ describe('the tools over the keys', () => {
   });
 
   it('from a section’s name, Mark takes the whole section', () => {
-    const box = open();
+    changes = [];
+    render(<Page start={SONG} />);
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement;
+    act(() => box.focus());
     caret(box, 'Chor');
     fireEvent.click(foot().getByRole('button', { name: 'Mark' }));
     expect(box.value.slice(box.selectionStart, box.selectionEnd)).toBe('Hold the rail');
@@ -250,12 +279,12 @@ describe('placing chords', () => {
     expect(foot().getByRole('button', { name: 'Signs' })).toBeDisabled();
   });
 
-  it('calls a section by the name written on the page, not by its translation', () => {
+  it('calls a section as every other screen does, whatever language it was written in', () => {
     const box = open(SONG.replace('Verse 1', 'Strofa 1').replace('Verse 2', 'Strofa 2'));
     caret(box, 'Strofa 2');
     fireEvent.click(foot().getByRole('button', { name: 'Chord' }));
-    expect(foot().getByText('Chords for Strofa 2, from')).toBeInTheDocument();
-    expect(foot().getByRole('button', { name: 'Strofa 1' })).toBeInTheDocument();
+    expect(foot().getByText('Chords for Verse 2, from')).toBeInTheDocument();
+    expect(foot().getByRole('button', { name: 'Verse 1' })).toBeInTheDocument();
   });
 
   it('from a section’s name: another section’s chords, word by word, or the chart’s', () => {

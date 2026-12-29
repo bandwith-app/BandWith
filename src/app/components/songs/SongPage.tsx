@@ -62,6 +62,8 @@ import { filesOf, songHeard, songWith, type SongFileRole } from '@/lib/songAudio
 import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
 import { OpenRow } from '@/app/components/songs/editor/parts';
+import { FollowHint } from '@/app/components/songs/FollowHint';
+import { wantsFollowHint } from '@/lib/songNextStep';
 import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
 import { SongSuggestPage } from '@/app/components/songs/editor/SongSuggestPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
@@ -938,8 +940,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           statusLabel={statusLabel}
           version={version}
           state={
-            draftKept || sentWaiting.length || mySongs?.state || owner ? (
+            draftKept || sentWaiting.length || mySongs?.state || owner || (isAdmin && wantsFollowHint(current.id)) ? (
               <div className="flex flex-col gap-2">
+                <FollowHint song={current} canEdit={isAdmin} onAdd={() => edit('count')} />
                 {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={!isAdmin ? t('Not sent yet') : mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => (isAdmin ? edit(here) : suggestChange())} />}
                 {sentWaiting.length > 0 && (
                   <OpenRow
@@ -1040,6 +1043,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               {statusLabel}
             </li>
           </ul>
+          <FollowHint song={current} canEdit={isAdmin} onAdd={() => edit('count')} />
           {/* Live-ready songs (§4): what Live needs to follow it; each warning opens its step. */}
           {liveV2 && (
             <SongReadinessRow

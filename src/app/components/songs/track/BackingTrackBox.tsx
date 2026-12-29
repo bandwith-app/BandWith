@@ -7,6 +7,7 @@ import { Group, HasRow, OpenRow } from '@/app/components/songs/editor/parts';
 import { fileNameOf, type SongEdit } from '@/app/components/songs/useSongEdit';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { useOnlyMine } from '@/lib/songBand';
 import { playedFile, type FileSlot, type SongDraft } from '@/lib/songDraft';
 import { findGrid, heardOf, type FoundGrid } from '@/lib/track/grid';
@@ -84,6 +85,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
   const t = useT();
   const { draft, setDraft } = edit;
   const mine = useOnlyMine();
+  const online = useOnline();
   const [open, setOpen] = page;
   const own = holds(draft.track);
   const rec = holds(draft.audio);
@@ -183,10 +185,11 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
             icon={<Music2 />}
             name={nameOf(own ? draft.track : draft.audio)}
             use={!own ? t('The recording, as the backing track') : sound?.click ? (sound.click.side === 'left' ? t('Backing track, click on the left') : t('Backing track, click on the right')) : t('Backing track')}
-            act={{ text: own ? t('Replace') : t('Change'), label: own ? t('Replace the backing track') : t('Add a backing track'), onClick: () => edit.pick('track') }}
+            act={online ? { text: own ? t('Replace') : t('Change'), label: own ? t('Replace the backing track') : t('Add a backing track'), onClick: () => edit.pick('track') } : undefined}
             onRemove={() => setDraft((d) => ({ ...d, backingTrack: false, ...(own ? { track: { ref: null, file: null, link: '' } } : {}) }))}
             removeLabel={t('Remove the backing track')}
           />
+          {!online && !!draft.track.file && <p role="status" className="bw-body-md">{t('The backing track needs a connection. Everything else can be saved now.')}</p>}
           <label className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="bw-body-lg">{t('Play over it')}</span>
@@ -197,7 +200,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <OpenRow icon={<Plus />} label={t('Add a backing track')} hint={mine ? t('The file you play over.') : t('The file the band plays over on stage.')} onClick={() => edit.pick('track')} />
+          <OpenRow icon={<Plus />} label={t('Add a backing track')} hint={!online ? t('The backing track needs a connection. Everything else can be saved now.') : mine ? t('The file you play over.') : t('The file the band plays over on stage.')} onClick={() => edit.pick('track')} disabled={!online} />
           {rec && <OpenRow icon={<Mic />} label={t('Play over the recording')} hint={nameOf(draft.audio)} onClick={() => use(true)} />}
         </div>
       )}

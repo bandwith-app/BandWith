@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Track: a file that has to be made (another key, or the click on the right) and can't be.
-const m = vi.hoisted(() => ({ make: vi.fn(async (): Promise<string> => Promise.reject(new Error('no'))) }));
+const m = vi.hoisted(() => ({ make: vi.fn(async (): Promise<string> => Promise.reject(new Error('no'))), why: 'failed' }));
 vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: async () => 'https://files.example/base.mp3', playableAudioUrl: (u: string) => u, googleDriveFileId: () => null }));
-vi.mock('../track/mix', () => ({ mixedUrl: m.make }));
+vi.mock('../track/mix', () => ({ mixedUrl: m.make, whyNot: () => m.why }));
 vi.mock('../tempoFinder/listen', () => ({ soundBytes: async () => new ArrayBuffer(0) }));
 
 import { renderHook } from '@testing-library/react';
@@ -34,6 +34,19 @@ describe('a file in another key that can’t be made', () => {
     player().other!.play();
     await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
     expect(player().status).not.toBe('error');
+  });
+});
+
+describe('a file over 7 minutes (walk 8 B6)', () => {
+  afterEach(() => {
+    m.why = 'failed';
+  });
+  it('gives that reason, and still offers the file as it is', async () => {
+    m.why = 'long';
+    m.make.mockImplementationOnce(async () => null as never);
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, REF);
+    const player = renderHook(() => usePlayer()).result.current;
+    expect(player).toMatchObject({ status: 'error', error: 'Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.', other: { label: 'Play in A' } });
   });
 });
 

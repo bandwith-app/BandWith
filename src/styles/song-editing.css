@@ -165,6 +165,19 @@
   content: attr(data-empty);
   opacity: 0.7;
 }
+/* A section's name in the reader's language, over the one written (which keeps its letters, unseen). */
+.bw-words-drawn [data-as] {
+  position: relative;
+  color: transparent;
+}
+.bw-words-drawn [data-as]::before {
+  content: attr(data-as);
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  color: var(--muted-fg);
+}
 /* A line of chords, C G Am F: its brackets keep their room, and are seen only while the line is written. */
 .bw-words-drawn [data-quiet] {
   opacity: 0.35;

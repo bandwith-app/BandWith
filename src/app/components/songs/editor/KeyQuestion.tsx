@@ -6,6 +6,8 @@ import { keyLabel, type SongChart } from '@/lib/ireal';
 import { chartChords, keyMove } from '@/lib/keyMove';
 import { songChords } from '@/lib/songFormat';
 import type { SongDraft } from '@/lib/songDraft';
+import { drawnKey } from '@/lib/accidentalShapes';
+import { shiftFor } from '@/lib/track/plan';
 import { parseKey, prefersFlats, transposeChart, transposeLyrics } from '@/lib/transpose';
 import { EditorNote } from './parts';
 
@@ -65,6 +67,29 @@ export const KeyQuestion: React.FC<{ from: string; to: string; onMove: () => voi
         }
       >
         {t('The chords are still in {from}. Move them to {to}?', { from, to })}
+      </EditorNote>
+    </div>
+  );
+};
+
+const held = (f: SongDraft['track']) => !!f.file || !!f.ref || !!f.link.trim();
+
+/** The key changed and the song is played over a file whose own key nobody said: it stays, as in a setlist's key. */
+export const TrackStays: React.FC<{ was: string | null | undefined; draft: SongDraft; onBack: (key: string) => void }> = ({ was, draft, onBack }) => {
+  const t = useT();
+  const track = held(draft.track) || (draft.backingTrack && held(draft.audio));
+  if (!was || !track || draft.plan?.key || !shiftFor(was, draft.key)) return null;
+  return (
+    <div data-track-stays>
+      <EditorNote
+        icon={<Music2 aria-hidden />}
+        action={
+          <PillButton size="sm" variant="outline" fullWidth={false} className="normal-case" onClick={() => onBack(was)}>
+            {t('Back to {key}', { key: drawnKey(was) })}
+          </PillButton>
+        }
+      >
+        {t('The backing track stays in {key}.', { key: drawnKey(was) })}
       </EditorNote>
     </div>
   );

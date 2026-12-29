@@ -141,6 +141,20 @@ export const timesWithFiles = (picked: SongDraft, stored: SongDraft): SongDraft 
   return { ...stored, plan, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
 };
 
+/** The draft without the files picked, each slot back as `base` has it: what can be saved with no connection. */
+export const withoutPicked = (d: SongDraft, base: SongDraft): SongDraft => {
+  const back = (s: FileSlot, was: FileSlot) => (s.file ? was : s);
+  return {
+    ...d,
+    ...timesToKeep(d),
+    audio: back(d.audio, base.audio),
+    track: back(d.track, base.track),
+    score: back(d.score, base.score),
+    ...(d.track.file && !slotValue(base.track) ? { backingTrack: base.backingTrack } : {}),
+    ...(d.plan?.file.startsWith('file:') ? { plan: base.plan } : {}),
+  };
+};
+
 /** What was set on a picked file goes with it: neither can be kept on the device. */
 export const timesToKeep = (d: SongDraft): Partial<Pick<SongDraft, 'clock' | 'lines' | 'parts' | 'plan'>> => {
   const keep = <T extends { on: string | null }>(x: T | null | undefined): T | null => (x && !x.on?.startsWith('file:') ? x : null);

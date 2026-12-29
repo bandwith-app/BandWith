@@ -8,7 +8,7 @@ import { boxInset } from '@/lib/boxInset';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
-import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
+import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, sectionLabel, textSections, type TextSection } from '@/lib/songFormat';
 import { sameMarks, signsNow, tidy as tidyMarks, tintsNow, withSigns, withTints, type BandMarks, type SignMark } from '@/lib/songPage/bandMarks';
 import { chartSigns, said, signAt, signsOf, signToks, withSign, type ChartSign, type Sign } from '@/lib/songPage/bandSigns';
 import { inkVar, tintAt, tintsOf, tintToks, withTint, type Ink } from '@/lib/songPage/inks';
@@ -317,7 +317,7 @@ export function useWordsBox({
   const bare = (s: TextSection) => !s.lines.some((li) => parsed[li] && (parsed[li]!.tail.length || parsed[li]!.words.some((w) => w.chords.length)));
   const withWords = (s: TextSection) => s.lines.some((li) => parsed[li]?.words.length);
   // As it is written on the page: "Verse 2" here is "Verse 2" there, in every language.
-  const nameOf = (s: TextSection) => s.name || t('Untitled section');
+  const nameOf = (s: TextSection) => (s.name ? sectionLabel(s.name, t) : t('Untitled section'));
   const sourcesOf = (s: TextSection) => {
     const own = oneEnd(text);
     const from = matchChartSection(chart, s.name);
@@ -741,12 +741,16 @@ export function useWordsBox({
         const colored = l.trim() ? tints.tints.filter((x) => x.l === nth(i)) : [];
         const v = voices[i] ?? (colored.some((x) => x.c) ? wordAt(i).map(() => 'lead' as const) : undefined);
         let bits: React.ReactNode = l;
-        if (isHead(l))
+        if (isHead(l)) {
+          // Named as on every other screen, over the word written, which keeps its letters for the caret.
+          const written = l.replace(/^\s*#+\s*|^\[|\]$/g, '').trim();
+          const as = written && i !== caretLine ? sectionLabel(written, t) : written;
           bits = (
-            <span className="text-muted-foreground" data-empty={emptyName(l) ? t('Section name') : undefined}>
+            <span className="text-muted-foreground" data-empty={emptyName(l) ? t('Section name') : undefined} data-as={as !== written ? as : undefined}>
               {visible.slice(starts[i], starts[i] + l.length)}
             </span>
           );
+        }
         // A line of chords reads as on the page, C G Am F: its brackets show only while it is being written.
         else if (parsed[i]?.row) bits = <span className="bw-row-ink">{l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet={i === writingRow || undefined} data-unseen={i !== writingRow || undefined}>{x}</span> : x))}</span>;
         else if (v) {
@@ -781,7 +785,7 @@ export function useWordsBox({
         );
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [lines, starts, voices, visible, parsed, writingRow, tints, t],
+    [lines, starts, voices, visible, parsed, writingRow, caretLine, tints, t],
   );
   const walkBoxes = (e: React.KeyboardEvent<HTMLButtonElement>, what: string) => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
