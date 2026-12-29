@@ -314,6 +314,7 @@ const gigs: AreaText = {
             "**Empieza** y **Termina** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
             "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. El archivo de eventos pasados se guía por la fecha.",
             "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba**, y como **Prueba de sonido** en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
+            "Una hora aún sin escribir se abre cerca de la probable, según la hora del show, con cuatro horas rápidas alrededor: revísala antes de guardar.",
           ],
         },
         {
@@ -598,7 +599,7 @@ const gigs: AreaText = {
           title: "Si tocas en el concierto y no llevas la banda",
           items: [
             "La página tiene lo que te toca a ti, en este orden: los horarios, los ensayos para el concierto, y luego **Tocas**, **Tu caché**, **El viaje**, **Vestimenta**, **Tú llevas** y **Comida**. Lo que nadie ha escrito no aparece.",
-            "**El viaje** dice cuándo salir. Escribe una vez desde dónde sales y elige tu **Margen**: solo lo ves tú, en este dispositivo. El tiempo es en coche, sin tráfico.",
+            "**El viaje** dice cuándo salir. Escribe una vez desde dónde sales y elige tu **Margen**: solo lo ves tú, en este dispositivo. El tiempo es en coche, sin tráfico. Sin montaje ni prueba, apunta a la apertura de puertas y lo dice: **Para estar en la apertura de puertas**.",
             "Si un horario, el día o el local han cambiado desde la última vez que abriste el concierto en este dispositivo, la página lo dice al principio, con lo que había antes. **Cerrar** lo quita.",
             "**La banda** tiene la formación, el rider, el chat y **Tu respuesta**, desde donde puedes darte de baja.",
             "El día del concierto empieza con **Sal antes de las**, luego la próxima hora, y dice cómo entrar y a quién llamar. **Live** está arriba en la página todo el día. Los días anteriores está en **Opciones**.",
@@ -737,7 +738,7 @@ const gigs: AreaText = {
           title: "Envíalo al local",
           items: [
             "Toca **Compartir enlace** abajo (en una tablet, **COMPARTIR**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
-            "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]).",
+            "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]). Lleva también los **Requisitos y notas** del rider, como la página del local.",
             "Para la mesa del técnico de sonido, toca **CSV** debajo de **Lista de canales**.",
             "El rider muestra **ENVIADO** con la fecha (en una tablet, **ENVIADO AL LOCAL {date}**). La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",
           ],
@@ -757,7 +758,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea y edita todo, también el plano de escenario, en todos los dispositivos, y comparte el enlace. El plano de un concierto pasado es de solo lectura. Si otro admin guardó el escenario mientras editabas, nada se escribe encima: la app muestra quién lo cambió, con **Ver ambos** y **Usar el mío** (tus cambios sobre los suyos)." },
-            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Solo aparece lo que está rellenado. Mientras no haya nada, la página dice **Aún no hay rider**." },
+            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Solo aparece lo que está rellenado. Mientras no haya nada, la página dice **Aún no hay rider**. El PDF de un miembro no lleva **Requisitos y notas**: solo los leen los admins, y la tarjeta lo dice." },
           ],
         },
         {
@@ -1396,6 +1397,7 @@ const gigs: AreaText = {
           items: [
             "Toca la línea para abrir el concierto: cuándo, dónde, **Tu caché**, quién más toca y la setlist.",
             "Si ese día ya tienes algo, la app lo dice antes de que respondas.",
+            "¿Te preguntan otra vez porque el concierto se ha movido? La página dice lo que había antes de que respondas (**Antes era …**).",
             "Encima de la respuesta toca **¿A cuánto está?** y escribe desde dónde sales: desde entonces, cada concierto al que tienes que responder muestra tiempo y distancia, en coche y sin tráfico. La dirección se guarda solo en tu dispositivo y la banda no la ve; para calcular la ruta se envía a Google o a OpenStreetMap.",
             "En la barra de abajo, **¿Te apuntas?**, toca **Me apunto** o **No puedo**.",
           ],

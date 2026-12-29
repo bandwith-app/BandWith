@@ -44,7 +44,7 @@
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Add song</b>. An empty page opens, with <b class="ui">New, for the band</b> at the top.</li>
     <li>Type the <b class="ui">Title</b>. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.</li>
     <li>Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. <a data-ref="song-fields">every field of a song</a> explains each one.</li>
-    <li>Tap <b class="ui">Save</b> at the top. The song joins the repertoire as <b class="ui">Learning</b>, unless you picked <b class="ui">Ready</b> under <b class="ui">Status &amp; genre</b>, and its page opens.</li>
+    <li>Tap <b class="ui">Save</b> at the top. The song joins the repertoire as <b class="ui">Learning</b>, unless you picked <b class="ui">Ready</b> under <b class="ui">Status &amp; genre</b>, and its page opens. With words and no backing track, the page then says <b class="ui">To make the words follow, add a backing track.</b></li>
   </ol>
   <p class="steps-title">Add songs from iReal Pro</p>
   <ol class="steps">
@@ -57,7 +57,7 @@
   <p class="steps-title">Good to know</p>
   <ul>
     <li>Closing before you save loses nothing you typed: it stays on this device, and <b class="ui">Add song</b> brings it back, with <b class="ui">Start over</b> to empty the page. A file you picked is not kept, so the app asks first.</li>
-    <li>With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back.</li>
+    <li>With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back. A backing track picked before the signal went isn’t dropped in silence: <b class="ui">Save</b> asks, <b class="ui">Wait</b> or <b class="ui">Save without the track</b>.</li>
     <li>Everyone else in the band gets one push. Songs that arrive together are one notice, not one each.</li>
   </ul>
   <div class="roles">
@@ -133,7 +133,7 @@
   <p>Only the fields you changed are saved, so a bandmate's change to another field at the same time is kept. The rest of the band gets one push, for example <b class="ui">“Song updated · Paper Boats”</b> with <b class="ui">“Leo M. changed: key, tempo.”</b></p>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>With no signal, <b class="ui">Save</b> still works: the changes are sent later. A file needs a connection. If the save is refused, the editor stays open with your changes and says “Not saved. Nothing is lost.”</li>
+    <li>With no signal, <b class="ui">Save</b> still works: the changes are sent later. A file needs a connection. If the save is refused, the editor stays open with your changes and says “Not saved. Nothing is lost.” With a file picked and no signal, <b class="ui">Save</b> asks whether to wait or to save without it.</li>
     <li>If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows <b class="ui">Yours</b> and <b class="ui">Marta’s</b>, then <b class="ui">Keep both</b> (for band notes: hers, then yours), <b class="ui">Use mine</b> or <b class="ui">Use Marta’s</b>. Nothing is lost.</li>
     <li>What the screens need is in <b class="ui">Details</b>: the <b class="ui">Time</b>, and under <b class="ui">Track</b> the file, its tempo and the count-in: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</li>
   </ul>
@@ -1082,7 +1082,7 @@
   <ul>
     <li>With <b class="ui">2 bars</b> set on the song, the first bar counts in half time and the second in time.</li>
     <li>A song that starts before beat 1 counts up to its first note. With <b class="ui">First note on beat 4</b> you read 1 2 3 and come in on 4.</li>
-    <li>If somebody in the band counts out loud, the leader opens the count-in options and picks <b class="ui">Someone in the band</b> under <b class="ui">Who counts in</b>. Then press <b class="ui">Play</b> on the one: the song starts right away on every phone, with no numbers. <b class="ui">The app</b> goes back to 1 2 3 4.</li>
+    <li>If somebody in the band counts out loud, the leader opens the count-in options and picks <b class="ui">Someone in the band</b> under <b class="ui">Who counts in</b>. Then press <b class="ui">Play</b> on the one: the song starts right away on every phone, with no numbers. <b class="ui">The app</b> goes back to 1 2 3 4. <b class="ui">Press on the one</b> is written over the bar as a reminder.</li>
     <li>As the count ends, the song starts from bar 1 on every phone (after <b class="ui">Resume</b>, from the bar where it was paused) and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
   </ul>
   <p class="steps-title">On your own phone (optional)</p>
@@ -1178,6 +1178,7 @@
     <li>A song with <b class="ui">No audio</b> has no <b class="ui">Play</b> on its row: the band plays it live, and <b class="ui">Play in sync</b> still counts everyone in. A song that can't play here has a warning in that place: tap it to read why.</li>
     <li>For a song that isn't in the setlist, tap <b class="ui">Play a song not in the setlist</b> (under the setlist, and in <b class="ui">Options</b>) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.</li>
     <li>To hand over, the other admin taps <b class="ui">Playback: run the tracks from here</b> on their device, then <b class="ui">Take over</b>: the first device's audio stops. <b class="ui">Turn off</b> ends it on your device. While a song plays, <b class="ui">Turn off</b> must be held (<b class="ui">Hold to turn off</b>), like <b class="ui">Stop</b>. Leaving the screen while the audio plays (<b class="ui">Exit Live</b> or <b class="ui">Exit rehearsal</b>, Back, or another tab) asks <b class="ui">Stop the band’s audio?</b> first: <b class="ui">Stay</b> keeps it playing, <b class="ui">Stop and exit</b> stops it.</li>
+    <li><b class="ui">Click on the right</b>, beside <b class="ui">Play</b> when the click is on one side, goes back to stereo in one tap. A song that is playing is never cut: this, like a new key in the setlist, starts at its next <b class="ui">Play</b>.</li>
   </ol>
   <figure class="shot" data-shot="stage-manager" data-device="tablet"><figcaption>The playback screen: the setlist on the left with a <b class="ui">Play</b> on each song, Paper Boats cued on the right, and <b class="ui">Play in sync</b>.</figcaption></figure>
   <table class="grid">

@@ -317,6 +317,7 @@ const gigs: AreaText = {
             "**Inizia** e **Termina** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
             "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e nella schermata del brano. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
+            "Un orario non ancora scritto si apre vicino a quello probabile, partendo dall’ora dello show, con quattro orari rapidi intorno: controllalo prima di salvare.",
           ],
         },
         {
@@ -603,7 +604,7 @@ const gigs: AreaText = {
           title: "Se suoni al gig e non gestisci la band",
           items: [
             "La pagina ha quello che ti riguarda, in quest’ordine: gli orari, le prove per il gig, poi **Suoni**, **Il tuo compenso**, **Come arrivare**, **Dress code**, **Tu porti** e **Pasto**. Quello che nessuno ha scritto non c’è.",
-            "**Come arrivare** dice quando partire. Scrivi una volta da dove parti e scegli il tuo **Margine**: lo vedi solo tu, su questo dispositivo. Il tempo è in auto, senza traffico.",
+            "**Come arrivare** dice quando partire. Scrivi una volta da dove parti e scegli il tuo **Margine**: lo vedi solo tu, su questo dispositivo. Il tempo è in auto, senza traffico. Senza carico e soundcheck punta all’apertura porte e lo dice: **Per esserci all’apertura**.",
             "Se un orario, il giorno o il locale sono cambiati dall’ultima volta che hai aperto il gig su questo dispositivo, l’inizio della pagina lo dice, con com’era prima. **Chiudi** lo toglie.",
             "**La band** ha la formazione, il rider, la chat e **La tua risposta**, da cui puoi ritirarti.",
             "Il giorno stesso comincia con **Parti entro le**, poi il prossimo orario, e dice come si entra e chi chiamare. **Live** resta in cima alla pagina tutto il giorno. Nei giorni prima è in **Opzioni**.",
@@ -742,7 +743,7 @@ const gigs: AreaText = {
           title: "Inviarlo al locale",
           items: [
             "Tocca **Condividi link** in basso (su un tablet, **CONDIVIDI**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
-            "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
+            "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]). Contiene anche **Requisiti e note** del rider, come la pagina del locale.",
             "Per il mixer del fonico, tocca **CSV** sotto **Input list**.",
             "Il rider mostra **INVIATO** con la data (su un tablet, **INVIATO AL LOCALE {date}**). La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
           ],
@@ -762,7 +763,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea e modifica tutto, pianta del palco compresa, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco mentre modificavi, niente viene scritto sopra: l’app mostra chi l’ha cambiato, con **Vedi entrambi** e **Usa il mio** (le tue modifiche sopra le sue)." },
-            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Finché non c’è niente, la pagina dice **Ancora nessun rider**." },
+            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Finché non c’è niente, la pagina dice **Ancora nessun rider**. Il PDF di un membro è senza **Requisiti e note**: li leggono solo gli admin, e la scheda lo dice." },
           ],
         },
         {
@@ -1404,6 +1405,7 @@ const gigs: AreaText = {
           items: [
             "Tocca la riga per aprire il gig: quando, dove, **Il tuo compenso**, chi altro suona e la scaletta.",
             "Se quel giorno hai già qualcosa, l’app lo dice prima che tu risponda.",
+            "Te lo richiedono perché il gig è stato spostato? La pagina dice com’era prima che tu risponda (**Prima era …**).",
             "Sopra la risposta tocca **Quanto dista?** e scrivi da dove parti: da quel momento ogni gig a cui devi rispondere mostra tempo e distanza, in auto e senza traffico. L’indirizzo è salvato solo sul tuo dispositivo e la band non lo vede; per calcolare il percorso va a Google o OpenStreetMap.",
             "Nella barra in basso, **Ci sei?**, tocca **Ci sono** o **Non posso**.",
           ],

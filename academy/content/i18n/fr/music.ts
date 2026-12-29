@@ -88,7 +88,7 @@ const music: AreaText = {
             "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
-            "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre.",
+            "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre. Avec des paroles et sans bande, la page dit ensuite **Pour faire suivre les paroles, ajoute une bande.**",
           ],
         },
         {
@@ -107,7 +107,7 @@ const music: AreaText = {
           title: "Bon à savoir",
           items: [
             "Si tu fermes avant d’enregistrer, ce que tu as écrit n’est pas perdu : il reste sur cet appareil et **Ajouter le morceau** le ramène, avec **Recommencer** pour vider la page. Un fichier choisi n’est pas gardé, donc l’app demande d’abord.",
-            "Sans réseau, le morceau est ajouté sur cet appareil et envoyé plus tard. Les fichiers ont besoin d’une connexion : ajoute-les quand le réseau revient.",
+            "Sans réseau, le morceau est ajouté sur cet appareil et envoyé plus tard. Les fichiers ont besoin d’une connexion : ajoute-les quand le réseau revient. Une bande choisie avant la coupure n’est pas abandonnée en silence : **Enregistrer** demande, **Attendre** ou **Enregistrer sans la bande**.",
             "Les autres du groupe reçoivent une seule push. Les morceaux qui arrivent ensemble font une seule notification, pas une chacun.",
           ],
         },
@@ -240,7 +240,7 @@ const music: AreaText = {
           title: "Bon à savoir",
           items: [
             "Si tu fermes l’éditeur sans enregistrer, rien n’est perdu : tes modifications restent sur cet appareil et reviennent à la prochaine ouverture, avec **Abandonner** pour les retirer. Si tu as choisi un fichier pas encore envoyé, l’app demande d’abord.",
-            "Sans réseau, **Enregistrer** marche quand même : les modifications partent plus tard. Un fichier demande une connexion. Si l’enregistrement est refusé, l’éditeur reste ouvert avec tes modifications et dit « Pas enregistré. Rien n’est perdu. »",
+            "Sans réseau, **Enregistrer** marche quand même : les modifications partent plus tard. Un fichier demande une connexion. Si l’enregistrement est refusé, l’éditeur reste ouvert avec tes modifications et dit « Pas enregistré. Rien n’est perdu. » Avec un fichier choisi et sans réseau, **Enregistrer** demande s’il faut attendre ou enregistrer sans lui.",
             "Si un autre admin a enregistré le même morceau pendant que tu le modifiais, ses modifications sont gardées. Si vous avez changé la même chose tous les deux, l’éditeur demande, par exemple « Marta a modifié ces notes » : il montre **La tienne** et **Celle de Marta**, puis **Garder les deux** (pour les notes du groupe : les siennes, puis les tiennes), **Garder la mienne** ou **Prendre celle de Marta**. Rien n’est perdu.",
             "Ce qu’il faut aux écrans est dans **Détails** : la **Mesure** et, sous **Piste**, le fichier, son tempo et le décompte : voir [[song-live-settings]].",
           ],
@@ -1955,7 +1955,7 @@ const music: AreaText = {
           items: [
             "Avec **2 mesures** réglé sur le morceau, la première mesure compte à mi-tempo et la seconde à tempo.",
             "Un morceau qui commence avant le temps 1 compte jusqu’à sa première note. Avec **Première note sur le temps 4**, tu lis 1 2 3 et tu entres sur le 4.",
-            "Si quelqu’un du groupe compte à voix haute, le leader ouvre les options du décompte et choisit **Quelqu’un du groupe** sous **Qui donne le départ**. Puis il appuie sur **Play** sur le un : le morceau démarre aussitôt sur chaque téléphone, sans chiffres. **L’app** revient à 1 2 3 4.",
+            "Si quelqu’un du groupe compte à voix haute, le leader ouvre les options du décompte et choisit **Quelqu’un du groupe** sous **Qui donne le départ**. Puis il appuie sur **Play** sur le un : le morceau démarre aussitôt sur chaque téléphone, sans chiffres. **L’app** revient à 1 2 3 4. Au-dessus de la barre, il est écrit **Appuie sur le un**.",
             "À la fin du décompte, le morceau démarre à la mesure 1 sur chaque téléphone (après **Reprendre**, à la mesure où il était en pause) et le surlignage avance avec le groupe (voir [[follow-the-tempo]]). Si la lumière du tempo tourne, elle continue en mesure. Le décompte ne lance jamais la lumière du tempo tout seul.",
           ],
         },
@@ -2106,6 +2106,7 @@ const music: AreaText = {
             "Un morceau **Sans audio** n’a pas de **Play** sur sa ligne : le groupe le joue en live, et **Lire en synchro** donne quand même le décompte à tous. Un morceau qui ne peut pas être lu ici a un avertissement à cette place : touche-le pour lire pourquoi.",
             "Pour un morceau qui n’est pas dans la setlist, touche **Lire un morceau hors setlist** (sous la setlist et dans **Options**) et choisis-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
             "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : ton audio s’arrête. **Désactiver** met fin à la régie sur ton appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintiens pour désactiver**), comme **Arrêter**. Quitter l’écran pendant que l’audio joue (**Quitter Live** ou **Quitter la répétition**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester** le laisse jouer, **Arrêter et quitter** l’arrête.",
+            "**Clic à droite**, à côté de **Play** quand le clic est d’un côté, repasse en stéréo d’une touche. Un morceau en cours n’est jamais coupé : ce changement, comme une nouvelle tonalité dans la setlist, part à son prochain **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "L’écran de la régie : la setlist à gauche avec un Play sur chaque morceau, Paper Boats en attente à droite, et Lire en synchro." },

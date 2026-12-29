@@ -98,7 +98,7 @@ const music: AreaModule = {
             "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top.",
             "Type the **Title**. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.",
             "Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. [[song-fields]] explains each one.",
-            "Tap **Save** at the top. The song joins the repertoire as **Learning**, unless you picked **Ready** under **Status & genre**, and its page opens.",
+            "Tap **Save** at the top. The song joins the repertoire as **Learning**, unless you picked **Ready** under **Status & genre**, and its page opens. With words and no backing track, the page then says **To make the words follow, add a backing track.**",
           ],
         },
         {
@@ -117,7 +117,7 @@ const music: AreaModule = {
           title: "Good to know",
           items: [
             "Closing before you save loses nothing you typed: it stays on this device, and **Add song** brings it back, with **Start over** to empty the page. A file you picked is not kept, so the app asks first.",
-            "With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back.",
+            "With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back. A backing track picked before the signal went isn’t dropped in silence: **Save** asks, **Wait** or **Save without the track**.",
             "Everyone else in the band gets one push. Songs that arrive together are one notice, not one each.",
           ],
         },
@@ -250,7 +250,7 @@ const music: AreaModule = {
           title: "Good to know",
           items: [
             "Close the editor without saving and nothing is lost: your changes stay on this device, and the next time you open it they are back, with **Discard** to drop them. If you picked a file that isn't uploaded yet, the app asks first.",
-            "With no signal, **Save** still works: the changes are sent later. A file needs a connection. If the save is refused, the editor stays open with your changes and says “Not saved. Nothing is lost.”",
+            "With no signal, **Save** still works: the changes are sent later. A file needs a connection. If the save is refused, the editor stays open with your changes and says “Not saved. Nothing is lost.” With a file picked and no signal, **Save** asks whether to wait or to save without it.",
             "If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows **Yours** and **Marta’s**, then **Keep both** (for band notes: hers, then yours), **Use mine** or **Use Marta’s**. Nothing is lost.",
             "What the screens need is in **Details**: the **Time**, and under **Track** the file, its tempo and the count-in: see [[song-live-settings]].",
           ],
@@ -1962,7 +1962,7 @@ const music: AreaModule = {
           items: [
             "With **2 bars** set on the song, the first bar counts in half time and the second in time.",
             "A song that starts before beat 1 counts up to its first note. With **First note on beat 4** you read 1 2 3 and come in on 4.",
-            "If somebody in the band counts out loud, the leader opens the count-in options and picks **Someone in the band** under **Who counts in**. Then press **Play** on the one: the song starts right away on every phone, with no numbers. **The app** goes back to 1 2 3 4.",
+            "If somebody in the band counts out loud, the leader opens the count-in options and picks **Someone in the band** under **Who counts in**. Then press **Play** on the one: the song starts right away on every phone, with no numbers. **The app** goes back to 1 2 3 4. **Press on the one** is written over the bar as a reminder.",
             "As the count ends, the song starts from bar 1 on every phone (after **Resume**, from the bar where it was paused) and the highlight moves with the band (see [[follow-the-tempo]]). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.",
           ],
         },
@@ -2113,6 +2113,7 @@ const music: AreaModule = {
             "A song with **No audio** has no **Play** on its row: the band plays it live, and **Play in sync** still counts everyone in. A song that can't play here has a warning in that place: tap it to read why.",
             "To play a song that isn't in the setlist, tap **Play a song not in the setlist** (under the setlist, and in **Options**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
             "To hand over, the other admin taps **Playback: run the tracks from here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving the screen while the audio plays (**Exit Live** or **Exit rehearsal**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay** keeps it playing, **Stop and exit** stops it.",
+            "**Click on the right**, beside **Play** when the click is on one side, goes back to stereo in one tap. A song that is playing is never cut: this, like a new key in the setlist, starts at its next **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "The playback screen: the setlist on the left with a Play on each song, Paper Boats cued on the right, and Play in sync." },
