@@ -51,7 +51,7 @@
 -- 195 → 355, 261 → 355, 269 → 355, 288 → 355, 301 → 355, 339 → 355, 350 → 355, 354 → 355.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
--- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 259 again: run 341 and 358 again.
+-- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 257 or 259 again: the whole order is in docs/release-checklist.md, step 1.
 -- 298 → 359 (bw_trg_deputy_gig_changed; 341 and 350 change other lines of it: any order).
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -175,7 +175,7 @@ FROM (VALUES
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
-  -- 362: the stage units by one rule. False: run 362 again (after 344, if 209 or 297 went in again).
+  -- 362: the stage units by one rule. False: run 362 again (if 209 or 297 went in again, the whole order in docs/release-checklist.md, step 1).
   ('bw_rider_view', '362', '209', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_contract_view', '362', '297', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
