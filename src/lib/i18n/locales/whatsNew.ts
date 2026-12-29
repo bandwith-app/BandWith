@@ -30,12 +30,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Der Text folgt dem Playback',
     pt: 'A letra acompanha o playback',
   },
-  'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, you can have the click apart, on one side.': {
-    it: 'Per gli admin: aggiungi una base e tocca Fai seguire il testo. Cambi la tonalità del brano e la base la segue. Con Pro puoi avere il click a parte, su un lato.',
-    es: 'Para admins: añade una pista y toca Haz que la letra siga. Cambia la tonalidad de la canción y la pista la sigue. Con Pro puedes tener el clic aparte, en un lado.',
-    fr: 'Pour les admins : ajoute une bande et touche Faire suivre les paroles. Change la tonalité du morceau et la bande suit. Avec Pro, tu peux avoir le clic à part, d’un côté.',
-    de: 'Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro kannst du den Klick getrennt auf eine Seite legen.',
-    pt: 'Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, você pode ter o clique à parte, de um lado.',
+  'For admins: add a backing track and tap Make the words follow. Say which key the file is in, and the track changes key with the song. With Pro, you can have the click apart, on one side.': {
+    it: 'Per gli admin: aggiungi una base e tocca Fai seguire il testo. Di’ in che tonalità è il file, e la base cambia tonalità con il brano. Con Pro puoi avere il click a parte, su un lato.',
+    es: 'Para admins: añade una pista y toca Haz que la letra siga. Di en qué tonalidad está el archivo, y la pista cambia de tonalidad con la canción. Con Pro puedes tener el clic aparte, en un lado.',
+    fr: 'Pour les admins : ajoute une bande et touche Faire suivre les paroles. Indique la tonalité du fichier, et la bande change de tonalité avec le morceau. Avec Pro, tu peux avoir le clic à part, d’un côté.',
+    de: 'Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Gib an, in welcher Tonart die Datei steht, und das Playback wechselt die Tonart mit dem Song. Mit Pro kannst du den Klick getrennt auf eine Seite legen.',
+    pt: 'Para admins: adicione um playback e toque em Fazer a letra acompanhar. Diga em que tom está o arquivo, e o playback muda de tom com a música. Com o Pro, você pode ter o clique à parte, de um lado.',
   },
   'A count-in like a drummer’s': {
     it: 'Un attacco come quello del batterista',

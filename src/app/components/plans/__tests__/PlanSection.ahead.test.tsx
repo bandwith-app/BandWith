@@ -100,7 +100,7 @@ describe('Plan before the plans start', () => {
     expect(await screen.findByText('The founding price is yours')).toBeInTheDocument();
     expect(screen.getByTestId('plan-founding')).toHaveTextContent('Pro is free for this band until March 31, 2027. Choose a plan by then and the founding price stays for as long as the plan is active.');
     expect(screen.getByText('Plans start on January 1, 2027')).toBeInTheDocument();
-    expect(plans()).toHaveTextContent('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(plans()).toHaveTextContent('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage, and the click apart from the backing track.');
     expect(plans()).toHaveTextContent('For people who run two or more bands.');
     expect(plans()).toHaveTextContent('Pro on up to 5 bands you run');
     expect(screen.queryByTestId('plan-checkout')).toBeNull();
@@ -207,7 +207,7 @@ describe('Plan in the review window, after a purchase or a failed answer (Dec 23
     await waitFor(() => expect(plans().querySelectorAll('[data-plan]')).toHaveLength(1));
     expect(plans().querySelector('[data-plan="bandleader"]')).not.toBeNull();
     expect(screen.queryByText(NOTICE)).toBeNull();
-    expect(screen.queryByText(/Free stays free/)).toBeNull();
+    expect(screen.queryByText(/free on every plan/)).toBeNull();
     expect(storeRow()).toEqual(STORE_ROW);
     expect(screen.getByTestId('plan-store-terms')).toHaveTextContent('Renews automatically until you cancel.');
     expect(screen.getByTestId('plan-manage')).toBeInTheDocument();

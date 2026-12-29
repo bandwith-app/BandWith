@@ -21,14 +21,14 @@ export const plansArticles: Article[] = [
     body: [
       {
         type: "p",
-        text: "The plan belongs to the band, not to a person. Every band starts on **Free**, and Free keeps every tool. **Pro** gives one band more room for its work with clients. **Bandleader** gives Pro to several bands run by the same person, with one payment. When a plan can be chosen, an admin sees the prices and the exact numbers in **Plan**.",
+        text: "The plan belongs to the band, not to a person. Every band starts on **Free**: music, the stage, your people and your money are free on every plan. **Pro** is for one band that works with clients, or wants the click apart from the backing track. **Bandleader** gives Pro to several bands run by the same person, with one payment. When a plan can be chosen, an admin sees the prices and the exact numbers in **Plan**.",
       },
       {
         type: "table",
         head: ["Plan", "For"],
         rows: [
-          ["**Free**", "Every band, with every tool and a limit on how many of a few things"],
-          ["**Pro**", "One band that works with clients often: more client events, admins, storage and chart history, and no BandWith mark on the documents"],
+          ["**Free**", "Every band: everything you need to play, with a limit on how many of a few things"],
+          ["**Pro**", "One band that works with clients often, or wants the click apart from the backing track: more client events, admins, storage and chart history, and no BandWith mark on the documents"],
           ["**Bandleader**", "One person who runs two or more bands: Pro on each of them, up to a number of bands"],
         ],
       },
@@ -40,6 +40,7 @@ export const plansArticles: Article[] = [
           "**Admins**: how many people run the band.",
           "**Storage**: the band's own files. Members' personal notes and files never count.",
           "The history in the **Analytics** charts.",
+          "The click apart from the backing track, on one side: with Pro.",
           "The “Made with BandWith” mark on quote and setlist PDFs.",
           "How many Free bands one person runs as admin.",
         ],
@@ -48,7 +49,7 @@ export const plansArticles: Article[] = [
         type: "list",
         title: "Never limited, on any plan",
         items: [
-          "Songs, setlists, the song screen and playback.",
+          "Songs, setlists, the song screen and playback, with the backing track as it is.",
           "Setlists kept on the device for no signal.",
           "Members and subs.",
           "Rehearsals, polls, chat, to-do lists and gear.",

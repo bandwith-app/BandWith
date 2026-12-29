@@ -449,7 +449,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Una canción sin cambios de tempo suena a un solo BPM.",
           "Los cambios de tempo no se usan mientras la banda toca su propio orden de secciones (ver [[live-v2-arrangement]]).",
           "Con Pro, la app también puede tocar el clic aparte, en un lado, a tempo con la pista. La pista tal como es sigue siendo gratis.",
-          "Una pista de más de 7 minutos no puede cambiar de tonalidad.",
+          "La pista cambia de tonalidad con la canción cuando dices la suya: en **Sonido**, **Este archivo está en**. Una pista de más de 7 minutos no puede cambiar de tonalidad.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Pista, en Tempo: el tempo encontrado en el archivo, el compás 1 y los botones para escucharlo." },

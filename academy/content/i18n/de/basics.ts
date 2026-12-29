@@ -279,7 +279,7 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
-            "**Der Text folgt dem Playback**: Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro kannst du den Klick getrennt auf eine Seite legen (siehe [[song-live-settings]]).",
+            "**Der Text folgt dem Playback**: Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Gib an, in welcher Tonart die Datei steht, und das Playback wechselt die Tonart mit dem Song. Mit Pro kannst du den Klick getrennt auf eine Seite legen (siehe [[song-live-settings]]).",
             "**Einzählen wie am Schlagzeug**: Gezählt wird jetzt 1 2 3 4. Du setzt nach der 4 ein. Wer als Admin leitet, wählt, wer einzählt: die App oder jemand aus der Band (siehe [[count-in]]).",
             "**Bühnenplan und Kanalliste**: Für Admins: Zeichne, wo alle stehen, oder tipp auf Positionen vorschlagen. Alle beantworten Wie schließt du dich an?, und die Kanalliste schreibt sich selbst (siehe [[input-list-for-the-engineer]]).",
             "**Ein Band-Rider, bereit zum Teilen**: Für Admins: Halte eure übliche Bühne im Band-Rider fest und teil ihn. Ein neuer Gig fragt je nach Art nach Rider und Vertrag und merkt sich, was du änderst (siehe [[band-rider]]).",

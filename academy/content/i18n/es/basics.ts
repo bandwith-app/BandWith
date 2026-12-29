@@ -278,7 +278,7 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
-            "**La letra sigue la pista**: Para admins: añade una pista y toca Haz que la letra siga. Cambia la tonalidad de la canción y la pista la sigue. Con Pro puedes tener el clic aparte, en un lado (consulta [[song-live-settings]]).",
+            "**La letra sigue la pista**: Para admins: añade una pista y toca Haz que la letra siga. Di en qué tonalidad está el archivo, y la pista cambia de tonalidad con la canción. Con Pro puedes tener el clic aparte, en un lado (consulta [[song-live-settings]]).",
             "**Una entrada como la del batería**: La cuenta ahora es 1 2 3 4. Entras después del 4. El admin que dirige elige quién da la entrada: la app o alguien de la banda (consulta [[count-in]]).",
             "**Plano de escenario y lista de canales**: Para admins: dibuja dónde va cada uno, o toca Sugerir posiciones. Cada músico responde a ¿Cómo te conectas?, y la lista de canales se escribe sola (consulta [[input-list-for-the-engineer]]).",
             "**Un rider de la banda, listo para compartir**: Para admins: guarda el escenario de siempre en el rider de la banda y compártelo. Un concierto nuevo pide rider y contrato según el tipo, y recuerda lo que cambias (consulta [[band-rider]]).",

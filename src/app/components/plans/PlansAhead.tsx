@@ -24,7 +24,7 @@ export const PlansAhead: React.FC<{
       {/* Walk 12-28, G12: what Free will be, before what costs. */}
       <div className="flex flex-col gap-1">
         <h3 className="bw-label-md">Free</h3>
-        <p className="bw-body-sm">{t('Every tool, for every member, with these limits:')}</p>
+        <p className="bw-body-sm">{t('Everything you need to play, for every member, with these limits:')}</p>
         <dl className="bw-body-sm flex flex-col gap-1 pt-1" data-testid="plans-ahead-free">
           {freeLimitRows().map((r) => (
             <div key={r.label} className="flex items-baseline gap-3">

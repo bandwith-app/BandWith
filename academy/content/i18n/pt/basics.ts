@@ -279,7 +279,7 @@ const basics: AreaText = {
           type: "list",
           title: "Nesta versão",
           items: [
-            "**A letra acompanha o playback**: Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, você pode ter o clique à parte, de um lado (veja [[song-live-settings]]).",
+            "**A letra acompanha o playback**: Para admins: adicione um playback e toque em Fazer a letra acompanhar. Diga em que tom está o arquivo, e o playback muda de tom com a música. Com o Pro, você pode ter o clique à parte, de um lado (veja [[song-live-settings]]).",
             "**Uma contagem como a do baterista**: A contagem agora é 1 2 3 4. Você entra depois do 4. O admin que conduz escolhe quem faz a contagem: o app ou alguém da banda (veja [[count-in]]).",
             "**Mapa de palco e lista de canais**: Para admins: desenhe onde cada um fica, ou toque em Sugerir posições. Cada músico responde a Como você se conecta?, e a lista de canais se escreve sozinha (veja [[input-list-for-the-engineer]]).",
             "**Um rider da banda, pronto para compartilhar**: Para admins: guarde o palco de sempre no rider da banda e compartilhe. Um show novo pede rider e contrato conforme o tipo, e lembra o que você muda (veja [[band-rider]]).",

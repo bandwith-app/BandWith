@@ -42,7 +42,7 @@ export const LaunchNoticeCard: React.FC<{ bandId: string; onOpenPlan?: () => voi
       <Crown aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
       <button type="button" data-card-primary onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
         <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
-        <span className="bw-body-sm">{t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}</span>
+        <span className="bw-body-sm">{t('Music, the stage, your people and your money are free on every plan. Pro is for bands that work with clients, or want the click apart from the backing track.')}</span>
       </button>
       <button
         type="button"

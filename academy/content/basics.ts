@@ -286,7 +286,7 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
-            "**Words that follow the track**: For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, you can have the click apart, on one side (see [[song-live-settings]]).",
+            "**Words that follow the track**: For admins: add a backing track and tap Make the words follow. Say which key the file is in, and the track changes key with the song. With Pro, you can have the click apart, on one side (see [[song-live-settings]]).",
             "**A count-in like a drummer’s**: The count is now 1 2 3 4. You come in after 4. The admin who leads picks who counts in: the app, or someone in the band (see [[count-in]]).",
             "**Your stage plot and input list**: For admins: draw where everyone stands, or tap Suggest positions. Each musician answers How do you plug in?, and the input list writes itself (see [[input-list-for-the-engineer]]).",
             "**One band rider, ready to share**: For admins: keep your usual stage as the band rider and share it. A new gig asks for a rider and a contract by its kind, and remembers what you change (see [[band-rider]]).",

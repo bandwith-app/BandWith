@@ -86,7 +86,7 @@ export function planLine(ent: Entitlements | null | undefined, now: Date): strin
   // W-5: a member never pays for the band; "Free for now" read like a bill coming.
   if (!ent.isAdmin) return t('Your band is on {plan}. Your admin manages the plan; you never pay for the band.', { plan: planName(ent) });
   if (!ent.enforced) return t('Free for now: every tool, as your role allows.');
-  if (ent.plan === 'free') return t('Every tool, with limits on how many.');
+  if (ent.plan === 'free') return t('Everything you need to play, with a few limits.');
   if (ent.source === 'trial' && ent.trialEndsAt) {
     const days = Math.max(1, Math.ceil((Date.parse(ent.trialEndsAt) - now.getTime()) / DAY_MS));
     return days === 1 ? t('Trial: 1 day left.') : t('Trial: {count} days left.', { count: days });
@@ -241,7 +241,7 @@ export function planIncludes(plan: 'pro' | 'bandleader', ent: Entitlements | nul
 /** The same before the plans start: nothing is sold yet, so these are the numbers of the pricing page. */
 export const planWillInclude = (plan: 'pro' | 'bandleader'): string => includesText(plan, true, LIMITS.bandleaderBands);
 
-/** What Free will be limited to, before the plans start: the numbers of the pricing page, one a row so none needs a plural. */
+/** What Free will be limited to, before the plans start: the numbers of the pricing page, one a row so none needs a plural, and what only Pro has. */
 export function freeLimitRows(): { label: string; value: string }[] {
   const n = (v: number) => new Intl.NumberFormat(intlLocale()).format(v);
   const { free } = LIMITS;
@@ -251,6 +251,7 @@ export function freeLimitRows(): { label: string; value: string }[] {
     { label: t('Storage'), value: t('{storage} GB', { storage: n(Number.parseInt(free.storage, 10)) }) },
     { label: t('Money charts'), value: t('Last {days} days', { days: free.chartDays }) },
     { label: t('Free bands you can run as admin'), value: n(free.bandsAsAdmin) },
+    { label: t('Click apart from the backing track'), value: t('With Pro') },
   ];
 }
 
@@ -258,12 +259,12 @@ function includesText(plan: 'pro' | 'bandleader', written: boolean, bands?: numb
   const room = { admins: LIMITS.pro.admins, storage: Number.parseInt(LIMITS.pro.storage, 10) };
   if (plan === 'pro') {
     return written
-      ? t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage.', room)
-      : t('Everything in Free, plus more room for client events, admins and storage.');
+      ? t('Everything in Free, plus unlimited client events, up to {admins} admins and {storage} GB of storage, and the click apart from the backing track.', room)
+      : t('Everything in Free, plus more room for client events, admins and storage, and the click apart from the backing track.');
   }
   return written && bands
-    ? t('Pro on up to {bands} bands you run: unlimited client events, up to {admins} admins and {storage} GB of storage for each.', { ...room, bands })
-    : t('Pro on the bands you run, with one payment: more room for client events, admins and storage.');
+    ? t('Pro on up to {bands} bands you run: unlimited client events, up to {admins} admins and {storage} GB of storage for each, and the click apart from the backing track.', { ...room, bands })
+    : t('Pro on the bands you run, with one payment: more room for client events, admins and storage, and the click apart from the backing track.');
 }
 
 export interface PlanNotice {

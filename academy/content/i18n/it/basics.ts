@@ -279,7 +279,7 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
-            "**Il testo segue la base**: Per gli admin: aggiungi una base e tocca Fai seguire il testo. Cambi la tonalità del brano e la base la segue. Con Pro puoi avere il click a parte, su un lato (vedi [[song-live-settings]]).",
+            "**Il testo segue la base**: Per gli admin: aggiungi una base e tocca Fai seguire il testo. Di’ in che tonalità è il file, e la base cambia tonalità con il brano. Con Pro puoi avere il click a parte, su un lato (vedi [[song-live-settings]]).",
             "**Un attacco come quello del batterista**: Ora il conteggio è 1 2 3 4. Entri dopo il 4. L’admin che guida sceglie chi dà l’attacco: l’app o qualcuno della band (vedi [[count-in]]).",
             "**Pianta palco e input list**: Per gli admin: disegna dove sta ognuno, o tocca Suggerisci posizioni. Ogni musicista risponde a Come ti colleghi?, e l’input list si scrive da sola (vedi [[input-list-for-the-engineer]]).",
             "**Un rider della band, pronto da condividere**: Per gli admin: tieni il solito palco nel rider della band e condividilo. Un nuovo gig chiede rider e contratto secondo il tipo, e ricorda cosa cambi (vedi [[band-rider]]).",

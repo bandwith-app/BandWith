@@ -43,7 +43,7 @@ const not = `<ul class="gn">${NOT.map(([t, x]) => `<li><i data-i="x"></i><h3>${t
 
 const price = `<div class="gp">
   <article><h3>Free</h3><p class="gp-n">$0</p><p>Everything you need to play, for the whole band, with no time limit. One new client event a month.</p></article>
-  <article><h3>Pro</h3><p class="gp-n">${F.pro.month}</p><p>A month per band, or ${F.pro.year} a year. Unlimited client events, your own logo and colors, up to three admins.</p></article>
+  <article><h3>Pro</h3><p class="gp-n">${F.pro.month}</p><p>A month per band, or ${F.pro.year} a year. Unlimited client events, up to three admins, and the click apart from the backing track.</p></article>
   <article><h3>Bandleader</h3><p class="gp-n">${F.bandleader.month}</p><p>A month, or ${F.bandleader.year} a year. Pro on up to five bands you run.</p></article>
 </div><p class="gmore">Members and subs never pay. <a href="/pricing/">Every plan, side by side</a></p>
 <div class="gd"><h3>Phone, tablet or computer</h3>${byIos(

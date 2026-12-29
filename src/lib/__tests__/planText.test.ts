@@ -67,7 +67,7 @@ describe('plan text: the line under the name', () => {
   });
 
   it('admins: Free', () => {
-    expect(planLine(ent(), now)).toBe('Every tool, with limits on how many.');
+    expect(planLine(ent(), now)).toBe('Everything you need to play, with a few limits.');
   });
 
   it('admins: a trial counts the days left', () => {
@@ -226,8 +226,8 @@ describe('plan text: the launch notice', () => {
   });
 
   it('Dec 23: before the start each plan says the numbers of the pricing page', () => {
-    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
-    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.');
+    expect(planWillInclude('pro')).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage, and the click apart from the backing track.');
+    expect(planWillInclude('bandleader')).toBe('Pro on up to 5 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each, and the click apart from the backing track.');
   });
 
   it('the plans page lives on the web app', () => {
@@ -259,12 +259,12 @@ describe('plan text: what a plan includes', () => {
   const free = ent({ limits: rows('free') });
 
   it('Pro: the counted limits of the pricing page', () => {
-    expect(planIncludes('pro', free)).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage.');
+    expect(planIncludes('pro', free)).toBe('Everything in Free, plus unlimited client events, up to 3 admins and 10 GB of storage, and the click apart from the backing track.');
   });
 
   it('Bandleader: Pro on each band, up to the server’s number of bands', () => {
     expect(planIncludes('bandleader', free, 4)).toBe(
-      'Pro on up to 4 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each.',
+      'Pro on up to 4 bands you run: unlimited client events, up to 3 admins and 10 GB of storage for each, and the click apart from the backing track.',
     );
   });
 
@@ -281,8 +281,8 @@ describe('plan text: what a plan includes', () => {
 
   // Production, 2026-12-10: plan_limits has no rows and plan_settings no bandleader_band_cap.
   it('limits not written on the server: words, no numbers, nothing "unlimited"', () => {
-    expect(planIncludes('pro', ent())).toBe('Everything in Free, plus more room for client events, admins and storage.');
-    expect(planIncludes('bandleader', ent(), null)).toBe('Pro on the bands you run, with one payment: more room for client events, admins and storage.');
+    expect(planIncludes('pro', ent())).toBe('Everything in Free, plus more room for client events, admins and storage, and the click apart from the backing track.');
+    expect(planIncludes('bandleader', ent(), null)).toBe('Pro on the bands you run, with one payment: more room for client events, admins and storage, and the click apart from the backing track.');
     expect(planIncludes('bandleader', free, null)).toBe(planIncludes('bandleader', ent(), null));
     expect(planIncludes('bandleader', ent(), 5)).toBe(planIncludes('bandleader', ent(), null));
     for (const e of [ent(), ent({ limits: { admins: null, storage_mb: null } }), null]) {

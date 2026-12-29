@@ -106,7 +106,7 @@ export function bandleaderAdvice(offer: BandleaderOffer | null | undefined): Ban
     };
   }
   const need = offer.bands.filter((b) => b.needsPro);
-  if (need.length === 0) return { kind: 'none', text: t('None of your bands needs Pro right now. Free has every tool.') };
+  if (need.length === 0) return { kind: 'none', text: t('None of your bands needs Pro right now. Free has everything you need to play.') };
   if (need.length === 1) {
     return { kind: 'pro_cheaper', text: t('Only {band} needs Pro right now. Pro on that band costs less than Bandleader.', { band: need[0].name }) };
   }

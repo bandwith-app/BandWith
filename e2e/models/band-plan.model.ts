@@ -28,7 +28,7 @@ export const bandPlan = defineLifecycle({
       on: { SWITCH_ON: 'free' },
     },
     free: {
-      see: 'Settings → Plan: Free, "Every tool, with limits on how many." and the meters.',
+      see: 'Settings → Plan: Free, "Everything you need to play, with a few limits." and the meters.',
       source: 'PlanSection.tsx; planText.ts planLine, planUsageRows',
       on: { START_TRIAL: 'trial', SUBSCRIBE: 'pro', GRANT: 'granted' },
     },
