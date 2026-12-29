@@ -13,7 +13,8 @@
 --     With the answer goes the band rider's list as the app made it, over the
 --     version it read (p_seen; 'stale': read it again). A member may change
 --     their own channels only, by their ids ("m.<end of their id>.<…>"):
---     band_stage itself stays writable by admins alone (208).
+--     band_stage itself stays writable by admins alone (208). Twelve instruments
+--     each, at most: a thirteenth is refused, one already there still changes.
 --  3. bw_ask_plug_in: an admin asks a member who hasn't answered. One notice,
 --     in their language, once a day at most; pushed as an event_update (301).
 --     It says who asks and where to answer: a 2.0.2 phone only shows its words.
@@ -23,7 +24,7 @@
 --     nothing more: they say what that person owns and plays through, and the
 --     band has no use for it. The band rider's channels stay the admins' to edit.
 --
--- Additive, idempotent. Needs 208, 250 (bw_series_lang), 312 (bw_display_name).
+-- Additive, idempotent. Needs 208, 250 (bw_series_lang), 312 (bw_display_name), 325 (bw_guard_personal_bands).
 -- To take it off:
 -- @undo
 -- BEGIN;
@@ -98,6 +99,13 @@ BEGIN
     IF EXISTS (SELECT 1 FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id AND x.instrument = p_instrument AND x.set_by = 'self') THEN
       RETURN 'theirs';
     END IF;
+  END IF;
+
+  -- Two at once count one after the other.
+  PERFORM pg_advisory_xact_lock(hashtextextended('bw_plug_in:' || p_band_id || ':' || p_user_id, 0));
+  IF NOT EXISTS (SELECT 1 FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id AND x.instrument = p_instrument)
+     AND (SELECT count(*) FROM public.band_plug_ins x WHERE x.band_id = p_band_id AND x.user_id = p_user_id) >= 12 THEN
+    RAISE EXCEPTION 'Twelve instruments at most' USING ERRCODE = '22023'; -- 361
   END IF;
 
   IF p_inputs IS NOT NULL THEN
@@ -206,6 +214,9 @@ DROP TRIGGER IF EXISTS bw_band_member_zz_left_plug ON public.band_members;
 CREATE TRIGGER bw_band_member_zz_left_plug
   AFTER DELETE OR UPDATE OF is_active ON public.band_members
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_left_plug_ins();
+
+-- 325: a personal place (My songs) has no band to plug in for: its guard goes on every table with a band_id.
+SELECT public.bw_guard_personal_bands();
 
 NOTIFY pgrst, 'reload schema';
 

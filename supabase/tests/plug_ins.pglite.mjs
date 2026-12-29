@@ -30,6 +30,8 @@ CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT 
   SELECT EXISTS (SELECT 1 FROM public.band_members WHERE band_id = p_band_id AND user_id = p_user_id AND is_active); $f$;
 CREATE FUNCTION public.bw_display_name(p uuid) RETURNS text LANGUAGE sql AS $f$ SELECT CASE WHEN p = '${LEO}' THEN 'Leo M.' END $f$;
 CREATE FUNCTION public.bw_series_lang(p_user uuid) RETURNS text LANGUAGE sql AS $f$ SELECT CASE WHEN p_user = '${SAM}' THEN 'it' ELSE 'en' END $f$;
+-- 325's own is tried on the whole schema (run_again).
+CREATE FUNCTION public.bw_guard_personal_bands() RETURNS integer LANGUAGE sql AS $f$ SELECT 0 $f$;
 INSERT INTO auth.users VALUES ('${LEO}'), ('${SAM}'), ('${MARTA}'), ('${STRANGER}');
 INSERT INTO bands VALUES ('${BAND}', 'Velvet Static');
 INSERT INTO band_members VALUES ('${BAND}', '${LEO}', 'admin'), ('${BAND}', '${SAM}', 'member'), ('${BAND}', '${MARTA}', 'member');
@@ -59,6 +61,10 @@ ok((await set(STRANGER, STRANGER, 'drums', ['one'])) === '42501' && (await set(L
 ok((await set(null, SAM, 'guitar', ['amp'])) === '42501', 'nobody signed out');
 ok((await set(SAM, SAM, 'guitar', [])) === '23514', 'an answer has something in it');
 ok((await set(SAM, SAM, 'guitar', ['x'.repeat(161)])) === '23514' && (await set(SAM, SAM, 'guitar', Array(9).fill('amp'))) === '23514' && (await set(SAM, SAM, 'guitar', ['amp', null])) === '23514', 'nor something huge');
+for (let i = 2; i <= 12; i++) await set(MARTA, MARTA, `made-up-${i}`, ['one']);
+ok((await set(MARTA, MARTA, 'drums', ['one'])) === 'ok' && (await set(MARTA, MARTA, 'made-up-13', ['one'])) === '22023' && (await set(LEO, MARTA, 'made-up-13', ['one'])) === '22023', 'twelve instruments each, and no more, whoever asks');
+ok((await set(MARTA, MARTA, 'drums', ['two'])) === 'ok' && (await plug(MARTA, 'drums')).picks[0] === 'two' && (await set(SAM, SAM, 'keys', ['one'])) === 'ok', 'one of the twelve still changes, and others have their own');
+await db.exec(`DELETE FROM band_plug_ins WHERE user_id = '${MARTA}' OR instrument = 'keys'`);
 ok((await as(MARTA, 'SELECT 1 FROM band_plug_ins')).length === 1 && (await as(STRANGER, 'SELECT 1 FROM band_plug_ins')).length === 0, 'the band reads it, others don’t');
 ok((await as(SAM, `UPDATE band_plug_ins SET set_by='self'`)) === '42501', 'nobody writes the table');
 

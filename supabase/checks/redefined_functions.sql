@@ -51,7 +51,8 @@
 -- 195 → 355, 261 → 355, 269 → 355, 288 → 355, 301 → 355, 339 → 355, 350 → 355, 354 → 355.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
--- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 259 again: run 341 and 358 again.
+-- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 257 or 259 again: the whole order is in docs/release-checklist.md, step 1.
+-- 298 → 359 (bw_trg_deputy_gig_changed; 341 and 350 change other lines of it: any order).
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -125,6 +126,7 @@ FROM (VALUES
   -- 358: the playback notice. False: run 358 again (341's line in this function is checked below).
   ('bw_trg_stage_manager_notify', '358', '257, 259', 'ELSE ''You run playback for '' || v_title END; -- 358'),
   ('bw_trg_stage_manager_notify', '358', '257, 259', '''La regia è tua: '' || v_title'),
+  ('bw_trg_stage_manager_notify', '358', '257, 259', '-- 358: called off, played or a draft: nothing to run.'),
   -- 357: a moved night knows the date it took the place of. One of these false: run 357 again. 356's lines stay in the first
   -- (release_migrations.sql has them).
   ('bw_move_rehearsal_date', '357', '195, 355, 356', 'jsonb_build_object(''moved_from'', p_date); -- 357'),
@@ -173,7 +175,7 @@ FROM (VALUES
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)'),
-  -- 362: the stage units by one rule. False: run 362 again (after 344, if 209 or 297 went in again).
+  -- 362: the stage units by one rule. False: run 362 again (if 209 or 297 went in again, the whole order in docs/release-checklist.md, step 1).
   ('bw_rider_view', '362', '209', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_contract_view', '362', '297', 'public.bw_stage_units_of(b.id) /* 362 */'),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
@@ -195,6 +197,8 @@ FROM (VALUES
   ('bw_plan_ending_text', '347', '164', 'WHEN ''body.founding'' THEN'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_sub_email_moot', '350', '292', 'WHERE q.id = v.request_id AND q.closed_reason IS NULL AND q.status = ''pending'' AND q.yes_before IS NOT NULL)) AND NOT EXISTS ('),
+  -- 359 changes this one last: its row goes before the lines of 350.
+  ('bw_trg_deputy_gig_changed', '359', '086, 290, 298, 341, 350', '-- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too.'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'PERFORM public.bw_deputy_reask(NEW.id, coalesce(OLD.event_date, OLD.date), coalesce(OLD.start_time, OLD.time));'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'IF public.bw_answer_kept(NEW.id, r.id) THEN -- 350'),
   ('bw_trg_deputy_gig_changed', '350', '086, 290, 298, 341', 'OLD.start_time := (public.bw_answers_mark(NEW.id) #>> ''{was,start}'')::time;'),
@@ -223,7 +227,7 @@ FROM (VALUES
   ('bw_member_statement', '353', '207, 338', '-- 353: their own rows'),
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
   ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
-  -- 359: For the band on a sub's link. False: run 359 again.
+  -- 359: For the band on a sub's link; and a sub's quiet line has one writer. False: run 359 again.
   ('bw_deputy_request_extras', '359', '253, 298', 'jsonb_build_object(''for_band'', ('),
   ('bw_create_gig_series', '359', '250, 260', 'nullif(p_series -> ''for_band'', ''null''::jsonb)'),
   ('bw_series_add_nights', '359', '250, 259', 'THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> ''on_site'')), ''{}'') END'),

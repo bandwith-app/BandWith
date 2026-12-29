@@ -15,7 +15,7 @@
 -- Samoa. Meters everywhere else, the UK and Canada too.
 --
 -- Additive: two functions, one line in two live bodies. No row changed. Idempotent. Needs 216, 209 and 297.
--- Run 209 or 297 again: run 362 again. An app of before doesn't call bw_my_stage_units and reads as before; the
+-- Run 209 or 297 again: the whole order, 362 last, is in docs/release-checklist.md, step 1. An app of before doesn't call bw_my_stage_units and reads as before; the
 -- new app without 362 does too.
 --
 -- To take it off:

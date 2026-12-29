@@ -100,6 +100,9 @@ await db.exec(s298.slice(from, s298.indexOf('$$;', from) + 3));
 const notice = s298.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_event_details_notice');
 await db.exec(s298.slice(notice, s298.indexOf('EXECUTE FUNCTION public.bw_trg_event_details_notice();', notice) + 56));
 
+const changed = s298.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_deputy_gig_changed()');
+await db.exec(s298.slice(changed, s298.indexOf('$$;', changed) + 3));
+
 const mig = readFileSync(MIG, 'utf8');
 try {
   await db.exec(mig);
@@ -161,6 +164,12 @@ ok(all.length === 3 && all.every((n) => n.set_count === 3 && n.performance_minut
 ok((await series(said, id(90))).series_id === made.series_id && (await nights(made.series_id)).length === 3, 'the same request again makes nothing');
 await db.query(`SELECT public.bw_series_add_nights('${made.series_id}', ARRAY['2099-02-06']::date[])`);
 ok((await nights(made.series_id)).every((n) => n.dress_code === 'All black' && n.set_count === 3), 'a night added later has it too');
+for (const [what, bad] of [['a list', ['x']], ['something huge', { arrival_notes: 'x'.repeat(290), extra: Array.from({ length: 900 }, (_, i) => `${i}x`) }]]) {
+  ok(await series(bad).then(() => false, (e) => e.code === '23514'), `a series doesn't keep ${what}`);
+}
+const full = { set_count: 20, performance_minutes: 600, dress_code: '\u{1F3A9}'.repeat(100), meal_included: true, meal_time: '19:15', meal_place: '\u{1F35D}'.repeat(100),
+  arrival_notes: '\u{1F697}'.repeat(300), on_site: Array.from({ length: 12 }, (_, i) => `${i}${'\u00e8'.repeat(70)}`) };
+ok((await nights((await series(full)).series_id)).length === 3, 'every field full fits');
 for (const nothing of [undefined, null, { on_site: null }]) {
   const bare = await nights((await series(nothing)).series_id);
   ok(bare.length === 3 && bare.every((n) => n.set_count === null && n.dress_code === null && n.meal_included === null && n.on_site === null),
@@ -196,12 +205,16 @@ ok(got.find((n) => n.user_id === MEMBER).data.b8_body === 'Changed: sets, dress 
 await change(`title = 'Harbor Night II'`);
 got = await lines();
 ok(got.find((n) => n.user_id === MEMBER).data.details.includes('title') && got.find((n) => n.user_id === MEMBER).data.details.includes('dress'), 'a new name keeps what was unread');
-ok(!got.find((n) => n.user_id === SUB).data.details.includes('title'), 'a name is not a sub’s news');
+ok(got.length === 3 && got.find((n) => n.user_id === SUB).data.details.includes('title') && got.find((n) => n.user_id === SUB).data.details.includes('dress'), 'the sub’s too');
 
 await clear();
 await change(`title = 'Harbor Night'`);
 got = await lines();
-ok(got.length === 2 && got.every((n) => n.type === 'event_update' && n.data.b8_title === 'details.name.title|Harbor Night'), 'a name alone: 280’s words, the lineup only');
+ok(got.length === 3 && got.every((n) => n.data.b8_title === 'details.name.title|Harbor Night'), 'a name alone: 280’s words, to the lineup and the sub');
+await clear();
+await change(`notes = 'Ask for Sam.'`);
+ok((await lines()).length === 3, 'so are the notes');
+await change(`notes = NULL`);
 await clear();
 await change(`performance_minutes = 90, set_count = NULL`);
 await clear();
@@ -224,6 +237,7 @@ await db.exec(`SELECT set_config('t.mark', '', false)`);
 // The undo in the header: the function as it was, the columns gone, and it goes back in.
 const undo = mig.slice(mig.indexOf('-- @undo') + 8, mig.indexOf('-- @end')).replace(/^-- ?/gm, '');
 await db.exec(undo);
+await db.exec(undo); // twice: safe to run again
 const gone = (await db.query(`SELECT count(*)::int n FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'events' AND column_name IN ('set_count', 'arrival_notes', 'on_site')`)).rows[0].n;
 ok(gone === 0 && (await extras('yes')).for_band === undefined && (await extras('yes')).notes === 'Ask for Nora.', 'undone: no column, the notes as before');
 ok((await db.query(`SELECT pg_get_triggerdef(oid) d FROM pg_trigger WHERE tgname = 'bw_event_details_notice'`)).rows[0].d.includes('bw_trg_event_details_notice()'), 'and 298’s own line is back');

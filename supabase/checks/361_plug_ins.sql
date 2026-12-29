@@ -12,4 +12,10 @@ SELECT 'signed-in people call set and ask, signed out nobody',
 UNION ALL
 SELECT 'who leaves takes their answers',
        EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_band_member_zz_left_plug' AND tgrelid = 'public.band_members'::regclass AND tgenabled <> 'D')
-         AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_trg_left_plug_ins()'), 'EXECUTE'), true);
+         AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_trg_left_plug_ins()'), 'EXECUTE'), true)
+UNION ALL
+SELECT 'a personal place keeps no answers and no asks (325)',
+       (SELECT count(*) = 2 FROM pg_trigger WHERE tgname = 'aa_bw_personal_band' AND tgrelid IN ('public.band_plug_ins'::regclass, 'public.band_plug_asks'::regclass) AND tgenabled <> 'D')
+UNION ALL
+SELECT 'twelve instruments each, at most',
+       coalesce(strpos(pg_get_functiondef(to_regprocedure('public.bw_set_plug_in(uuid, uuid, text, text[], timestamptz, jsonb, jsonb, boolean)')), 'Twelve instruments at most') > 0, false);

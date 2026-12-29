@@ -144,7 +144,7 @@
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
 # == first half: before the builds go to the stores (checklist, step 1)
-# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 355, 356, 357, 359; the dry run
+# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 355, 356, 357, 359, 360, 361, 362, 363, 364; the dry run
 # checks that nothing else is missing). The app stays up without them, but what they are for doesn't work: it goes out after.
 # In production already (Dec 28): everything above this line.
 # until then: col song_scores.anchor
@@ -156,7 +156,9 @@
 # until then: rpc bw_answer_night, col event_night_answers., col event_night_answers.answer, col event_night_answers.answered_at, col event_night_answers.event_id, col event_night_answers.night, col event_night_answers.start_time, col event_night_answers.user_id
 # 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
 # until then: col events.moved_from
-# 359 is NOT one of these: the new app names its columns in every read of a gig. It goes in before the web app.
+# 359 is listed for the dry run alone, it can NOT come after: the new app names its columns in every read of a gig, and
+# without them no gig opens. It goes in before the web app.
+# until then: col events.arrival_notes, col events.meal_included, col events.meal_place, col events.meal_time, col events.on_site, col events.set_count
 # Until 360, a song with a Track page can't be saved: it goes in before the app too.
 # until then: col songs.track_plan
 345 #820 feat/owner-bands-bandleader 0d7f5166
@@ -171,15 +173,21 @@
 355 #825 feat/one-night c7565b4f
 356 #825 fix/people-walk 92781e55
 357 #825 fix/people-walk 92781e55
-358 #825 feat/antonio-2 3d5e72e7
-359 #825 fix/walk-7 8e18495d
+358 #825 feat/db-review-7 f81aa76d
+359 #825 feat/db-review-7 f81aa76d
 360 #825 feat/track-words 82bd55fc
-361 #825 feat/input-words 1ac1f08f
+# Until 361 the app shows nothing of how everyone plugs in.
+# until then: col band_plug_asks., col band_plug_asks.asked_at, col band_plug_asks.band_id, col band_plug_asks.user_id
+# until then: col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.user_id
+# until then: rpc bw_ask_plug_in, rpc bw_set_plug_in
+361 #825 feat/db-review-7 f81aa76d
 # Until 362 the app and the venue read feet or meters as before.
 # until then: rpc bw_my_stage_units
-362 #825 feat/stage-words 16ba4873
+362 #825 feat/db-review-7 e6cd6fc5
 # Until 363 the choice of who counts in isn't saved: the app counts.
 # until then: col bands.count_in_by
 363 #825 feat/count-words ef578a66
-364 #825 feat/needs-words 807c3512
+# Until 364 what a kind of gig goes without stays on each device.
+# until then: col bands.gig_not_needed
+364 #825 feat/db-review-7 f81aa76d
 # == second half: release day (checklist, step 5): nothing in this release

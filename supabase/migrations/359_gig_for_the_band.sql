@@ -37,18 +37,21 @@
 --
 -- A change is told, quietly (a walk of 2.0, Dec 2026): one line in the inbox,
 -- no sound and no phone notification, to who is on the lineup and to a sub with
--- an account who said yes or "not sure yet". It is the line 280 wrote for a new
+-- an account who said yes or "not sure yet". It is the line 298 (#280) wrote for a new
 -- name or new notes, now one for all of them: a newer change takes the place of
 -- an unread one and says what that one said too. The trigger
 -- bw_event_details_notice now calls bw_trg_event_band_notice; 298's function
--- stays, unused, for the undo. Never for a quote or a possible gig (178), a
+-- stays, unused, for the undo. The subs' new name and notes were written by
+-- bw_trg_deputy_gig_changed (298, feedback #280): that line took away an unread "Changed: dress
+-- code". One writer now: that function no longer says them (its part is left as
+-- it is, never reached, because 341 has a line in it). Never for a quote or a possible gig (178), a
 -- canceled or past gig, or a residency's "all upcoming nights". Never the client.
 --
 -- Additive: no row changed. Idempotent. Needs 081, 247, 260, 298 (and 259's
--- bw_series_add_nights) and 341.
--- Run 253 or 298 again (they write the whole function): run 330, 337 and 359
--- again. Run 250, 259 or 260 again: run 359 again. Run 280, 290 or 298 again:
--- run 359 again (they give the trigger back to their own function).
+-- bw_series_add_nights), 341 and 350.
+-- One of those run again: 359 goes last, after what else it asks for. The whole
+-- order for each is in docs/release-checklist.md, step 1, tried by
+-- supabase/tests/run_again.pglite.mjs (253, then 359, stops: 298 goes between).
 --
 -- BEFORE the app that reads these columns: that app names them in every read of
 -- a gig.
@@ -62,6 +65,7 @@
 --   r record;
 --   v_def text;
 -- BEGIN
+--   IF to_regprocedure('public.bw_359_lines()') IS NULL THEN RETURN; END IF;
 --   FOR r IN SELECT * FROM public.bw_359_lines() LOOP
 --     v_def := pg_get_functiondef(r.fn::regprocedure);
 --     CONTINUE WHEN strpos(v_def, r.now) = 0 AND strpos(v_def, r.was) > 0;
@@ -102,6 +106,9 @@ BEGIN
      OR to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NULL THEN
     RAISE EXCEPTION '359 needs 298 (the quiet inbox line) and 341';
   END IF;
+  IF to_regprocedure('public.bw_trg_deputy_gig_changed()') IS NULL THEN
+    RAISE EXCEPTION '359 needs 298 (bw_trg_deputy_gig_changed)';
+  END IF;
 END
 $guard$;
 
@@ -135,6 +142,10 @@ COMMENT ON COLUMN public.events.on_site IS
 ALTER TABLE public.gig_series ADD COLUMN IF NOT EXISTS for_band jsonb;
 COMMENT ON COLUMN public.gig_series.for_band IS
   'What New gig said for the band (359): every night of the series is made with it. NULL: nothing said.';
+-- What fits in a night's own fields, all of them full, and no more.
+ALTER TABLE public.gig_series DROP CONSTRAINT IF EXISTS gig_series_for_band_check;
+ALTER TABLE public.gig_series ADD CONSTRAINT gig_series_for_band_check
+  CHECK (for_band IS NULL OR (jsonb_typeof(for_band) = 'object' AND pg_column_size(for_band) <= 5000));
 
 -- 081: members read events by column.
 GRANT SELECT (set_count, meal_included, meal_time, meal_place, arrival_notes, on_site) ON public.events TO authenticated;
@@ -181,6 +192,15 @@ $a$,
            s.for_band ->> 'arrival_notes',
            CASE WHEN jsonb_typeof(s.for_band -> 'on_site') = 'array'
                 THEN nullif(ARRAY(SELECT jsonb_array_elements_text(s.for_band -> 'on_site')), '{}') END
+$b$),
+    -- 280's line for the subs is bw_trg_event_band_notice's: two writers, and the second took away what the first said.
+    ('public.bw_trg_deputy_gig_changed()',
+     $a$  IF NEW.title IS DISTINCT FROM OLD.title THEN v_details := array_append(v_details, 'title'::text); END IF;
+  IF NEW.notes IS DISTINCT FROM OLD.notes AND nullif(btrim(coalesce(NEW.notes, '')), '') IS NOT NULL THEN
+    v_details := array_append(v_details, 'notes'::text);
+  END IF;
+$a$,
+     $b$  -- 359: a new name or new notes are told by bw_trg_event_band_notice, to the subs too. v_details stays empty here.
 $b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_359_lines() FROM PUBLIC, anon, authenticated;
@@ -284,13 +304,13 @@ BEGIN
   v_kind := CASE WHEN lower(coalesce(NEW.event_type::text, '')) = 'rehearsal' THEN 'rehearsal' ELSE 'gig' END;
   v_day := public.bw_event_notice_day(coalesce(NEW.event_date, NEW.date), NEW.is_recurring, NEW.recurrence_rule, NEW.band_id);
 
-  -- The lineup, and the subs who can read it on their page (298's extras): a name or notes alone are not news to a sub.
+  -- The lineup, and the subs with an account who read it on their page (298's extras).
   FOR r IN
     SELECT u AS user_id, NULL::uuid AS request_id
       FROM unnest(public.bw_event_recipient_ids(NEW.id, NEW.band_id, false)) u
     UNION ALL
     SELECT d.user_id, q.id FROM public.deputy_requests q JOIN public.band_deputies d ON d.id = q.deputy_id
-     WHERE q.event_id = NEW.id AND q.status IN ('available', 'maybe') AND cardinality(v_band) > 0
+     WHERE q.event_id = NEW.id AND q.status IN ('available', 'maybe')
        AND NOT d.user_id = ANY (public.bw_event_recipient_ids(NEW.id, NEW.band_id, false))
   LOOP
     CONTINUE WHEN r.user_id IS NULL OR r.user_id IS NOT DISTINCT FROM v_actor;
@@ -304,8 +324,7 @@ BEGIN
       RETURNING x.id, x.data)
     SELECT jsonb_agg(g.id), jsonb_agg(g.data) -> 0 INTO v_old, v_was FROM gone g;
     v_all := ARRAY(SELECT DISTINCT k FROM (SELECT unnest(v_details || v_band) AS k
-                    UNION ALL SELECT jsonb_array_elements_text(coalesce(v_was -> 'details', '[]'::jsonb))) s
-                    WHERE r.request_id IS NULL OR k <> ALL (ARRAY['title']));
+                    UNION ALL SELECT jsonb_array_elements_text(coalesce(v_was -> 'details', '[]'::jsonb))) s);
     v_title_was := coalesce(v_was ->> 'title_was', CASE WHEN NEW.title IS DISTINCT FROM OLD.title THEN OLD.title END);
     IF v_all <@ ARRAY['title', 'notes'] THEN
       -- A name and notes alone: 280's words, as ever.
