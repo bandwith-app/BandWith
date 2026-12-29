@@ -31,7 +31,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: `Yes. BandWith’s Free plan costs nothing, doesn’t expire and has every tool, with no limit on members. From January 1, 2027 it includes ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin and ${LIMITS.free.storage} of storage per band. Pro and Bandleader are optional paid plans for bands that work with clients every month.`,
+    a: `Yes. BandWith’s Free plan costs nothing, doesn’t expire and has everything you need to play, with no limit on members. From January 1, 2027 it includes ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin and ${LIMITS.free.storage} of storage per band. Pro and Bandleader are optional paid plans for bands that work with clients every month.`,
   },
   {
     q: 'Which devices does BandWith run on?',
@@ -219,7 +219,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Is there a metronome?',
-      a: 'It has one you see, not one you hear. The beat light in BandWith is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
+      a: 'It has one you see and one you hear. The beat light in BandWith is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. On Pro and Bandleader, a song with a backing track plays with a click: the track on the left, the click on the right. The count-in can add a click sound in headphones too.',
     },
     {
       q: 'How does the band count in a song?',

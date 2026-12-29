@@ -35,14 +35,14 @@ const week = `<ol class="gw">${WEEK.map(([d, x]) => `<li><h3>${d}</h3><p>${x}</p
 
 const NOT: [string, string][] = [
   ['It doesn’t move your money', 'Clients pay you directly: bank transfer, your own Stripe link or cash. BandWith keeps the record and takes no cut.'],
-  ['It doesn’t run your stage rig', 'No MIDI and no lights. One device can play your backing tracks into the mixer. The click is something you see: you only hear one in the count-in.'],
+  ['It doesn’t run your stage rig', 'No MIDI and no lights. One device can play your backing tracks into the mixer. With Pro, the click goes on the right and the track on the left.'],
   ['It isn’t an e-signature service', 'The contract is a PDF with two signature lines. You mark it as signed once it is.'],
   ['It doesn’t find you gigs', 'It helps you answer fast and look sharp when someone asks. The asking is still up to them.'],
 ];
 const not = `<ul class="gn">${NOT.map(([t, x]) => `<li><i data-i="x"></i><h3>${t}</h3><p>${x}</p></li>`).join('')}</ul><p class="gmore">Need one of these? <a href="/compare/">Ten band apps compared</a> says who does it well.</p>`;
 
 const price = `<div class="gp">
-  <article><h3>Free</h3><p class="gp-n">$0</p><p>Every tool, for the whole band, with no time limit. One new client event a month.</p></article>
+  <article><h3>Free</h3><p class="gp-n">$0</p><p>Everything you need to play, for the whole band, with no time limit. One new client event a month.</p></article>
   <article><h3>Pro</h3><p class="gp-n">${F.pro.month}</p><p>A month per band, or ${F.pro.year} a year. Unlimited client events, your own logo and colors, up to three admins.</p></article>
   <article><h3>Bandleader</h3><p class="gp-n">${F.bandleader.month}</p><p>A month, or ${F.bandleader.year} a year. Pro on up to five bands you run.</p></article>
 </div><p class="gmore">Members and subs never pay. <a href="/pricing/">Every plan, side by side</a></p>
@@ -52,7 +52,7 @@ const price = `<div class="gp">
 
 const QA: [string, string][] = [
   ['What’s the best app to manage a band?', 'The one that fixes your worst week. If that’s dates, clients and pay, a band management app such as BandWith keeps gigs, rehearsals, setlists, quotes and fees in one place, and is free to start. If it’s MIDI and lights, look at BandHelper. If it’s only setlists, a songbook app is enough.'],
-  ['Is there a free band management app?', 'Yes. BandWith’s Free plan costs nothing, has every tool and doesn’t expire. The limit is one new client event a month. BandRoadie, BandMGT, Bandloop and BandCalendar have free plans too, each with its own limits: they’re side by side in <a href="/compare/">our comparison</a>.'],
+  ['Is there a free band management app?', 'Yes. BandWith’s Free plan costs nothing, has everything you need to play and doesn’t expire. The limit is one new client event a month. BandRoadie, BandMGT, Bandloop and BandCalendar have free plans too, each with its own limits: they’re side by side in <a href="/compare/">our comparison</a>.'],
   ['Does everyone in the band need an account?', 'Members do, so each one sees their own gigs and their own fee. Subs and clients don’t: they answer from a link in the browser.'],
   ['Can I run more than one band?', 'Yes. One account holds all your bands, and each keeps its own songs, people and money. On the Free plan you can be the admin of two.'],
   ['Does it work where there’s no signal?', 'In the phone apps, say yes once and the setlists of your next 7 days download by themselves, lyrics included. In the browser, a gig you’ve already opened stays readable offline.'],

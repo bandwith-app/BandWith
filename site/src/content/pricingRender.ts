@@ -64,8 +64,8 @@ export function pricingPage() {
   const head =
     `<section class="prhead" aria-labelledby="pr-h"><div class="wrap">` +
       `<p class="label"><span class="led"></span>Plans</p>` +
-      `<h1 class="h1 prhead__title" id="pr-h" data-split>Pay only to work with clients.</h1>` +
-      `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. A band pays when it works with clients like a business.</p>` +
+      `<h1 class="h1 prhead__title" id="pr-h" data-split>Free to play. Pay when you work with clients.</h1>` +
+      `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. Pro is for bands that work with clients, or want the click apart from the backing track.</p>` +
       `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans from January 1, 2027. With an account made before that day, every band you create has Pro free until March 31, 2027.</span></p>` +
     `</div></section>`;
 

@@ -107,10 +107,13 @@ main:has(#period-month:checked) .p-month { display: grid; }
 /* The table: scrolls sideways on a narrow screen, the row names stay put. */
 .prcompare__scroll { margin-top: clamp(32px, 5vh, 56px); overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .prcompare__scroll:focus-visible { outline: 2px solid #000; outline-offset: 4px; }
-.prcompare__t { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px; line-height: 1.4; color: var(--ink-copy); }
+.prcompare__t { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; font-size: 15px; line-height: 1.4; color: var(--ink-copy); }
 .prcompare__t th, .prcompare__t td { padding: 14px 16px 14px 0; text-align: left; vertical-align: top; border-top: 1px solid rgba(0,0,0,.14); }
 .prcompare__t thead th { border-top: 0; font-family: var(--font-display); font-weight: 700; font-size: 21px; text-transform: uppercase; letter-spacing: -0.01em; color: #000; }
-.prcompare__t tbody th { font-weight: 600; color: #000; position: sticky; left: 0; background: var(--bone); width: 28%; }
+/* Fixed columns, whatever the words: on a phone Pro always shows at the edge. */
+.prcompare__t thead th:first-child { width: 28%; }
+.prcompare__t thead th:nth-child(2) { width: 21%; }
+.prcompare__t tbody th { font-weight: 600; color: #000; position: sticky; left: 0; background: var(--bone); }
 .prcompare__t tbody tr:last-child > * { border-bottom: 1px solid rgba(0,0,0,.14); }
 
 /* Founding bands: right after the cards, a panel of its own on the same switch. */
