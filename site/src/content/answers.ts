@@ -31,7 +31,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: `Yes. BandWith’s Free plan costs nothing, doesn’t expire and has every tool but the separate click, with no limit on members. From January 1, 2027 it includes ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin and ${LIMITS.free.storage} of storage per band. Pro and Bandleader are optional paid plans for bands that work with clients every month.`,
+    a: `Yes. BandWith’s Free plan costs nothing, doesn’t expire and has everything you need to play, with no limit on members. From January 1, 2027 it includes ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin and ${LIMITS.free.storage} of storage per band. Pro and Bandleader are optional paid plans for bands that work with clients every month.`,
   },
   {
     q: 'Which devices does BandWith run on?',

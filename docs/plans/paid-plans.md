@@ -141,7 +141,7 @@ What bandwith.fun/pricing shows, and nothing else: the same values as `FIGURES` 
 ## 1. Summary and order of work
 
 - **Billing is per band.** One admin pays. Members and deputies never pay. **Bandleader** (was Maestro, §0) is one payer account covering several Pro bands.
-- **Free has every tool.** Limits are on quantity and customisation only. Each limit is a key with a value per plan, stored in the database.
+- **Free has every tool but the click apart from the backing track.** Limits are on quantity and customisation only. Each limit is a key with a value per plan, stored in the database.
 - **Everything is built switched off.** The global switch `plans_enforced` stays off until 1 January. While it is off, every band behaves exactly as today in the beta (everything unlimited, `IS_BETA` semantics).
 - **On 1 January the switch is flipped server-side, with no new release.** The app and the server read the same switch.
 - **The server enforces the limits** (RLS, triggers, RPC guards), not only the UI. An old build that does not know about plans still cannot go past a limit; it just gets a less friendly message (§7).
