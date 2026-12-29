@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { escapeRe, eventDetail, openCreate, openEvent, quoteMore, quotePage } from '../support/flows';
+import { openRiderStage } from './gigPages';
 import { answerOn, openNotice, sees, turnRow } from './sees';
 import { BAND_ID, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
@@ -305,7 +306,8 @@ test('from a quote to the stage', async () => {
     await toni.shot('rider');
     await marta.reopen();
     await openEvent(marta, TITLE);
-    await eventDetail(marta).getByRole('button', { name: `${marta.t('OPEN')}: ${marta.t('RIDER & STAGE')}` }).click();
+    // 2.1: who plays it has a tile, an admin's page a section.
+    await openRiderStage(marta);
     await marta.settle();
     await expect(marta.page.getByText(new RegExp(escapeRe(marta.t('Technical rider · v{version}', { version: '_' })).replace('_', '\\d+'), 'i')).filter({ visible: true }).first()).toBeVisible();
     await expect(btn(marta, 'CREATE RIDER')).toHaveCount(0);

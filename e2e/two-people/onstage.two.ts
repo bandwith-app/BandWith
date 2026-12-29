@@ -85,7 +85,7 @@ const numbers = (page: Page) =>
 const line = (p: Person) => p.page.locator('[data-line][data-follow-now]').filter({ visible: true }).first().getAttribute('data-line', { timeout: 1_000 }).catch(() => null);
 const chords = async (p: Person) => (await p.page.locator('[data-stage-song-body]').filter({ visible: true }).first().locator('.bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());
 
-const plugsOf = (user: string) => sql<{ picks: string[]; by: string }>(`select picks, case when set_by::text = user_id::text then 'self' else 'other' end as by from band_plug_ins where band_id = '${BAND_ID}' and user_id = '${user}'`);
+const plugsOf = (user: string) => sql<{ picks: string[]; by: string }>(`select picks, set_by as by from band_plug_ins where band_id = '${BAND_ID}' and user_id = '${user}'`);
 const listOf = () => sql<{ id: string }>(`select x ->> 'id' as id from band_stage, jsonb_array_elements(inputs) x where band_id = '${BAND_ID}'`).map((r) => r.id);
 const channels = (user: string) => listOf().filter((id) => id.startsWith(`m.${user.slice(-8)}.`)).map((id) => id.split('.')[3]).sort();
 const takeOff = (user: string) =>
@@ -209,9 +209,14 @@ test('on stage and around it, on two and three phones', async () => {
   await step('K4 the loaded track follows: it plays again, in the new key', async () => {
     await toni.shot('after-the-key');
     await expect(liveMain(toni.page)).toBeEnabled({ timeout: 60_000 });
-    await expect(toni.page.getByText(toni.t('Preparing “{title}” in {key}…', { title: SONG, key: 'A' }))).toHaveCount(0, { timeout: 90_000 });
+    await expect(toni.page.getByText(new RegExp(`^${toni.t('Preparing “{title}” in {key}…', { title: SONG, key: '' }).split('“')[0]}`))).toHaveCount(0, { timeout: 90_000 });
     await liveMain(toni.page).click();
     await backToLive(toni);
+    await toni.page.waitForTimeout(3_000);
+    for (const p of [toni, marta]) {
+      await p.shot('following-in-the-new-key');
+      note(`  - ${p.who} after the new key: ${await p.page.evaluate(() => `${document.querySelectorAll('[data-line]').length} lines, lit: ${[...document.querySelectorAll('[data-follow-now]')].map((x) => x.getAttribute('data-line') ?? x.tagName).join() || 'none'}`)}`);
+    }
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
   });
   await step('K5 the click’s side, tapped back to stereo while it plays: nothing stops, Marta stays with him', async () => {
@@ -220,12 +225,13 @@ test('on stage and around it, on two and three phones', async () => {
     await toni.shot('stereo-asked');
     await expect(side).toHaveCount(0);
     expect(await toni.page.evaluate(() => localStorage.getItem('bw-track-output'))).toBe('stereo');
-    await expectPlaying(toni);
+    await expect(liveMain(toni.page)).toHaveAttribute('data-state', 'pause');
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
     await stopLive(toni);
     await liveMain(toni.page).click();
     await backToLive(toni);
-    await expectPlaying(toni, 30_000);
+    await backToLive(toni);
+    await expect(liveMain(toni.page)).toHaveAttribute('data-state', 'pause', { timeout: 30_000 });
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
   });
@@ -276,7 +282,7 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(plugRow(toni, GIAN)).toContainText(toni.t('NOT ON THE LIST'));
     const row = await openRow(toni, GIAN);
     await row.getByRole('radio', { name: new RegExp(`^${toni.t('DI and a mic on the amp')}`) }).click();
-    await onServer('the other choice', () => [plugsOf(GIAN), channels(GIAN)], [[{ picks: ['both'], by: 'other' }], ['bassamp', 'bassdi']]);
+    await onServer('the other choice', () => [plugsOf(GIAN), channels(GIAN)], [[{ picks: ['both'], by: 'admin' }], ['bassamp', 'bassdi']]);
   });
 
   // ------------------------------------------------------------ two admins, one stage plot
