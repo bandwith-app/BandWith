@@ -423,14 +423,16 @@ const CountInOverlay: React.FC<{
     if (state.on) stopMusicForGood();
   }, [state.on, state.seq]);
 
-  // The count in headphones, on the shared clock.
+  // The count in headphones, on the shared clock. Not for a count that is over (Live opened again): the sound is
+  // taken from other apps only when one is to come. Looked at on every draw: a late clock reply can bring it back.
+  const toCome = !!state.on && countInSounds(plan, state, offset, { voice: null }).some((s) => s.at > wallNow() - 500);
   React.useEffect(() => {
-    if (!state.on || !audible) return;
+    if (!state.on || !audible || !toCome) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
     return startAudioScheduler((from, to) =>
       sounds.map((s) => ({ ...s, at: s.at - offsetRef.current })).filter((s) => s.at >= from - 5 && s.at <= to),
     );
-  }, [plan, state, audible]);
+  }, [plan, state, audible, toCome]);
 
   // On the one the band plays: nothing left to read.
   const counts = state.on && (phase === 'before' || phase === 'count') && typeof document !== 'undefined';
