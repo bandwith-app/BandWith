@@ -1554,7 +1554,7 @@ describe('track left, click right: only on a tempo somebody confirmed', () => {
   it.each([true, false])('confirmed %s', (grid) => {
     localStorage.setItem('bw-track-output', 'split');
     show({ song: at(grid), isAdmin: true });
-    expect(splitTold.at(-1)).toBe(grid);
+    expect(splitTold[splitTold.length - 1]).toBe(grid);
     localStorage.removeItem('bw-track-output');
   });
 });

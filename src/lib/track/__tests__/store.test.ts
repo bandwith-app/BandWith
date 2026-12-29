@@ -35,7 +35,7 @@ vi.mock('../sound', () => ({
 }));
 
 import { __resetDeviceAccount, setDeviceAccount } from '../../deviceAccount';
-import { clearMadeFiles, keepFile, keptFile } from '../store';
+import { clearMadeFiles, keepFile, keptFile, madeSpace } from '../store';
 import { mixed } from '../mix';
 
 const song = new Blob(['x']);
@@ -54,6 +54,12 @@ describe('the files made on the device', () => {
     expect(await keptFile('song')).toBeNull();
     setDeviceAccount(null);
     expect(await keptFile('song')).toBeNull();
+  });
+
+  it('their room is counted, for this account only', async () => {
+    await keepFile('song', new Blob(['1234']), 'A');
+    disk.rows.set('B/other', { sign: 'B/other', bytes: 100 } as never);
+    expect(await madeSpace()).toBe(4);
   });
 
   it('signed out: all of them go', async () => {

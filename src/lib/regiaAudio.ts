@@ -38,7 +38,7 @@ import { downloadWhole, isMissing, isPart, sizeOnServer, sweepParts } from './na
 import { PLAYER_DIR, SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { noteRoomMade } from './deviceRoom';
 import { sessionUserId } from './sessionUser';
-import { clearMadeFiles, removeMadeFiles } from './track/store';
+import { clearMadeFiles, madeSpace, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
@@ -1128,7 +1128,12 @@ const savedChanged = () => {
 };
 
 /** How many recordings the signed-in account keeps on this device, and their size. */
-export async function savedAudioSpace(): Promise<{ count: number; bytes: number }> {
+export async function savedAudioSpace(): Promise<{ count: number; bytes: number; /** The files made from them for a gig, when there are some. */ made?: number }> {
+  const [kept, made] = await Promise.all([recordingsSpace(), madeSpace()]);
+  return made ? { ...kept, made } : kept;
+}
+
+async function recordingsSpace(): Promise<{ count: number; bytes: number }> {
   const none = { count: 0, bytes: 0 };
   try {
     const me = await readOwner();

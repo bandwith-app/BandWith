@@ -87,6 +87,18 @@ export async function clearMadeFiles(me?: string | null): Promise<boolean> {
   }
 }
 
+/** The room the signed-in account’s made files take, in bytes. */
+export async function madeSpace(): Promise<number> {
+  const me = deviceAccount();
+  if (!me || typeof indexedDB === 'undefined') return 0;
+  try {
+    const all = (await ask((await files('readonly')).getAll())) as Kept[];
+    return all.filter((x) => x.sign.startsWith(nameOf(me, ''))).reduce((n, x) => n + x.bytes, 0);
+  } catch {
+    return 0;
+  }
+}
+
 /** All of them go (Settings, "remove the downloads"): made again when a song needs one. */
 export async function removeMadeFiles(): Promise<void> {
   if (typeof indexedDB === 'undefined') return;
