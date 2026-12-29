@@ -9,6 +9,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { SegmentedTabs, type SegmentedTab } from '@/app/components/bw/SegmentedTabs';
 import { FullScreenSheet } from '@/app/components/bw/Sheets';
 import { cn } from '@/app/components/ui/utils';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
@@ -24,6 +25,8 @@ import { useTrack, type Track, type TrackArgs, type TrackTab } from './useTrack'
 
 export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onClose, ...args }) => {
   const t = useT();
+  // A phone on its side: held on top, the timeline, Play and the tabs left no room for anything under them.
+  const short = useMediaQuery('(max-height: 500px)');
   const track = useTrack(args);
   const { plan, tab, ear, playing, busy, hasFile } = track;
   const back = () => {
@@ -69,6 +72,43 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
   ];
   const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
   const looped = plan.sections[track.sel];
+  /** The song on its bars, Play and the tabs: held on top, or on a short screen scrolled with the rest. */
+  const head = (
+    <>
+      <TrackTimeline track={track} />
+      {!ear && (
+        <div className="px-4 py-2 flex items-center gap-2 border-b border-border">
+          <IconButton
+            label={playing ? t('Pause') : t('Play')}
+            variant="accent"
+            className="w-12 h-12"
+            icon={busy && !track.keyFailed ? <Loader2 className="animate-spin" /> : playing ? <Pause /> : <Play />}
+            disabled={busy}
+            onClick={() => (playing ? track.stop() : track.go())}
+          />
+          <span className="flex-1 min-w-0 flex flex-col pl-1">
+            <span data-place className="bw-body-lg font-semibold tabular-nums truncate">{placeText(track.tick, track.meter, t)}</span>
+            <span className="bw-label-xs normal-case text-muted-foreground truncate">{where}</span>
+          </span>
+          <Selector size="md" selected={track.clickOn} onClick={() => track.setClickOn(!track.clickOn)}>{t('Click')}</Selector>
+          <Selector size="md" selected={track.loop} onClick={() => track.setLoop(!track.loop)} ariaLabel={t('Loop {section}', { section: looped ? sectionLabel(looped.name, t) : '' })} icon={<Repeat className="w-3.5 h-3.5" />}>
+            {t('Loop')}
+          </Selector>
+        </div>
+      )}
+      {!ear && track.keyFailed && (
+        <div role="alert" className="px-4 pt-3 flex flex-wrap items-center gap-3">
+          <p className="flex-1 min-w-[16ch] bw-body-md">{track.keyFailed === 'long' ? t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.') : track.keyFailed === 'unsupported' ? t('This device can’t change a track’s key.') : t('The key couldn’t be changed.')}</p>
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={track.playAsItIs}>{t('Play in {key}', { key: plan.key })}</PillButton>
+        </div>
+      )}
+      {!ear && (
+        <div className="px-4 pt-3 pb-2 flex justify-center">
+          <SegmentedTabs variant="fit" label={t('Track')} tabs={tabs} value={tab} onChange={track.setTab} />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <FullScreenSheet
@@ -79,44 +119,11 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
       overline={track.draft.title || t('New song')}
       closeLabel={ear ? t('Stop marking') : t('Back to the song')}
       headerAction={<IconButton label={t('Undo')} icon={<RotateCcw />} disabled={!track.canUndo || !!ear} onClick={track.undo} />}
-      top={
-        <>
-          <TrackTimeline track={track} />
-          {!ear && (
-            <div className="px-4 py-2 flex items-center gap-2 border-b border-border">
-              <IconButton
-                label={playing ? t('Pause') : t('Play')}
-                variant="accent"
-                className="w-12 h-12"
-                icon={busy && !track.keyFailed ? <Loader2 className="animate-spin" /> : playing ? <Pause /> : <Play />}
-                disabled={busy}
-                onClick={() => (playing ? track.stop() : track.go())}
-              />
-              <span className="flex-1 min-w-0 flex flex-col pl-1">
-                <span data-place className="bw-body-lg font-semibold tabular-nums truncate">{placeText(track.tick, track.meter, t)}</span>
-                <span className="bw-label-xs normal-case text-muted-foreground truncate">{where}</span>
-              </span>
-              <Selector size="md" selected={track.clickOn} onClick={() => track.setClickOn(!track.clickOn)}>{t('Click')}</Selector>
-              <Selector size="md" selected={track.loop} onClick={() => track.setLoop(!track.loop)} ariaLabel={t('Loop {section}', { section: looped ? sectionLabel(looped.name, t) : '' })} icon={<Repeat className="w-3.5 h-3.5" />}>
-                {t('Loop')}
-              </Selector>
-            </div>
-          )}
-          {!ear && track.keyFailed && (
-            <div role="alert" className="px-4 pt-3 flex flex-wrap items-center gap-3">
-              <p className="flex-1 min-w-[16ch] bw-body-md">{track.keyFailed === 'long' ? t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.') : track.keyFailed === 'unsupported' ? t('This device can’t change a track’s key.') : t('The key couldn’t be changed.')}</p>
-              <PillButton size="md" variant="outline" fullWidth={false} onClick={track.playAsItIs}>{t('Play in {key}', { key: plan.key })}</PillButton>
-            </div>
-          )}
-          {!ear && (
-            <div className="px-4 pt-3 pb-2 flex justify-center">
-              <SegmentedTabs variant="fit" label={t('Track')} tabs={tabs} value={tab} onChange={track.setTab} />
-            </div>
-          )}
-        </>
-      }
+      // Marking by ear on a short screen: the words and what is tapped, without the timeline.
+      top={short ? undefined : head}
       footer={ear ? <MarkingTap track={track} marking={marking} onCancel={back} /> : undefined}
     >
+      {short && !ear && <div className="-mx-4">{head}</div>}
       <div data-track={tab} className={cn('w-full max-w-[720px] mx-auto', ear ? 'min-h-full flex flex-col justify-center' : 'pt-3 pb-10 flex flex-col gap-5')}>
         {ear ? (
           <MarkingWords track={track} />
