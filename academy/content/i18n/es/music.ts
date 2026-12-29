@@ -83,7 +83,7 @@ const music: AreaText = {
             "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba.",
             "Escribe el título en **Título**. Mientras escribes, debajo del campo salen canciones de nuestra lista: toca una para rellenar el artista, el género y la duración.",
             "Añade lo que ya tengas: el tono, los BPM, la duración, la letra, los acordes, los archivos. [[song-fields]] los explica uno por uno.",
-            "Toca **Guardar** arriba. La canción entra en el repertorio como **Aprendiendo**, salvo que hayas elegido **Lista** en **Estado y género**, y se abre su página.",
+            "Toca **Guardar** arriba. La canción entra en el repertorio como **Aprendiendo**, salvo que hayas elegido **Lista** en **Estado y género**, y se abre su página. Con letra y sin pista, la página dice después **Para que la letra siga, añade una pista.**",
           ],
         },
         {
@@ -102,7 +102,7 @@ const music: AreaText = {
           title: "Bueno saberlo",
           items: [
             "Si cierras antes de guardar, no se pierde lo escrito: se queda en este dispositivo y **Añadir canción** lo recupera, con **Empezar de nuevo** para vaciar la página. Un archivo elegido no se conserva, así que la app pregunta antes.",
-            "Sin señal, la canción se añade en este dispositivo y se envía después. Los archivos necesitan conexión: añádelos cuando vuelva la señal.",
+            "Sin señal, la canción se añade en este dispositivo y se envía después. Los archivos necesitan conexión: añádelos cuando vuelva la señal. Una pista elegida antes de perder la señal no se pierde sin aviso: **Guardar** pregunta, **Esperar** o **Guardar sin la pista**.",
             "Los demás de la banda reciben una sola push. Las canciones que llegan juntas son un solo aviso, no uno por canción.",
           ],
         },
@@ -235,7 +235,7 @@ const music: AreaText = {
           title: "Bueno saberlo",
           items: [
             "Si cierras el editor sin guardar, no se pierde nada: tus cambios se quedan en este dispositivo y al volver a abrirlo están ahí, con **Descartar** para quitarlos. Si has elegido un archivo que aún no se ha subido, la app pregunta antes.",
-            "Sin señal, **Guardar** funciona igual: los cambios se envían después. Un archivo necesita conexión. Si se rechaza el guardado, el editor sigue abierto con tus cambios y dice «No se guardó. No se perdió nada.»",
+            "Sin señal, **Guardar** funciona igual: los cambios se envían después. Un archivo necesita conexión. Si se rechaza el guardado, el editor sigue abierto con tus cambios y dice «No se guardó. No se perdió nada.» Con un archivo elegido y sin señal, **Guardar** pregunta si esperar o guardar sin él.",
             "Si otro admin guardó la misma canción mientras la editabas, sus cambios se conservan. Si los dos cambiasteis lo mismo, el editor pregunta, por ejemplo «Marta cambió estas notas»: muestra **La tuya** y **De Marta**, y luego **Conservar ambas** (en las notas de la banda: primero las suyas, luego las tuyas), **Usar la mía** o **Usar la de Marta**. No se pierde nada.",
             "Lo que necesitan las pantallas está en **Detalles**: el **Compás** y, en **Pista**, el archivo, su tempo y la cuenta: ver [[song-live-settings]].",
           ],
@@ -1894,7 +1894,7 @@ const music: AreaText = {
           items: [
             "Con **2 compases** en la canción, el primer compás se cuenta a medio tiempo y el segundo a tempo.",
             "Una canción que empieza antes del tiempo 1 cuenta hasta su primera nota. Con **Primera nota en el tiempo 4** lees 1 2 3 y entras en el 4.",
-            "Si alguien de la banda cuenta en voz alta, el líder abre las opciones de la cuenta y elige **Alguien de la banda** en **Quién da la entrada**. Luego pulsa **Play** en el uno: la canción empieza al momento en todos los teléfonos, sin números. **La app** vuelve a 1 2 3 4.",
+            "Si alguien de la banda cuenta en voz alta, el líder abre las opciones de la cuenta y elige **Alguien de la banda** en **Quién da la entrada**. Luego pulsa **Play** en el uno: la canción empieza al momento en todos los teléfonos, sin números. **La app** vuelve a 1 2 3 4. Encima de la barra pone **Pulsa en el uno**.",
             "Cuando termina la cuenta, la canción empieza desde el compás 1 en todos los teléfonos (después de **Reanudar**, desde el compás en que se pausó) y el resaltado se mueve con la banda (consulta [[follow-the-tempo]]). Si la luz del pulso está en marcha, sigue a tempo. La cuenta de entrada nunca inicia la luz del pulso por sí sola.",
           ],
         },
@@ -2045,6 +2045,7 @@ const music: AreaText = {
             "Una canción **Sin audio** no tiene **Play** en su línea: la banda la toca en directo, y **Play en sincronía** da la cuenta a todos igualmente. Una canción que aquí no se puede reproducir tiene ahí un aviso: tócalo para leer por qué.",
             "Para una canción que no está en la setlist, toca **Reproducir una canción fuera de la setlist** (bajo la setlist y en **Opciones**) y elígela del repertorio. Entra en la setlist justo después de la canción actual, para todos.",
             "Para pasar la cabina, el otro admin toca **Cabina: audio desde aquí** en su dispositivo y luego **Tomarla**: tu audio se detiene. **Desactivar** cierra la cabina en tu dispositivo. Mientras suena una canción, **Desactivar** hay que mantenerlo pulsado (**Mantén pulsado para desactivar**), como **Detener**. Si sales de la pantalla mientras suena el audio (**Salir de Live** o **Salir del ensayo**, Atrás u otra pestaña), antes pregunta **¿Parar el audio de la banda?**: **Quedarse** lo deja sonar, **Parar y salir** lo para.",
+            "**Clic a la derecha**, junto a **Play** cuando el clic va a un lado, vuelve al estéreo con un toque. Una canción que suena nunca se corta: esto, como un tono nuevo en la setlist, empieza en su siguiente **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "La pantalla de la cabina: la setlist a la izquierda con un Play en cada canción, Paper Boats preparada a la derecha, y Play en sincronía." },

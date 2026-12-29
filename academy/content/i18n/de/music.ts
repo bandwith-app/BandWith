@@ -88,7 +88,7 @@ const music: AreaText = {
             "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**.",
             "Schreib den Titel in **Titel**. Beim Tippen erscheinen unter dem Feld Songs aus unserer Liste: Tippe auf einen, um Künstler, Genre und Länge einzutragen.",
             "Füge hinzu, was du schon hast: Tonart, BPM, Länge, Text, Akkorde, Dateien. [[song-fields]] erklärt sie einzeln.",
-            "Tippe oben auf **Speichern**. Der Song kommt als **Wird geübt** ins Repertoire, außer du hast unter **Status & Genre** **Bereit** gewählt, und seine Seite öffnet sich.",
+            "Tippe oben auf **Speichern**. Der Song kommt als **Wird geübt** ins Repertoire, außer du hast unter **Status & Genre** **Bereit** gewählt, und seine Seite öffnet sich. Hat er Text und kein Playback, steht dann auf der Seite **Damit der Text mitläuft, füge ein Playback hinzu.**",
           ],
         },
         {
@@ -107,7 +107,7 @@ const music: AreaText = {
           title: "Gut zu wissen",
           items: [
             "Schließt du vor dem Speichern, geht nichts Getipptes verloren: Es bleibt auf diesem Gerät, und **Song hinzufügen** holt es zurück, mit **Von vorn** zum Leeren der Seite. Eine gewählte Datei bleibt nicht erhalten, deshalb fragt die App vorher.",
-            "Ohne Empfang wird der Song auf diesem Gerät hinzugefügt und später gesendet. Dateien brauchen eine Verbindung: Füge sie hinzu, wenn der Empfang wieder da ist.",
+            "Ohne Empfang wird der Song auf diesem Gerät hinzugefügt und später gesendet. Dateien brauchen eine Verbindung: Füge sie hinzu, wenn der Empfang wieder da ist. Ein Playback, das du vor dem Empfangsverlust gewählt hast, fällt nicht stillschweigend weg: **Speichern** fragt, **Warten** oder **Ohne Playback speichern**.",
             "Alle anderen in der Band bekommen eine einzige Push. Songs, die zusammen dazukommen, sind eine Nachricht, nicht eine pro Song.",
           ],
         },
@@ -240,7 +240,7 @@ const music: AreaText = {
           title: "Gut zu wissen",
           items: [
             "Schließt du den Editor, ohne zu speichern, geht nichts verloren: Deine Änderungen bleiben auf diesem Gerät und sind beim nächsten Öffnen wieder da, mit **Verwerfen** zum Verwerfen. Hast du eine Datei gewählt, die noch nicht hochgeladen ist, fragt die App vorher.",
-            "Ohne Empfang geht **Speichern** trotzdem: Die Änderungen werden später gesendet. Eine Datei braucht eine Verbindung. Wird das Speichern abgelehnt, bleibt der Editor mit deinen Änderungen offen und sagt „Nicht gespeichert. Nichts ist verloren.“",
+            "Ohne Empfang geht **Speichern** trotzdem: Die Änderungen werden später gesendet. Eine Datei braucht eine Verbindung. Wird das Speichern abgelehnt, bleibt der Editor mit deinen Änderungen offen und sagt „Nicht gespeichert. Nichts ist verloren.“ Ist eine Datei gewählt und kein Empfang da, fragt **Speichern**, ob du warten oder ohne sie speichern willst.",
             "Hat ein anderer Admin denselben Song gespeichert, während du ihn bearbeitet hast, bleiben seine Änderungen erhalten. Habt ihr beide dasselbe geändert, fragt der Editor, zum Beispiel „Marta hat diese Notizen geändert“: Er zeigt **Deine** und **Von Marta**, dann **Beide behalten** (bei Band-Notizen: erst ihre, dann deine), **Meine nehmen** oder **Die von Marta nehmen**. Nichts geht verloren.",
             "Was die Bildschirme brauchen, steht unter **Details**: die **Taktart** und bei **Track** die Datei, ihr Tempo und das Einzählen: siehe [[song-live-settings]].",
           ],
@@ -1955,7 +1955,7 @@ const music: AreaText = {
           items: [
             "Mit **2 Takte** im Song zählt der erste Takt im halben Tempo und der zweite im Tempo.",
             "Ein Song, der vor Schlag 1 beginnt, zählt bis zu seinem ersten Ton. Mit **Erster Ton auf Schlag 4** liest du 1 2 3 und setzt auf der 4 ein.",
-            "Zählt jemand aus der Band laut, öffnet der Leader die Optionen zum Einzählen und wählt unter **Wer einzählt** **Jemand aus der Band**. Dann drückt er **Play** auf der Eins: der Song startet sofort auf jedem Handy, ohne Zahlen. **Die App** bringt 1 2 3 4 zurück.",
+            "Zählt jemand aus der Band laut, öffnet der Leader die Optionen zum Einzählen und wählt unter **Wer einzählt** **Jemand aus der Band**. Dann drückt er **Play** auf der Eins: der Song startet sofort auf jedem Handy, ohne Zahlen. **Die App** bringt 1 2 3 4 zurück. Über der Leiste steht **Auf die Eins drücken**.",
             "Wenn das Einzählen endet, startet der Song auf jedem Handy ab Takt 1 (nach **Fortsetzen** ab dem Takt, in dem er pausiert wurde), und die Markierung läuft mit der Band mit (siehe [[follow-the-tempo]]). Läuft das Taktlicht, läuft es im Takt weiter. Das Einzählen startet das Taktlicht nie von selbst.",
           ],
         },
@@ -2100,6 +2100,7 @@ const music: AreaText = {
             "Ein Song mit dem Hinweis **Kein Audio** hat kein **Play** in seiner Zeile: Die Band spielt ihn live, und **Synchron abspielen** zählt trotzdem alle ein. Ein Song, der hier nicht abspielbar ist, hat dort eine Warnung: Tippe darauf, um den Grund zu lesen.",
             "Für einen Song, der nicht in der Setlist ist, tippe auf **Song außerhalb der Setlist spielen** (unter der Setlist und in **Optionen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
             "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer den Bildschirm verlässt, während der Sound läuft (**Live beenden** oder **Probe verlassen**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **Bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
+            "**Klick rechts**, neben **Play**, wenn der Klick auf einer Seite liegt, schaltet mit einem Tipp auf Stereo zurück. Ein laufender Song wird nie abgeschnitten: Das gilt, wie eine neue Tonart in der Setlist, ab seinem nächsten **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Der Bildschirm der Regie: links die Setlist mit einem Play bei jedem Song, rechts Paper Boats vorgemerkt, und Synchron abspielen." },

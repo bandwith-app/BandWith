@@ -326,6 +326,7 @@ const gigs: AreaModule = {
             '**Starts** and **Ends** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
             '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and on the song screen. Nothing is invented: a time nobody set reads **TBD**.',
+            'A time that isn’t written yet opens near where it is likely, going by the show time, with four quick times around it: check it before you save.',
           ],
         },
         {
@@ -612,7 +613,7 @@ const gigs: AreaModule = {
           title: "If you play the gig and don’t run the band",
           items: [
             "The page has what concerns you, in this order: the times, the rehearsals for it, then **You play**, **Your fee**, **Getting there**, **Dress code**, **You bring** and **Meal**. What nobody wrote isn’t there.",
-            "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic.",
+            "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic. With no load-in and no soundcheck, it aims at the doors and says **To be there for the doors**.",
             "If a time, the day or the venue changed since you last opened it on this device, the top of the page says so, with what it was before. **Close** takes it away.",
             "**The band** has the lineup, the rider, the chat and **Your answer**, where you can drop out.",
             "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is at the top of the page all day. In the days before, it is under **Options**.",
@@ -751,7 +752,7 @@ const gigs: AreaModule = {
           title: 'Send it to the venue',
           items: [
             'Tap **Share link** at the bottom (on a tablet, **SHARE**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
-            'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]).',
+            'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]). It carries the rider’s **Requirements & notes**, as the venue’s page does.',
             'For the sound engineer’s console, tap **CSV** under **Input list**.',
             'The rider shows **SENT** with the date (on a tablet, **SENT TO THE VENUE {date}**). Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
           ],
@@ -771,7 +772,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only. If another admin saved the stage while you were editing, nothing is written over it: the app shows who changed it, with **See both** and **Use mine** (your changes over theirs).' },
-            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is, the page says **No rider yet**.' },
+            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is, the page says **No rider yet**. A member’s PDF has no **Requirements & notes**: only admins can read them, and the card says so.' },
           ],
         },
         {
@@ -1413,6 +1414,7 @@ const gigs: AreaModule = {
           items: [
             'Tap the row to open the gig: when, where, **Your fee**, who else plays and the setlist.',
             'If something of yours is on the same day, the app says so before you answer.',
+            'Asked again because the gig moved? The page says what it was before you answer (**Changed from …**).',
             "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address is saved on your device only and your band never sees it; to work out the route it goes to Google or OpenStreetMap.",
             'In the bar at the bottom, **Are you in?**, tap **I\'m in** or **I can\'t**.',
           ],

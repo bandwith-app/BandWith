@@ -317,6 +317,7 @@ const gigs: AreaText = {
             "**Começa** e **Termina** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
             "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
             "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem**, e como **Passagem de som** no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
+            "Um horário ainda não preenchido abre perto do provável, a partir da hora do show, com quatro horários rápidos em volta: confira antes de salvar.",
           ],
         },
         {
@@ -603,7 +604,7 @@ const gigs: AreaText = {
           title: "Se você toca no show e não cuida da banda",
           items: [
             "A página tem o que interessa a você, nesta ordem: os horários, os ensaios para o show, depois **Você toca**, **Seu cachê**, **A viagem**, **Traje**, **Você leva** e **Refeição**. O que ninguém escreveu não aparece.",
-            "**A viagem** diz quando sair. Escreva uma vez de onde você sai e escolha a sua **Folga**: só você vê, neste dispositivo. O tempo é de carro, sem trânsito.",
+            "**A viagem** diz quando sair. Escreva uma vez de onde você sai e escolha a sua **Folga**: só você vê, neste dispositivo. O tempo é de carro, sem trânsito. Sem montagem nem passagem de som, ele mira a abertura das portas e avisa: **Para estar lá na abertura das portas**.",
             "Se um horário, o dia ou o local mudou desde a última vez que você abriu o show neste dispositivo, o início da página avisa, com o que era antes. **Fechar** tira o aviso.",
             "**A banda** tem a formação, o rider, o chat e **Sua resposta**, por onde você pode sair do show.",
             "No dia, ela começa com **Saia até**, depois o próximo horário, e diz como entrar e para quem ligar. **Live** fica no alto da página o dia todo. Nos dias anteriores, está em **Opções**.",
@@ -742,7 +743,7 @@ const gigs: AreaText = {
           title: "Enviar ao local",
           items: [
             "Toque em **Compartilhar link** embaixo (no tablet, **COMPARTILHAR**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
-            "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]).",
+            "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]). Ele traz também os **Requisitos e notas** do rider, como a página da casa.",
             "Para a mesa do técnico de som, toque em **CSV** embaixo de **Lista de canais**.",
             "O rider mostra **ENVIADO** com a data (no tablet, **ENVIADO AO LOCAL {date}**). A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
           ],
@@ -762,7 +763,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria e edita tudo, inclusive o mapa de palco, em qualquer dispositivo, e compartilha o link. O mapa de um show passado fica só para leitura. Se outro admin salvou o palco enquanto você editava, nada é escrito por cima: o app mostra quem mudou, com **Ver os dois** e **Usar o meu** (suas alterações por cima das dele)." },
-            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso, a página diz **Ainda não há rider**." },
+            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso, a página diz **Ainda não há rider**. O PDF de um membro não traz os **Requisitos e notas**: só os admins podem lê-los, e o cartão avisa." },
           ],
         },
         {
@@ -1404,6 +1405,7 @@ const gigs: AreaText = {
           items: [
             "Toque na linha para abrir o show: quando, onde, **Seu cachê**, quem mais toca e a setlist.",
             "Se você já tem algo nesse dia, o app avisa antes de você responder.",
+            "Perguntaram de novo porque o show mudou? A página mostra como era antes de você responder (**Antes era …**).",
             "Acima da resposta, toque em **Qual a distância?** e escreva de onde você sai: a partir daí, cada show que espera sua resposta mostra tempo e distância, de carro e sem trânsito. O endereço fica salvo só no seu dispositivo e a banda não vê; para calcular o trajeto, ele vai para o Google ou o OpenStreetMap.",
             "Na barra de baixo, **Você topa?**, toque em **Estou dentro** ou **Não posso**.",
           ],

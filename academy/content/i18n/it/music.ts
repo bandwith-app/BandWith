@@ -88,7 +88,7 @@ const music: AreaText = {
             "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto.",
             "Scrivi il titolo in **Titolo**. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata.",
             "Aggiungi quello che hai già: tonalità, BPM, durata, testo, accordi, file. [[song-fields]] li spiega uno per uno.",
-            "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina.",
+            "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina. Con il testo e senza base, la pagina dice poi **Per far seguire il testo, aggiungi una base.**",
           ],
         },
         {
@@ -107,7 +107,7 @@ const music: AreaText = {
           title: "Buono a sapersi",
           items: [
             "Se chiudi prima di salvare, quello che hai scritto non si perde: resta su questo dispositivo e **Aggiungi brano** lo riporta, con **Ricomincia** per svuotare la pagina. Un file scelto invece non resta, quindi l’app chiede prima.",
-            "Senza segnale il brano si aggiunge su questo dispositivo e parte dopo. I file hanno bisogno della connessione: si aggiungono quando torna il segnale.",
+            "Senza segnale il brano si aggiunge su questo dispositivo e parte dopo. I file hanno bisogno della connessione: si aggiungono quando torna il segnale. Una base scelta prima di perdere il segnale non si perde in silenzio: **Salva** chiede, **Aspetta** o **Salva senza la base**.",
             "Gli altri della band ricevono una sola push. I brani che arrivano insieme sono un avviso solo, non uno ciascuno.",
           ],
         },
@@ -240,7 +240,7 @@ const music: AreaText = {
           title: "Buono a sapersi",
           items: [
             "Chiudendo l’editor senza salvare non si perde nulla: le modifiche restano su questo dispositivo e alla prossima apertura sono di nuovo lì, con **Scarta** per eliminarle. Con un file scelto e non ancora caricato, l’app chiede prima.",
-            "Senza segnale **Salva** funziona lo stesso: le modifiche partono dopo. Un file ha bisogno della connessione. Se il salvataggio viene rifiutato, l’editor resta aperto con le modifiche e dice “Non salvato. Non si è perso nulla.”",
+            "Senza segnale **Salva** funziona lo stesso: le modifiche partono dopo. Un file ha bisogno della connessione. Se il salvataggio viene rifiutato, l’editor resta aperto con le modifiche e dice “Non salvato. Non si è perso nulla.” Con un file scelto e senza segnale, **Salva** chiede se aspettare o salvare senza.",
             "Se un altro admin ha salvato lo stesso brano mentre lo modificavi, le sue modifiche restano. Se avete cambiato tutti e due la stessa cosa, l’editor chiede, per esempio “Marta ha cambiato queste note”: mostra **La tua** e **Di Marta**, poi **Tieni entrambe** (per le note della band: prima le sue, poi le tue), **Usa la mia** o **Usa quella di Marta**. Non si perde niente.",
             "Quello che serve agli schermi è in **Dettagli**: il **Metro** e, sotto **Traccia**, il file, il suo tempo e il conteggio: vedi [[song-live-settings]].",
           ],
@@ -1959,7 +1959,7 @@ const music: AreaText = {
           items: [
             "Con **2 battute** impostate sul brano, la prima battuta conta a metà tempo e la seconda a tempo.",
             "Un brano che parte prima del movimento 1 conta fino alla sua prima nota. Con **Prima nota sul tempo 4** leggi 1 2 3 ed entri sul 4.",
-            "Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie **Qualcuno della band** sotto **Chi dà l’attacco**. Poi premi **Play** sull’uno: il brano parte subito su ogni telefono, senza numeri. **L’app** torna a 1 2 3 4.",
+            "Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie **Qualcuno della band** sotto **Chi dà l’attacco**. Poi premi **Play** sull’uno: il brano parte subito su ogni telefono, senza numeri. **L’app** torna a 1 2 3 4. Sopra la barra c’è scritto **Premi sull’uno**.",
             "Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono (dopo **Riprendi**, dalla battuta in cui era in pausa) e l’evidenziazione si muove con la band (vedi [[follow-the-tempo]]). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.",
           ],
         },
@@ -2110,6 +2110,7 @@ const music: AreaText = {
             "Un brano **Senza audio** non ha **Play** sulla sua riga: la band lo suona dal vivo, e **Play in sync** dà comunque il conteggio a tutti. Un brano che qui non si può suonare ha lì un avviso: toccalo per leggere il perché.",
             "Per un brano che non è in scaletta, tocca **Suona un brano fuori scaletta** (sotto la scaletta e in **Opzioni**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
             "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci la schermata mentre l’audio suona (**Esci da Live** o **Esci dalla prova**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta** lo lascia suonare, **Ferma ed esci** lo ferma.",
+            "**Click a destra**, accanto a **Play** quando il click è su un lato, riporta in stereo con un tocco. Un brano che suona non viene mai tagliato: questo, come una nuova tonalità in scaletta, parte dal suo prossimo **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra con un Play su ogni brano, Paper Boats in attesa a destra, e Play in sync." },

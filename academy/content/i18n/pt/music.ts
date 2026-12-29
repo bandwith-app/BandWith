@@ -88,7 +88,7 @@ const music: AreaText = {
             "No repertório, em **Músicas**, toque em **Adicionar música**. Abre uma página vazia, com **Nova, para a banda** no alto.",
             "Escreva o título em **Título**. Enquanto você digita, músicas da nossa lista aparecem embaixo do campo: toque em uma para preencher o artista, o gênero e a duração.",
             "Adicione o que você já tem: o tom, o BPM, a duração, a letra, os acordes, os arquivos. [[song-fields]] explica um por um.",
-            "Toque em **Salvar** no alto. A música entra no repertório como **Aprendendo**, a menos que você tenha escolhido **Pronta** em **Status e gênero**, e a página dela se abre.",
+            "Toque em **Salvar** no alto. A música entra no repertório como **Aprendendo**, a menos que você tenha escolhido **Pronta** em **Status e gênero**, e a página dela se abre. Com letra e sem playback, a página diz depois **Para a letra acompanhar, adicione um playback.**",
           ],
         },
         {
@@ -107,7 +107,7 @@ const music: AreaText = {
           title: "Bom saber",
           items: [
             "Se você fechar antes de salvar, o que escreveu não se perde: fica neste dispositivo, e **Adicionar música** traz de volta, com **Recomeçar** para esvaziar a página. Um arquivo escolhido não é guardado, por isso o app pergunta antes.",
-            "Sem sinal, a música é adicionada neste dispositivo e enviada depois. Os arquivos precisam de conexão: adicione quando o sinal voltar.",
+            "Sem sinal, a música é adicionada neste dispositivo e enviada depois. Os arquivos precisam de conexão: adicione quando o sinal voltar. Um playback escolhido antes de o sinal cair não some sem aviso: **Salvar** pergunta, **Esperar** ou **Salvar sem o playback**.",
             "Os outros da banda recebem uma única push. As músicas que chegam juntas são um só aviso, não um para cada.",
           ],
         },
@@ -240,7 +240,7 @@ const music: AreaText = {
           title: "Bom saber",
           items: [
             "Se você fechar o editor sem salvar, nada se perde: as mudanças ficam neste dispositivo e voltam na próxima vez que você abrir, com **Descartar** para descartá-las. Se escolheu um arquivo que ainda não foi enviado, o app pergunta antes.",
-            "Sem sinal, **Salvar** funciona do mesmo jeito: as mudanças são enviadas depois. Um arquivo precisa de conexão. Se o servidor recusar, o editor continua aberto com as suas mudanças e diz “Não foi salvo. Nada se perdeu.”",
+            "Sem sinal, **Salvar** funciona do mesmo jeito: as mudanças são enviadas depois. Um arquivo precisa de conexão. Se o servidor recusar, o editor continua aberto com as suas mudanças e diz “Não foi salvo. Nada se perdeu.” Com um arquivo escolhido e sem sinal, **Salvar** pergunta se quer esperar ou salvar sem ele.",
             "Se outro admin salvou a mesma música enquanto você editava, as alterações dele são mantidas. Se os dois mudaram a mesma coisa, o editor pergunta, por exemplo “Marta alterou estas notas”: mostra **A sua** e **De Marta**, e depois **Manter as duas** (nas notas da banda: primeiro as dela, depois as suas), **Usar a minha** ou **Usar a de Marta**. Nada se perde.",
             "O que as telas precisam está em **Detalhes**: o **Compasso** e, em **Faixa**, o arquivo, o andamento e a contagem: veja [[song-live-settings]].",
           ],
@@ -1955,7 +1955,7 @@ const music: AreaText = {
           items: [
             "Com **2 compassos** definidos na música, o primeiro compasso conta em meio tempo e o segundo no tempo.",
             "Uma música que começa antes do tempo 1 conta até a primeira nota. Com **Primeira nota no tempo 4** você lê 1 2 3 e entra no 4.",
-            "Se alguém da banda conta em voz alta, o líder abre as opções da contagem e escolhe **Alguém da banda** em **Quem faz a contagem**. Depois aperta **Play** no um: a música começa na hora em cada celular, sem números. **O app** volta a 1 2 3 4.",
+            "Se alguém da banda conta em voz alta, o líder abre as opções da contagem e escolhe **Alguém da banda** em **Quem faz a contagem**. Depois aperta **Play** no um: a música começa na hora em cada celular, sem números. **O app** volta a 1 2 3 4. Acima da barra está escrito **Toque no um**.",
             "Quando a contagem termina, a música começa no compasso 1 em todos os celulares (depois de **Retomar**, no compasso em que foi pausada) e o destaque anda com a banda (veja [[follow-the-tempo]]). Se a luz do tempo estiver rodando, ela continua no tempo. A contagem nunca inicia a luz do tempo sozinha.",
           ],
         },
@@ -2106,6 +2106,7 @@ const music: AreaText = {
             "Uma música **Sem áudio** não tem **Play** na linha: a banda toca ao vivo, e **Tocar em sincronia** dá a contagem para todos do mesmo jeito. Uma música que não dá para tocar aqui tem um aviso nesse lugar: toque nele para ler o motivo.",
             "Para uma música que não está na setlist, toque em **Tocar uma música fora da setlist** (embaixo da setlist e em **Opções**) e escolha no repertório. Ela entra na setlist logo depois da música atual, para todos.",
             "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio dispositivo e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu dispositivo. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair da tela enquanto o áudio toca (**Sair do Live** ou **Sair do ensaio**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar** deixa tocando, **Parar e sair** para.",
+            "**Clique à direita**, ao lado de **Play** quando o clique está num lado, volta ao estéreo com um toque. Uma música que está tocando nunca é cortada: isso, como um tom novo na setlist, vale a partir do próximo **Play**.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "A tela da cabine: a setlist à esquerda com um Play em cada música, Paper Boats preparada à direita, e Tocar em sincronia." },

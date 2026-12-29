@@ -317,6 +317,7 @@ const gigs: AreaText = {
             "**Début** et **Fin** encadrent le concert. Une heure de fin plus tôt que le début signifie que le concert dépasse minuit : de 21:00 à 02:00, c’est un seul concert qui finit le lendemain matin.",
             "Un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert : sur l’accueil, dans la liste du calendrier et sur sa propre page. Les archives des événements suivent la date.",
             "**Arrivée (facult.)** et **Balance (facult.)** sont des heures de rendez-vous. Elles apparaissent sur le concert comme **Arrivée** et **Balance**, sur la carte d’accueil du membre et dans le Live. Rien n’est inventé : une heure que personne n’a fixée indique **À déf.**.",
+            "Une heure pas encore écrite s’ouvre près de l’heure probable, d’après celle du show, avec quatre heures rapides autour : vérifie-la avant d’enregistrer.",
           ],
         },
         {
@@ -603,7 +604,7 @@ const gigs: AreaText = {
           title: "Si tu joues au concert sans gérer le groupe",
           items: [
             "La page contient ce qui te concerne, dans cet ordre : les horaires, les répétitions pour ce concert, puis **Tu joues**, **Ton cachet**, **S’y rendre**, **Tenue**, **Tu apportes** et **Repas**. Ce que personne n’a écrit n’y est pas.",
-            "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic.",
+            "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic. Sans arrivée ni balance, il vise l’ouverture des portes et le dit : **Pour être là à l’ouverture des portes**.",
             "Si un horaire, le jour ou la salle a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
             "**Le groupe** contient la formation, la fiche technique, le chat et **Ta réponse**, d’où tu peux te retirer.",
             "Le jour même, elle commence par **Pars avant**, puis le prochain horaire, et dit comment entrer et qui appeler. **Live** est en haut de la page toute la journée. Les jours d’avant, il est dans **Options**.",
@@ -742,7 +743,7 @@ const gigs: AreaText = {
           title: "L’envoyer à la salle",
           items: [
             "Touche **Partager le lien** en bas (sur une tablette, **PARTAGER**), ou **Partager le lien de la fiche**, et envoie-le comme d’habitude. Une scène encore seulement suggérée est d’abord enregistrée (**Scène enregistrée. Lien partagé**), pour que la salle voie le plan et les voies que tu vois.",
-            "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier. Sa première page est le tech pack ([[tech-pack-and-day-of-show]]).",
+            "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier. Sa première page est le tech pack ([[tech-pack-and-day-of-show]]). Il contient aussi les **Exigences & notes** de la fiche, comme la page de la salle.",
             "Pour la console de l’ingé son, touche **CSV** sous **Patch**.",
             "La fiche affiche **ENVOYÉ** avec la date (sur une tablette, **ENVOYÉE À LA SALLE {date}**). La préparation passe à **Fiche technique v{version} · envoyée à la salle**. Partager le PDF compte aussi comme envoi ; l’enregistrer sur le téléphone, non.",
           ],
@@ -762,7 +763,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée et modifie tout, plan de scène compris, sur chaque appareil, et partage le lien. Le plan d’un concert passé est en lecture seule. Si un autre admin a enregistré la scène pendant ta modification, rien n’est écrit par-dessus : l’app montre qui l’a changée, avec **Voir les deux** et **Garder la mienne** (tes modifications par-dessus les siennes)." },
-            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Seul ce qui est rempli s’affiche. Tant qu’il n’y a rien, la page dit **Pas encore de fiche technique**." },
+            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Seul ce qui est rempli s’affiche. Tant qu’il n’y a rien, la page dit **Pas encore de fiche technique**. Le PDF d’un membre n’a pas les **Exigences & notes** : seuls les admins les lisent, et la carte le dit." },
           ],
         },
         {
@@ -1404,6 +1405,7 @@ const gigs: AreaText = {
           items: [
             "Touche la ligne pour ouvrir le concert : quand, où, **Ton cachet**, qui d’autre joue et la setlist.",
             "Si tu as déjà quelque chose ce jour-là, l’app le dit avant que tu répondes.",
+            "On te redemande parce que le concert a bougé ? La page dit ce que c’était avant que tu répondes (**Avant : …**).",
             "Au-dessus de la réponse, touche **C’est loin ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans trafic. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
             "Dans la barre du bas, **Tu viens ?**, touche **Je viens** ou **Je ne peux pas**.",
           ],

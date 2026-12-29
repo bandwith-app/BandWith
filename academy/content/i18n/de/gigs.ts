@@ -317,6 +317,7 @@ const gigs: AreaText = {
             "**Beginnt** und **Endet** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
             "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Das Archiv vergangener Termine richtet sich nach dem Datum.",
             "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **Load-in** und **Soundcheck**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
+            "Eine noch nicht eingetragene Zeit öffnet sich nahe der wahrscheinlichen, ausgehend von der Show, mit vier Schnellzeiten darum: Prüf sie vor dem Speichern.",
           ],
         },
         {
@@ -603,7 +604,7 @@ const gigs: AreaText = {
           title: "Wenn du beim Gig spielst und die Band nicht leitest",
           items: [
             "Die Seite zeigt, was dich betrifft, in dieser Reihenfolge: die Zeiten, die Proben dafür, dann **Du spielst**, **Deine Gage**, **Anfahrt**, **Dresscode**, **Du bringst mit** und **Essen**. Was niemand eingetragen hat, steht nicht da.",
-            "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr.",
+            "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr. Ohne Load-in und Soundcheck richtet sich das nach dem Einlass, und da steht **Um zum Einlass da zu sein**.",
             "Hat sich eine Zeit, der Tag oder die Location geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
             "**Die Band** hat die Besetzung, den Rider, den Chat und **Deine Antwort**, wo du absagen kannst.",
             "Am Tag selbst beginnt sie mit **Losfahren bis**, dann der nächsten Zeit, und sagt, wie du reinkommst und wen du anrufst. **Live** steht den ganzen Tag oben auf der Seite. An den Tagen davor findest du es unter **Optionen**.",
@@ -742,7 +743,7 @@ const gigs: AreaText = {
           title: "An die Location schicken",
           items: [
             "Tippe unten auf **Link teilen** (auf einem Tablet **TEILEN**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
-            "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
+            "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]). Darin stehen auch die **Anforderungen & Notizen** des Riders, wie auf der Seite der Location.",
             "Für das Pult der Tontechnik tippe unter **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **GESENDET** mit dem Datum (auf einem Tablet **AN LOCATION GESENDET {date}**). Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
           ],
@@ -762,7 +763,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt und bearbeitet alles, auch den Bühnenplan, auf jedem Gerät und teilt den Link. Der Plan eines vergangenen Gigs ist nur lesbar. Hat ein anderer Admin die Bühne gespeichert, während du bearbeitet hast, wird nichts überschrieben: Die App zeigt, wer sie geändert hat, mit **Beide ansehen** und **Meine nehmen** (deine Änderungen über seinen)." },
-            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Es erscheint nur, was ausgefüllt ist. Solange nichts da ist, sagt die Seite **Noch kein Rider**." },
+            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Es erscheint nur, was ausgefüllt ist. Solange nichts da ist, sagt die Seite **Noch kein Rider**. Im PDF eines Mitglieds fehlen **Anforderungen & Notizen**: Lesen können sie nur Admins, und die Karte sagt es." },
           ],
         },
         {
@@ -1399,6 +1400,7 @@ const gigs: AreaText = {
           items: [
             "Tippe auf die Zeile, um den Gig zu öffnen: wann, wo, **Deine Gage**, wer noch spielt und die Setlist.",
             "Hast du an dem Tag schon etwas, sagt es die App, bevor du antwortest.",
+            "Wirst du erneut gefragt, weil der Gig verlegt wurde? Die Seite zeigt vor deiner Antwort, wie es vorher war (**Vorher …**).",
             "Tippe über der Antwort auf **Wie weit ist es?** und gib deinen Startpunkt ein: Ab dann zeigt jeder Gig, der auf deine Antwort wartet, Fahrzeit und Entfernung, mit dem Auto und ohne Verkehr. Die Adresse wird nur auf deinem Gerät gespeichert, die Band sieht sie nicht; für die Route geht sie an Google oder OpenStreetMap.",
             "Tippe in der Leiste unten, **Bist du dabei?**, auf **Bin dabei** oder **Ich kann nicht**.",
           ],
