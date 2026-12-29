@@ -14,6 +14,8 @@
  * voice not loaded yet plays as a click.
  */
 
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
+
 export type LiveSound = { kind: 'bar' | 'beat' | 'tick' } | { kind: 'voice'; word: string; lang: string };
 
 export interface ScheduledSound {
@@ -83,6 +85,7 @@ export function audioContext(): AudioContext | null {
 
 /** Call from a tap: browsers start audio only after a user gesture. */
 export function unlockAudio(): void {
+  playThroughSilentSwitch();
   const c = audioContext();
   unlocked = !!c;
   if (c && c.state !== 'running') void c.resume().catch(() => {});

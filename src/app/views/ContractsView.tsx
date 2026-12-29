@@ -133,6 +133,7 @@ import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { pickerAccept } from '@/lib/filePick';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -2510,7 +2511,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       <input
         ref={attachInput}
         type="file"
-        accept=".pdf,.png,.jpg,.jpeg,.heic,.webp,application/pdf,image/*"
+        accept={pickerAccept('.pdf,.png,.jpg,.jpeg,.heic,.webp,application/pdf,image/*')}
         className="hidden"
         data-testid="signed-copy-input"
         aria-label={t('Attach the signed copy')}

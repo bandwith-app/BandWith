@@ -14,6 +14,7 @@ import { requireWritten, useSaveAction } from '@/lib/saveAction';
 import { useSystemBack } from '@/lib/backStack';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { cn } from '@/app/components/ui/utils';
+import { pickerAccept } from '@/lib/filePick';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -381,7 +382,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         <div className="flex-1 overflow-y-auto px-4">
           <div className={cn('max-w-xl mx-auto w-full flex flex-col', laptop ? 'pt-3 pb-3 gap-5' : 'pt-6 pb-6 gap-6')}>
             {/* Kept here in every pose: the Duo folded while a photo is being chosen doesn't lose it. */}
-            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={handleAvatarUpload} />
+            <input ref={fileInputRef} type="file" accept={pickerAccept('image/jpeg,image/png')} className="hidden" onChange={handleAvatarUpload} />
             {!laptop && photo}
             {!laptop && photoError}
 

@@ -92,6 +92,7 @@ const hideChatKeyboard = () => {
 import { personInitials, personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
+import { pickerAccept } from '@/lib/filePick';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
@@ -2305,7 +2306,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={CHAT_FILE_ACCEPT}
+                accept={pickerAccept(CHAT_FILE_ACCEPT)}
                 className="hidden"
                 tabIndex={-1}
                 aria-hidden="true"

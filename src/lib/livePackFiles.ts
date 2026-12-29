@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { downloadWhole, isMissing, sizeOnServer } from './nativeDownload';
 import { resolveSongFileUrl, safeName } from './services/songFiles';
 import type { LivePackFile } from './livePack';
+import { openCached, safeFileName } from '@/lib/nativeFiles';
 
 const DIR = 'live-pack';
 
@@ -188,13 +189,19 @@ export async function hasLeftMark(): Promise<boolean> {
   );
 }
 
-/** Open a kept file with the system sheet (preview, open in, save). */
+/**
+ * Open a kept file in the system viewer (Quick Look, Android's PDF or picture app). The viewers read the app's
+ * cache only, so a copy goes there. With no viewer for it, the share sheet (open in, save).
+ */
 export async function openPackFile(file: LivePackFile): Promise<boolean> {
   if (!file.local || !(await hasPackFile(file.local))) return false;
   try {
-    const [{ Filesystem }, { Share }] = await Promise.all([fs(), import('@capacitor/share')]);
-    const { uri } = await Filesystem.getUri(file.local as never);
-    await Share.share({ title: file.name, files: [uri] });
+    const { Filesystem, Directory } = await fs();
+    const ext = /\.[a-z0-9]{1,8}$/i.exec(file.local.path)?.[0] ?? '';
+    const name = safeFileName(file.name.toLowerCase().endsWith(ext.toLowerCase()) ? file.name : `${file.name}${ext}`);
+    await Filesystem.deleteFile({ path: name, directory: Directory.Cache }).catch(() => undefined);
+    const { uri } = await Filesystem.copy({ from: file.local.path, directory: file.local.directory as never, to: name, toDirectory: Directory.Cache });
+    await openCached(uri, name);
     return true;
   } catch {
     return false;

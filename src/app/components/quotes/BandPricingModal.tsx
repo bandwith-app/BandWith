@@ -121,6 +121,7 @@ import { BrandColorPicker } from './BrandColorPicker';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { SelectPill } from '@/app/components/bw/SelectPill';
+import { pickerAccept } from '@/lib/filePick';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
   flat: 'Flat Fee',
@@ -2307,7 +2308,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <input ref={sigInputRef} type="file" accept="image/*" onChange={handleSignatureFileChange} className="hidden" />
+                        <input ref={sigInputRef} type="file" accept={pickerAccept('image/*')} onChange={handleSignatureFileChange} className="hidden" />
                         <PillButton
                           size="sm"
                           variant="outline"

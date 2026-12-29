@@ -71,6 +71,33 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         installHingeObserver()
     }
 
+    private var hasAppeared = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        // The StatusBar plugin puts the launch colour (white icons) back every time this view comes back from a
+        // full-screen page (PDF preview, in-app browser, camera): the colour the app had is put back after it.
+        let style = statusBarStyle
+        super.viewDidAppear(animated)
+        // The plugin sets it on the next turn of the main queue, so ours is queued behind.
+        if hasAppeared { DispatchQueue.main.async { [weak self] in self?.setStatusBarStyle(style) } }
+        hasAppeared = true
+    }
+
+    /// An iPad window: the StatusBar plugin moves the web view down by the screen's status bar on every size change,
+    /// which leaves a black strip above the page. It is put back to fill the window.
+    private func fillWindow() {
+        guard traitCollection.userInterfaceIdiom == .pad, let web = webView, let window = web.window,
+              web.frame != window.bounds else { return }
+        web.frame = window.bounds
+    }
+
+    /// The room the window's close and resize buttons take at the top, in an iPad window; 0 full screen and elsewhere.
+    private func windowControlsTop() -> Int {
+        guard #available(iOS 26.0, *), traitCollection.userInterfaceIdiom == .pad, let window = view.window,
+              window.bounds.size != window.screen.bounds.size else { return 0 }
+        return Int(view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top.rounded(.up))
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         publishRegions(force: false)
@@ -81,6 +108,13 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         // Split View resizes and rotations change the window frame.
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
             self?.publishRegions(force: false)
+        }
+        // The plugin moves the web view 0.1 s after this.
+        for delay in [0.2, 0.7] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.fillWindow()
+                self?.publishRegions(force: false)
+            }
         }
     }
 
@@ -204,7 +238,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
             screenJSON = "{\"w\":\(Int(sb.width.rounded())),\"h\":\(Int(sb.height.rounded()))}"
         }
 
-        let payload = "{\"status\":\(statusJSON),\"division\":\(rect(division)),\"viewport\":{\"w\":\(Int(bounds.width)),\"h\":\(Int(bounds.height))},\"window\":\(windowJSON),\"screen\":\(screenJSON),\"hinge\":\(hingeJSON)}"
+        let payload = "{\"status\":\(statusJSON),\"division\":\(rect(division)),\"viewport\":{\"w\":\(Int(bounds.width)),\"h\":\(Int(bounds.height))},\"window\":\(windowJSON),\"screen\":\(screenJSON),\"windowTop\":\(windowControlsTop()),\"hinge\":\(hingeJSON)}"
 
         guard force || payload != lastPayload else { return }
         lastPayload = payload
@@ -242,6 +276,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         root.toggleAttribute('data-bw-status-column', !!s);
         if (edge) root.setAttribute('data-bw-status-edge', edge); else root.removeAttribute('data-bw-status-edge');
         root.toggleAttribute('data-bw-fold', !!r.division);
+        root.style.setProperty('--bw-window-top', (r.windowTop || 0) + 'px');
         window.dispatchEvent(new CustomEvent('bwregions', { detail: r }));
       }
       window.__bwApplyRegions = apply;

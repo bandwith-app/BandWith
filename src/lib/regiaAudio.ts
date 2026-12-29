@@ -42,6 +42,7 @@ import { noteRoomMade } from './deviceRoom';
 import { sessionUserId } from './sessionUser';
 import { clearMadeFiles, madeSpace, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -1278,13 +1279,7 @@ export function createRegiaPlayer(): RegiaPlayer {
     if (status !== 'idle') setStatus('error');
   });
 
-  // iOS 17+: media plays as "playback" (the silent switch doesn't mute it).
-  try {
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = 'playback';
-  } catch {
-    /* not supported */
-  }
+  playThroughSilentSwitch();
 
   // iOS ignores element volume: there the stop is immediate (Stop needs a hold anyway).
   const canFade = (() => {

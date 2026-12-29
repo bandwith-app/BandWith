@@ -164,6 +164,7 @@ import { enqueueMutation, getPendingMutations, removeQueuedMutations, type Offli
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
+import { mayBeOneOf, pickerAccept } from '@/lib/filePick';
 
 const NO_ASKS: VersionAsk[] = [];
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
@@ -1042,6 +1043,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!file || !selectedBand?.id || !isAdmin) return;
     if (file.size > 2 * 1024 * 1024) {
       setImportStatus(t('That file is too large for a song list (max 2 MB).'), true);
+      return;
+    }
+    // A phone offers every file (filePick.ts): a PDF read as text would become a list of nonsense.
+    if (!mayBeOneOf(file.name, ['csv', 'tsv', 'txt'])) {
+      setImportStatus(t('Pick a song list exported from Excel, Numbers or Google Sheets (CSV), or a plain text list with one song per line, like “Superstition - Stevie Wonder”.'), true);
       return;
     }
     setImporting(true);
@@ -2921,7 +2927,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <input
         ref={importInputRef}
         type="file"
-        accept={SONG_LIST_ACCEPT}
+        accept={pickerAccept(SONG_LIST_ACCEPT)}
         className="hidden"
         onChange={handleImportList}
         aria-hidden
