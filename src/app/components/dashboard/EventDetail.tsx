@@ -1494,12 +1494,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const canSeeSubs = isAdmin && isBandGig;
   const nightShown = occurrenceDate(event.date);
   const cantThen = (lineupNights ?? []).filter((m) => cantOn(m, nightShown)).map((m) => m.userId).join();
-  const resolvedMembers: ResolvedMember[] = useMemo(
-    () => cantThatNight(cantThen ? cantThen.split(',') : [], nightShown, withCovers(
+  // The lineup for all its dates; `resolvedMembers` is it on the night this page is open on.
+  const allDates: ResolvedMember[] = useMemo(
+    () => withCovers(
       myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || [],
       canSeeSubs ? coveredByDeputies(deputyRequests) : bandCovers,
-    )),
-    [cantThen, nightShown, dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
+    ),
+    [dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
+  );
+  const resolvedMembers: ResolvedMember[] = useMemo(
+    () => cantThatNight(cantThen ? cantThen.split(',') : [], nightShown, allDates),
+    [cantThen, nightShown, allDates],
   );
   // A possible gig (admins): one list, each person's word is their answer about the date.
   const dateAnswers = useDateHoldAnswersRead(event.eventId, isQuote && isAdmin);
@@ -2042,8 +2047,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : eventType === 'quote'
           ? t('Delete this quote')
           : t('Delete this draft');
-  // Who hears of a cancel or a delete: the lineup but the admin who does it and who said no.
-  const toldCount = resolvedMembers.filter((m) => m.status !== 'declined' && (!currentUserId || m.userId !== currentUserId)).length;
+  // Who hears of a cancel or a delete: the lineup but the admin who does it and who said no to all of it.
+  // A no to one night is not one of those: the server tells them of every date, that one too.
+  const toldCount = peopleToldCount(allDates, currentUserId, 0);
   const [gigStatusBusy, setGigStatusBusy] = useState(false);
   const runGigStatus = async (run: () => Promise<void> | void) => {
     if (gigStatusBusy) return;

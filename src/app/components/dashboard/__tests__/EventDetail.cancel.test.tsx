@@ -258,6 +258,21 @@ describe('B8: Cancel and Delete count the same people', () => {
   });
 });
 
+// Tenth walk I1: a "no" to one night changes nothing in who the server tells (bw_event_recipient_ids reads
+// the lineup row, not event_night_answers), whichever date is open and whichever is canceled.
+describe('I1: who is told of a canceled date is not counted from the night that is open', () => {
+  const rehearsal = () => ev({ eventType: 'rehearsal', status: 'REHEARSAL', title: 'Tuesday Rehearsal', date: '2099-12-30', is_recurring: true, recurrence_rule: { frequency: 'weekly' } } as Partial<EventData>);
+  it('somebody who can’t make the open date is still counted, for that date and for the series', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={rehearsal()} onDelete={vi.fn()} onCancelSeriesDate={vi.fn()} lineupNights={[{ userId: 'u-nina', cantNights: ['2099-12-30'] }]} />);
+    fireEvent.click(within(await openOptions()).getByRole('button', { name: /Delete this rehearsal/ }));
+    const which = await screen.findByRole('dialog', { name: 'This date or all of them?' });
+    await waitFor(() => expect(which.textContent).toContain('Told: 2 musicians.'));
+    fireEvent.click(within(which).getByRole('button', { name: /Delete the whole series/ }));
+    const series = await screen.findByRole('dialog', { name: 'Delete the whole series?' });
+    await waitFor(() => expect(series.textContent).toContain('Told: 2 musicians.'));
+  });
+});
+
 describe('review L1: one person', () => {
   it('Cancel gig says "1 musician", not "1 musicians"', async () => {
     const one = [lineup[0], lineup[1]];
