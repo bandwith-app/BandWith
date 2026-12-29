@@ -8,7 +8,11 @@ type Lib = typeof import('opensheetmusicdisplay');
 type Osmd = import('opensheetmusicdisplay').OpenSheetMusicDisplay;
 let lib: Lib;
 beforeAll(async () => {
-  HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (t: string) => ({ width: t.length * 8 }) })) as never;
+  // A letter is 0.6 of its size, for the engraver's measure as for its drawing: 8 px at 10 pt.
+  HTMLCanvasElement.prototype.getContext = (() => ({
+    font: '',
+    measureText(t: string) { const [, size, unit] = /([\d.]+)(px|pt)/.exec(this.font) ?? ['', '10', 'pt']; return { width: t.length * 0.6 * Number(size) * (unit === 'pt' ? 4 / 3 : 1) }; },
+  })) as never;
   (SVGElement.prototype as unknown as { getBBox: () => object }).getBBox = function (this: SVGElement) { return { x: 0, y: 0, width: (this.textContent ?? '').length * 8, height: 12 }; };
   lib = await import('opensheetmusicdisplay');
 });
@@ -32,7 +36,9 @@ async function drawn(width: number, render: (o: Osmd) => void, file = FILE) {
     const at = m.PositionAndShape;
     return mark ? [{ name: mark.section, line: at.AbsolutePosition.y, left: at.AbsolutePosition.x, right: at.AbsolutePosition.x + at.Size.width, up: mark.minBottomY ?? 0 }] : [];
   });
-  return { o, names };
+  /** The names' frames as they are on the page. */
+  const frames = [...page.querySelectorAll('.vf-stavesection rect')].map((r) => { const [x, y, w, h] = ['x', 'y', 'width', 'height'].map((k) => Number(r.getAttribute(k))); return { left: x, top: y, right: x + w, bottom: y + h }; });
+  return { o, names, frames };
 }
 /** A name in its frame, with the air around it. */
 const NAME = 20;
@@ -66,3 +72,28 @@ it('rests with no names over them are drawn as before', async () => {
   const { o } = await drawn(800, renderWithRests, FILE.replace(/<direction .*?<\/direction>/g, ''));
   expect(restWidths(o).size).toBe(0);
 });
+
+const longs = (o: Osmd) => o.GraphicSheet.MeasureList.flatMap(([m]) => (m && (m.parentSourceMeasure.multipleRestMeasures ?? 0) > 1 ? [m] : []));
+it('a name alone on the first line is all on the page, over its count', async () => {
+  for (const width of [330, 345, 360]) for (const name of ['Verse 1', 'Pre-Chorus 1', 'A', 'WWWWMMMM 1']) {
+    const { o, frames } = await drawn(width, renderWithRests, tabFile([...rest(6, name), play('x 0 2 2 1 0'), ...rest(4, name)]));
+    const rests = longs(o);
+    expect(frames).toHaveLength(2);
+    frames.forEach((f, i) => {
+      expect(f.top, `${name} at ${width}`).toBeGreaterThanOrEqual(1);
+      // The count stands about two lines over the staff, in the middle of the bar.
+      const staff = (rests[i] as unknown as { getVFStave: () => { getYForLine: (n: number) => number } }).getVFStave().getYForLine(0);
+      expect(f.bottom, `${name} at ${width}`).toBeLessThanOrEqual(staff - 23);
+    });
+  }
+});
+it('the name of a one-bar rest at the end of a line stays on the page', async () => {
+  const split = (n: number, name: string) => tabFile([...Array.from({ length: n }, () => play('x 0 2 2 1 0', 'x 0 2 2 1 0')), ...rest(4, 'Verse 1'), ...rest(1, name), play('x 0 2 2 1 0'), ...rest(4, 'Outro')]);
+  for (let width = 330; width <= 800; width += 30) for (const n of [0, 1, 2]) {
+    const { frames } = await drawn(width, renderWithRests, split(n, 'The Long Bridge'));
+    frames.forEach((f, i) => {
+      expect(f.right, `${width}, ${n}`).toBeLessThanOrEqual(width);
+      frames.slice(i + 1).forEach((g) => expect(f.right <= g.left || g.right <= f.left || f.bottom <= g.top || g.bottom <= f.top, `${width}, ${n}: names apart`).toBe(true));
+    });
+  }
+}, 30_000);

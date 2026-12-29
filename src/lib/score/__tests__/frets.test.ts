@@ -14,10 +14,10 @@ beforeAll(async () => {
 });
 
 /** What the engraver writes on the strings in this key, chord by chord, from the lowest string. */
-async function drawn(bars: Bar[], by: number | number[], opts: Opts = {}, place: typeof placeTab | null = placeTab) {
+async function drawn(bars: Bar[], by: number | number[], opts: Opts = {}, place: typeof placeTab | null = placeTab, edit = (xml: string) => xml) {
   const o = new lib.OpenSheetMusicDisplay(document.createElement('div'), { backend: 'svg', autoResize: false });
   o.TransposeCalculator = new lib.TransposeCalculator();
-  await o.load(tabFile(bars, opts));
+  await o.load(edit(tabFile(bars, opts)));
   const strings = opts.on === 'bass' ? 4 : 6;
   let gaps: TabGaps | undefined;
   for (const b of [by].flat()) {
@@ -111,6 +111,24 @@ describe('a guitar tab in a lower key', () => {
     // Low string down to D, and nothing in the file says so.
     const dropped = await drawn([play('4 x x x x x', 'x 0 x x x x'), play(FMAJ7)], -2, { tuned: 0, open: [38, 45, 50, 55, 59, 64] });
     expect(dropped.shapes.slice(0, 2)).toEqual(['2 x x x x x', '5 x x x x x']);
+  });
+  it('a tuning with a gap: the string it leaves out is read from the notes too', async () => {
+    const bars = [play(FMAJ7, DM7), play(E7, AM)];
+    const whole = await drawn(bars, -2);
+    for (const capo of [undefined, 2]) for (const gone of [1, 3, 6]) {
+      const gap = (xml: string) => xml.replace(new RegExp(`<staff-tuning line="${gone}">.*?</staff-tuning>`), '');
+      expect(await drawn(bars, -2, { capo }, placeTab, gap), `line ${gone}`).toMatchObject({ shapes: whole.shapes, gaps: whole.gaps });
+    }
+    const only = (xml: string) => xml.replace(/<staff-tuning line="[1-5]">.*?<\/staff-tuning>/g, '');
+    expect(await drawn(bars, -2, {}, placeTab, only)).toMatchObject({ shapes: whole.shapes, gaps: whole.gaps });
+  });
+  it('a harmonic doesn’t tell how its string is tuned', async () => {
+    // Fret 7 of string 4, written where it sounds: an octave over the fretted note.
+    const file = [play('x x 7 x x x'), play('x x x 0 0 0', 'x x x 0 1 0')];
+    const how = (bar: number) => (bar ? '' : '<harmonic><natural/><sounding-pitch/></harmonic>');
+    const sounds = (xml: string) => xml.replace(/<step>A<\/step><octave>3<\/octave>/g, '<step>A</step><octave>4</octave>');
+    const tuned = await drawn(file, -2, { how }, placeTab, sounds);
+    expect((await drawn(file, -2, { how, tuned: 0 }, placeTab, sounds)).shapes.slice(1)).toEqual(tuned.shapes.slice(1));
   });
   it('a muted string has no key: it stays, and counts for nothing', async () => {
     const strum = 'm0 m0 m0 m0 m0 m0';
