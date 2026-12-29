@@ -424,9 +424,10 @@ const RECIPES = {
   // The editor's words with a backing line selected: Voice, with Backing pressed.
   'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000'],
   'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000', LIST_TOP],
-  'song-live-fields': [...SONG_FORM, 'top:BPM'],
+  // The Track section (the backing track, the count-in): on phone and tablet it sits below the form's top.
+  'song-live-fields': [...SONG_FORM, 'top:Track'],
   'song-live-fields@web': [...SONG_FORM, 'top:BPM', LIST_TOP],
-  'song-live-fields@tablet': [...SONG_FORM, 'top:BPM', LIST_TOP],
+  'song-live-fields@tablet': [...SONG_FORM, 'top:Track', LIST_TOP],
   // The leader's Count in on Paper Boats (96 BPM, 4/4), caught on beat 2.
   'stage-count-in': ['seed:v2', 'seed:live', ...STAGE, ...COUNT_3],
   'stage-count-in@wide': ['seed:v2', 'seed:live', ...STAGE_WIDE, ...COUNT_3],

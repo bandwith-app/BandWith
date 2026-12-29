@@ -58,7 +58,7 @@ export const page: ChannelPage = {
         title: 'Members see their own',
         tag: 'A member’s Home',
         body: 'Your turn on Home says You’re owed and the amount, with Open. Never the band fee, never anyone else’s.',
-        ui: { shot: 'quote-hold-card', region: [0.5, 0.82], alt: 'My money for a member: what the band owes them, with Remind the admins, and the fees of the gigs coming up' },
+        ui: { shot: 'quote-hold-card', region: [0.5, 0.82], alt: 'My money for a member: what the band owes them, what is coming up, and the fee of each gig' },
       },
       {
         title: 'The band fund',
