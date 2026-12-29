@@ -91,6 +91,8 @@ export const TrackSections: React.FC<{ track: Track; onDone: () => void }> = ({ 
   const match = !plan.ok.sections && (
     <PillButton
       variant={off ? 'outline' : 'primary'}
+      // "Correspond", in large letters, whole on the narrowest phone: the pill keeps less room at its sides.
+      className="[.bw-large-text_&]:px-2"
       onClick={() => {
         track.put({ ok: { ...plan.ok, sections: true, lyrics: plan.ok.lyrics || !track.lines.length } });
         track.done();

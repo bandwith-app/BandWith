@@ -62,9 +62,10 @@ export const TrackSound: React.FC<{ track: Track }> = ({ track }) => {
           </div>
         )}
       </div>
-      <div className="flex items-end gap-3">
+      {/* The words go under the field where a column beside it would be a word wide. */}
+      <div className="flex flex-wrap items-end gap-x-3">
         <KeyField label={t('This file is in')} value={plan.key} onChange={(key) => track.put({ key })} className="w-32" />
-        {!long && <p className="flex-1 min-w-0 pb-3 bw-body-md" data-shift>
+        {!long && <p className="flex-1 min-w-[min(16ch,100%)] py-3 bw-body-md" data-shift>
           {!plan.key || !draft.key
             ? t('Say the key of the song and of this file: a key change then moves the backing track.')
             : !shift

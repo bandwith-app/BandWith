@@ -438,10 +438,11 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
         />
       </div>
 
-      <div className="flex items-end justify-between gap-3">
-        <div className="w-28"><TimeField edit={edit} /></div>
+      {/* Its own line where the two do not fit side by side. */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-28"><TimeField edit={edit} /></div>
         {hasFile && (
-          <span className="flex items-center gap-1">
+          <span className="ml-auto max-w-full flex flex-wrap items-center justify-end gap-1">
             {asked && !asked.bpm && <span className="bw-body-sm text-muted-foreground tabular-nums" role="status">{t('Listening, {n}%', { n: Math.round(asked.part * 100) })}</span>}
             <PillButton size="md" variant="ghost" fullWidth={false} onClick={() => (asked ? cancel() : void again())}>{asked ? t('Cancel') : t('Find it again')}</PillButton>
           </span>
