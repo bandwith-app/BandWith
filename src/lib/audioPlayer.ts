@@ -292,14 +292,17 @@ export function primePlayer(): void {
 
 /** The file being made for the song asked for: another song, or Stop, gives it up. */
 let making: AbortController | null = null;
-/** Null: it can't be made here. */
-async function mixedFor(ref: string, saved: string | null, how: Playing): Promise<string | null> {
+/** No url: it can't be made here; `long`: for its length. */
+async function mixedFor(ref: string, saved: string | null, how: Playing): Promise<{ url: string | null; long?: boolean }> {
   const run = (making = new AbortController());
   try {
     const [{ mixedUrl }, { soundBytes }] = await Promise.all([import('./track/mix'), import('./tempoFinder/listen')]);
-    return await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how, run.signal);
+    const url = await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how, run.signal);
+    if (url) return { url };
+    const { whyNot } = await import('./track/mix');
+    return { url: null, long: whyNot(ref, how) === 'long' };
   } catch {
-    return null;
+    return { url: null };
   }
 }
 
@@ -330,7 +333,8 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
   if (!asItIs && track.song) setPlaying(ref, playsFromSong(ref, track.song, track.setKey, !!howPlays(ref)?.split));
   const how = asItIs ? null : howPlays(ref);
   if (how && mustBeMade(how)) set({ preparing: true });
-  const mixed = how && (await mixedFor(ref, saved, how));
+  const made = how ? await mixedFor(ref, saved, how) : null;
+  const mixed = made?.url;
   if (token === loadToken) set({ preparing: false });
   // Never the file as it is by itself in another key's place: said, and offered.
   if (how && (mixed || token !== loadToken || mustBeMade(how))) {
@@ -340,7 +344,7 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
     const key = how.shift ? (how.plan?.key ?? '') : '';
     set({
       status: 'error',
-      error: key ? t('This song couldn’t be prepared in the band’s key.') : t('The click couldn’t be prepared.'),
+      error: !key ? t('The click couldn’t be prepared.') : made?.long ? t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.') : t('This song couldn’t be prepared in the band’s key.'),
       other: { label: key ? t('Play in {key}', { key }) : t('Play without the click'), play: () => void playTrack(track, ref, at, true) },
     });
     return;

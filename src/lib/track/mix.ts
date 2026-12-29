@@ -41,8 +41,19 @@ export function clickTrack(p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, m: M
 export type MixFailure = 'unsupported' | 'failed' | 'long';
 export { LONGEST_MS };
 
-/** One in memory: a song in full is tens of MB, the others are kept on the device (store.ts). */
-const made = new Map<string, Promise<Blob | null>>();
+/**
+ * One in memory: a song in full is tens of MB, the others are kept on the device (store.ts). A job may be wanted by
+ * several (Play, the setlist's next ones, the Regia): it is stopped only when every one of them has given up.
+ */
+interface Job {
+  blob: Promise<Blob | null>;
+  stop: AbortController;
+  /** Those who may still give up, and have not. */
+  waiting: number;
+  /** Somebody asked with no way to give up. */
+  kept: boolean;
+}
+const made = new Map<string, Job>();
 const failures = new Map<string, MixFailure>();
 export const whyNot = (ref: string, how: Playing): MixFailure | null => failures.get(signOf(ref, how)) ?? null;
 
@@ -54,20 +65,18 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
   return mine;
 }
 
-/** The file as it has to sound; null: it couldn't be made (whyNot). `bytes`: how to read it. */
-export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<Blob | null> {
-  const sign = signOf(ref, how);
-  const was = made.get(sign);
-  if (was) return was;
+function start(sign: string, bytes: () => Promise<ArrayBuffer>, how: Playing): Job {
   failures.delete(sign);
   const account = deviceAccount();
-  const job: Promise<Blob | null> = (async () => {
+  const stop = new AbortController();
+  const { signal } = stop;
+  const blob: Promise<Blob | null> = (async () => {
     const kept = mustBeMade(how) ? await keptFile(sign) : null;
     if (kept) return kept;
     const read = await bytes();
     return inTurn(async () => {
       // Given up on while it waited its turn.
-      if (signal?.aborted) return null;
+      if (signal.aborted) return null;
       const long = () => {
         failures.set(sign, 'long');
         return null;
@@ -85,14 +94,41 @@ export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playi
     });
   })().catch((e) => {
     // Given up on: nothing went wrong.
-    if (!signal?.aborted) failures.set(sign, e instanceof KeyChangeError ? e.reason : 'failed');
+    if (!signal.aborted) failures.set(sign, e instanceof KeyChangeError ? e.reason : 'failed');
     return null;
   });
-  made.set(sign, job);
-  while (made.size > 1) made.delete(made.keys().next().value!);
-  // Not made (no signal, say): tried again the next time.
-  void job.then((b) => !b && made.get(sign) === job && made.delete(sign));
-  return job;
+  return { blob, stop, waiting: 0, kept: false };
+}
+
+/** The file as it has to sound; null: it couldn't be made (whyNot), or `signal` gave up on it. `bytes`: how to read it. */
+export function mixed(ref: string, bytes: () => Promise<ArrayBuffer>, how: Playing, signal?: AbortSignal): Promise<Blob | null> {
+  if (signal?.aborted) return Promise.resolve(null);
+  const sign = signOf(ref, how);
+  let job = made.get(sign);
+  // One given up on is never handed to somebody new.
+  if (!job || job.stop.signal.aborted) {
+    job = start(sign, bytes, how);
+    made.delete(sign);
+    made.set(sign, job);
+    while (made.size > 1) made.delete(made.keys().next().value!);
+    const its = job;
+    // Not made (no signal, say): tried again the next time.
+    void its.blob.then((b) => !b && made.get(sign) === its && made.delete(sign));
+  }
+  const its = job;
+  if (!signal) {
+    its.kept = true;
+    return its.blob;
+  }
+  its.waiting++;
+  const leave = () => {
+    if (!--its.waiting && !its.kept) its.stop.abort();
+  };
+  signal.addEventListener('abort', leave, { once: true });
+  return its.blob.then((b) => {
+    signal.removeEventListener('abort', leave);
+    return signal.aborted ? null : b;
+  });
 }
 
 /** The address the mini player has. */

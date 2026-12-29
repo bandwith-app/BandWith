@@ -14,7 +14,9 @@ import { saveSongDraft } from '@/lib/songDraftSave';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
-import { changedFields, clockOn, draftChanges, draftOf, hasPickedFile, linesOn, partsOn, slotValue, spotifyLink, timesToKeep, timesWithFiles, type SongDraft } from '@/lib/songDraft';
+import { OfflineFileSheet, withoutSays } from './offline';
+import { changedFields, clockOn, draftChanges, draftOf, hasPickedFile, linesOn, partsOn, slotValue, spotifyLink, timesToKeep, timesWithFiles, withoutPicked, type SongDraft } from '@/lib/songDraft';
+import { noteNewSong } from '@/lib/songNextStep';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { joinGenres, parseGenres } from '@/lib/songGenres';
@@ -166,8 +168,10 @@ export function useSongAdd({
     count: savedLyricsLength(draft.lyrics).toLocaleString(intlLocale()),
     max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
   });
-  // Files need a connection: with none, the song goes now and its file later (said over the form).
-  const withoutFiles = !online && hasPickedFile(draft);
+  // Files need a connection: said over the form, and Save asks before it goes without them.
+  const noSignal = !online && hasPickedFile(draft);
+  const [asking, setAsking] = React.useState(false);
+  const goWithout = React.useRef(false);
 
   const here = React.useRef(true);
   React.useEffect(() => {
@@ -180,6 +184,9 @@ export function useSongAdd({
       if (tooLong) throw new UserError(tooLongText);
       const badLink = linkProblem(draft, changed, t);
       if (badLink) throw new UserError(badLink);
+      const withoutFiles = hasPickedFile(draft) && navigator.onLine === false;
+      if (withoutFiles && !goWithout.current) return setAsking(true);
+      goWithout.current = false;
       const key = keptKey;
       if (key) saving.add(key);
       try {
@@ -210,7 +217,7 @@ export function useSongAdd({
             ...(draft.timeSignature ? { time_signature: draft.timeSignature } : {}),
             ...(draft.countInBars !== empty.countInBars ? { count_in_bars: draft.countInBars } : {}),
             ...(draft.pickupBeats ? { pickup_beats: draft.pickupBeats } : {}),
-            ...(draft.backingTrack ? { backing_track: true } : {}),
+            ...(draft.backingTrack && !(withoutFiles && draft.track.file) ? { backing_track: true } : {}),
             // Signs, style names, colors and shapes: the band's, from the first save.
             ...(cols.band_marks ? { band_marks: cols.band_marks } : {}),
             ...(cols.youtube_url ? { youtube_url: cols.youtube_url } : {}),
@@ -225,7 +232,10 @@ export function useSongAdd({
           else clearKept();
         }
         const unchecked = res.unchecked ? t('We couldn’t check whether it’s already in your library.') : '';
-        const say = (text: string, tone: 'success' | 'info' | 'error') => showAppToast([text, unchecked].filter(Boolean).join(' '), tone);
+        const say = (text: string, tone: 'success' | 'info' | 'error') => showAppToast([text, withoutFiles ? withoutSays(draft, t) : '', unchecked].filter(Boolean).join(' '), tone);
+        const added = res.queued ?? res.song;
+        // With words and nothing to follow them on: its page says the next step.
+        if (added && draft.lyrics.trim() && !(draft.backingTrack && (slotValue(draft.track) || slotValue(draft.audio)) && !(withoutFiles && draft.track.file))) noteNewSong(added.id);
         if (res.queued) {
           say(res.timedOut ? t('No answer from the server. Saved on this device, it will be sent when the signal is back.') : t('Saved on this device, sent when you’re back online.'), 'info');
           onKept(res.queued, { queued: true, ...(late ? { late } : {}) });
@@ -322,12 +332,23 @@ export function useSongAdd({
     persist,
     guard,
     leave,
-    conflictSheet: <></>,
+    conflictSheet: (
+      <OfflineFileSheet
+        open={asking}
+        draft={draft}
+        onWait={() => setAsking(false)}
+        onWithout={() => {
+          goWithout.current = true;
+          setAsking(false);
+          void persist.run();
+        }}
+      />
+    ),
     tooLong,
     tooLongText,
     beforeAnalysis,
     setBeforeAnalysis,
     timesFor: { bpm: draft.bpm, lyrics: draft.lyrics, durationSeconds: draft.durationSeconds || null, recording: draft.audio.file, timed: !!draft.lineTimes },
   };
-  return { edit, leaveForTwin, duplicateOf, withoutFiles, setPicked, picked };
+  return { edit, leaveForTwin, duplicateOf, noSignal, setPicked, picked };
 }

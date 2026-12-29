@@ -12,6 +12,7 @@ import { songTwin } from '@/lib/songPage/twin';
 import type { Song } from '@/lib/services/songs';
 import { EditorScreen } from './EditorScreen';
 import { EditorNote } from './parts';
+import { onlyTrack } from './offline';
 import { useSongAdd } from './useSongAdd';
 
 type TwinSong = Pick<Song, 'id' | 'title' | 'artist'> & { band_id?: string };
@@ -78,7 +79,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
   const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
   const twin = React.useMemo(() => songTwin(songs.filter((s) => !s.band_id || s.band_id === bandId), named.title, named.artist), [songs, named, bandId]);
   const liveV2 = useLiveV2(bandId);
-  const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
+  const { edit, leaveForTwin, duplicateOf, noSignal, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
   const { title, artist } = edit.draft;
   if (named.title !== title || named.artist !== artist) setNamed({ title, artist });
 
@@ -116,7 +117,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
           autoFocus: !initialTitle.trim(),
           ...(onSavedMany ? { onMany: () => setMany(true) } : {}),
         }}
-        notice={withoutFiles ? <EditorNote>{t('You’re offline: the song is added without its file. Add the file when the signal is back.')}</EditorNote> : null}
+        notice={noSignal ? <EditorNote>{onlyTrack(edit.draft) ? t('The backing track needs a connection. Everything else can be saved now.') : t('A new file needs a connection. Everything else can be saved now.')}</EditorNote> : null}
       />
       {onSavedMany && (
         <AddSongSheet

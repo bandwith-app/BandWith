@@ -1,5 +1,6 @@
 import React from 'react';
 import { fileNameOf, SongConflictSheet } from './SongConflictSheet';
+import { OfflineFileSheet, withoutSays } from './editor/offline';
 export { fileNameOf };
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
@@ -33,6 +34,7 @@ import {
   hasPickedFile,
   slotValue,
   timesWithFiles,
+  withoutPicked,
   wordsOf,
   type DraftField,
   type FileSlot,
@@ -131,6 +133,8 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
   const lengthRead = React.useRef<number | null>(null);
   const { file: recording, ref: stored, link } = draft.audio;
   const noRecording = !recording && !stored && !link.trim();
+  // With no recording, the backing track says how long the song is.
+  const timed = recording ?? (noRecording ? draft.track.file : null);
   React.useEffect(() => {
     // One written by hand stays.
     const put = (n: number) => {
@@ -139,10 +143,10 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
       setDraft((d) => (d.durationSeconds !== n && (!d.durationSeconds || d.durationSeconds === was) ? { ...d, durationSeconds: n } : d));
     };
     // Another recording, or none: the length of the one before isn't its own, also when this one's can't be read.
-    if (lengthRead.current && (recording || noRecording)) put(0);
-    if (!recording || typeof recording.arrayBuffer !== 'function') return;
+    if (lengthRead.current && (timed || noRecording)) put(0);
+    if (!timed || typeof timed.arrayBuffer !== 'function') return;
     let live = true;
-    void recording
+    void timed
       .arrayBuffer()
       .then(secondsOf)
       .then((n) => live && n && put(Math.round(n)))
@@ -150,7 +154,7 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
     return () => {
       live = false;
     };
-  }, [recording, noRecording, setDraft]);
+  }, [timed, noRecording, setDraft]);
 
   const fileInputEl = <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />;
 
@@ -321,6 +325,12 @@ export function useSongEdit({
 
   /** Lines to tap again after a save whose status then failed: said by the save that ends well. */
   const retapOwed = React.useRef<number[] | undefined>(undefined);
+  /** A picked file and no signal: asked before anything is saved. */
+  const [asking, setAsking] = React.useState(false);
+  const askingRef = React.useRef(false);
+  askingRef.current = asking;
+  /** Saved without them, on that answer: what the message adds. */
+  const dropped = React.useRef('');
   const persist = useSaveAction(
     async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[]; waits?: 'queued' | 'timedOut' } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
@@ -331,7 +341,9 @@ export function useSongEdit({
 
       // Everything else waits on the phone with no signal; a file has to go up now.
       if (hasPickedFile(draft) && navigator.onLine === false) {
-        throw new UserError(t('You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.'));
+        askingRef.current = true;
+        setAsking(true);
+        return null;
       }
       // The score's pages are written beside the song, on the server (336): they don't wait on the phone.
       const pages = changed.includes('pages') ? pagesOf(draft) : null;
@@ -462,8 +474,11 @@ export function useSongEdit({
         setDraft(draftOf(r.saved));
         onSaved(asKept(r.saved));
         retapOwed.current = undefined;
-        if (r.waits) showAppToast(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
-        else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? (savedText ?? t('Chords saved')) : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : (savedText ?? t('Saved')), 'success');
+        const without = dropped.current;
+        dropped.current = '';
+        const say = (text: string, tone: 'info' | 'success') => showAppToast(without ? `${/[.!?…]$/.test(text) ? text : `${text}.`} ${without}` : text, tone);
+        if (r.waits) say(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
+        else say(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? (savedText ?? t('Chords saved')) : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : (savedText ?? t('Saved')), 'success');
         onDone();
       },
     },
@@ -484,6 +499,7 @@ export function useSongEdit({
     clearKept();
     // Work brought back may sit on the song as it was then: what is thrown away leaves the song as it is now.
     const from = keptBack ? asEdited(song) : loaded;
+    dropped.current = '';
     setLoaded(from);
     setDraft(draftOf(from));
     setMoved(0);
@@ -494,7 +510,7 @@ export function useSongEdit({
     dirty,
     busy: persist.saving,
     // A bandmate's save to choose about is not "saved": the question waits under the choice.
-    onSave: async () => (await persist.run()) && !conflictRef.current,
+    onSave: async () => (await persist.run()) && !conflictRef.current && !askingRef.current,
     saveError: persist.error,
     onDiscard: () => discard(),
   });
@@ -536,7 +552,27 @@ export function useSongEdit({
     timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
     cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
   };
-  const conflictSheet = <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} />;
+  const rest = withoutPicked(draft, draftOf(loaded));
+  const conflictSheet = (
+    <>
+      <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} />
+      <OfflineFileSheet
+        open={asking}
+        draft={draft}
+        onWait={() => setAsking(false)}
+        onWithout={
+          changedFields(loaded, rest).length
+            ? () => {
+                dropped.current = withoutSays(draft, t);
+                setDraft(rest);
+                setAsking(false);
+                setSaveAgain((n) => n + 1);
+              }
+            : undefined
+        }
+      />
+    </>
+  );
 
   return {
     userId,
