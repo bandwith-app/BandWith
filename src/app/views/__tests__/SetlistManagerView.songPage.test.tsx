@@ -14,10 +14,15 @@ vi.mock('@/lib/BandContext', () => {
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 // A gig in the right column, opened from a notification: its key, higher than what was open (null: none).
-const gig = vi.hoisted(() => ({ key: null as number | null }));
+const gig = vi.hoisted(() => ({ key: null as number | null, hub: 1 }));
 vi.mock('@/app/nav/useNav', async (orig) => ({
   ...(await orig<object>()),
-  useNavOptional: () => (gig.key == null ? null : { top: { hub: { id: 'repertoire' }, detail: { id: 'event', key: gig.key } }, twoPane: { current: true } }),
+  useNavOptional: () => {
+    if (gig.key == null) return null;
+    const top = { hub: { id: 'repertoire', key: gig.hub }, detail: { id: 'event', key: gig.key } };
+    const state = { stack: [top] };
+    return { top, state, now: () => state, twoPane: { current: true } };
+  },
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 // Resume, as the app calls the page back.
@@ -252,6 +257,8 @@ describe('two columns, a gig opened over the page', () => {
   const rects = Element.prototype.getClientRects;
   afterEach(() => {
     gig.key = null;
+    // Each test opens its own Repertoire.
+    gig.hub += 1;
     Element.prototype.getClientRects = rects;
     document.querySelector('[data-the-gig]')?.remove();
   });

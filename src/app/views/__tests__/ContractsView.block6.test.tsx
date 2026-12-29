@@ -157,6 +157,8 @@ const toasts: { message: string; type: string; action?: { label: string; onClick
 const onToast = (e: Event) => toasts.push((e as CustomEvent).detail);
 
 beforeEach(() => {
+  // Before their gigs: once a gig is over, its contract isn't sent.
+  vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true, now: new Date(2026, 10, 14, 12) });
   h.rows = [wedding, rider];
   h.updates = [];
   h.gigDates = {};
@@ -174,6 +176,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   window.removeEventListener('bw:toast', onToast);
+  vi.useRealTimers();
   cleanup();
 });
 
@@ -280,7 +283,9 @@ describe('Contracts & docs · block 6', () => {
     h.gigDates = { 'e-9': '2026-11-28' };
     h.rows = [{ ...wedding, content: 'Two sets.' }];
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByText('Wedding agreement'));
+    // Its gig's date is read after the list, and moves it under Your turn.
+    await screen.findByText(/^The gig moved to/);
+    fireEvent.click(screen.getByText('Wedding agreement'));
     const moved = await screen.findByTestId('gig-moved');
     expect(moved.textContent).toContain('The gig moved to Nov 28, 2026.');
     fireEvent.click(within(moved).getByRole('button', { name: 'Update and send again' }));
@@ -371,7 +376,9 @@ describe('Contracts & docs · block 6 review', () => {
     h.rows = [{ ...wedding, gig_date_kept: '2026-11-28' }];
     h.gigDates = { 'e-9': '2026-12-05' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByText('Wedding agreement'));
+    // Its gig's date is read after the list, and moves it under Your turn.
+    await screen.findByText(/^The gig moved to/);
+    fireEvent.click(screen.getByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
     await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-12-05', gig_date_kept: null }));
     const undo = toasts.find((x) => x.message === 'Date updated')?.action;
@@ -396,7 +403,9 @@ describe('Contracts & docs · block 6 review', () => {
     h.rows = [{ ...wedding, content: 'Two sets of 45 minutes.' }];
     h.gigDates = { 'e-9': '2026-11-28' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByText('Wedding agreement'));
+    // Its gig's date is read after the list, and moves it under Your turn.
+    await screen.findByText(/^The gig moved to/);
+    fireEvent.click(screen.getByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
     await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-28' }));
     expect(await screen.findByText('Check the date in Notes & terms')).toBeTruthy();
@@ -405,7 +414,9 @@ describe('Contracts & docs · block 6 review', () => {
   it('M3 Keep this date: the warning goes, the contract keeps its date', async () => {
     h.gigDates = { 'e-9': '2026-11-28' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByText('Wedding agreement'));
+    // Its gig's date is read after the list, and moves it under Your turn.
+    await screen.findByText(/^The gig moved to/);
+    fireEvent.click(screen.getByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Keep this date' }));
     await waitFor(() => expect(h.updates[h.updates.length - 1]).toEqual({ id: 'c-1', patch: { gig_date_kept: '2026-11-28' } }));
     await waitFor(() => expect(screen.queryByTestId('gig-moved')).toBeNull());
@@ -429,7 +440,9 @@ describe('Contracts & docs · block 6 review', () => {
   it('H2 the gig-moved buttons wrap too', async () => {
     h.gigDates = { 'e-9': '2026-11-28' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
-    fireEvent.click(await screen.findByText('Wedding agreement'));
+    // Its gig's date is read after the list, and moves it under Your turn.
+    await screen.findByText(/^The gig moved to/);
+    fireEvent.click(screen.getByText('Wedding agreement'));
     for (const b of within(await screen.findByTestId('gig-moved')).getAllByRole('button')) {
       expect(b.className).toContain('whitespace-normal');
       expect(b.className).not.toContain('whitespace-nowrap');

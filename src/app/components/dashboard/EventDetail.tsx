@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { linkParts } from '@/lib/chatFiles';
 import { TravelLine } from '@/app/components/travel/Travel';
 import { placeToReach } from '@/lib/placeToReach';
@@ -683,6 +684,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [riderOpen, setRiderOpen] = useState(false);
   /** iPad gig workspace tab (Figma "iPad · 03"). */
   const [gigTab, setGigTab] = useState<'overview' | 'setlist' | 'rider' | 'money'>('overview');
+  useLeftOpen('event', 'tab', gigTab, setGigTab, { inList: true });
   const { rail, wide } = useRailLayout();
 
   // A residency answer (250) given here, before the parent reloads this night.
@@ -4856,6 +4858,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </div>
         )}
         <div
+          {...leftScroll('event', `gig ${gigTab}`)}
           className="bw-ed-scroll flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain"
           onScroll={handleScroll}
           // A scroll by hand (finger, wheel, keys) hands the row back to what is on screen.

@@ -6,6 +6,7 @@
  * Members see their own nights, their own fee and the logistics only.
  */
 import { isCancelledStatus } from '@/lib/eventStatus';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
@@ -476,6 +477,7 @@ const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; sum
     animate={{ x: 0 }}
     exit={{ x: '100%' }}
     transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+    {...leftScroll('residency', 'page')}
     className={`bw-pane-hub fixed inset-0 ${front ? 'z-[102]' : 'z-[95]'} bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden`}
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"

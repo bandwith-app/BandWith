@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, ChevronRight, Download } from '@/app/components/icons';
@@ -780,6 +781,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('analytics', 'page')}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >

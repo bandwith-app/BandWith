@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -1652,7 +1653,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     pageWas.current = pageOpen;
     if (pageOpen && pageOpen !== was && currentLyricsDoc()) closeLyricsByHand();
   }, [pageOpen]);
-  useMusicBack((place) => {
+  /** A song's page or a setlist's, open again: Resume, or Back from what was opened over the Repertoire. */
+  const openAgain = (place: string) => {
     const [kind, id] = place.split(':');
     if (kind === 'setlist') {
       setOpenSongId(null);
@@ -1665,7 +1667,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setViewMode('songs');
     setOpenSongId(kind === 'song' ? id : null);
     setReturned(kind === 'song' ? id : null);
-  });
+  };
+  useMusicBack(openAgain);
+  const mineNow = { scope: selectedBand?.id, ready: !!selectedBand?.id };
+  useLeftOpen('repertoire', 'page', setPage?.back ? null : pageOpen, openAgain, mineNow);
+  /** Asked for from a gig: its Back is still that gig. Nothing starts by itself again. */
+  const sameSong = (a: CameFor, b: CameFor) => a.id === b.id && a.setlistId === b.setlistId;
+  const quiet = (from: CameFor): CameFor => ({ ...from, practise: undefined, start: undefined });
+  useLeftOpen('repertoire', 'from', cameFor?.setlistId ? null : cameFor, (from) => setCameFor(quiet(from)), { ...mineNow, same: sameSong });
+  // A setlist's song, on the setlist's page.
+  const setAt = setPage?.setlistId ? setPage.songs[setPage.index] : undefined;
+  useLeftOpen<CameFor>('repertoire', 'set', setAt ? { id: setAt.id, title: setAt.title, setlistId: setPage!.setlistId!, gig: setPage!.gig, back: setPage!.back } : null, (from) => {
+    setCameFor(from);
+    void openSetFromRef.current(from);
+  }, { ...mineNow, same: sameSong });
+  useLeftOpen('repertoire', 'tab', viewMode, setViewMode, { inList: true });
+  useLeftOpen('repertoire', 'search', searchQuery, setSearchQuery, { inList: true });
+  useLeftOpen('repertoire', 'filter', songFilter, setSongFilter, { inList: true });
   useEffect(() => {
     if (!returned || !lastRead?.songs || lastRead.bandId !== selectedBand?.id) return;
     setReturned(null);
@@ -3269,7 +3287,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 {/* Laptop pose (`bw-fold-form`, a form that scrolls as one): the
                     header holds the Display and the songs scroll on the Deck
                     under it, so no row lies across the fold. */}
-                <motion.div layoutScroll className="bw-fold-form flex-1 overflow-y-auto">
+                <motion.div layoutScroll {...leftScroll('repertoire', `setlist ${editingSetlistId}`)} className="bw-fold-form flex-1 overflow-y-auto">
                   {beside && !editMode ? (
                     <PaneHead
                       title={editingSetlistName.trim() || t('Setlist')}
@@ -3561,6 +3579,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <>
         <HubLayout
           data-testid="repertoire-hub"
+          hub="repertoire"
           title={mine ? t('My songs') : t('Repertoire')}
           overline={overBand}
           context={repertoireLine}
@@ -3621,6 +3640,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('repertoire', `list ${viewMode}`)}
       className="bw-rep-page bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{
         overscrollBehaviorX: 'none',

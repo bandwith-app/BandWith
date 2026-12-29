@@ -23,6 +23,7 @@ import { savedOverList } from '@/lib/savedOverList';
 import { TakenDatesProvider } from '@/app/components/event/takenDates';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
+import { MEMBERS_LIST, forgetLeft, hasLeftOpen, useLeftScroll } from '@/app/nav/leftOpen';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { useProfileBeside } from '@/app/nav/useProfileBeside';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
@@ -660,6 +661,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
   nav.twoPane.current = twoPane;
+  // Back finds every list and page where it was scrolled to; what was open in it, each page opens again (leftOpen.ts).
+  useLeftScroll(nav);
   // The gig or chat the user opened, for a hub's own page beside it (useBeneath): never Home's next gig, which the app shows by itself.
   const frontKey = nav.top.detail?.own ? null : nav.top.detail?.key;
   // One pane: a page opened from a hub (a gig from a Home card, Gear, a
@@ -2680,14 +2683,22 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         openInviteNotice(d.bandId);
       } else if (d.screen === "bandMembers") {
         closeLayersFor("view");
-        setShowBandMembers(true);
+        if (person) {
+          nav.openHub("members", undefined, { step: true });
+          window.dispatchEvent(new Event(MEMBERS_LIST));
+        } else setShowBandMembers(true);
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
-        setShowSetlistManager(true);
+        if (page) nav.openHub("repertoire", undefined, { step: true });
+        else setShowSetlistManager(true);
         // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk),
+        // One column: the list asked for over somebody's page is a step of its own (the page would cover it).
+        const person = !nav.twoPane.current && hasLeftOpen(nav, "members", ["person"]);
         // or has it already (openSongAt): already loaded, it takes the song before this line runs.
         if (!d.focus && !d.song) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
+        // With a song or a setlist open there: a step of its own, and Back returns to it.
+        const page = hasLeftOpen(nav, "repertoire", ["page", "set"]);
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
           closeLayersFor("view");
@@ -3677,7 +3688,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
-          ? supabase.from('contracts').select('status, expires_at, event_date').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
+          ? supabase.from('contracts').select('status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
           : Promise.resolve({ data: [] as { status: string; expires_at: string | null; event_date: string | null }[] }),
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
@@ -3689,7 +3700,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       ]);
       const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
-      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date'>[];
+      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
       const tasks = ((taskRows.data || []) as unknown as { due_date: string | null; events: (NightRow & { band_id: string }) | (NightRow & { band_id: string })[] | null }[])
         .map((r) => ({ due_date: r.due_date, ev: Array.isArray(r.events) ? r.events[0] : r.events }))
         .filter((r) => r.ev?.band_id === bandId)
@@ -3713,8 +3724,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         DOCUMENTS: documents === null || failed(contractRows) ? null : {
           total: documents,
           status: {
-            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
-            contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
+            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c))).length,
+            contractsDraft: contracts.filter((c) => effectiveStatus(c) === 'draft').length,
           },
         },
         TEMPLATES: templates === null || failed(taskRows) ? null : { total: templates, status: { tasksDue: due, tasksOverdue: overdue } },
@@ -5459,6 +5470,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   });
   useMusicCovered(
     isCreateEventOpen || !!editingLinkedQuote || showCreateBand || showPersonalGigModal || showProposeRehearsalModal || showRehearsalPollModal || !!bandFiles,
+        forgetLeft(saved as NavState);
     // The availability poll is on one screen on a tablet, as a new gig is.
     formTakesAll({ open: isCreateEventOpen, editing: !!editingEventData, type: createEventType, wide: wideLayout }) || (showRehearsalPollModal && wideLayout),
   );
@@ -7521,6 +7533,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         {/* The home keeps one key across band switches: keyed by band, a switch
             ran the old home's exit while the band context re-rendered it, and
             with slow answers that exit never finished ("wait" then never
+          pageBeside={twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat'}
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}

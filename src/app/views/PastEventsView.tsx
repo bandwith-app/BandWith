@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { motion } from 'motion/react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
@@ -226,6 +227,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('past', 'list')}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{
         overscrollBehaviorX: 'none',

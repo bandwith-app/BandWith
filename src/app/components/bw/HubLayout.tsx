@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
+import type { HubId } from '@/app/nav/navModel';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -42,6 +44,8 @@ export interface HubTab {
 }
 
 export interface HubLayoutProps {
+  /** The page's place in the navigation: back on it, the list is where it was left (leftOpen.ts). */
+  hub: HubId;
   title: string;
   overline?: React.ReactNode;
   /** The page's totals: under the title; on two columns at the end of the list. */
@@ -136,6 +140,7 @@ export function moveInList(e: React.KeyboardEvent<HTMLElement>) {
 }
 
 export const HubLayout: React.FC<HubLayoutProps> = ({
+  hub,
   title,
   overline,
   context,
@@ -165,6 +170,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const rail = mode === 'rail';
   const book = mode === 'book';
   const inFront = useHubInFront();
+  const scrolls = leftScroll(hub, `list ${tab ?? ''}`);
   const two = rail && (detailOpen || waiting || inFront);
   const pickTab = (key: string) => {
     if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
@@ -226,6 +232,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           data-bw-hub-shell="book"
+          {...scrolls}
           data-testid={testId}
           // .bw-pane-hub: the leading page (index.css), never across the fold.
           className={cn('bw-hub-shell bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', className)}
@@ -309,6 +316,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       data-bw-hub-shell={mode}
+      {...(rail ? {} : scrolls)}
       data-bw-hub-alone={rail && !two ? '' : undefined}
       data-testid={testId}
       className={cn(
@@ -319,7 +327,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     >
       {rail ? (
         <>
-          <div ref={columnRef} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
+          <div ref={columnRef} {...scrolls} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
           {two && (
             <div className="bw-hub-detail-slot flex-1 min-w-0" aria-hidden>
               {!detailOpen && !inFront && (

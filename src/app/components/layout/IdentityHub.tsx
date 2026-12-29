@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificationPrefs';
@@ -1150,6 +1151,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           exit={{ y: '100%' }}
           transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           onScroll={handleContainerScroll}
+          {...leftScroll('identity', 'page')}
           className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen outline-none"
           style={{
             overscrollBehaviorX: 'none',

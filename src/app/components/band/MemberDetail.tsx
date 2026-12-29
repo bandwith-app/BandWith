@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -263,6 +264,7 @@ export const MemberDetail: React.FC<{
     <motion.div
       {...paneMotion(beside)}
       {...besideList(beside)}
+      {...leftScroll('members', `person ${member.id}`)}
       className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role={beside ? 'region' : 'dialog'}

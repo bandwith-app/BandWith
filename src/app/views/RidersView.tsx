@@ -4,6 +4,7 @@
  * the links are the ones of the gig (useEventStage), unchanged.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, MessageSquare, Mic2, Plus, ScrollText } from '@/app/components/icons';
@@ -107,6 +108,11 @@ export const RidersView: React.FC<{
     setBandOpen(false);
     setOpenGig(null);
   });
+  // Back on this page after something opened over it: the same gig's rider, or the band's.
+  useLeftOpen('riders', 'rider', openGig ? openGig.id : bandOpen ? 'band' : null, (was) => {
+    if (was === 'band') return setBandOpen(true);
+    setOpenGig(gigs?.find((g) => g.id === was) ?? null);
+  }, { scope: bandId, ready: !!gigs });
   const today = todayLocal();
   const laptop = useLaptopPose();
 
@@ -196,6 +202,7 @@ export const RidersView: React.FC<{
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('riders', 'list')}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       data-testid="band-riders"

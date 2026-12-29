@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { motion } from 'motion/react';
 import { setStatusBarTone, toneForBackground } from '@/lib/systemBars';
 import { BackButton } from '@/app/components/bw/Form';
@@ -89,6 +90,7 @@ export const ExpandedCardWrapper: React.FC<ExpandedCardWrapperProps> = ({
       
       {/* Content Container - fades in as card expands */}
       <motion.div
+        {...leftScroll('card', 'page')}
         className="bw-expanded-page bw-rail-clear bw-safe-x absolute inset-0 overflow-y-auto overflow-x-hidden flex flex-col"
         style={{ 
           willChange: 'opacity',

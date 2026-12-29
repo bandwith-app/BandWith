@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -243,6 +244,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           key={props.setlist || waiting?.inSetlist ? 'setlist' : (props.pageOf ?? (song ?? waiting)!.id)}
           {...(pane ? paneMotion(beside) : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: { type: 'spring' as const, damping: 32, stiffness: 340 } })}
           {...besideList(beside, resting)}
+          {...leftScroll('repertoire', `song ${song?.id}`)}
           className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role={beside ? 'region' : 'dialog'}

@@ -4,6 +4,7 @@
  * writes on the gig picked, with the same editor as its page. The band's ready lists are one tap away.
  */
 import type { TodoTarget } from '@/lib/todoTargets';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, ChevronDown, ChevronRight, Plus, LayoutTemplate } from '@/app/components/icons';
@@ -141,6 +142,7 @@ export const BandTodosView: React.FC<{
   const today = todayLocal();
   const groups = useMemo(() => (todos ? groupTodos(todos, userId, today) : null), [todos, userId, today]);
   const [showDone, setShowDone] = useState(false);
+  useLeftOpen('todos', 'done', showDone, setShowDone, { inList: true });
   const [adding, setAdding] = useState(false);
   const [targetId, setTargetId] = useState<string | null>(null);
   const [moreTargets, setMoreTargets] = useState(false);
@@ -185,6 +187,7 @@ export const BandTodosView: React.FC<{
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('todos', 'list')}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       data-testid="band-todos"
