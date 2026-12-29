@@ -12,6 +12,7 @@ type Row = Record<string, any>;
 const db: Record<string, Row[]> = { quotes: [], events: [], event_members: [] };
 // Round 4: another admin confirms the gig between the find and the update.
 const race = { confirmAfterFind: false };
+const offline = vi.hoisted(() => ({ read: false }));
 
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
@@ -39,6 +40,7 @@ vi.mock('@/lib/supabase', () => {
     return b;
   };
   const rpc = async (name: string, args: { p_event_id: string; p_rows: Row[] }) => {
+    if (name === 'bw_event_private' && offline.read) return { data: null, error: { message: 'Failed to fetch' } };
     if (name === 'bw_event_private') return { data: db.events.map((e) => ({ event_id: e.id, private: { client_email: e.client_email, client_phone: e.client_phone, client_company: e.client_company } })), error: null };
     if (name !== 'bw_save_event_lineup') throw new Error(name);
     for (const r of args.p_rows) {
@@ -74,6 +76,8 @@ const edited = {
 
 beforeEach(() => {
   race.confirmAfterFind = false;
+  offline.read = false;
+  localStorage.clear();
   db.quotes = [{ id: QUOTE, converted_to_event_id: EVENT }];
   db.events = [{ id: EVENT, status: 'tentative', event_date: '2027-06-12', venue_name: '230 Fifth', fee: 2400, currency: 'EUR' }];
   db.event_members = [
@@ -103,10 +107,46 @@ describe('syncQuoteHoldEvent', () => {
     expect(db.events[0]).toMatchObject({ client_email: 'jordan@example.com', client_phone: '718 555 0142', client_company: 'Lee Events' });
   });
 
-  it('a corrected email follows the quote; one typed on the gig stays; an empty one erases nothing', async () => {
+  it('a corrected email follows the quote; one typed on the gig stays; one removed from the quote goes', async () => {
     Object.assign(db.events[0], { client_email: 'jordan@example.com', client_phone: '917 555 0100', client_company: 'Lee Events' });
     await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...reach, clientEmail: 'jordan.lee@example.com', clientCompany: '' }, null, null, reach);
-    expect(db.events[0]).toMatchObject({ client_email: 'jordan.lee@example.com', client_phone: '917 555 0100', client_company: 'Lee Events' });
+    expect(db.events[0]).toMatchObject({ client_email: 'jordan.lee@example.com', client_phone: '917 555 0100', client_company: null });
+  });
+
+  // Review of 2.1: the gig must never keep the earlier client's contacts.
+  const anna = { clientName: 'Anna Cole', clientEmail: 'anna@example.com', clientPhone: '212 555 0101', clientCompany: 'Cole Events' };
+  const annaOnGig = { client_name: 'Anna Cole', client_email: 'anna@example.com', client_phone: '212 555 0101', client_company: 'Cole Events' };
+  const bob = { clientName: 'Bob Diaz', clientEmail: '', clientPhone: undefined, clientCompany: '' };
+
+  it('the quote goes from Anna to Bob (a name only): nothing of Anna’s stays', async () => {
+    Object.assign(db.events[0], annaOnGig);
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...bob }, null, null, anna);
+    expect(db.events[0]).toMatchObject({ client_name: 'Bob Diaz', client_email: null, client_phone: null, client_company: null });
+  });
+
+  it('the quote’s contacts emptied: emptied on the gig; what was typed on the gig stays', async () => {
+    Object.assign(db.events[0], annaOnGig, { client_phone: '917 555 0199' });
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...anna, clientEmail: '', clientPhone: '', clientCompany: '' }, null, null, anna);
+    expect(db.events[0]).toMatchObject({ client_email: null, client_phone: '917 555 0199', client_company: null });
+  });
+
+  it('emptied on the gig: the same quote value does not come back, a new one does', async () => {
+    Object.assign(db.events[0], annaOnGig, { client_email: null, client_phone: '' });
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...anna, clientPhone: '212 555 0177' }, null, null, anna);
+    expect(db.events[0].client_email).toBeFalsy();
+    expect(db.events[0].client_phone).toBe('212 555 0177');
+  });
+
+  it('a change that did not reach the gig is made at the next save', async () => {
+    Object.assign(db.events[0], annaOnGig);
+    offline.read = true;
+    const failed = await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...bob }, null, null, anna);
+    expect(failed.error).toBeTruthy();
+    expect(db.events[0]).toMatchObject(annaOnGig);
+    offline.read = false;
+    // The quote is Bob's by now: that is what this save starts from.
+    await quotes.syncQuoteHoldEvent(QUOTE, { ...edited, ...bob }, null, null, bob);
+    expect(db.events[0]).toMatchObject({ client_name: 'Bob Diaz', client_email: null, client_company: null });
   });
 
   it('a musician replaced leaves the event, the new one joins, fees follow the quote', async () => {
@@ -171,6 +211,8 @@ it('a hold whose price follows the quote is told, as any price saved', async () 
   const on = (e: Event) => void told.push((e as CustomEvent<{ eventId: string }>).detail.eventId);
   window.addEventListener('bw:gig-price-saved', on);
   race.confirmAfterFind = false;
+  offline.read = false;
+  localStorage.clear();
   db.quotes = [{ id: QUOTE, converted_to_event_id: EVENT }];
   db.events = [{ id: EVENT, quote_id: QUOTE, status: 'tentative', fee: 800 }];
   await quotes.syncQuoteHoldEvent(QUOTE, { total: 500 } as never);
