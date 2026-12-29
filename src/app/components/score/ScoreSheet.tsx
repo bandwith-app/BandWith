@@ -56,7 +56,7 @@ export const inkOptions = (ink: string) => ({
 });
 
 /** Which staff of its file each one drawn is; `added`: of notes put over that one, a tab (`tabWithNotes`). */
-export interface OwnStaff { staff: number; added?: true }
+export interface OwnStaff { staff: number; added?: true; /** The id of its part. */ part: string }
 export function ownStaves(osmd: Osmd, withNotes: string): OwnStaff[] {
   const ids = withNotes.split(' ');
   let before = 0;
@@ -65,7 +65,7 @@ export function ownStaves(osmd: Osmd, withNotes: string): OwnStaff[] {
     const own = ids.includes(part.IdString) ? all / 2 : all;
     const first = before;
     before += own;
-    return Array.from({ length: all }, (_, i): OwnStaff => (own < all && i < own ? { staff: first + i, added: true } : { staff: first + (i % own) }));
+    return Array.from({ length: all }, (_, i): OwnStaff => ({ part: part.IdString, staff: first + (i % own), ...(own < all && i < own ? { added: true } : {}) }));
   });
 }
 /** The five lines, in the engraver's units. */
@@ -80,7 +80,7 @@ function addedIn(staves: { top: number; own?: OwnStaff }[], k: number): Added[] 
     if (!first || !last) return [];
     // Halfway to the staff over it; on top, everything over it (chord names too) is its own.
     const reach = i ? (top - staves[i - 1].top - LINES) / 2 : 1000;
-    return [{ at: (top + 2) * k, to: (first.top + 2) * k, size: (last.top - first.top + LINES * 1.25) * k, reach: reach * k }];
+    return [{ part: own.part, at: (top + 2) * k, to: (first.top + 2) * k, size: (last.top - first.top + LINES * 1.25) * k, reach: reach * k }];
   });
 }
 
@@ -206,7 +206,7 @@ export function measureNotes(osmd: Osmd, host: HTMLElement, own: OwnStaff[] = []
             const x = Math.min(was?.x ?? Infinity, r.left - o.left);
             const top = Math.min(was?.y ?? Infinity, r.top - o.top);
             seen.set(t, {
-              measure, ...(own[staff] ?? { staff }), t, x, y: top,
+              measure, staff: own[staff]?.staff ?? staff, ...(own[staff]?.added ? { added: true } : {}), t, x, y: top,
               w: Math.max(was ? was.x + was.w : 0, r.right - o.left) - x,
               h: Math.max(was ? was.y + was.h : 0, r.bottom - o.top) - top,
               lines: [y, y + 4 * k],
