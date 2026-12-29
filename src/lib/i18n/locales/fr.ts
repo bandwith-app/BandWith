@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "{name} still has this link, and it now shows this quote.": "{name} a toujours ce lien, et il affiche maintenant ce devis.",
   "Free weekend": "Week-end libre",
   "To be there for the doors": "Pour être là à l’ouverture des portes",
   // Rider & stage: positions, room, plugging in

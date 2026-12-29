@@ -4843,7 +4843,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       // Point 10: then the next step, once it does: the update sheet for a
       // quote the client already has (emailing it by itself on Send to client).
       if (opts?.send) rememberSend(saved, editing.bandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
-      republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then((republished) => {
+      republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band', editing.quote.clientName).then((republished) => {
         const { data: version, error: pubError, newRecipient } = republished;
         if (pubError && isGigMismatchError(pubError)) {
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published. A confirmed
