@@ -285,6 +285,7 @@ const basics: AreaText = {
             "**Ein Band-Rider, bereit zum Teilen**: Für Admins: Halte eure übliche Bühne im Band-Rider fest und teil ihn. Ein neuer Gig fragt je nach Art nach Rider und Vertrag und merkt sich, was du änderst (siehe [[band-rider]]).",
             "**Dein Teil vom Gig, auf einen Blick**: Spielst du bei einem Gig, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde stehen da, wenn es sie gibt (siehe [[gig-workspace]]).",
             "**Wer Zeit hat, im Kalender**: Der Kalender öffnet mit dem Monat, darunter Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal (siehe [[calendar-overview]]).",
+            "**Ein Termin, an dem du nicht kannst**: Du kannst einen einzelnen Termin einer wöchentlichen Probe absagen und bleibst bei den anderen dabei (siehe [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Neue Konten bekommen stattdessen die geführte Tour: Für sie ist alles neu." },

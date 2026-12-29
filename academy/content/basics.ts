@@ -292,6 +292,7 @@ const basics: AreaModule = {
             "**One band rider, ready to share**: For admins: keep your usual stage as the band rider and share it. A new gig asks for a rider and a contract by its kind, and remembers what you change (see [[band-rider]]).",
             "**Your part of the gig, at a glance**: If you play a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show when the gig has them (see [[gig-workspace]]).",
             "**Who’s free, on the Calendar**: The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once (see [[calendar-overview]]).",
+            "**One date you can’t make**: You can say no to one date of a weekly rehearsal and stay in for the others (see [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "New accounts get the guided tour instead: for them everything is new." },

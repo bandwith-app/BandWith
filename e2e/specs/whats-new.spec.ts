@@ -79,6 +79,7 @@ test('@smoke an account from before the release sees What’s new once, card by 
     'One band rider, ready to share',
     'Your part of the gig, at a glance',
     'Who’s free, on the Calendar',
+    'One date you can’t make',
   ].map((title) => app.t(title)));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 

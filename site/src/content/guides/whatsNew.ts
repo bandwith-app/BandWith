@@ -43,6 +43,7 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];
 const LATEST: [string, string][] = [
+  ['One date you can’t make', 'You can say no to one date of a weekly rehearsal and stay in for the others.'],
   ['Words that follow the track', 'Add a backing track to a song and the words follow it. Change the song’s key and the track changes with it.'],
   ['The click, apart', 'With Pro, the click plays on one side, apart from the track. The track as it is stays free.'],
   ['Count-in: 1 2 3 4', 'The count is now 1 2 3 4. You come in after 4.'],

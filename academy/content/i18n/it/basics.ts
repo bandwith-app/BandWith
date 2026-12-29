@@ -285,6 +285,7 @@ const basics: AreaText = {
             "**Un rider della band, pronto da mandare**: Per gli admin: tieni il solito palco nel rider della band e condividilo. Un nuovo gig chiede rider e contratto secondo il tipo, e ricorda cosa cambi (vedi [[band-rider]]).",
             "**La tua parte del gig, a colpo d’occhio**: Se suoni in un gig, la sua pagina dice cosa suoni, il compenso e cosa portare, quanto è lontano e quando partire. Porte e fine tassativa compaiono se il gig li ha (vedi [[gig-workspace]]).",
             "**Chi è libero, nel Calendario**: Il Calendario si apre sul mese, con Chi è libero e le tue prossime date sotto. Non ci sei per più giorni? Segnali tutti insieme (vedi [[calendar-overview]]).",
+            "**Una data in cui non ci sei**: Puoi dire di no a una sola data di una prova settimanale, e per le altre ci sei (vedi [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo." },

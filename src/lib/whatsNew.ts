@@ -174,6 +174,13 @@ export const RELEASES: WhatsNewRelease[] = [
         article: 'calendar-overview',
         bandOnly: true,
       },
+      {
+        id: 'one-night',
+        title: 'One date you can’t make',
+        body: 'You can say no to one date of a weekly rehearsal and stay in for the others.',
+        article: 'answer-a-rehearsal-invite',
+        bandOnly: true,
+      },
     ],
   },
   {

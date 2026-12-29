@@ -110,7 +110,7 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
 describe('this release (2.1): the track, the count, the stage, the rider, your part, who is free', () => {
   const ON = { hasBand: true, flags: { live_v2: true } };
   it('its cards in order, at most 7, all the band’s; no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['words-follow', 'count-1234', 'stage-inputs', 'rider-ready', 'gig-day', 'whos-free']);
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['words-follow', 'count-1234', 'stage-inputs', 'rider-ready', 'gig-day', 'whos-free', 'one-night']);
     expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
     expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
     expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('count-1234');

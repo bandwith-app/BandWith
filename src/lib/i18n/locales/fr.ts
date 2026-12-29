@@ -7045,7 +7045,7 @@ const dict: Dictionary = {
   "None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.": "Aucun pour l’instant. Garde un morceau depuis son onglet Audio, ou tous ceux d’une setlist depuis la setlist.",
   "1 recording · {size} MB": "1 enregistrement · {size} Mo",
   "{n} recordings · {size} MB": "{n} enregistrements · {size} Mo",
-  "Made from your backing tracks (another key, click): {size} MB": "Créé à partir de vos bandes-son (autre tonalité, clic) : {size} MB",
+  "Made from your backing tracks (another key, click): {size} MB": "Créé à partir de tes bandes-son (autre tonalité, clic) : {size} MB",
   "Delete all saved recordings?": "Supprimer tous les enregistrements gardés ?",
   "Only from this device: they stay in the band’s songs.": "Seulement de cet appareil : ils restent dans les morceaux du groupe.",
   "Delete recordings": "Supprimer les enregistrements",

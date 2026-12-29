@@ -284,6 +284,7 @@ const basics: AreaText = {
             "**Un rider de la banda, listo para enviar**: Para admins: guarda el escenario de siempre en el rider de la banda y compártelo. Un concierto nuevo pide rider y contrato según el tipo, y recuerda lo que cambias (consulta [[band-rider]]).",
             "**Tu parte del concierto, de un vistazo**: Si tocas en un concierto, su página dice qué tocas, tu caché y qué llevar, a qué distancia está y cuándo salir. Puertas y hora límite aparecen si el concierto las tiene (consulta [[gig-workspace]]).",
             "**Quién está libre, en el Calendario**: El Calendario se abre en el mes, con Quién está libre y tus próximas fechas debajo. ¿Fuera varios días? Márcalos todos a la vez (consulta [[calendar-overview]]).",
+            "**Una fecha que no puedes**: Puedes decir que no a una sola fecha de un ensayo semanal y seguir en las demás (consulta [[answer-a-rehearsal-invite]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Las cuentas nuevas reciben en su lugar el recorrido guiado: para ellas todo es nuevo." },

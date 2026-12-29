@@ -9,6 +9,20 @@ import type { Dictionary } from '../index';
 type Locale = 'it' | 'es' | 'fr' | 'de' | 'pt';
 
 const rows: Record<string, Record<Locale, string>> = {
+  'One date you can’t make': {
+    it: 'Una data in cui non ci sei',
+    es: 'Una fecha que no puedes',
+    fr: 'Une date où tu ne peux pas',
+    de: 'Ein Termin, an dem du nicht kannst',
+    pt: 'Uma data em que você não pode',
+  },
+  'You can say no to one date of a weekly rehearsal and stay in for the others.': {
+    it: 'Puoi dire di no a una sola data di una prova settimanale, e per le altre ci sei.',
+    es: 'Puedes decir que no a una sola fecha de un ensayo semanal y seguir en las demás.',
+    fr: 'Tu peux dire non à une seule date d’une répétition hebdomadaire et rester là pour les autres.',
+    de: 'Du kannst einen einzelnen Termin einer wöchentlichen Probe absagen und bleibst bei den anderen dabei.',
+    pt: 'Você pode dizer não a uma só data de um ensaio semanal e continuar nas outras.',
+  },
   'Words that follow the track': {
     it: 'Il testo segue la base',
     es: 'La letra sigue la pista',
@@ -89,7 +103,7 @@ const rows: Record<string, Record<Locale, string>> = {
   'The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once.': {
     it: 'Il Calendario si apre sul mese, con Chi è libero e le tue prossime date sotto. Non ci sei per più giorni? Segnali tutti insieme.',
     es: 'El Calendario se abre en el mes, con Quién está libre y tus próximas fechas debajo. ¿Fuera varios días? Márcalos todos a la vez.',
-    fr: 'Le Calendrier s’ouvre sur le mois, avec Qui est libre et tes prochaines dates dessous. Absent plusieurs jours ? Marque-les d’un coup.',
+    fr: 'Le Calendrier s’ouvre sur le mois, avec Qui est libre et tes prochaines dates dessous. Pas là plusieurs jours ? Marque-les d’un coup.',
     de: 'Der Kalender öffnet mit dem Monat, darunter Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal.',
     pt: 'O Calendário abre no mês, com Quem está livre e suas próximas datas abaixo. Fora por vários dias? Marque todos de uma vez.',
   },
