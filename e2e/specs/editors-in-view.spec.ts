@@ -22,10 +22,11 @@ async function openRider(app: App) {
 
 const button = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).first();
 const drawing = (app: App) => app.page.locator(`section[aria-label="${app.t('Stage plot')}"] [data-drawn]`).filter({ visible: true }).first();
-/** Under the fixed header, whole. */
+/** Under the fixed header, whole; a drawing taller than what is left of the screen starts right under it. */
 const inSight = (el: Locator) =>
   el.evaluate((node) => {
     const r = node.getBoundingClientRect();
+    if (r.height > innerHeight - 100) return r.top >= 56 && r.top <= 120;
     return r.top >= 56 && r.bottom <= innerHeight;
   });
 const focusIn = (el: Locator) => el.evaluate((node) => node.contains(document.activeElement) && document.activeElement !== document.body);
@@ -52,12 +53,19 @@ test('@smoke EDIT with the plot in sight: nothing jumps', async ({ app }) => {
   });
   await app.settle();
   test.skip(!(await inSight(drawing(app))), 'the screen is too short for the title and the drawing');
-  const title = app.page.locator('[data-plot-top]').first();
-  const before = (await title.boundingBox())!.y;
+  const scrolled = () =>
+    app.page.locator('[data-plot-top]').first().evaluate((n) => {
+      let box = n.parentElement!;
+      while (box.parentElement && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      return box.scrollTop;
+    });
+  const before = await scrolled();
   await edit.click();
   await app.settle();
-  // The editor's own fields are above the drawing: the card stays where it was.
-  expect(Math.abs((await title.boundingBox())!.y - before)).toBeLessThan(4);
+  const moved = (await scrolled()) - before;
+  // The editor's own fields push the drawing down: the page scrolls only when it would not have stayed whole.
+  const room = await drawing(app).evaluate((n) => innerHeight - n.getBoundingClientRect().bottom);
+  expect(Math.abs(moved) < 4 || room + moved < 0, `scrolled ${moved}, ${room} px under the drawing`).toBe(true);
 });
 
 for (const [name, heading] of [
