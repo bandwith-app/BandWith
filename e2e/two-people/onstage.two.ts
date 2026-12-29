@@ -274,6 +274,8 @@ test('on stage and around it, on two and three phones', async () => {
       const words = (await dock.innerText({ timeout: 2_000 }).catch(() => '')).replace(/\s+/g, ' ');
       note(`  - K5 ${when}: ${await at.getAttribute('data-state')} "${await at.getAttribute('aria-label')}" | ${words}`);
     };
+    // A tap in the half second after Stop is taken for the end of the one on Stop (on purpose): a person's comes later.
+    await toni.page.waitForTimeout(1_000);
     await bar('before the tap');
     await liveMain(toni.page).click();
     await bar('right after the tap');
