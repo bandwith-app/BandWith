@@ -10,7 +10,9 @@ for (const lang of ['en', 'it', 'es', 'de', 'fr', 'pt'] as const) {
   test.describe(lang, () => {
     test.use({ autoOpen: false, lang });
 
-    test(`@smoke @desktop Press on the one: one line over the bar, Play whole (${lang})`, async ({ app }) => {
+    // Every device in English and in German, the longest; the other languages on the main phone.
+    const everywhere = lang === 'en' || lang === 'de' ? '@smoke @desktop ' : '';
+    test(`${everywhere}Press on the one: one line over the bar, Play whole (${lang})`, async ({ app }) => {
       await app.open();
       await app.page.evaluate(() => {
         const k = 'bw-demo-db-v7';
@@ -49,7 +51,6 @@ for (const lang of ['en', 'it', 'es', 'de', 'fr', 'pt'] as const) {
           below: innerHeight - box.bottom,
         };
       });
-      console.log(JSON.stringify({ size: app.page.viewportSize(), got }));
       expect(got.inButton).toBe(false);
       expect(got.lines).toBe(1);
       expect(got.px).toBeGreaterThanOrEqual(14);
