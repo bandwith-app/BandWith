@@ -10,7 +10,7 @@ import { rowState } from '../inboxAsk';
 import { isPollDatePassed, isPollOver, pollDatesLeft } from '../pollDates';
 import { pollStillAsks } from '../pollAsks';
 import { PollVoteSync, type PollLike, type VoteStep } from '../pollVoteSync';
-import { yourTurn, type YourTurnInput } from '../yourTurn';
+import { nextTurnChange, yourTurn, type YourTurnInput } from '../yourTurn';
 import type { RehearsalPoll } from '../services/rehearsalPolls';
 
 const ME = 'me';
@@ -51,6 +51,32 @@ describe('Your turn', () => {
     expect(turn(poll([opt(28, { has_voted: true, ...by(ME, 'u2') }), opt(30)]))).toEqual([]);
     expect(turn(poll([opt(28, by('u2')), opt(30, { has_voted: true, ...by(ME) })]))).toEqual(['lock']);
     expect(turn(poll([opt(27), opt(28, { has_voted: true, ...by(ME) })]))).toEqual([]);
+  });
+});
+
+describe('Your turn once the vote is closed (vote_by gone, dates still to come)', () => {
+  const CLOSED = { vote_deadline: '2026-12-29T18:00:00Z' };
+  const turn = (p: RehearsalPoll, over: Partial<YourTurnInput> = {}) =>
+    yourTurn({ today: '2026-12-29', now: new Date(), userId: ME, isAdmin: true, events: [], polls: [p] as never, ...over }).map((i) => i.kind);
+  const none = poll([opt(28), opt(30)], CLOSED);
+  it('nobody is asked for a vote that can’t be given any more', () => {
+    expect(turn(none, { isAdmin: false })).toEqual([]);
+    expect(turn(none, { isAdmin: false, voting: new Set(['p1']) })).toEqual([]);
+    expect(turn(none, { polls: [], elsewhere: { events: [], possible: [], polls: [{ ...none, bandName: 'Night Owls' }] } as never })).toEqual([]);
+  });
+  it('an admin locks in a date, also when nobody voted: the poll is not forgotten', () => {
+    expect(turn(poll([opt(30, by('u2'))], CLOSED))).toEqual(['lock']);
+    expect(turn(none)).toEqual(['lock']);
+    expect(turn(poll([opt(28)], CLOSED))).toEqual([]);
+  });
+  it('still open, or closed by this phone’s own sums only: the vote is asked for', () => {
+    expect(turn(poll([opt(30)], { vote_deadline: '2026-12-31T04:00:00Z' }))).toEqual(['vote']);
+    expect(turn(poll([opt(30)], { vote_by: '2026-12-28' }))).toEqual(['vote']);
+  });
+  it('the list is read again at the minute a vote closes', () => {
+    const at = new Date(2026, 11, 29, 12);
+    const closes = new Date(2026, 11, 29, 18);
+    expect(nextTurnChange(at, { events: [], polls: [{ ...none, vote_deadline: closes.toISOString() }] } as never).getTime()).toBe(closes.getTime() + 1);
   });
 });
 

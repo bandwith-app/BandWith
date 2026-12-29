@@ -120,6 +120,12 @@ describe('the Calendar’s row', () => {
     expect(el.dataset.pollStep).toBe('lock');
     expect(el.textContent).toMatch(/Top pick Wed.30/);
   });
+  it('closed with no votes: an admin can still lock a date in, and no day is called the Top pick', () => {
+    const el = row({ ...make([opt(D29), opt(D30)]), vote_deadline: '2026-12-28T23:00:00Z' });
+    expect(el.dataset.pollStep).toBe('lock');
+    expect(el.textContent).not.toContain('Top pick');
+    expect(el.textContent).toContain('Voting closed');
+  });
   it('every date gone: it says so and opens, for the admin to delete', () => {
     const el = row(make([opt(D27), opt(D28, 5, true)]));
     expect(el.dataset.pollStep).toBe('open');

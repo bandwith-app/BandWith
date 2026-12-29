@@ -45,7 +45,7 @@ export const ReadinessDashes: React.FC<{ done: number; total: number; color?: st
           <span
             key={i}
             className="w-6 h-[5px] rounded-full"
-            style={{ backgroundColor: i < done ? color : 'color-mix(in srgb, var(--foreground) 14%, transparent)' }}
+            style={{ backgroundColor: i < done ? color : 'color-mix(in srgb, var(--fg) 14%, transparent)' }}
           />
         ))}
       </span>

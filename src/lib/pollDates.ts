@@ -18,3 +18,10 @@ export const pollDatesLeft = <O extends PollDate>(options: readonly O[] | null |
 /** Every date has passed; a poll with no dates is not over. */
 export const isPollOver = (poll: { options?: readonly PollDate[] | null } | null | undefined, today: string = todayLocal()): boolean =>
   !!poll?.options?.length && pollDatesLeft(poll.options, today).length === 0;
+
+/**
+ * The vote is closed by the server's own deadline. Only by that one: worked out here from vote_by, it can be hours off
+ * (time zones), and whoever could still vote would not be asked.
+ */
+export const isVoteClosedByServer = (poll: { vote_deadline?: string | null } | null | undefined, now: Date = new Date()): boolean =>
+  !!poll?.vote_deadline && now.getTime() > new Date(poll.vote_deadline).getTime();

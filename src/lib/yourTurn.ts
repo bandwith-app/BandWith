@@ -21,7 +21,7 @@ import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
 import { hasPlayed, playedFrom } from './gigTiming';
-import { isPollOver, pollDatesLeft } from './pollDates';
+import { isPollOver, isVoteClosedByServer, pollDatesLeft } from './pollDates';
 import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
 
@@ -78,8 +78,8 @@ export type TurnItem =
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string; currency?: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; bandName?: string; sortKey: string }
-  /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
-  | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
+  /** Admins: a poll with votes in and nothing left for them to vote, or with its vote closed, to lock in a date. */
+  | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; closed?: boolean; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; bandName?: string; sortKey: string }
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
@@ -265,11 +265,13 @@ export function mayStillPlay(c: OwingClient, input: Shows & Pick<YourTurnInput, 
   return c.state === 'collect' && !!input.now && !hasPlayed(owingShow(c, input), input.now);
 }
 
-/** When the list, read at `now`, changes by itself next: a show with money to ask is over, or the day is. */
-export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes'>): Date {
+/** When the list, read at `now`, changes by itself next: a show with money to ask is over, a poll's vote closes, or the day is over. */
+export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes' | 'polls' | 'elsewhere'>): Date {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   return [...(input.owing ?? []).map((c) => owingShow(c, input)), ...(input.quotes ?? []).map((q) => quoteShow(q, input.quoteSignals?.[q.id]))]
     .map(playedFrom)
+    // Closed from the moment after its deadline.
+    .concat([...(input.polls ?? []), ...(input.elsewhere?.polls ?? [])].map((p) => (p.status === 'polling' && p.vote_deadline ? new Date(+new Date(p.vote_deadline) + 1) : null)))
     .reduce<Date>((first, at) => (at && at > now && at < first ? at : first), midnight);
 }
 
@@ -513,11 +515,13 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       for (const u of p.unavailable ?? []) if (u.user_id) answered.add(u.user_id);
       const invited = p.invited_user_ids?.length || p.total_members_count || 0;
       const voted = !input.voting?.has(p.id) && ((p.options ?? []).some((o) => o.has_voted) || !!p.declined_all);
-      if (voted || (input.canVote && !input.canVote(p))) {
-        // Lock in needs a vote for a date still to come.
-        if (isAdmin && !p.bandName && pollDatesLeft(p.options, input.today).some((o) => o.votes?.some((v) => v.user_id))) {
+      // Its vote-by has passed: a vote would be refused, so nobody is asked for one.
+      const closed = isVoteClosedByServer(p, input.now);
+      if (closed || voted || (input.canVote && !input.canVote(p))) {
+        // Lock in needs a vote for a date still to come. Closed with none, it waits on the admins alone: a date all the same, or delete it.
+        if (isAdmin && !p.bandName && (closed || pollDatesLeft(p.options, input.today).some((o) => o.votes?.some((v) => v.user_id)))) {
           const closes = day(p.vote_deadline || p.vote_by);
-          items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
+          items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, ...(closed ? { closed } : {}), sortKey: closes || '9999' });
         }
         continue;
       }

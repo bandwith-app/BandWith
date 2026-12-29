@@ -155,7 +155,7 @@
   word-break: inherit;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  caret-color: var(--foreground);
+  caret-color: var(--fg);
 }
 .bw-words-typed::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);

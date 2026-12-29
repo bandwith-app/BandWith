@@ -1,5 +1,5 @@
-import { getRehearsalPoll, isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
-import { isPollOver } from '@/lib/pollDates';
+import { getRehearsalPoll, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
+import { isPollOver, isVoteClosedByServer } from '@/lib/pollDates';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { unreadPollNotificationIds } from '@/lib/notificationRouting';
 
@@ -17,9 +17,7 @@ export function pollStillAsks(
   if (!poll) return false;
   if (poll.status === 'proposed') return true;
   if (type === 'rehearsal_proposal' || poll.status !== 'polling') return false;
-  // Closed only by the server's own deadline: worked out here, it can be hours off (time zones).
-  const closed = !!poll.vote_deadline && isPollVotingClosed(poll);
-  return canVoteInPoll(poll, userId) && !closed && !isPollOver(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
+  return canVoteInPoll(poll, userId) && !isVoteClosedByServer(poll) && !isPollOver(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
 }
 
 /** The unread notifications of this poll with nothing left to answer. */

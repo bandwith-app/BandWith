@@ -29,7 +29,8 @@ export function pollStep(poll: RehearsalPoll, userId: string, isAdmin: boolean):
   if (canVote && !mine) return 'vote';
   const anyVote = pollDatesLeft(poll.options).some((o) => (o.vote_count || 0) > 0);
   const everyone = pollAnsweredCount(poll) >= (poll.total_members_count || 1);
-  if (isAdmin && anyVote && (closed || everyone)) return 'lock';
+  // Closed with no votes too: it waits on the admins alone.
+  if (isAdmin && (closed || (anyVote && everyone))) return 'lock';
   return canVote ? 'change' : 'open';
 }
 
@@ -68,7 +69,7 @@ export const PollRow: React.FC<{
     : step === 'vote'
       ? [answered]
       : step === 'lock'
-        ? [top ? `${t('Top pick')} ${day(top.proposed_date)}` : null, answered]
+        ? [top?.vote_count ? `${t('Top pick')} ${day(top.proposed_date)}` : t('Voting closed'), answered]
         : [isPollOver(poll) ? t('All the dates have passed') : mine ?? (isPollVotingClosed(poll) ? t('Voting closed') : t('Not invited')), answered];
 
   const action = step === 'vote' ? t('Vote') : step === 'lock' ? t('Lock in') : step === 'build' ? t('Build poll') : step === 'change' ? t('Change') : t('Open', { context: 'verb' });

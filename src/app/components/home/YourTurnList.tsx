@@ -312,7 +312,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Poll />,
         kind: t('Lock in a rehearsal date'),
         title: item.title || t('Rehearsal poll'),
-        meta: item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : '',
+        meta: [item.closed ? t('Voting closed') : '', item.invited ? t('{answered} of {total} answered', { answered: item.voted, total: item.invited }) : ''].filter(Boolean).join(' · '),
         tone: 'rehearsal',
         action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),

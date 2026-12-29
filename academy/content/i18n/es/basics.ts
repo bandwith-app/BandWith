@@ -535,7 +535,7 @@ const basics: AreaText = {
             ["**Te deben {amount}**", "Miembros", "**Abrir** muestra tu propio pago"],
             ["**Te han enviado {amount}**", "Miembros a los que un admin ha pagado", "**Confirmar** abre tu pago, donde tocas **Recibido**"],
             ["**Elige la fecha del ensayo**", "Quien está invitado a una encuesta y aún no ha votado", "Todas las fechas que te van y luego **Listo**. O **Ninguna de estas fechas**"],
-            ["**Fija la fecha del ensayo**", "Los admins, cuando ya hay votos y no les queda nada por votar", "**Fijar** abre la encuesta"],
+            ["**Fija la fecha del ensayo**", "Los admins, cuando ya hay votos y no les queda nada por votar, o cuando la votación está cerrada", "**Fijar** abre la encuesta"],
             ["**Propuesta de ensayo**", "Admins", "**Crear encuesta** abre el creador de encuestas"],
             ["**{count} tareas**", "Quien recibió tareas en un concierto o un ensayo: una línea por evento, con la tarea misma cuando es una sola, y cuándo vence", "**Abrir** abre el evento en la tarea"],
             ["**{name} no ha respondido**", "Admins, para los eventos de la banda de los próximos 14 días", "**Abrir** abre el evento"],
