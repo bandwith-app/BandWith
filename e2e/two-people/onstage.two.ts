@@ -393,6 +393,9 @@ test('on stage and around it, on two and three phones', async () => {
     await out.scrollIntoViewIfNeeded();
     await out.click();
     await expect(btn(toni, 'Sign in').first()).toBeVisible({ timeout: 30_000 });
+    // Signing out loads the app afresh: the form is typed into once that is over.
+    await toni.page.waitForTimeout(3_000);
+    await toni.settle();
     toni.who = 'marta-on-tonis-phone';
     await signIn(toni, 'marta@two.test');
     await toni.shot('home');
