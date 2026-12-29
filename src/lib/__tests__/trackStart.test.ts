@@ -1,7 +1,7 @@
 // The start of a recording on Android: measured, remembered for the output, and put in place with no jump.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { followStartOutput, learnStart, startLead } from '../trackLead';
-import { countedBy, leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn } from '../trackStart';
+import { followStartOutput, startLead } from '../trackLead';
+import { countedBy, leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn, uncounted } from '../trackStart';
 
 const route = vi.hoisted(() => ({ now: { kind: 'speaker', name: '' }, change: null as ((o: { kind: string; name: string }) => void) | null }));
 vi.mock('../audioOutput', () => ({
@@ -59,9 +59,11 @@ describe('the start of a recording', () => {
     expect((await lag)?.ms).toBeCloseTo(180, -1);
   });
 
-  it('keeps the shortest of the last three: early is never heard', () => {
+  it('keeps the last three, and of two takes the shorter', () => {
     for (const ms of [90, 210, 140, 160]) remember(ms, 'speaker:');
-    expect(leadOf('speaker:')).toBe(140);
+    expect(leadOf('speaker:')).toBe(160);
+    for (const ms of [210, 140]) remember(ms, 'usb:');
+    expect(leadOf('usb:')).toBe(140);
     expect(leadOf('bluetooth:Buds')).toBeNull();
   });
 
@@ -80,7 +82,7 @@ describe('the start of a recording', () => {
   // Never before the one: a single slow start (a cold file) is not trusted as far as it says.
   it('trusts a long lead only when two starts say so', () => {
     remember(600, 'speaker:');
-    expect(leadOf('speaker:')).toBeLessThanOrEqual(100);
+    expect(leadOf('speaker:')).toBeLessThanOrEqual(250);
     remember(50, 'speaker:');
     expect(leadOf('speaker:')).toBe(50);
     remember(320, 'usb:');
@@ -120,7 +122,7 @@ describe('the start of a recording', () => {
     void settle(el, 0, measured);
     el.dispatchEvent(new Event('waiting'));
     await vi.advanceTimersByTimeAsync(600);
-    expect(leadOf('speaker:')).toBe(100);
+    expect(leadOf('speaker:')).toBeCloseTo(150, -1);
     expect(startsKnown('speaker:')).toBe(1);
   });
 
@@ -137,21 +139,28 @@ describe('the start of a recording', () => {
     expect(startsKnown('speaker:')).toBe(0);
   });
 
-  it('does not let a quicker silent start pull down what two heard ones say', () => {
-    for (const ms of [208, 212]) remember(ms, 'speaker:');
-    remember(30, 'speaker:|quiet');
+  // The count's short file and the song can start differently: each is known apart, for each output.
+  it('keeps the count’s starts apart from the song’s, and lends one to the other only while it has none', () => {
+    expect(leadOf('speaker:', 'count')).toBeNull();
+    remember(208, 'speaker:');
+    expect(leadOf('speaker:', 'count')).toBe(208);
+    remember(60, 'speaker:', 'count');
+    expect(leadOf('speaker:', 'count')).toBe(60);
     expect(leadOf('speaker:')).toBe(208);
   });
 
-  // One heard start alone: kept when the silent ones are near it, left out when it was a cold one.
-  it('takes one heard start only as far as the silent ones bear it out', () => {
-    remember(208, 'speaker:');
-    expect(leadOf('speaker:')).toBe(100);
-    for (const ms of [150, 160]) remember(ms, 'speaker:|quiet');
+  // The count is the first thing a Play sounds, so the one that can be cold.
+  it('takes a count’s only start far over the song’s for a cold one', () => {
+    remember(30, 'speaker:');
+    remember(350, 'speaker:', 'count');
+    expect(leadOf('speaker:', 'count')).toBe(30);
+    remember(40, 'speaker:', 'count');
+    expect(leadOf('speaker:', 'count')).toBe(40);
+  });
+
+  it('of three starts takes the middle one, so one odd one changes nothing', () => {
+    for (const ms of [210, 190, 208]) remember(ms, 'speaker:');
     expect(leadOf('speaker:')).toBe(208);
-    remember(350, 'usb:');
-    for (const ms of [30, 35]) remember(ms, 'usb:|quiet');
-    expect(leadOf('usb:')).toBe(30);
   });
 
   it('puts right a start as far off as the longest lead', () => {
@@ -199,47 +208,27 @@ describe('the start of a recording', () => {
   });
 });
 
-// Before anybody presses anything.
-describe('what a start takes, learnt as a screen opens', () => {
-  beforeEach(() => void vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)'));
+describe('nothing is started to learn from', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  const learn = async () => {
-    const done = learnStart('blob:x');
-    await vi.advanceTimersByTimeAsync(4000);
-    await done;
-  };
 
-  it('two starts heard as any sound is (not muted), once for each output', async () => {
+  it('a start never known is led by nothing, and no player is made', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
     const made = fakeAudio(120);
-    await learn();
-    expect(made).toHaveLength(2);
-    expect(made.every((el) => !el.muted && el.paused)).toBe(true);
-    expect(await startLead()).toBeCloseTo(120, -1);
-    await learn();
-    expect(made).toHaveLength(2);
-    route.now = { kind: 'bluetooth', name: 'Buds' };
-    await learn();
-    expect(made).toHaveLength(4);
-    route.now = { kind: 'speaker', name: '' };
-  });
-
-  it('keeps what it learnt apart from what was heard', async () => {
-    startsOn('speaker:');
-    remember(208);
-    fakeAudio(150);
-    await learn();
-    expect(leadOf()).toBe(208);
-  });
-
-  it('a count being said lends its lead to the track, whatever was learnt since', async () => {
-    countedBy({ lead: 0, shift: Promise.resolve(0) });
-    fakeAudio(120);
-    await learn();
     expect(await startLead()).toBe(0);
-    countedBy(null);
-    expect(await startLead()).toBeCloseTo(120, -1);
+    expect(made).toHaveLength(0);
+  });
+
+  it('a count being said has decided the song’s lead, whatever is learnt since', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
+    const count = { lead: 0, guess: true, shift: Promise.resolve(0) };
+    countedBy(count);
+    startsOn('speaker:');
+    remember(120);
+    expect(await startLead()).toBe(0);
+    uncounted(count);
+    expect(await startLead()).toBe(120);
   });
 });

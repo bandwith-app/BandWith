@@ -38,13 +38,13 @@ describe('who takes the sound from the silent switch', () => {
   });
 
   it('the count on the right', async () => {
-    const { countRight, stopCount } = await import('@/lib/track/countRight');
+    const { countRight } = await import('@/lib/track/countRight');
     try {
-      countRight([{ inMs: 100, one: true }], 1);
+      const stop = countRight([{ inMs: 100, one: true }], 1);
     } catch {
       // The fake context makes no sound.
     }
-    stopCount();
+    stop();
     expect(session.type).toBe('playback');
   });
 

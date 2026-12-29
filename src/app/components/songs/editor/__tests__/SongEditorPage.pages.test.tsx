@@ -72,6 +72,7 @@ import { SongEditorPage } from '../SongEditorPage';
 import { resetPages } from '@/lib/pages/store';
 import type { Song } from '@/lib/services/songs';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+import { watchSound } from '@/test/soundWatch';
 
 const CHART = 'sb://song-files/band-1/chart/one.pdf';
 const SONG: Row = { id: 'song-1', band_id: 'band-1', title: 'Ferry Lights', status: 'ready', lyrics: '# Verse\nFerry lights\n\n# Chorus\nHold the rail', chart_url: CHART, audio_url: null, chord_chart: null, line_timing: null, updated_at: 't1' };
@@ -303,5 +304,19 @@ describe('the pages of a score, in the editor', () => {
     open();
     expect(screen.queryByText('Add pages')).toBeNull();
     expect(screen.getByRole('button', { name: 'Replace the score' })).toBeTruthy();
+  });
+});
+
+describe('a song being edited, on Android', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('plays nothing', async () => {
+    const heard = watchSound();
+    open({ audio_url: 'https://example.com/ferry.mp3' });
+    await act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+    expect(heard).toEqual([]);
   });
 });

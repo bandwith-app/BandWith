@@ -17,7 +17,7 @@ import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '
 import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
-import { learnStarts, sayTicks, stopCount } from '@/lib/track/countRight';
+import { sayTicks, type Said } from '@/lib/track/countRight';
 import { followStartOutput } from '@/lib/trackLead';
 import { startsLate } from '@/lib/trackStart';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
@@ -219,14 +219,8 @@ export function useCountInUi(opts: {
 }) {
   const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, byBand = false, v2 = false } = opts;
   usePressMoment(byBand && isLeader);
-  // Android, a count with its sound: what a start takes here is learnt before one is due.
-  const prefs = useCountInPrefs();
-  const output = useAudioOutput();
-  const audible = countInAudible(prefs, output);
+  // Android: a start is learned for the output in use.
   React.useEffect(followStartOutput, []);
-  React.useEffect(() => {
-    return audible ? learnStarts() : undefined;
-  }, [audible]);
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -441,6 +435,15 @@ const CountInOverlay: React.FC<{
   const fileOffset = React.useRef(offset);
   if (Math.abs(offset - fileOffset.current) > 20) fileOffset.current = offset;
   const madeFor = startsLate() ? fileOffset.current : 0;
+  const countFile = React.useRef<Said | null>(null);
+  // Stopped with its count (not when it is only made again).
+  React.useEffect(
+    () => () => {
+      countFile.current?.stop();
+      countFile.current = null;
+    },
+    [plan, state, audible, toCome],
+  );
   React.useEffect(() => {
     if (!state.on || !audible || !toCome) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
@@ -451,7 +454,7 @@ const CountInOverlay: React.FC<{
     if (!startsLate()) return onContext();
     let off: (() => void) | undefined;
     const now = wallNow();
-    sayTicks(
+    countFile.current = sayTicks(
       sounds.map((s) => {
         const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
         return { inMs: s.at - madeFor - now, hz: its.hz, level: its.gain, wave: 'triangle' };
@@ -459,11 +462,9 @@ const CountInOverlay: React.FC<{
       // Both sides, unless the track is beside it on this phone.
       !clickIsRight(),
       () => (off = onContext()),
+      countFile.current,
     );
-    return () => {
-      off?.();
-      stopCount();
-    };
+    return () => off?.();
   }, [plan, state, audible, toCome, madeFor]);
 
   // On the one the band plays: nothing left to read.

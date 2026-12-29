@@ -1,18 +1,18 @@
 // Android: the count, the track and the digits at bar 1, on the song page and in Live, on quick and slow phones.
 import React from 'react';
-import { act, cleanup, render, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/audioOutput', () => ({ currentAudioOutput: async () => ({ kind: 'speaker', name: '' }), onAudioOutputChange: () => () => {} }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
-import { StageCountInOverlay, useCountInUi } from '../StageCountIn';
+import { StageCountInOverlay } from '../StageCountIn';
 import { countInPlan, type CountInState } from '@/lib/countIn';
 import { __resetCountInPrefs, COUNTIN_PREFS_KEY } from '@/lib/countInPrefs';
 import { __resetLiveAudio, wallNow } from '@/lib/liveAudio';
-import { countRight, learnStarts, stopCount } from '@/lib/track/countRight';
-import { followStartOutput, startLead } from '@/lib/trackLead';
-import { countLead, measureStart, remember, settle, startsOn } from '@/lib/trackStart';
+import { countRight } from '@/lib/track/countRight';
+import { startLead } from '@/lib/trackLead';
+import { countedLead, measureStart, remember, settle, startsOn } from '@/lib/trackStart';
 
 const PRESS_TO_FIRST = 700;
 const DOWNBEAT = 1191;
@@ -57,13 +57,18 @@ function element(late: number): Fake {
   return el;
 }
 
-let lag = 0;
-let players: Fake[] = [];
+/** What the two kinds take to start on this phone, and how much each start is off from it. */
+let lag = { count: 0, song: 0 };
+let jitter = 0;
+let turn = 0;
+const off = () => jitter * [1, -1, 0.5, 0, -0.5, -1, 1, 0.25, -0.75][turn++ % 9];
+let players: (Fake & { late?: number })[] = [];
+let stop: () => void = () => {};
 
 /** When the first tick of the count's file is heard (performance.now). */
 function firstTick(): number {
   const p = [...players].reverse().find((x) => x.file && x.told != null && firstIn(x.file) != null)!;
-  return p.told! + lag + firstIn(p.file!)!;
+  return p.told! + p.late! + firstIn(p.file!)!;
 }
 function firstIn(file: ArrayBuffer): number | null {
   const v = new DataView(file);
@@ -87,7 +92,8 @@ beforeEach(() => {
   });
   URL.revokeObjectURL = vi.fn();
   vi.stubGlobal('Audio', function () {
-    const el = element(lag);
+    const late = lag.count + off();
+    const el = Object.assign(element(late), { late }) as Fake & { late?: number };
     Object.defineProperty(el, 'src', {
       set: (url: string) => {
         el.file = files.get(url);
@@ -101,7 +107,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  stopCount();
+  stop();
+  stop = () => {};
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -116,16 +123,6 @@ interface Shape {
   bpm: number;
 }
 
-/** The screen opens, and nobody presses anything for a while. */
-async function open(page: Page) {
-  if (page === 'live') renderHook(() => useCountInUi({ song: null, isLeader: false }));
-  else {
-    followStartOutput();
-    learnStarts();
-  }
-  await pass(4000);
-}
-
 /** One counted Play, as the song page or the Regia does it. Each figure: ms after its moment at bar 1. */
 async function play({ page, bars, bpm }: Shape) {
   players = [];
@@ -136,7 +133,7 @@ async function play({ page, bars, bpm }: Shape) {
   if (page === 'song') {
     first = performance.now() + PRESS_TO_FIRST;
     bar1 = first + 4 * bars * beat;
-    countRight(Array.from({ length: 4 * bars }, (_, i) => ({ inMs: PRESS_TO_FIRST + i * beat, one: i % 4 === 0 })), 1);
+    stop = countRight(Array.from({ length: 4 * bars }, (_, i) => ({ inMs: PRESS_TO_FIRST + i * beat, one: i % 4 === 0 })), 1);
   } else {
     const state: CountInState = { seq: players.length + bars, from: 'leader', on: true, songId: 's1', bpm, time: '4/4', groups: null, bars, pickup: 0, style: 'up', startAt: wallNow() + PRESS_TO_FIRST };
     const plan = countInPlan(state);
@@ -147,7 +144,7 @@ async function play({ page, bars, bpm }: Shape) {
   const fileAt = bar1 - DOWNBEAT;
   const asked = await startLead();
   const lead = Math.min(asked, Math.max(0, fileAt - performance.now()));
-  const track = element(lag);
+  const track = element(lag.song + off());
   await pass(Math.max(0, fileAt - lead - performance.now()));
   const measured = measureStart(track);
   await track.play();
@@ -160,60 +157,103 @@ async function play({ page, bars, bpm }: Shape) {
     rates: track.rates,
   };
   view?.unmount();
-  stopCount();
+  stop();
   return out;
 }
 
+/** What is known of the output before the first of the three Plays. */
 const KNOWN = {
   none: () => {},
-  'one cold': () => remember(350),
-  three: () => [lag, lag, lag].forEach((ms) => remember(ms)),
+  // One Play so far, its first sound (the count) a cold one.
+  'one cold': () => {
+    remember(350, undefined, 'count');
+    remember(lag.song);
+  },
+  three: () => {
+    for (let i = 0; i < 3; i++) {
+      remember(lag.count, undefined, 'count');
+      remember(lag.song);
+    }
+  },
 };
-const cases = [30, 100, 208, 350].flatMap((ms) =>
-  (Object.keys(KNOWN) as (keyof typeof KNOWN)[]).flatMap((known) =>
-    ([1, 2] as const).flatMap((bars) => [70, 180].flatMap((bpm) => (['song', 'live'] as const).map((page) => ({ ms, known, bars, bpm, page })))),
+const PHONES = [
+  [30, 30],
+  [100, 100],
+  [208, 208],
+  [350, 350],
+  [100, 208],
+  [208, 60],
+  [30, 208],
+] as const;
+const cases = PHONES.flatMap(([count, song]) =>
+  [0, 20].flatMap((wobble) =>
+    (Object.keys(KNOWN) as (keyof typeof KNOWN)[]).flatMap((known) =>
+      ([[1, 180], [2, 70]] as const).flatMap(([bars, bpm]) => (['song', 'live'] as const).map((page) => ({ count, song, wobble, known, bars, bpm, page }))),
+    ),
   ),
 );
 
+/** The worst of each figure, by Play: printed with TABLE=1. */
+const worst: Record<string, { count: number; track: number; apart: number; rates: number }> = {};
+const note = (key: string, got: { count: number; track: number; rates: number[] }) => {
+  const w = (worst[key] ??= { count: 0, track: 0, apart: 0, rates: 0 });
+  for (const [k, v] of [['count', got.count], ['track', got.track], ['apart', got.count - got.track]] as const) if (Math.abs(v) > Math.abs(w[k])) w[k] = Math.round(v);
+  if (got.rates.length) w.rates++;
+};
+
 describe('a counted Play on Android, bar 1', () => {
-  it.each(cases)('$page, start $ms ms, known $known, $bars bar(s) at $bpm', async ({ ms, known, ...shape }) => {
-    lag = ms;
+  afterAll(() => {
+    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.TABLE) console.log(Object.keys(worst).sort().map((k) => `${k}: ${JSON.stringify(worst[k])}`).join('\n'));
+  });
+
+  it.each(cases)('$page, count $count ms, song $song ms, ±$wobble, known $known, $bars bar(s) at $bpm', async ({ count, song, wobble, known, ...shape }) => {
+    lag = { count, song };
+    jitter = wobble;
+    turn = 0;
     KNOWN[known]();
-    await open(shape.page);
-    for (const n of [1, 2]) {
+    for (const n of [1, 2, 3]) {
       const got = await play(shape);
-      expect(Math.abs(got.count), `count, Play ${n}`).toBeLessThan(20);
-      expect(Math.abs(got.track), `track, Play ${n}`).toBeLessThan(20);
-      expect(got.rates, `speed, Play ${n}`).toEqual([]);
+      note(`Play ${n}, ±${wobble}, ${known}${count === song ? '' : `, ${count}/${song}`}`, got);
+      // Nothing known, the very first Play: together when both start alike, with no speed change.
+      if (known === 'none' && n === 1) {
+        if (count === song) expect(Math.abs(got.count - got.track)).toBeLessThan(15 + 2 * wobble);
+        continue;
+      }
+      // One cold count start that the song's can't show up: off for that one Play.
+      if (known === 'one cold' && n === 1) {
+        expect(Math.abs(got.track)).toBeLessThan(25 + 2 * wobble);
+        continue;
+      }
+      expect(Math.abs(got.count), `count, Play ${n}`).toBeLessThan(20 + 2 * wobble);
+      expect(Math.abs(got.track), `track, Play ${n}`).toBeLessThan(20 + 2 * wobble);
+      if (!wobble) expect(got.rates, `speed, Play ${n}`).toEqual([]);
     }
   });
 
-  // Play before anything could be learnt: the count may be behind the digits, never apart from the track.
-  it.each((['song', 'live'] as const).flatMap((page) => [30, 208, 350].map((ms) => ({ page, ms }))))('$page, start $ms ms, pressed at once: count and track together', async ({ page, ms }) => {
-    lag = ms;
-    const got = await play({ page, bars: 2, bpm: 120 });
-    expect(Math.abs(got.count - got.track)).toBeLessThan(15);
-    expect(got.rates).toEqual([]);
-  });
-
-  it('an early count never drags the track off the clock', async () => {
-    lag = 30;
-    remember(350);
-    const got = await play({ page: 'song', bars: 2, bpm: 120 });
-    expect(got.count).toBeGreaterThan(-90);
-    expect(Math.abs(got.track)).toBeLessThan(25);
-  });
-
   it('Stop ends the count’s file, frees its player, and lends the next start nothing', async () => {
-    lag = 208;
-    countRight([{ inMs: 700, one: true }, { inMs: 1200, one: false }], 1);
+    lag = { count: 208, song: 208 };
+    jitter = 0;
+    remember(100);
+    const end = countRight([{ inMs: 700, one: true }, { inMs: 1200, one: false }], 1);
     await pass(800);
     const said = players[players.length - 1];
     expect(said.paused).toBe(false);
-    expect(countLead()).toBe(0);
-    stopCount();
+    expect(countedLead()).toBe(100);
+    end();
     expect(said.paused).toBe(true);
     expect(said.freed).toBe(true);
-    expect(countLead()).toBeNull();
+    expect(countedLead()).toBeNull();
+  });
+
+  it('one screen’s Stop leaves another’s count sounding', async () => {
+    lag = { count: 30, song: 30 };
+    jitter = 0;
+    const page = countRight([{ inMs: 700, one: true }], 1);
+    const state: CountInState = { seq: 9, from: 'leader', on: true, songId: 's1', bpm: 120, time: '4/4', groups: null, bars: 1, pickup: 0, style: 'up', startAt: wallNow() + PRESS_TO_FIRST };
+    render(<StageCountInOverlay state={state} offset={0} accent="#fff" canStop onStop={() => {}} />);
+    await pass(900);
+    const live = players[players.length - 1];
+    page();
+    expect(live.paused).toBe(false);
   });
 });

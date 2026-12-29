@@ -1,17 +1,17 @@
 // Live on Android, the count with its sound on: heard on the band's shared clock, and with the file at bar 1.
 import React from 'react';
-import { render, renderHook, cleanup, act } from '@testing-library/react';
+import { render, cleanup, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/audioOutput', () => ({ currentAudioOutput: async () => ({ kind: 'speaker', name: '' }), onAudioOutputChange: () => () => {} }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
-import { StageCountInOverlay, useCountInUi } from '../StageCountIn';
+import { StageCountInOverlay } from '../StageCountIn';
 import { countInPlan, type CountInState } from '@/lib/countIn';
 import { __resetCountInPrefs, COUNTIN_PREFS_KEY } from '@/lib/countInPrefs';
 import { __resetLiveAudio, wallNow } from '@/lib/liveAudio';
 import { startLead } from '@/lib/trackLead';
-import { measureStart, settle } from '@/lib/trackStart';
+import { measureStart, remember, settle, startsOn } from '@/lib/trackStart';
 
 /** How long after play() a player is heard, and how much later than it says the Web Audio of this phone is. */
 const START = 208;
@@ -39,7 +39,7 @@ function element(late: number, at = 0): Fake {
     ended: false,
     load() {},
     removeAttribute() {},
-    pause: () => Object.assign(el, { paused: true }),
+    pause: () => Object.assign(el, { paused: true, stopped: performance.now() }),
     play: async () => {
       from = performance.now();
       el.told = from;
@@ -58,14 +58,13 @@ function element(late: number, at = 0): Fake {
   return el;
 }
 
-let players: (Fake & { file?: ArrayBuffer })[] = [];
+let players: (Fake & { file?: ArrayBuffer; stopped?: number })[] = [];
 let oscillators: number[] = [];
 
 /** When each tick of the count's file is heard (performance.now), and which sides have it. */
-function heard() {
-  const said = players.filter((p) => p.file && p.told != null && new DataView(p.file).byteLength > 44);
+function heardIn(p: (typeof players)[number]) {
   const out: { at: number; left: boolean }[] = [];
-  for (const p of said) {
+  if (p.file && p.told != null) {
     const v = new DataView(p.file!);
     const rate = v.getUint32(24, true);
     let quiet = rate;
@@ -79,6 +78,7 @@ function heard() {
   }
   return out;
 }
+const heard = () => players.flatMap(heardIn);
 
 let agent = 'Mozilla/5.0 (Linux; Android 14) Chrome';
 beforeEach(() => {
@@ -138,10 +138,11 @@ const count = (offset = 0): CountInState => ({ seq: 1, from: 'leader', on: true,
 /** Each tick's moment on this phone, as performance.now. */
 const due = (state: CountInState, offset = 0) => countInPlan(state).events.map((e) => state.startAt + e.at - offset - performance.timeOrigin);
 const overlay = (state: CountInState, offset = 0) => <StageCountInOverlay state={state} offset={offset} accent="#fff" canStop onStop={() => {}} />;
-/** Live open with the count's sound on: what it learns before anybody counts. */
+/** A phone that has counted here before. */
 const open = async () => {
-  renderHook(() => useCountInUi({ song: null, isLeader: false }));
-  await pass(3000);
+  startsOn('default');
+  remember(START, undefined, 'count');
+  remember(START, undefined, 'count');
 };
 const worst = (state: CountInState, offset = 0) => {
   const want = due(state, offset);
@@ -161,6 +162,23 @@ describe('Live’s count with its sound, on Android', () => {
     expect(worst(state, offset)).toBeLessThan(15);
     expect(oscillators).toEqual([]);
     expect(heard()[0].left).toBe(true); // no track on this phone: both sides
+  });
+
+  // Learned a moment before a tick is due: the file playing says that one, the new one the rest.
+  it.each([400, -400, 60, -60])('a clock found %i ms different after it starts: every tick still said, once', async (found) => {
+    await open();
+    players = [];
+    const state = count(found);
+    const view = render(overlay(state, 0));
+    // Its first tick is nearly due.
+    await pass(LEAD_IN + found - 150);
+    view.rerender(overlay(state, found));
+    await pass(5000);
+    // The ticks of a file that was stopped before their moment are not heard.
+    const stoppedAt = new Map(players.map((p) => [p, p.stopped ?? Infinity]));
+    const got = players.flatMap((p) => heardIn(p).filter((t) => t.at < stoppedAt.get(p)!)).map((t) => t.at).sort((a, b) => a - b);
+    expect(got).toHaveLength(countInPlan(state).events.length);
+    expect(Math.abs(got[got.length - 1] - due(state, found)[4])).toBeLessThan(15);
   });
 
   it('is set again when the leader’s clock is learned just after it starts', async () => {

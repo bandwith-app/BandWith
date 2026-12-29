@@ -22,7 +22,6 @@ const ASKED_ELSEWHERE: Record<string, string> = {
   'lib/songSound.ts#playSong.lay': 'inside playSong, after it asked',
   'app/components/songs/editor/musicKeys.tsx#sound': 'its Play callers ask; the note keys must not',
   'app/components/songs/editor/PhraseBox.tsx#hear': 'a note key: never takes the sound from other apps',
-  'lib/trackStart.ts#rehearse': 'Android only, a file with nothing in it',
   'lib/track/countRight.ts#onContext': 'only reached through countRight, which asks',
   'lib/track/countRight.ts#sayTicks': 'Android only, which has no such session',
   'app/components/songs/reading/useSongPlay.tsx#begin': 'YouTube or Spotify, in their own frame',

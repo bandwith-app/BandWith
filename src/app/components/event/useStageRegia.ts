@@ -26,7 +26,6 @@ import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { followStartOutput, startLead } from '@/lib/trackLead';
-import { learnStarts } from '@/lib/track/countRight';
 import { setTrackClock } from '@/lib/trackStatus';
 import { startsLate } from '@/lib/trackStart';
 import { stopPlayer } from '@/lib/audioPlayer';
@@ -1497,7 +1496,6 @@ export function useStageRegia({
   }, [putBack, publish, setStandIn, holdsSound]);
 
   useEffect(() => (on ? followStartOutput() : undefined), [on]);
-  useEffect(() => (on ? learnStarts() : undefined), [on]);
 
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;

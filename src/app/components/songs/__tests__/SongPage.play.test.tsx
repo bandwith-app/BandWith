@@ -168,6 +168,10 @@ import { APP_TOAST_EVENT } from '@/lib/appToast';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { setKeyAt } from '@/lib/songPage/setKeys';
+import { watchSound } from '@/test/soundWatch';
+import { StageCountInOverlay } from '@/app/components/dashboard/StageCountIn';
+import { startCountIn } from '@/lib/countIn';
+import { meterOf } from '@/lib/meter';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -1738,5 +1742,34 @@ describe('no signal in a setlist (walk 9 E2)', () => {
     await open({ total: 1, next: null });
     expect(said).toEqual([]);
     expect(page().querySelector('[data-song-error]')?.textContent).toContain('Not saved here');
+  });
+});
+
+// Android: a start of any file, an empty one too, takes the sound from other apps for a moment.
+describe('the page only opened, on Android', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('plays nothing', async () => {
+    const heard = watchSound();
+    show({ song: withFile });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(heard).toEqual([]);
+  });
+
+  // Live lies over the page: the page's own stops are not Live's.
+  it('leaves Live’s count sounding as it comes, goes and stops', async () => {
+    watchSound();
+    const stopped = vi.spyOn(HTMLMediaElement.prototype, 'pause');
+    const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: Date.now() + 700 });
+    render(<StageCountInOverlay state={state} offset={0} accent="#000" canStop={false} onStop={vi.fn()} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(800)));
+    stopped.mockClear();
+    const view = show({ song: withFile });
+    await flush();
+    view.unmount();
+    expect(stopped).not.toHaveBeenCalled();
   });
 });

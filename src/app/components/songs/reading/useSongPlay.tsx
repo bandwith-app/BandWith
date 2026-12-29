@@ -24,7 +24,7 @@ import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stage
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
-import { countRight, learnStarts, readyCount, stopCount } from '@/lib/track/countRight';
+import { countRight, readyCount } from '@/lib/track/countRight';
 import { followStartOutput, startLead } from '@/lib/trackLead';
 import { setTrackClock } from '@/lib/trackStatus';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
@@ -377,12 +377,19 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     setTempo(null);
     setClick(null);
   };
+  // This page's own count on the right: never another screen's (Live can be open over this page).
+  const countStop = React.useRef<(() => void) | null>(null);
+  const endCount = () => {
+    countStop.current?.();
+    countStop.current = null;
+  };
   /** The count on the click's side. `bar1At`: when it is over. */
   const countOnRight = (count: CountInState, bar1At: number) => {
     const level = clickLevel(file);
     if (level == null) return;
     const { events, endAt } = countInPlan(count);
-    countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
+    endCount();
+    countStop.current = countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
   };
   // Try-out builds: the file against our clock, from the moment it was counted for.
   const countedAt = React.useRef<number | null>(null);
@@ -451,12 +458,10 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     light(startAt, bar);
   };
   React.useEffect(followStartOutput, []);
-  // Android, a page with a file: what a start takes here is learnt before anybody presses Play.
-  React.useEffect(() => (fileMode && !outsideMode ? learnStarts() : undefined), [fileMode, outsideMode]);
   // Stopped any other way (the phone's own controls, another song, the page left): the count stops too.
-  React.useEffect(() => stopCount, [song.id]);
+  React.useEffect(() => endCount, [song.id]);
   React.useEffect(() => {
-    if (!run && player.status !== 'playing' && !going) stopCount();
+    if (!run && player.status !== 'playing' && !going) endCount();
   }, [run, going, player.status]);
   const beginRef = React.useRef(begin);
   beginRef.current = begin;
@@ -559,7 +564,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
 
   const pause = () => {
     haptic.tap();
-    stopCount();
+    endCount();
     if (outsideMode) return outside.pause();
     if (!fileMode) return pauseSilent();
     const back = run?.bar ?? ask?.bar ?? barNow();

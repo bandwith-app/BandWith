@@ -1,6 +1,6 @@
 // Android, a counted-in Play with the click on the right: the ticks and the track must be heard together.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { countRight, stopCount } from '../countRight';
+import { countRight } from '../countRight';
 import { followStartOutput, startLead } from '../../trackLead';
 import { measureStart, settle } from '../../trackStart';
 
@@ -57,6 +57,7 @@ function element(late: number): Fake {
 let ticks: number[] = [];
 let counts: Fake[] = [];
 let wav: ArrayBuffer | null = null;
+let stop: () => void = () => {};
 
 /** The first sound of each tick in the count's file (right channel), ms. */
 function ticksIn(file: ArrayBuffer): number[] {
@@ -110,7 +111,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  stopCount();
+  stop();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -122,7 +123,7 @@ async function play() {
   counts = [];
   const bar1 = performance.now() + COUNT_LEAD + BEATS * BEAT;
   const fileAt = bar1 - DOWNBEAT;
-  countRight(Array.from({ length: BEATS }, (_, i) => ({ inMs: COUNT_LEAD + i * BEAT, one: i === 0 })), 1);
+  stop = countRight(Array.from({ length: BEATS }, (_, i) => ({ inMs: COUNT_LEAD + i * BEAT, one: i === 0 })), 1);
   const lead = await startLead();
   const track = element(START);
   await vi.advanceTimersByTimeAsync(fileAt - lead - performance.now());
@@ -144,7 +145,7 @@ describe('the count on the right, on Android', () => {
     expect(first.ticks).toHaveLength(BEATS);
     expect(Math.abs(first.off)).toBeLessThan(15);
     for (let i = 2; i <= 3; i++) {
-      stopCount();
+      stop();
       const next = await play();
       expect(Math.abs(next.off)).toBeLessThan(15);
       expect(next.rates).toEqual([]);
