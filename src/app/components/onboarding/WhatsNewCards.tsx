@@ -159,7 +159,7 @@ export const WhatsNewCards: React.FC<{
                 type="button"
                 onClick={close}
                 aria-label={t("Close What’s new")}
-                className="-m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                className="shrink-0 -m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
                 <span className="flex items-center justify-center w-9 h-9 rounded-full border-[1.5px] border-foreground text-foreground">
                   <X className="w-4 h-4" strokeWidth={2} />
