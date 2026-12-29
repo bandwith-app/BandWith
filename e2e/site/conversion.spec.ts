@@ -361,8 +361,6 @@ test.describe('Get page: the app for the device in your hand first, the choice a
   const PHONE_LINE = 'Or start right here in the browser, nothing to install. Add the phone app later for automatic downloads and Bluetooth.';
   const OTHER_LINE = 'Plan gigs, rehearsals and setlists in your browser. For Bluetooth sync on stage with no signal, use the phone or tablet app.';
   const FACT = 'Gigs, rehearsals, setlists and Live, online';
-  /** Goes away when both stores have it (STORE_HAS_V2 in site/src/content/release.ts). */
-  const V2 = 'BandWith 2.0 is already here';
 
   for (const [name, v, order, btnText, href] of [
     // Each phone installs from its own store.
@@ -391,7 +389,7 @@ test.describe('Get page: the app for the device in your hand first, the choice a
       // The web door, second, in the words for a phone; the trust line between the first two doors.
       const web = page.locator('#web');
       await expect(web.locator('.gdoor__line:visible')).toHaveText(PHONE_LINE);
-      await expect(web.locator('.gdoor__facts li:visible')).toHaveText([FACT, V2, 'The same account when you add the phone app']);
+      await expect(web.locator('.gdoor__facts li:visible')).toHaveText([FACT, 'The same account when you add the phone app']);
       await expect(web.locator('[data-door="web"]')).toHaveAttribute('href', SIGNUP('site-get-web'));
       const trust = await box(page, '[data-trust]');
       const one = await box(page, `#${order[0]}`);
@@ -452,7 +450,7 @@ test.describe('Get page: the app for the device in your hand first, the choice a
       expect(await doorIds(page)).toEqual(order);
       await expect(page.locator('html')).not.toHaveAttribute('data-phone', '');
       await expect(page.locator('#web .gdoor__line:visible')).toHaveText(OTHER_LINE);
-      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText([FACT, V2, 'No Bluetooth, no automatic download']);
+      await expect(page.locator('#web .gdoor__facts li:visible')).toHaveText([FACT, 'No Bluetooth, no automatic download']);
       const trust = await box(page, '[data-trust]');
       for (const id of order) { const d = await box(page, `#${id}`); expect(trust.y, id).toBeGreaterThanOrEqual(d.y + d.height); }
       expect(await noSideScroll(page)).toBe(true);

@@ -588,6 +588,8 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
     // the old tools index is the app page now (every tool, one page)
     redirects.push({ source: `${base}features`, destination: `${base}app/`, permanent: true });
     redirects.push({ source: `${base}features/`, destination: `${base}app/`, permanent: true });
+    // Posts paste the Get link with the next word stuck to it (/get/It’s): the person still gets the app.
+    redirects.push({ source: `${base}get/:rest+`, destination: `${base}get/`, permanent: true });
   }
   return {
     redirects,

@@ -528,6 +528,16 @@ describe('404 and hosting', () => {
     expect(assets?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' });
   });
 
+  test('a link to the Get page with the next word of a post stuck to it still opens the Get page', () => {
+    // Facebook, December 2026: 12 visits to /get/Ya, /get/It’s and /get/Android, all "Page not found".
+    const { redirects } = hostingConfig();
+    for (const base of ['/', '/it/', '/es/']) {
+      const at = redirects.findIndex((r) => r.source === `${base}get/:rest+`);
+      expect(redirects[at]).toEqual({ source: `${base}get/:rest+`, destination: `${base}get/`, permanent: true });
+      expect(redirects.findIndex((r) => r.source === `${base}get/index.html`)).toBeLessThan(at);
+    }
+  });
+
   test('no other site can show ours inside a page of its own; the browser never guesses a file type', () => {
     const all = hostingConfig().headers.find((h) => h.source === '/(.*)');
     expect(all?.headers).toContainEqual({ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" });
