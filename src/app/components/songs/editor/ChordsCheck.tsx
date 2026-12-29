@@ -16,6 +16,26 @@ const tonic = (k: { pc: number; minor: boolean }) => (k.minor ? (k.pc + 3) % 12 
 /** Songs whose key was offered and refused: not asked again on the other page, nor when the song is opened again, until the app restarts. */
 const refused = new Set<string>();
 
+/** "In another key" answered Not now: kept on this device, so a song written that way on purpose isn't told again. A number, never the title. */
+const KEPT = 'bw-chords-as-written';
+const mark = (s: string) => [...s].reduce((n, c) => (Math.imul(n, 31) + c.codePointAt(0)!) | 0, 7);
+const readKept = (): number[] => {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(KEPT) || '[]');
+    return Array.isArray(kept) ? kept : [];
+  } catch {
+    return [];
+  }
+};
+function keepAsWritten(id: number) {
+  refused.add(String(id));
+  try {
+    localStorage.setItem(KEPT, JSON.stringify([...readKept().filter((x) => x !== id), id].slice(-300)));
+  } catch {
+    /* kept until the app restarts */
+  }
+}
+
 /**
  * Do the chords on the words, the chart and the song's key say the same? If one
  * of them is only in another key, that is said, with the way to move it: a list
@@ -33,26 +53,35 @@ export const ChordsCheck: React.FC<{ draft: SongDraft; text?: string; onChange: 
   const keyless = !key && !chart?.key && (!suggest || !!suggest.details);
   const like = React.useMemo(() => (keyless ? soundsLike(text) : null), [keyless, text]);
   const missing = React.useMemo(() => (words || bars ? [] : chordsMissingFromChart(text, chart)), [words, bars, text, chart]);
-  const note = (fix: KeyCheck, said: string, move: () => void) => (
+  const idOf = (what: 'words' | 'chart', fix: KeyCheck) => mark(`${what}|${draft.title}|${draft.artist}|${fix.found}|${fix.expected}`);
+  const left = (id: number) => refused.has(String(id)) || readKept().includes(id);
+  const note = (id: number, fix: KeyCheck, said: string, move: () => void) => (
     <EditorNote
       icon={<Music2 aria-hidden />}
       action={
-        <PillButton size="sm" variant="outline" fullWidth={false} onClick={move}>
-          {t('Transpose {n}', { n: `${fix.semitones > 0 ? '+' : '−'}${Math.abs(fix.semitones)}` })}
-        </PillButton>
+        <span className="flex flex-wrap gap-2">
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={move}>
+            {t('Transpose {n}', { n: `${fix.semitones > 0 ? '+' : '−'}${Math.abs(fix.semitones)}` })}
+          </PillButton>
+          <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => (keepAsWritten(id), again())}>
+            {t('Not now')}
+          </PillButton>
+        </span>
       }
     >
       {said}
     </EditorNote>
   );
+  if (words && left(idOf('words', words))) return null;
+  if (bars && left(idOf('chart', bars))) return null;
   if (words) {
     const vars = { found: words.found, expected: key || keyLabel(chart?.key) || words.expected };
     // A chart off by the same goes with the words, in the one tap (walk 2-D2).
     const bars = chart ? guessKey(chartChords(chart)) : null;
     const together = bars && parseKey(vars.expected) && foldSemitones(tonic(parseKey(vars.expected)!) - tonic(bars)) === words.semitones;
-    return note(words, t('The chords on the words sound in {found}, the song is in {expected}.', vars), () => onChange({ lyrics: applyKeyFix(draft.lyrics, words), ...(together ? { chart: transposeChart(chart!, words.semitones) } : {}) }));
+    return note(idOf('words', words), words, t('The chords on the words sound in {found}, the song is in {expected}.', vars), () => onChange({ lyrics: applyKeyFix(draft.lyrics, words), ...(together ? { chart: transposeChart(chart!, words.semitones) } : {}) }));
   }
-  if (bars && chart) return note(bars, t('The chart is in {found}, the song is in {expected}.', { found: bars.found, expected: key || bars.expected }), () => onChange({ chart: transposeChart(chart, bars.semitones) }));
+  if (bars && chart) return note(idOf('chart', bars), bars, t('The chart is in {found}, the song is in {expected}.', { found: bars.found, expected: key || bars.expected }), () => onChange({ chart: transposeChart(chart, bars.semitones) }));
   const asked = `${draft.title}|${like}`;
   const offer = like && !refused.has(asked) && (
     <EditorNote

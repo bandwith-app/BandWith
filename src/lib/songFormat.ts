@@ -359,6 +359,28 @@ export function guessKey(chords: string[]): KeyGuess | null {
   return { pc: minor ? rel : best.tonic, minor, fit: best.fits / triads.length };
 }
 
+/** Every time a chord is played on the words, in order: which opens, which closes and which comes back most. */
+export const playedChords = (lyrics: string | null | undefined): string[] =>
+  [...(lyrics || '').matchAll(BRACKET)].map((m) => m[1]).filter((c) => c !== 'N.C.' && isChordToken(c));
+
+/**
+ * Do these chords (each time one is played) rest on this key's home chord: it opens, closes or comes back
+ * most? Then they are in it, whatever scale the others fit: Gm Fm C7 E♭maj7 D7♭9 is G minor, though the
+ * scale that fits most of them is C minor's.
+ */
+export function restsOn(played: string[], key: { pc: number; minor: boolean } | null): boolean {
+  if (!key) return false;
+  const all = played.map(triad).filter(Boolean) as { pc: number; q: 'M' | 'm' | 'd' }[];
+  if (!all.length) return false;
+  const home = `${key.pc}${key.minor ? 'm' : 'M'}`;
+  const names = all.map((c) => `${c.pc}${c.q}`);
+  if (names[0] === home || names[names.length - 1] === home) return true;
+  const times = new Map<string, number>();
+  for (const n of names) times.set(n, (times.get(n) ?? 0) + 1);
+  const mine = times.get(home) ?? 0;
+  return mine > 1 && [...times].every(([n, x]) => n === home || x < mine);
+}
+
 /** Major-key tonic of a key (relative major for minor keys). */
 const majorTonic = (k: { pc: number; minor: boolean }) => (k.minor ? (k.pc + 3) % 12 : k.pc);
 
@@ -386,7 +408,7 @@ export const keyName = (pc: number, minor: boolean) => {
  */
 export function soundsLike(lyrics: string | null | undefined): string | null {
   // Every time one is played: which comes first and which closes the song says the most.
-  const all = [...(lyrics || '').matchAll(BRACKET)].map((m) => m[1]).filter((c) => c !== 'N.C.' && isChordToken(c)).map(triad).filter(Boolean) as { pc: number; q: 'M' | 'm' | 'd' }[];
+  const all = playedChords(lyrics).map(triad).filter(Boolean) as { pc: number; q: 'M' | 'm' | 'd' }[];
   if (new Set(all.map((x) => `${x.pc}${x.q}`)).size < 3) return null;
   const ends = [all[0], all[all.length - 1]];
   const found: { pc: number; minor: boolean; own: number; ends: number }[] = [];
@@ -409,7 +431,7 @@ export function soundsLike(lyrics: string | null | undefined): string | null {
  */
 export function checkKey(lyrics: string | null | undefined, songKey: string | null | undefined, chartKey?: string | null): KeyCheck | null {
   const expectedKey = parseKey(songKey) ?? parseKey(chartKey?.replace(/-$/, 'm'));
-  if (!expectedKey) return null;
+  if (!expectedKey || restsOn(playedChords(lyrics), expectedKey)) return null;
   const guess = guessKey(songChords(lyrics));
   if (!guess || guess.fit < 0.6) return null;
   const shift = foldSemitones(majorTonic(expectedKey) - majorTonic(guess));
