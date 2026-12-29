@@ -117,6 +117,9 @@ export const SongTransport: React.FC<{ play: SongPlay; onSetTempo?: () => void; 
           <span data-song-place>{shown ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
           {time && <span className="tabular-nums text-muted-foreground shrink-0">{time}</span>}
         </div>
+        {play.stereoNext && (
+          <span role="status" className="bw-body-sm text-muted-foreground">{t('Stereo from the next Play.')}</span>
+        )}
         {play.split && play.stereo && (
           <button type="button" onClick={play.stereo} aria-label={t('Click on the right. Tap for stereo.')} className="min-h-11 self-start bw-label-sm underline underline-offset-4">
             {t('Click on the right')}

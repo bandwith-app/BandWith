@@ -107,7 +107,7 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
             size="sm"
             disabled={busy || error}
             icon={busy ? <Loader2 className="animate-spin" /> : player.status === 'playing' ? <Pause /> : <Play />}
-            onClick={togglePlay}
+            onClick={() => togglePlay()}
           />
         )}
         <IconButton

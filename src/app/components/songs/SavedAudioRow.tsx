@@ -10,7 +10,7 @@ import { googleDriveFileId } from '@/lib/services/songFiles';
 import { useT } from '@/lib/i18n';
 
 /**
- * A song's recording on this device (its Audio tab), for every member: save
+ * A song's recording on this device (its Files), for every member: save
  * it and the player has it with no internet; take it off again. Not on the
  * web for a Google Drive link: Drive doesn't let other sites fetch its files.
  */

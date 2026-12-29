@@ -44,7 +44,7 @@ import { besideList, paneMotion } from '@/lib/restingPane';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
-import { stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { changeAtNextPlay, holdPlayer, playerState, playTrack, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { needsDeleteConfirm } from '@/lib/deleteImpact';
@@ -90,7 +90,7 @@ import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
 import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
 import { useClickTrack } from '@/app/components/songs/track/useClickTrack';
 import { planAgainst } from '@/lib/track/plan';
-import { outputNow, setOutput, setPlaying } from '@/lib/track/playing';
+import { outputNow, setOutput, howPlays, setPlaying } from '@/lib/track/playing';
 import { playsFromSong } from '@/lib/track/live';
 import { useSayOnScreen } from '@/lib/songPage/onScreen';
 import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
@@ -454,7 +454,18 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   React.useEffect(() => {
     if (!trackRef) return;
     // The same answer every other Play gets (track/live.playsFromSong).
-    if (setPlaying(trackRef, playsFromSong(trackRef, { ...heard, key: ownKey }, setlist?.key, split))) stopPlayer();
+    const was = howPlays(trackRef);
+    if (!setPlaying(trackRef, playsFromSong(trackRef, { ...heard, key: ownKey }, setlist?.key, split))) return;
+    const is = howPlays(trackRef);
+    if (!was?.split || is?.split || was.shift !== (is?.shift ?? 0)) return stopPlayer();
+    // Only the click gone (back to stereo): nothing is cut (walk 9 E3). Sounding, it goes on as it is until
+    // the next Play; paused, it is read again where it was and stays paused.
+    const p = playerState();
+    if (!p.track || p.ref !== trackRef) return;
+    if (play.phase === 'playing' || play.phase === 'counting') return changeAtNextPlay();
+    const coming = p.status === 'loading';
+    void playTrack(p.track, trackRef, p.position);
+    if (!coming) holdPlayer();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- what is heard of the song
   }, [trackRef, JSON.stringify(trackPlan), ownKey, setlist?.key, split, heard.backing_track]);
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);

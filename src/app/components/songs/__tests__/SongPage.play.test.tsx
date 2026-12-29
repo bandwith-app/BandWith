@@ -29,7 +29,7 @@ vi.mock('@/lib/posture', async (orig) => {
 
 /** The app's audio player, driven by the test; its clock runs with the timers. */
 const audio = vi.hoisted(() => {
-  type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null; previous?: string | null; retry?: boolean };
+  type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null; previous?: string | null; retry?: boolean; noSignal?: boolean; otherwise?: boolean };
   const none: S = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
   let s = none;
   let since = 0;
@@ -46,7 +46,7 @@ const audio = vi.hoisted(() => {
   return {
     log: [] as string[],
     /** What the next file does when it loads. */
-    next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string; /** Its length is known, its sound isn't here yet. */ slow?: boolean },
+    next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string; /** Its length is known, its sound isn't here yet. */ slow?: boolean; /** The error is for lack of signal. */ noSignal?: boolean },
     get: () => s,
     set,
     at,
@@ -66,9 +66,18 @@ const audio = vi.hoisted(() => {
 });
 const playPracticeSong = vi.hoisted(() => vi.fn(() => true));
 const splitTold = vi.hoisted(() => [] as (boolean | undefined)[]);
+const barsSeen = vi.hoisted(() => [] as number[]);
 vi.mock('../reading/useSongPlay', async (orig) => {
   const real = await orig<typeof import('../reading/useSongPlay')>();
-  return { ...real, useSongPlay: (args: Parameters<typeof real.useSongPlay>[0]) => (splitTold.push(args.split), real.useSongPlay(args)) };
+  return {
+    ...real,
+    useSongPlay: (args: Parameters<typeof real.useSongPlay>[0]) => {
+      const play = real.useSongPlay(args);
+      splitTold.push(args.split);
+      barsSeen.push(play.bars);
+      return play;
+    },
+  };
 });
 vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), playPracticeSong }));
 vi.mock('@/lib/audioPlayer', async () => {
@@ -94,11 +103,12 @@ vi.mock('@/lib/audioPlayer', async () => {
     primePlayer: () => audio.log.push('prime'),
     playTrack: async (track: { id: string; title: string }, ref: string, at = 0) => {
       audio.log.push(`load ${at.toFixed(1)}`);
-      audio.set({ track, ref, status: 'loading', position: at, duration: 0, error: null, retry: false, previous: null });
+      audio.set({ track, ref, status: 'loading', position: at, duration: 0, error: null, retry: false, previous: null, noSignal: false, otherwise: false });
       await Promise.resolve();
-      if (audio.next.error) audio.set({ status: 'error', error: audio.next.error, sourceUrl: ref, retry: !!audio.next.retry });
+      if (audio.next.error) audio.set({ status: 'error', error: audio.next.error, sourceUrl: ref, retry: !!audio.next.retry, noSignal: !!audio.next.noSignal });
       else audio.set({ duration: audio.next.duration, previous: audio.next.previous ?? null, ...(audio.get().status === 'loading' ? { status: 'playing' as const } : {}) });
     },
+    changeAtNextPlay: () => audio.set({ otherwise: true }),
     holdPlayer: () => {
       audio.log.push('hold');
       if (audio.get().status === 'playing' || audio.get().status === 'loading') audio.set({ status: 'paused' });
@@ -135,6 +145,7 @@ import { SongPage, type SongPageProps } from '../SongPage';
 import { useSongBehind } from '../reading/useSongFull';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import { handleBackFromStack } from '@/lib/backStack';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { setKeyAt } from '@/lib/songPage/setKeys';
@@ -1556,5 +1567,95 @@ describe('track left, click right: only on a tempo somebody confirmed', () => {
     show({ song: at(grid), isAdmin: true });
     expect(splitTold[splitTold.length - 1]).toBe(grid);
     localStorage.removeItem('bw-track-output');
+  });
+});
+
+describe('“Click on the right. Tap for stereo” cuts nothing (walk 9 E3)', () => {
+  const split = { ...song, audio_url: 'sb://song-files/b/t.wav', backing_track: true, track_plan: { v: 1, file: 'sb://song-files/b/t.wav', bpm: 120, segments: [], bar1: 0, from: 'ear', key: '', track: 1, click: 1, sections: [{ name: 'Verse', bars: 8, lines: [] }], ok: { grid: true, sections: true, lyrics: true } } } as unknown as Song;
+  const stereo = () => within(page()).queryByLabelText('Click on the right. Tap for stereo.');
+  const counts = () => barsSeen[barsSeen.length - 1];
+  const start = async () => {
+    // The count on the right, silent here.
+    const node = { frequency: {}, pan: {}, gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: (to: unknown) => to, start: vi.fn(), stop: vi.fn() };
+    vi.stubGlobal('AudioContext', class { currentTime = 0; destination = {}; resume = async () => {}; createStereoPanner = () => node; createOscillator = () => node; createGain = () => node; });
+    localStorage.setItem('bw-track-output', 'split');
+    show({ song: split, isAdmin: true });
+    press();
+    await flush();
+    wait(COUNTED + 4000);
+    expect(state()).toBe('playing');
+  };
+  afterEach(() => {
+    localStorage.removeItem('bw-track-output');
+    vi.unstubAllGlobals();
+  });
+
+  it('playing: it goes on sounding, says from when, and the count stays as it was', async () => {
+    await start();
+    const before = counts();
+    const at = audio.at();
+    audio.log.length = 0;
+    tap(stereo()!);
+    await flush();
+    expect(audio.log).toEqual([]);
+    expect(state()).toBe('playing');
+    expect(audio.at()).toBeGreaterThanOrEqual(at);
+    expect(page().textContent).toContain('Stereo from the next Play.');
+    expect(stereo()).toBeNull();
+    expect(counts()).toBe(before);
+    expect(localStorage.getItem('bw-track-output')).toBe('stereo');
+  });
+
+  it('the next Play reads the file again, from the bar it was paused on', async () => {
+    await start();
+    tap(stereo()!);
+    await flush();
+    press();
+    audio.log.length = 0;
+    press();
+    await flush();
+    expect(audio.log.find((x) => x.startsWith('load'))).toMatch(/^load [1-9]/);
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    expect(page().textContent).not.toContain('Stereo from the next Play.');
+  });
+
+  it('paused: read again at once, at the same place, and it stays paused', async () => {
+    await start();
+    press();
+    const at = audio.at();
+    audio.log.length = 0;
+    tap(stereo()!);
+    await flush();
+    expect(audio.log).toEqual([`load ${at.toFixed(1)}`, 'hold']);
+    expect(audio.get().status).toBe('paused');
+    expect(state()).toBe('paused');
+  });
+});
+
+describe('no signal in a setlist (walk 9 E2)', () => {
+  const said: string[] = [];
+  const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+  beforeEach(() => {
+    said.length = 0;
+    window.addEventListener(APP_TOAST_EVENT, hear);
+  });
+  afterEach(() => window.removeEventListener(APP_TOAST_EVENT, hear));
+  const open = async (over: Partial<SongInSetlist>) => {
+    audio.next = { duration: 0, error: 'Not saved here', noSignal: true };
+    show({ song: withFile, setlist: { name: 'Rooftop set', index: 0, total: 2, key: null, prev: null, next: { id: 'n', title: 'Paper Boats', key: 'D', bpm: 104 }, go: vi.fn(), ended: vi.fn(), start: { n: 30, wait: false }, goesOn: true, setGoesOn: vi.fn(), ...over } });
+    await flush();
+    wait(COUNTED + 100);
+  };
+
+  it('the line says it is the signal', async () => {
+    await open({});
+    expect(said).toEqual(['No internet, and this song isn’t saved on this device: the setlist goes on without its sound.']);
+    expect(state()).toBe('playing');
+  });
+  it('with no next song nothing goes on by itself: the page keeps saying why', async () => {
+    await open({ total: 1, next: null });
+    expect(said).toEqual([]);
+    expect(page().querySelector('[data-song-error]')?.textContent).toContain('Not saved here');
   });
 });

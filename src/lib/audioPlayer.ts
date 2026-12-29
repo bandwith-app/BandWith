@@ -26,7 +26,7 @@ import { onDeviceAccountLeaves } from './deviceAccount';
  * cache, and plays the copy; the copy goes when the player stops or the next
  * song starts. On the web it can only be opened in Drive.
  *
- * A song saved on this device (its Audio tab, a gig's setlist, Stage) plays
+ * A song saved on this device (its Options, Files, a gig's setlist, Stage) plays
  * from there, with or without internet (partner, 12-11: offline the player
  * never looked at the saved copies).
  *
@@ -66,9 +66,13 @@ export interface PlayerState {
   other?: { label: string; play: () => void } | null;
   /** Loading because the file is being made in another key, or with its click. */
   preparing?: boolean;
+  /** The error is for lack of signal: the file isn't on this device. */
+  noSignal?: boolean;
+  /** What Play sounds changed while this one sounds (back to stereo): the next Play reads it again. */
+  otherwise?: boolean;
 }
 
-const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null, preparing: false };
+const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false, other: null, preparing: false, noSignal: false, otherwise: false };
 let state: PlayerState = NOTHING;
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
@@ -133,7 +137,7 @@ const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const SHARE_ONEDRIVE = () =>
   t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
-const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
+const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.");
 const SLOW = () => t('The recording isn’t loading. The connection may be too weak.');
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
@@ -266,7 +270,7 @@ const element = (): HTMLAudioElement => {
   });
   const failed = (src: string) => {
     if (!isOnline() && /^https?:/.test(src) && !src.includes('_capacitor_file_')) {
-      set({ status: 'error', previous: null, error: NOT_SAVED() });
+      set({ status: 'error', previous: null, error: NOT_SAVED(), noSignal: true });
       return;
     }
     set({
@@ -297,7 +301,9 @@ async function mixedFor(ref: string, saved: string | null, how: Playing): Promis
   const run = (making = new AbortController());
   try {
     const [{ mixedUrl }, { soundBytes }] = await Promise.all([import('./track/mix'), import('./tempoFinder/listen')]);
-    const url = await mixedUrl(ref, () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : soundBytes(ref)), how, run.signal);
+    // With no signal there is nothing to read it from: known at once, not after a link gives up.
+    const read = () => (saved ? fetch(saved).then((r) => r.arrayBuffer()) : isOnline() ? soundBytes(ref) : Promise.reject(new Error('offline')));
+    const url = await mixedUrl(ref, read, how, run.signal);
     if (url) return { url };
     const { whyNot } = await import('./track/mix');
     return { url: null, long: whyNot(ref, how) === 'long' };
@@ -341,6 +347,8 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
     if (token !== loadToken) return;
     if (mixed) return start(a, mixed, token, at);
+    // Not made because the track isn't here: that is what to say (walk 9 E2).
+    if (!saved && !isOnline()) return set({ status: 'error', error: NOT_SAVED(), noSignal: true, retry: true });
     const key = how.shift ? (how.plan?.key ?? '') : '';
     set({
       status: 'error',
@@ -430,7 +438,7 @@ function stopWaiting(token: number): void {
   a.removeAttribute('src');
   a.load();
   dropCopy();
-  set({ status: 'error', error: isOnline() ? SLOW() : NOT_SAVED(), sourceUrl: null, retry: true });
+  set({ status: 'error', error: isOnline() ? SLOW() : NOT_SAVED(), noSignal: !isOnline(), sourceUrl: null, retry: true });
 }
 
 /** Try again, after a link that didn't answer. */
@@ -470,10 +478,20 @@ async function start(a: HTMLAudioElement, url: string, token: number, at: number
   }
 }
 
-export function togglePlay(): void {
+/** What Play sounds changed under the file that sounds: it goes on as it is, and the next Play reads it again. */
+export function changeAtNextPlay(): void {
+  if (state.track) set({ otherwise: true });
+}
+
+/** `asLoaded`: the file in the player as it is (a count ending: it was counted in for this one). */
+export function togglePlay(asLoaded?: boolean): void {
   const a = audio;
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
+  if (state.otherwise && asLoaded !== true && a.paused && state.ref) {
+    void playTrack(state.track, state.ref, a.currentTime);
+    return;
+  }
   if (held) {
     held = false;
     if (fetching) return set({ status: 'loading' });

@@ -8,7 +8,7 @@ vi.mock('../track/mix', () => ({ mixedUrl: m.make, whyNot: () => m.why }));
 vi.mock('../tempoFinder/listen', () => ({ soundBytes: async () => new ArrayBuffer(0) }));
 
 import { renderHook } from '@testing-library/react';
-import { playTrack, stopPlayer, usePlayer } from '../audioPlayer';
+import { changeAtNextPlay, playerState, playTrack, seekTo, stopPlayer, togglePlay, usePlayer } from '../audioPlayer';
 import { howPlays, setPlaying } from '../track/playing';
 
 const REF = 'sb://song-files/base.mp3';
@@ -90,5 +90,45 @@ describe('a song played from anywhere sounds in the key of its song page', () =>
     done('blob:made');
     await playing;
     expect(player().preparing).toBeFalsy();
+  });
+});
+
+describe('no signal and the track not on this device (walk 9 E2)', () => {
+  const offline = () => vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => false);
+  const split = () => setPlaying(REF, { shift: 0, split: true, meter: { time: '4/4' }, plan: { key: 'A', track: 1, click: 1, ok: { grid: true } } } as never);
+
+  it('says that at once, not that the click couldn’t be prepared', async () => {
+    offline();
+    split();
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, REF);
+    expect(playerState()).toMatchObject({ status: 'error', noSignal: true, error: "No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”." });
+    expect(playerState().other).toBeFalsy();
+  });
+
+  it('a file already made and kept here plays', async () => {
+    offline();
+    split();
+    m.make.mockImplementationOnce(async () => 'blob:kept');
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, REF);
+    expect(playerState().status).not.toBe('error');
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+  });
+});
+
+describe('back to stereo while it sounds (walk 9 E3)', () => {
+  it('the next Play reads the file again where it was', async () => {
+    setPlaying(REF, { shift: 0, split: true, meter: { time: '4/4' }, plan: { key: 'A', track: 1, click: 1, ok: { grid: true } } } as never);
+    m.make.mockImplementationOnce(async () => 'blob:split');
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, REF);
+    setPlaying(REF, null);
+    changeAtNextPlay();
+    seekTo(12);
+    // The count's own start keeps the file it counted in.
+    togglePlay(true);
+    expect(playerState()).toMatchObject({ otherwise: true, status: expect.not.stringMatching('error') });
+    vi.mocked(HTMLMediaElement.prototype.play).mockClear();
+    togglePlay();
+    expect(playerState()).toMatchObject({ otherwise: false, position: 12 });
+    await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
   });
 });

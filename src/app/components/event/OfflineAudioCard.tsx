@@ -60,7 +60,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
     });
   }, [auto, userId, may, prepare]);
 
-  // Saved or taken off somewhere else (a song's Audio tab, Settings).
+  // Saved or taken off somewhere else (a song's Files, Settings).
   useEffect(() => {
     const changed = () => void check();
     window.addEventListener(SAVED_AUDIO_CHANGED, changed);

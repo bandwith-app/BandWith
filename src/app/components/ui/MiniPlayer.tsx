@@ -146,7 +146,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
         size="sm"
         disabled={busy || p.status === 'error'}
         icon={busy ? <Loader2 className="animate-spin" /> : p.status === 'playing' ? <Pause /> : <Play />}
-        onClick={togglePlay}
+        onClick={() => togglePlay()}
       />
     );
   const time = p.duration > 0 && p.status !== 'error' ? `${clock(p.position)} / ${clock(p.duration)}` : null;

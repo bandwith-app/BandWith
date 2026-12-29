@@ -11,6 +11,7 @@ import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet'
 import { TellAfterDeleteHost, disarmTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
+import { closePageOnTop } from '@/app/nav/closePageOnTop';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { homeQuotes } from '@/lib/homeQuotes';
@@ -4279,6 +4280,13 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       //    the page in front only, never of a page hidden beneath it (29).
       if (handleBackFromStack(nav.backFloor())) return true;
 
+      // A page over another (the plan over Track, the gig wizard or a quote):
+      // it is in front, so Back closes it before any sheet or form hidden
+      // beneath it (29, review 2 M1; walk 9 E1). Its own sheets answered step 0.
+      // Except a form or message opened on top of that page (the menu's "+").
+      const onTop = s.eventLoadError || s.showPersonalGigModal || s.showNewChat || s.showProposeRehearsalModal;
+      if (!onTop && closePageOnTop(nav)) return true;
+
       // A form with changes not saved asks before Back closes it (block 2,
       // leave-form cases): the steps below run once the person chose to
       // leave. Moves that bring a page in front are guarded too, so a form
@@ -4292,19 +4300,6 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         });
         now = false;
         return handled;
-      }
-
-      // A page over another (the plan over the gig wizard or a quote): it is
-      // in front, so Back closes it before any sheet hidden beneath it (29,
-      // review 2 M1). Its own sheets answered step 0.
-      {
-        const top = topOf(nav.now());
-        // Except a form or message opened on top of that page (the menu's "+").
-        const onTop = s.eventLoadError || s.showPersonalGigModal || s.showNewChat || s.showProposeRehearsalModal;
-        if (top.over && !onTop) {
-          nav.close(top.over.id);
-          return true;
-        }
       }
 
       // 1. Transient Notifications & Popups

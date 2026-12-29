@@ -7045,7 +7045,6 @@ const dict: Dictionary = {
   "Remove lyrics": "Quitar letra",
   "Preview lyrics": "Vista previa de la letra",
   "Recordings": "Grabaciones",
-  "None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.": "Ninguna todavía. Guarda una canción desde su pestaña Audio, o todas las de una setlist desde la setlist.",
   "1 recording · {size} MB": "1 grabación · {size} MB",
   "{n} recordings · {size} MB": "{n} grabaciones · {size} MB",
   "Made from your backing tracks (another key, click): {size} MB": "Creado a partir de tus pistas (otra tonalidad, clic): {size} MB",
@@ -7059,7 +7058,6 @@ const dict: Dictionary = {
   "Downloading · {pct}%": "Descargando · {pct}%",
   "Save it to play it with no internet.": "Guárdalo para que suene sin internet.",
   "Save on this device": "Guardar en el dispositivo",
-  "No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.": "Sin internet, y esta canción no está guardada en este dispositivo. Cuando vuelvas a tener conexión, guárdala desde su pestaña Audio.",
   "Add songs to {set}": "Añadir canciones al {set}",
   "{set} options": "Opciones de {set}",
   "Move set up": "Subir el set",
@@ -10568,6 +10566,9 @@ const dict: Dictionary = {
   "Audio ready {ready}/{total} · not all tracks fit at once": "Audio listo {ready}/{total} · no caben todas las pistas",
   "This device can’t hold every track at once. The rest are made as the gig goes on: if one isn’t ready, Play waits, or you play it as it is.": "Este dispositivo no puede guardar todas las pistas a la vez. Las demás se preparan durante el concierto: si una no está lista, Play espera, o la tocas tal como es.",
   "Tracks are made as the gig goes on": "Las pistas se preparan durante el concierto",
+  "No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.": "Sin internet, y esta canción no está guardada en este dispositivo. Cuando vuelvas a tener conexión, abre sus Opciones, luego Archivos, y toca “Guardar en el dispositivo”.",
+  "None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.": "Ninguna todavía. Guarda una canción desde sus Opciones, en Archivos, o todas las de una setlist desde la setlist.",
+  "No internet, and this song isn’t saved on this device: the setlist goes on without its sound.": "Sin internet, y esta canción no está guardada en este dispositivo: la setlist sigue sin su sonido.",
 };
 
 export default dict;

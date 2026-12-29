@@ -57,6 +57,7 @@ interface Steps {
   retry: boolean;
   other?: { label: string; play: () => void } | null;
   previous: PreviousWhy | null;
+  otherwise: boolean;
   /** Where it rests, while it doesn't play (seconds). */
   rest: number;
 }
@@ -67,7 +68,7 @@ onDeviceAccountLeaves(() => {
 });
 const steps = (): Steps => {
   const p = playerState();
-  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, other: p.other, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
+  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, other: p.other, previous: p.previous ?? null, otherwise: !!p.otherwise, rest: p.status === 'playing' ? 0 : p.position };
   if (last && (Object.keys(next) as (keyof Steps)[]).every((k) => last![k] === next[k])) return last;
   return (last = next);
 };
@@ -122,6 +123,8 @@ export interface SongPlay {
   split: boolean;
   /** Back to stereo, from the label beside Play. */
   stereo?: () => void;
+  /** Back to stereo was asked while this file sounds: it starts so from the next Play. */
+  stereoNext?: boolean;
   /** Play, Pause or stop the count: the one button. */
   press: () => void;
   /** Back to the start of the song. */
@@ -376,7 +379,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     if (!plan || fileAt < nowMs() + 100) {
       if (plan && split && source === 'track' && bar === 0) countOnRight(plan.count, nowMs() + (downbeat ?? 0));
       setGoing(true);
-      togglePlay();
+      togglePlay(true);
       return;
     }
     if (split && source === 'track') countOnRight(plan.count, plan.startAt);
@@ -396,7 +399,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     clear();
     if (fileMode && file) {
       const s = secondsOf(bar);
-      if (mine && player.duration > 0 && player.status !== 'error' && player.status !== 'loading') {
+      // One that sounds otherwise from now on is read again.
+      if (mine && player.duration > 0 && player.status !== 'error' && player.status !== 'loading' && !playerState().otherwise) {
         if (player.status === 'playing') holdPlayer();
         if (Math.abs((playerClock()?.position ?? 0) - s) > 0.01) seekTo(s);
         goFile(bar);
@@ -460,7 +464,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (run.fileAt == null || fileStarted.current) return;
       fileStarted.current = true;
       setGoing(true);
-      togglePlay();
+      togglePlay(true);
     };
     const now = nowMs();
     const a = run.fileAt != null ? window.setTimeout(go, Math.max(0, run.fileAt - now)) : undefined;
@@ -687,7 +691,12 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     split: split && source === 'track',
-    stereo: onStereo,
+    // The count stays as it is: only where the click goes changes.
+    stereo: onStereo && (() => {
+      if (source === 'track') setTrackBars(trackBars ?? ownBars);
+      onStereo();
+    }),
+    stereoNext: mine && player.otherwise && (phase === 'playing' || phase === 'counting' || phase === 'paused'),
     setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
     press: () => tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0)),
     stop: () => tap('stop', stop),

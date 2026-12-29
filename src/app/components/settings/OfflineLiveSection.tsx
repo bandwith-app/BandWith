@@ -44,7 +44,7 @@ export async function packsSpace(packs: LivePack[]): Promise<number> {
   return bytes + (await packFilesSize(files).catch(() => 0));
 }
 
-/** The song recordings saved on this device (a song's Audio tab, a setlist), and taking them all off. */
+/** The song recordings saved on this device (a song's Files, a setlist), and taking them all off. */
 export const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
   const t = useT();
   const [kept, setKept] = useState<{ count: number; bytes: number; made?: number } | null>(null);
@@ -80,7 +80,7 @@ export const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
             !kept
               ? undefined
               : kept.count === 0
-                ? t('None yet. Save a song from its Audio tab, or all the songs of a setlist from the setlist.')
+                ? t('None yet. Save a song from its Options, under Files, or all the songs of a setlist from the setlist.')
                 : kept.count === 1
                   ? t('1 recording · {size} MB', { size })
                   : t('{n} recordings · {size} MB', { n: kept.count, size })

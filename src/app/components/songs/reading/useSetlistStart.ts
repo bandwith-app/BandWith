@@ -1,6 +1,7 @@
 import React from 'react';
 import { showAppToast } from '@/lib/appToast';
 import { t } from '@/lib/i18n';
+import { playerState } from '@/lib/audioPlayer';
 import { playPracticeSong } from '@/lib/practiceSession';
 import { isFile } from '@/lib/songPage/sources';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -93,7 +94,10 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
   React.useEffect(() => {
     if (!cannot || !alone.current) return;
     alone.current = false;
-    showAppToast(t('This song’s sound can’t play here: the setlist goes on without it.'), 'info');
+    const signal = phase === 'error' && !!playerState().noSignal;
+    // No signal and no song after it: nothing goes on by itself, and the page says why and what to do.
+    if (signal && !live.current.set?.next) return;
+    showAppToast(signal ? t('No internet, and this song isn’t saved on this device: the setlist goes on without its sound.') : t('This song’s sound can’t play here: the setlist goes on without it.'), 'info');
     live.current.play.playWith('none');
   }, [cannot]);
 
