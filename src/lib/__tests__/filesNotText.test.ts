@@ -111,3 +111,10 @@ describe('lines at the top that look like a header', () => {
     expect((await read('Key: G\nBPM: 241\n\nwords')).bpm).toBeUndefined();
   });
 });
+
+describe('a sheet written all in capitals', () => {
+  const key = async (line: string) => (await readSongFile(new TextEncoder().encode(`${line}\n\nwords of mine`), 'x.txt', names)).key;
+  it.each([['KEY: AM', 'Am'], ['KEY: BBM', 'Bbm'], ['KEY: C MAJ', 'C'], ['KEY: E MIN', 'Em'], ['Key: AM', 'A'], ['Key: am', 'Am']])('%s is %s', async (line, want) => {
+    expect(await key(line)).toBe(want);
+  });
+});

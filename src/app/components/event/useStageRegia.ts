@@ -1514,10 +1514,11 @@ export function useStageRegia({
       return;
     }
     const song = ctx.current.songs.find((s) => s.id === next.songId);
-    // Its file removed or replaced while its start is under way, and the playhead set again: that file, at the new moment.
+    // A new count takes the song's file as it is now. Replaced since the start under way and the new one not on
+    // this device yet: the one already loaded sounds.
     const pending = startingRef.current;
     const under = pending && pending.op === playOp.current && pending.id === next.songId ? askedRef.current : null;
-    if (song && under && under[0].audio !== song.audio) {
+    if (under && song?.audio && under[0].audio !== song.audio && fileRef.current === song.id && !cachedNow.current.has(song.audio)) {
       cueRef.current = next;
       void start(under[0], next.zeroAt, next.startAt);
       return;

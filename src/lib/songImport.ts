@@ -299,10 +299,10 @@ const SHEET_HEADER: { field: 'title' | 'artist' | 'key' | 'bpm' | null; re: RegE
 /** A name, not a sung phrase: it starts big (or in a script with no capitals), is short and ends with no stop. */
 const likeAName = (value: string) => /^["'“‘(¿¡]?[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u.test(value) && value.split(/\s+/).length <= 8 && !/[.,;:!…]$/.test(value);
 
-/** "am" is Am, "Bb minor" is Bbm, "C major" is C. */
-const keyAsWritten = (value: string): string => {
+/** "am" is Am, "Bb minor" is Bbm, "C major" is C. An M is major, but not on a line all in capitals ("KEY: AM"). */
+const keyAsWritten = (value: string, capitals: boolean): string => {
   const [, note, sign, mode] = value.match(/^([a-g])([#b♯♭]?)\s?(\S*)$/i)!;
-  return `${note.toUpperCase()}${sign === 'B' ? 'b' : sign}${mode === 'M' || /^maj/i.test(mode) ? '' : mode && 'm'}`;
+  return `${note.toUpperCase()}${sign === 'B' ? 'b' : sign}${(mode === 'M' && !capitals) || /^maj/i.test(mode) ? '' : mode && 'm'}`;
 };
 
 /**
@@ -326,7 +326,7 @@ function sheetHeader(text: string): { rest: string; says: Pick<ImportedSong, 'ti
     if (found.field === 'title' || found.field === 'artist') {
       names.push(value);
       says[found.field] = value;
-    } else if (found.field === 'key') says.key = keyAsWritten(value);
+    } else if (found.field === 'key') says.key = keyAsWritten(value, line === line.toUpperCase());
     else if (found.field === 'bpm' && Number(value) >= MIN_BPM && Number(value) <= MAX_BPM) says.bpm = Number(value);
     lines.push(line);
   }

@@ -742,7 +742,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
     if (songsRes.data) {
       const got = withoutDeleted('song', songsRes.data);
-      setSongs((prev) => keepNewer(prev, got));
+      const copy = copyRows.current.songs;
+      setSongs((prev) => keepNewer(prev, got, copy));
       setSongsFor(bandId);
       listOf.current.songs = bandId;
       copyRows.current.songs = undefined;
