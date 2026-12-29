@@ -1,6 +1,6 @@
 // Second walk C1: "I can't" on one date of a repeating rehearsal took me off all of them.
 import { describe, expect, it } from 'vitest';
-import { cantThatNight, givenFor, itemOnNight, membersOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withMine, withNights, type NightRow, myNight } from '../oneNight';
+import { beforeUndo, cantThatNight, givenFor, itemOnNight, membersOn, nightAsked, nightGivenText, nightKey, nightsOf, ofNightKey, withMine, withNights, type NightRow, myNight } from '../oneNight';
 import { myAnswerOf } from '@/app/components/calendar/DateRow';
 import { markedText, saidYesOn } from '../dropOut';
 import { daysBetween } from '../services/busyDays';
@@ -22,6 +22,14 @@ describe('one night of a lineup', () => {
     expect(withNights(lineup, [row()], () => '20:00')).toBe(lineup);
     expect(withNights(lineup, [row({ answer: 'confirmed' })], () => '19:00')).toBe(lineup);
     expect(withNights(lineup, [row()], () => undefined)).toBe(lineup);
+  });
+  it('a no that can still be undone leaves my dates as they were, only mine, only that one (walk H1)', () => {
+    const two = withNights(lineup, [row(), row({ night: '2027-01-12' }), row({ user_id: 'marta' })], () => '19:00');
+    const held = (state: 'waiting' | 'sending' | 'sent') => beforeUndo(two, { [nightKey(E, '2027-01-05')]: { answer: 'no', state, dueAt: 0, night: '2027-01-05' } }, 'leo')[E].map((m) => (m as { cantNights?: string[] }).cantNights);
+    expect(held('waiting')).toEqual([['2027-01-12'], ['2027-01-05']]);
+    expect(held('sending')).toEqual([['2027-01-12'], ['2027-01-05']]);
+    expect(held('sent')).toEqual([['2027-01-05', '2027-01-12'], ['2027-01-05']]);
+    expect(beforeUndo(two, {}, 'leo')).toBe(two);
   });
   it('what was just said here goes over what the server had', () => {
     expect(withNights(lineup, withMine([row()], [row({ answer: 'confirmed' })]), () => '19:00')).toBe(lineup);
