@@ -311,7 +311,7 @@ test('on stage and around it, on two and three phones', async () => {
     await openSetlistView(toni);
     const row = toni.page.getByRole('listitem').filter({ hasText: NEXT, visible: true }).last();
     asToni(`UPDATE setlist_songs SET key = 'A' WHERE setlist_id = '${LIST}' AND song_id = (SELECT id FROM songs WHERE ${next});`);
-    await expect.poll(() => row.innerText(), { message: 'the new key is on the row', intervals: [200], timeout: 30_000 }).toMatch(/(^|[\s·])A($|[\s·])/);
+    await expect.poll(() => row.innerText(), { message: 'the new key is on the row', intervals: [200], timeout: 30_000 }).toContain('A+2');
     await row.getByRole('button', { name: toni.t('Play {title}', { title: NEXT }), exact: true }).click();
     await backToLive(toni);
     await backToSong(toni);
