@@ -28,7 +28,7 @@ test('what changes after a yes', async () => {
     INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, venue_name, is_recurring, recurrence_rule, created_by)
       VALUES ('${REH}', '${BAND_ID}', '${WEEKLY}', 'rehearsal', ${NY} + 2, '19:00', '21:00', 'confirmed', 'Red Hook Room', true, '{"frequency":"weekly","interval":1}', '${TONI}');
     INSERT INTO event_members (event_id, user_id, status)
-      VALUES ('${EVENT}', '${TONI}', 'confirmed'), ('${EVENT}', '${GIAN}', 'confirmed'), ('${EVENT}', '${MARTA}', 'invited'),
+      VALUES ('${EVENT}', '${TONI}', 'confirmed'), ('${EVENT}', '${GIAN}', 'confirmed'), ('${EVENT}', '${MARTA}', 'pending'),
              ('${REH}', '${TONI}', 'confirmed'), ('${REH}', '${GIAN}', 'confirmed'), ('${REH}', '${MARTA}', 'confirmed')
       ON CONFLICT (event_id, user_id) DO UPDATE SET status = EXCLUDED.status;
     -- Sam: an account of his own, in a band of his own, and a sub of this one for the gig.
@@ -90,7 +90,6 @@ test('what changes after a yes', async () => {
     await sheet.locator('#ovw-date').click();
     await toni.settle();
     await toni.page.getByRole('button', { name: toni.t('Tomorrow'), exact: true }).filter({ visible: true }).last().click();
-    await toni.page.getByRole('button', { name: new RegExp(`^${toni.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
     await toni.settle();
     await toni.shot('the-new-day');
     await saveSheet(toni, sheet);
@@ -118,7 +117,9 @@ test('what changes after a yes', async () => {
   const forBand = async (change: (sheet: ReturnType<typeof editSheet>) => Promise<void>) => {
     await toni.reopen();
     await openEvent(toni, GIG);
-    const sheet = await openEditor(toni, sectionEdit(toni, 'For the band'), 'For the band');
+    // With nothing in it yet, the part has only the way to fill it in.
+    const add = eventDetail(toni).getByRole('button', { name: toni.t('Add sets, dress code, meal') });
+    const sheet = await openEditor(toni, sectionEdit(toni, 'For the band').or(add), 'For the band');
     await change(sheet);
     await saveSheet(toni, sheet);
   };

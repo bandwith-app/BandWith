@@ -90,6 +90,8 @@ const openBandRider = async (p: Person) => {
   await hubRow(p, 'Riders & stage').click();
   await p.settle();
   await p.page.getByTestId('band-riders').filter({ visible: true }).getByRole('button', { name: new RegExp(`^${p.t('Band rider')}`) }).first().click();
+  // How everyone plugs in is under the input list.
+  await p.page.getByRole('button', { name: new RegExp(`^${p.t('Input list')}`) }).filter({ visible: true }).first().click();
   await expect(p.page.getByTestId('plug-ins').filter({ visible: true }).first()).toBeVisible();
   await p.settle();
 };
@@ -195,7 +197,7 @@ test('on stage and around it, on two and three phones', async () => {
     await sheet.getByRole('button', { name: gian.t('Done'), exact: true }).click();
     await onServer('the setlist’s key', () => sql(`select ss.key from setlist_songs ss join songs s on s.id = ss.song_id where ss.setlist_id = '${LIST}' and s.title = '${SONG}'`), [{ key: 'A' }]);
     await expect.poll(() => chords(marta), { message: 'Marta’s chords, without touching her phone', timeout: 30_000 }).toContain('A');
-    await expect.poll(() => chords(toni), { message: 'Toni’s chords', timeout: 30_000 }).toContain('A');
+    // Toni sings: his phone shows the words without chords.
   });
   await step('K4 the loaded track follows: it plays again, in the new key', async () => {
     await toni.shot('after-the-key');
@@ -269,7 +271,8 @@ test('on stage and around it, on two and three phones', async () => {
   });
 
   // ------------------------------------------------------------ two admins, one stage plot
-  const plotHas = (kind: string) => sql(`select 1 from event_stage s, jsonb_array_elements(s.plots) p, jsonb_array_elements(p -> 'items') i where s.event_id = '${EVENT}' and i ->> 'kind' = '${kind}'`).length > 0;
+  // A riser, a power drop, a stand and an in-ear pack are kept beside the plot (206).
+  const plotHas = (kind: string) => sql(`select 1 from event_stage s, jsonb_array_elements(s.plots) p, jsonb_array_elements(p -> 'items' || coalesce(s.plot_extras -> (p ->> 'id'), '[]'::jsonb)) i where s.event_id = '${EVENT}' and i ->> 'kind' = '${kind}'`).length > 0;
   const editPlot = async (p: Person, add: string) => {
     await p.reopen();
     await openEvent(p, GIG);

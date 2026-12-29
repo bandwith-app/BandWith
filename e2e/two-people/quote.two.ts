@@ -235,7 +235,8 @@ test('from a quote to the stage', async () => {
     await onServer('accepted', () => [link().status, link().accepted_name], ['accepted', CLIENT]);
   });
   await step('Q7 Toni is told, the quote leads to the gig, and the two members are asked', async () => {
-    // It comes over the page he is on, and leads to the quote.
+    // It comes over Home (2.0: nothing comes up by itself anywhere else), and leads to the quote.
+    await toni.tab('Home');
     const card = toni.page.getByTestId('finance-attention').filter({ visible: true }).last();
     await expect(card).toContainText(toni.t('{name} accepted the quote', { name: CLIENT }), { ignoreCase: true });
     await toni.shot('accepted-card');
