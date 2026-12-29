@@ -232,9 +232,12 @@ describe('the names under a line of music', () => {
 
 // The walk, German at 320: three columns cut "Sperrstunde" short.
 describe('TimesRow with more than four times', () => {
-  it('is two by two on the narrowest phones', () => {
+  it('takes its columns from the longest word, so a narrow row has two', () => {
     const times = ['loadIn', 'soundcheck', 'doors', 'show', 'curfew'].map((key) => ({ key, label: key, value: '8:00 PM' }));
     const { container } = render(<TimesRow times={times} />);
-    expect(container.querySelector('[data-time-label]')!.parentElement!.parentElement!.className).toContain('max-[339px]:!grid-cols-2');
+    const row = container.querySelector<HTMLElement>('[data-time-label]')!.parentElement!.parentElement!;
+    expect(row.className).not.toContain('grid-cols-3');
+    // "soundcheck", ten letters of the mono label.
+    expect(row.style.getPropertyValue('--day-col')).toBe('74px');
   });
 });

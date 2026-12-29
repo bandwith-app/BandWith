@@ -1,4 +1,5 @@
 import React from 'react';
+import { DAY_GRID, dayColumn } from '@/lib/dayColumns';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { timeTileParts } from '@/app/components/event/format';
@@ -112,7 +113,7 @@ export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; cla
   const Times = onEdit ? 'button' : 'div';
   return (
     <Times {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: t('Edit date & times') } : {})} data-testid="display-times" data-times-row className={cn('w-full px-4 pt-3 pb-2.5 flex items-end gap-3 text-left', onEdit && 'cursor-pointer active:opacity-80', className)}>
-      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', times.length > 4 && 'grid grid-cols-3 gap-y-3 @max-[380px]:grid-cols-3 max-[339px]:!grid-cols-2', beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')}>
+      <span className={cn('flex-1 min-w-0 flex justify-between gap-2 @max-[380px]:grid @max-[380px]:grid-cols-2 @max-[380px]:gap-y-3', times.length > 4 && cn(DAY_GRID, 'gap-y-3 @max-[380px]:grid-cols-[repeat(auto-fill,minmax(min(100%,max(30%,calc(var(--day-col)*var(--bw-text-scale,1)))),1fr))]'), beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')} style={times.length > 4 ? ({ '--day-col': `${dayColumn(times.flatMap((x) => [x.label, x.value]))}px` } as React.CSSProperties) : undefined}>
         {times.map((x) => {
           const [main, suffix] = timeTileParts(x.value);
           return (
