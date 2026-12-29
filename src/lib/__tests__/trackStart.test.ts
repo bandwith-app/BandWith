@@ -80,7 +80,7 @@ describe('the start of a recording', () => {
   // Never before the one: a single slow start (a cold file) is not trusted as far as it says.
   it('trusts a long lead only when two starts say so', () => {
     remember(600, 'speaker:');
-    expect(leadOf('speaker:')).toBeLessThanOrEqual(100);
+    expect(leadOf('speaker:')).toBeLessThanOrEqual(250);
     remember(50, 'speaker:');
     expect(leadOf('speaker:')).toBe(50);
     remember(320, 'usb:');
@@ -120,7 +120,7 @@ describe('the start of a recording', () => {
     void settle(el, 0, measured);
     el.dispatchEvent(new Event('waiting'));
     await vi.advanceTimersByTimeAsync(600);
-    expect(leadOf('speaker:')).toBe(100);
+    expect(leadOf('speaker:')).toBeCloseTo(150, -1);
     expect(startsKnown('speaker:')).toBe(1);
   });
 
@@ -137,20 +137,15 @@ describe('the start of a recording', () => {
     expect(startsKnown('speaker:')).toBe(0);
   });
 
-  // A count too short for a silent start: the first Play is the only one measured, and one alone is not believed far.
-  it('confirms a first measurement with a silent start once that Play stops, so the next is in place', async () => {
+  // Samsung, 12-29: 208 ms. One heard start is enough for the next, and a silent one (quicker) doesn't pull it down.
+  it('leads the second Play by the first one heard, whatever a silent start said', async () => {
     startsOn('speaker:');
-    const made = fakeAudio(210);
-    const el = slow(220);
-    Object.assign(el, { getAttribute: () => 'blob:x' });
-    await run(el);
-    expect(made).toHaveLength(0);
-    expect(leadOf('speaker:')).toBe(100);
-    el.dispatchEvent(new Event('pause'));
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(made).toHaveLength(1);
-    expect(made[0].muted).toBe(true);
-    expect(leadOf('speaker:')).toBeCloseTo(210, -1);
+    fakeAudio(30);
+    await startLead('blob:x', 5000);
+    await run(slow(208));
+    expect(leadOf('speaker:')).toBeCloseTo(208, -1);
+    await startLead('blob:x', 5000);
+    expect(leadOf('speaker:')).toBeCloseTo(208, -1);
     vi.unstubAllGlobals();
   });
 

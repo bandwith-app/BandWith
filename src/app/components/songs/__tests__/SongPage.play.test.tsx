@@ -374,6 +374,18 @@ describe('with nothing to listen to', () => {
     expect(audio.log).toEqual([]);
   });
 
+  // Antonio, 12-29: "Count-in · 133 BPM" under a song that says 132.
+  it('says the song’s number when the first bar’s is within one of it, and the bar’s own when it isn’t', () => {
+    const marked = (bpm: number) => ({ ...song, bpm: 132, chord_chart: { ...(song as { chord_chart: object }).chord_chart, sections: [{ label: `Verse = ${bpm}`, bars: ['G', 'D'].map(bar) }] } }) as unknown as Song;
+    const { unmount } = show({ song: marked(132.527) });
+    press();
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 132 BPM');
+    unmount();
+    show({ song: marked(92) });
+    press();
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 92 BPM');
+  });
+
   it('a song with no BPM is counted at 120, and the 120 is not written in it', () => {
     const { p } = show({ song: { ...song, bpm: null } as unknown as Song });
     press();

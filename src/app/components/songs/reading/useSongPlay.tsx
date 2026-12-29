@@ -23,14 +23,19 @@ import type { Song } from '@/lib/services/songs';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
-import { firstBarBpm } from '@/lib/tempoMap';
+import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
 import { countRight, readyCount, stopCount } from '@/lib/track/countRight';
 import { followStartOutput, startLead } from '@/lib/trackLead';
+import { setTrackClock } from '@/lib/trackStatus';
+import { lazyScreen } from '@/app/components/ui/lazyLayer';
 import { leadOf, startsLate } from '@/lib/trackStart';
 import { clickLevel } from '@/lib/track/playing';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
+
+/** Try-out builds only (lib/trackStatus). */
+const TrackStatusLine = import.meta.env.VITE_TRACK_STATUS === '1' ? lazyScreen(() => import('@/app/components/dashboard/TrackStatusLine')) : null;
 
 /** The lit line and chord. */
 export const FOLLOW_ACCENT = 'var(--accent)';
@@ -379,6 +384,14 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const { events, endAt } = countInPlan(count);
     countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
   };
+  // Try-out builds: the file against our clock, from the moment it was counted for.
+  const countedAt = React.useRef<number | null>(null);
+  if (import.meta.env.VITE_TRACK_STATUS === '1') {
+    setTrackClock(() => {
+      const c = playerClock();
+      return c?.playing && countedAt.current != null ? { position: c.position * 1000, want: nowMs() - countedAt.current } : null;
+    });
+  }
   /** The file, loaded and where it starts: counted in, or at once. */
   const goFile = (bar: number) => {
     const plan = bars > 0 && bpm ? planOf(bar, bars) : null;
@@ -389,6 +402,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       const lead = plan && startsLate() ? (leadOf() ?? 0) : undefined;
       if (plan && split && source === 'track' && bar === 0) countOnRight(plan.count, nowMs() + (lead ?? 0) + (downbeat ?? 0));
       setGoing(true);
+      countedAt.current = nowMs() + (lead ?? 0);
       if (lead == null) togglePlay(true);
       else togglePlay(true, lead);
       return;
@@ -478,6 +492,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const go = () => {
       if (run.fileAt == null || fileStarted.current) return;
       fileStarted.current = true;
+      countedAt.current = run.fileAt;
       setGoing(true);
       if (lead == null) togglePlay(true);
       // Told later than the whole lead (it was known late): it leads by what is left.
@@ -714,7 +729,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       return { at: Math.min(of, at / 1000), of };
     },
     count: run?.count ?? null,
-    countBpm: run?.count.bpm ?? countAt(0).bpm,
+    countBpm: saidBpm(run?.count.bpm ?? countAt(0).bpm, songBpm),
     noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
@@ -762,10 +777,18 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     outside,
     error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry, other: player.other ?? undefined } : null,
     previous: fileMode && mine ? player.previous : null,
-    layer:
-      silentOn && click?.on && typeof document !== 'undefined'
-        ? // Over the page, never taking a tap.
-          createPortal(<StageClickFrame state={click} offset={0} accent={FOLLOW_ACCENT} zIndex={160} width={10} follow={silentFollow} />, document.body)
-        : null,
+    layer: (
+      <>
+        {silentOn && click?.on && typeof document !== 'undefined'
+          ? // Over the page, never taking a tap.
+            createPortal(<StageClickFrame state={click} offset={0} accent={FOLLOW_ACCENT} zIndex={160} width={10} follow={silentFollow} />, document.body)
+          : null}
+        {TrackStatusLine && fileMode && (
+          <React.Suspense fallback={null}>
+            <TrackStatusLine />
+          </React.Suspense>
+        )}
+      </>
+    ),
   };
 }

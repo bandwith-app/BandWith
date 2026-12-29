@@ -21,8 +21,8 @@ const READ_MS = 200;
 const CLOSE_MS = 20;
 /** Further off than this isn't a start: left to the stall's own way back. */
 const FAR_MS = MAX_LEAD_MS;
-/** One start alone is trusted only this far: a cold one can take far longer than the next. */
-const ALONE_MS = 100;
+/** One start alone is trusted only this far: a cold one can take far longer than the next. A Samsung takes 208. */
+const ALONE_MS = 250;
 /** Told to play further into the file than this: its seek is in what was measured. */
 const FROM_TOP_S = 0.5;
 /** How much faster or slower: not heard as such. */
@@ -50,15 +50,21 @@ const timesOf = (key: string): number[] => {
   const last = read()[key];
   return Array.isArray(last) ? last : [];
 };
+/** Silent starts are kept apart: they stand in only until a Play has been heard here. */
+const quiet = (key: string) => `${key}|quiet`;
+const knownOn = (key: string): number[] => {
+  const heard = timesOf(key);
+  return heard.length ? heard : timesOf(quiet(key));
+};
 /** How many starts are known on this output. */
-export const startsKnown = (key = output): number => timesOf(key).length;
+export const startsKnown = (key = output): number => knownOn(key).length;
 
 /**
  * The shortest of the last three: a little late is put right as it goes, early is never heard. Never measured: null.
  * Measured once: not far.
  */
 export const leadOf = (key = output): number | null => {
-  const last = timesOf(key);
+  const last = knownOn(key);
   if (!last.length) return null;
   return Math.max(0, Math.min(last.length > 1 ? MAX_LEAD_MS : ALONE_MS, ...last));
 };
@@ -164,7 +170,7 @@ export async function rehearse(src: string, within: number): Promise<void> {
         const measured = measureStart(el);
         await el.play();
         const got = await measured();
-        if (got?.usual) remember(got.ms, on);
+        if (got?.usual) remember(got.ms, quiet(on));
       })(),
       new Promise<void>((resolve) => {
         timer = setTimeout(resolve, within);
@@ -180,9 +186,10 @@ export async function rehearse(src: string, within: number): Promise<void> {
   }
 }
 
-const confirm = (el: HTMLMediaElement) => {
-  const src = el.getAttribute?.('src');
-  if (src && startsKnown() === 1) void rehearse(src, GIVE_UP_MS);
+/** The next start's ticks come this much after their moment (lib/track/countRight): the file goes with them. */
+let counted: Promise<number> | null = null;
+export const countedBy = (shift: Promise<number> | null) => {
+  counted = shift;
 };
 
 /**
@@ -191,14 +198,12 @@ const confirm = (el: HTMLMediaElement) => {
  */
 export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<Start | null>): Promise<void> {
   const on = output;
+  const beside = counted;
+  counted = null;
   const got = await measured();
   if (!got) return;
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteMeasured(el, got.ms, got.usual);
   // Not of this output if the sound moved meanwhile.
-  if (got.usual && on === output) {
-    remember(got.ms, on);
-    // One start alone is not believed far (leadOf): asked again in silence once this Play stops, so the next is in place.
-    if (startsKnown(on) === 1) el.addEventListener('pause', () => confirm(el), { once: true });
-  }
-  nudge(el, got.ms - lead);
+  if (got.usual && on === output) remember(got.ms, on);
+  nudge(el, got.ms - lead - (beside ? await beside : 0));
 }

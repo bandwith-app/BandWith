@@ -88,7 +88,7 @@ import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
 import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
-import { firstBarBpm } from '@/lib/tempoMap';
+import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
 import { useTrackPart } from '@/app/components/songs/track/useTrackPart';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
@@ -946,7 +946,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const countHint = (i: number) => {
     if (byBand) return undefined;
     const song = songs[i] && toCountIn(songs[i]);
-    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
+    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: saidBpm(firstBarBpm(song, { marks: true }) ?? song.bpm, song.bpm) }) : undefined;
   };
   const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.

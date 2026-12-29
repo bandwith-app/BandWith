@@ -231,6 +231,9 @@ function firstPlayedLabel(chart: { sections?: { label?: string | null }[] } | nu
   return chart?.sections?.[0]?.label;
 }
 
+/** The tempo as it is said: one number for one song, the song's own when the bar's is within one of it. */
+export const saidBpm = (bpm: number, songBpm: number | null | undefined): number => (songBpm && Math.abs(bpm - songBpm) < 1 ? songBpm : Math.round(bpm));
+
 /**
  * Bar 1's BPM, the count-in's: the track's map at bar 1; else (with the
  * marks read, live v2) the "= 92" of the first section played (case 68: an

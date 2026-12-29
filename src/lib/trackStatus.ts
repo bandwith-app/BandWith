@@ -57,6 +57,12 @@ export const noteOutput = (kind: string) => {
   output = KINDS[kind] ?? kind;
 };
 
+/** Android, the song page: how long after their moment the count's ticks came. */
+let count: number | null = null;
+export const noteCount = (ms: number) => {
+  count = ms;
+};
+
 /** The file is told to play. */
 export function noteStart(el: unknown, lead: number | undefined): void {
   const note: StartNote = { output, first: asked, lead: lead ?? null, measured: null, odd: false, gap: null, worst: null, stalls: 0, lost: 0 };
@@ -105,7 +111,8 @@ const said = (s: StartNote) =>
 /** The line, and under it the last three starts, the newest first. */
 export function statusLines(delay: number | null): string[] {
   const latest = notes[notes.length - 1];
-  const head = latest ? `delay ${n(delay)} · ${said(latest)}` : `delay ${n(delay)} · no start yet`;
+  const top = `delay ${n(delay)}${count == null ? '' : ` · count ${count}`}`;
+  const head = latest ? `${top} · ${said(latest)}` : `${top} · no start yet`;
   return [head, ...[...notes].reverse().map((s, i) => `${i + 1}) ${said(s)}`)];
 }
 
@@ -115,6 +122,7 @@ export function resetTrackStatus(): void {
   element = null;
   asked = null;
   output = '?';
+  count = null;
   clock = null;
   from = null;
   last = null;
