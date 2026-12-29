@@ -230,10 +230,10 @@ export function placeOf(tick: number, m: Meter): { bar: number; beat: number } |
   const bar = Math.floor(at / m.num + 1e-6);
   return { bar: bar + 1, beat: beatOfTick(m, Math.floor(at - bar * m.num + 1e-6)).beat + 1 };
 }
-/** "Bar 12, beat 3"; on the first beat, "Bar 12". */
+/** "Bar 12, beat 3"; on the first beat, "Bar 12"; "Before bar 1". */
 export function placeText(tick: number, m: Meter, t: T): string {
   const p = placeOf(tick, m);
-  if (!p) return t('Pickup');
+  if (!p) return t('Before bar 1');
   return p.beat === 1 ? t('Bar {n}', { n: p.bar }) : t('Bar {n}, beat {beat}', { n: p.bar, beat: p.beat });
 }
 

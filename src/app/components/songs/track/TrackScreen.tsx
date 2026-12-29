@@ -77,7 +77,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
     step('lyrics', t('Lyrics'), !plan.ok.lyrics && track.lines.length > 0),
     ...(hasFile ? [step('sound', t('Sound'), false)] : []),
   ];
-  const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
+  const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? '\u00a0' : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
   const looped = plan.sections[track.sel];
   /** The song on its bars, Play and the tabs: held on top; on a short screen, or with larger text on one not tall, scrolled with the rest. */
   const rides = short || (large && tight);
