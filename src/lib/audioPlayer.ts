@@ -489,7 +489,8 @@ export function togglePlay(asLoaded?: boolean): void {
   // A recording that couldn't load has nothing to play (the error says why).
   if (!a || !state.track || state.status === 'error') return;
   if (state.otherwise && asLoaded !== true && a.paused && state.ref) {
-    void playTrack(state.track, state.ref, a.currentTime);
+    // (Ended: from the top, not at its end where it would end again at once.)
+    void playTrack(state.track, state.ref, a.ended ? 0 : a.currentTime);
     return;
   }
   if (held) {

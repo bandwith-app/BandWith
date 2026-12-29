@@ -132,3 +132,17 @@ describe('back to stereo while it sounds (walk 9 E3)', () => {
     await vi.waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
   });
 });
+
+describe('back to stereo, and the song ran to its end', () => {
+  it('Play from the mini player starts it from 0, not at its end', async () => {
+    setPlaying(REF, { shift: 0, split: true, meter: { time: '4/4' }, plan: { key: 'A', track: 1, click: 1, ok: { grid: true } } } as never);
+    m.make.mockImplementationOnce(async () => 'blob:split');
+    await playTrack({ id: 's1', title: 'Ferry Lights' }, REF);
+    setPlaying(REF, null);
+    changeAtNextPlay();
+    seekTo(180);
+    vi.spyOn(HTMLMediaElement.prototype, 'ended', 'get').mockReturnValue(true);
+    togglePlay();
+    expect(playerState()).toMatchObject({ otherwise: false, position: 0 });
+  });
+});

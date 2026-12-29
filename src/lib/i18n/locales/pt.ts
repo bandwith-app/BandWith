@@ -10605,6 +10605,8 @@ const dict: Dictionary = {
   "{name}: {x}% from the left, {y}% from the back": "{name}: {x}% da esquerda, {y}% do fundo",
   "Both look the same: either one is fine.": "As duas estão iguais: qualquer uma serve.",
   "Sings": "Canta",
+  "{title} is ready. Tap Play.": "{title} está pronta. Toca em Tocar.",
+  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "“{title}” ficou pronta tarde demais para acompanhar, por isso a faixa não está a tocar. Recomeça a música para a ouvir.",
 };
 
 export default dict;

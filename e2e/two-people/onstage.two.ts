@@ -267,7 +267,8 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(liveMain(toni.page)).toHaveAttribute('data-state', /going|pause/);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(marta)]); return !!a && a === b; }, { timeout: 15_000 }).toBe(true);
     await stopLive(toni);
-    // One tap. Its file (stereo, in A) may still be making: the screen says so and it plays by itself.
+    // Its file (stereo, in A) may still be making. There within 5 seconds of the tap: it plays by itself. Later:
+    // nothing sounds, the screen says it is ready, and the next tap plays.
     const bar = async (when: string) => {
       const at = liveMain(toni.page);
       const dock = toni.page.locator('.bw-regia-dock').filter({ visible: true }).first();
@@ -280,12 +281,18 @@ test('on stage and around it, on two and three phones', async () => {
     await liveMain(toni.page).click();
     await bar('right after the tap');
     await backToLive(toni);
-    await backToLive(toni);
-    for (const wait of [0, 10, 20]) {
-      await toni.page.waitForTimeout(wait * 1_000);
-      await bar(`${wait} s on`);
-    }
-    await expect(liveMain(toni.page), 'one tap on Play').toHaveAttribute('data-state', /going|pause/, { timeout: 120_000 });
+    const ready = toni.page.getByText(toni.t('{title} is ready. Tap Play.', { title: 'First Light' })).filter({ visible: true }).first();
+    const goes = async () => /going|pause/.test((await liveMain(toni.page).getAttribute('data-state')) ?? '');
+    await expect.poll(async () => (await goes()) || (await ready.isVisible()), { timeout: 180_000, message: 'it plays, or says it is ready' }).toBe(true);
+    await bar('its file is there');
+    if (!(await goes())) {
+      note('  - K5 took over 5 s: said ready, the second tap plays');
+      await toni.page.waitForTimeout(3_000);
+      expect(await goes(), 'nothing starts by itself once let go').toBe(false);
+      await liveMain(toni.page).click();
+      await backToLive(toni);
+      await expect(liveMain(toni.page), 'the tap on the ready song').toHaveAttribute('data-state', /going|pause/, { timeout: 10_000 });
+    } else note('  - K5 ready within 5 s: it played by itself');
     await stopLive(toni);
     note(`  - Marta’s big button: ${await liveMain(marta.page).getAttribute('data-state')}`);
   });
