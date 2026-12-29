@@ -92,6 +92,7 @@ import { brandingImageError } from '@/lib/brandingImageError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
 import { t as translate } from '@/lib/i18n';
+import { pickerAccept } from '@/lib/filePick';
 
 /**
  * What the band row that came back did not take (276): the server can keep
@@ -779,7 +780,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 <input
                   ref={bandLogoInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={pickerAccept('image/*')}
                   onChange={handleBandLogoFileChange}
                   className="hidden"
                 />

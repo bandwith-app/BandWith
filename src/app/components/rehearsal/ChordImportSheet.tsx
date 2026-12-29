@@ -1,5 +1,4 @@
 import React from 'react';
-import { Capacitor } from '@capacitor/core';
 import { ArrowUpRight, FileMusic, FileText, Loader2, Pencil, Search } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -21,6 +20,7 @@ import { takeReceivedChart, receivedChartName } from '@/lib/chartInbox';
 import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { IrealForumImport } from './IrealForumImport';
+import { pickerAccept } from '@/lib/filePick';
 
 export type ImportTab = 'forum' | 'file' | 'lyrics';
 
@@ -428,8 +428,8 @@ export const ChordImportSheet: React.FC<{
                   ref={fileInput}
                   type="file"
                   className="hidden"
-                  // iOS greys out types it doesn't know, so it gets no filter; the file is checked once read.
-                  accept={Capacitor.getPlatform() === 'ios' ? undefined : SONG_FILE_ACCEPT}
+                  // A phone that doesn't know a type would grey it out: no filter there (filePick.ts), the file is checked once read.
+                  accept={pickerAccept(SONG_FILE_ACCEPT)}
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     e.target.value = '';

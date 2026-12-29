@@ -25,6 +25,7 @@ import { decodeWithin } from '@/lib/audioLength';
 import { useHoldSound } from '@/lib/liveMode';
 import { listenPlan, playSong, songBeats, type Playing } from '@/lib/songSound';
 import { detectBar1, type Bar1Guess } from '@/lib/trackBar1';
+import { pickerAccept } from '@/lib/filePick';
 
 const BUCKETS = 600;
 const NUDGE_SMALL = 10;
@@ -223,11 +224,11 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           <PillButton variant="outline" icon={<Upload className="w-4 h-4" />} disabled={!!busy} onClick={() => clickInput.current?.click()}>
             {t('From a click track')}
           </PillButton>
-          <input ref={clickInput} type="file" accept="audio/*" hidden aria-label={t('Click track file')} onChange={(e) => onPicked(e, fromClick)} />
+          <input ref={clickInput} type="file" accept={pickerAccept('audio/*')} hidden aria-label={t('Click track file')} onChange={(e) => onPicked(e, fromClick)} />
           <PillButton variant="outline" icon={<FileMusic className="w-4 h-4" />} disabled={!!busy} onClick={() => midiInput.current?.click()}>
             {t('From a MIDI file')}
           </PillButton>
-          <input ref={midiInput} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden aria-label={t('MIDI file')} onChange={(e) => onPicked(e, fromMidi)} />
+          <input ref={midiInput} type="file" accept={pickerAccept('.mid,.midi,audio/midi,audio/x-midi')} hidden aria-label={t('MIDI file')} onChange={(e) => onPicked(e, fromMidi)} />
         </div>
         <p className="bw-body-sm text-muted-foreground -mt-3">{t('Export it from your DAW from the same start as the track. It stays on this device.')}</p>
         {busy && (

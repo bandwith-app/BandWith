@@ -58,6 +58,7 @@ const isAppleDevice = () =>
 const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
   const tr = useT();
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
   const urls = mapsUrls(query);
   const go = (url: string) => {
     haptic.tap();
@@ -70,7 +71,8 @@ const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
       setCopied(true);
       setTimeout(closeMaps, 700);
     } catch {
-      closeMaps();
+      // Stays open: the address is here to select by hand.
+      setFailed(true);
     }
   };
 
@@ -118,10 +120,11 @@ const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
         <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55 cursor-grab" aria-hidden />
         <div className="flex flex-col gap-1">
           <span className="bw-label-sm text-muted-foreground">{tr('Directions')}</span>
-          <span className="flex items-start gap-2 bw-label-md [overflow-wrap:anywhere]">
+          <span className="flex items-start gap-2 bw-label-md [overflow-wrap:anywhere] select-text">
             <MapPin className="w-4 h-4 mt-[2px] shrink-0" aria-hidden />
             {query}
           </span>
+          {failed && <p role="alert" className="bw-body-md">{tr('Couldn’t copy. Select the words and copy them.')}</p>}
         </div>
         <div className="flex flex-col gap-2">
           {options.map((o) => (

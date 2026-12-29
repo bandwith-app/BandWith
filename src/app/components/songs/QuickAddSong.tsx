@@ -35,6 +35,7 @@ import { songIdentity } from '@/lib/songPayload';
 import { newUuid } from '@/lib/uuid';
 import { useOnline } from '@/lib/offline/useOnline';
 import { showAppToast } from '@/lib/appToast';
+import { pickerAccept } from '@/lib/filePick';
 
 /*
  * Adding a song takes ten seconds (song editor redesign, 12-15), and starts
@@ -614,8 +615,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       ref={fileInput}
       type="file"
       multiple
-      // iOS greys out types it doesn't know: no filter there, each file is checked once read.
-      accept={fileAccept === undefined ? undefined : `${fileAccept},${SONG_FILE_ACCEPT}`}
+      // A phone that doesn't know a type would grey it out: no filter there (filePick.ts), each file is checked once read.
+      accept={fileAccept === undefined ? undefined : pickerAccept(`${fileAccept},${SONG_FILE_ACCEPT}`)}
       onChange={handleFiles}
       className="hidden"
       aria-hidden

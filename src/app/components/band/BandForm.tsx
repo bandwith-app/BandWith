@@ -13,6 +13,7 @@ import { placeCurrency, type CurrencyCode } from '@/lib/currency';
 import { brandingImageError } from '@/lib/brandingImageError';
 import { resizeImageToDataUrl } from '@/lib/imageResize';
 import { useT } from '@/lib/i18n';
+import { pickerAccept } from '@/lib/filePick';
 
 export type BandFormGap = 'band' | 'instrument' | null;
 
@@ -211,7 +212,7 @@ export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; chi
               ) : (
                 <p className="bw-body-sm text-muted-foreground max-w-[220px]">{t('The band’s photo or logo. You can add it later too.')}</p>
               )}
-              <input ref={fileRef} type="file" accept="image/*" onChange={(e) => void pickPhoto(e)} className="hidden" />
+              <input ref={fileRef} type="file" accept={pickerAccept('image/*')} onChange={(e) => void pickPhoto(e)} className="hidden" />
             </div>
             <CurrencyPicker value={currency} onChange={setCurrency} disabled={busy} />
           </div>

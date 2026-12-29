@@ -101,3 +101,13 @@ describe('the native opener ships in both apps', async () => {
     }
   });
 });
+
+describe('the name a shared file carries', () => {
+  it('keeps accents, other scripts and emoji; only what a file system refuses goes', async () => {
+    const { safeFileName } = await import('@/lib/nativeFiles');
+    expect(safeFileName('Prova città 🎸.m4a')).toBe('Prova città 🎸.m4a');
+    expect(safeFileName('Łódź Straße ñ.pdf')).toBe('Łódź Straße ñ.pdf');
+    expect(safeFileName('AC/DC: "Live"?.pdf')).toBe('AC_DC_ _Live_.pdf');
+    expect(safeFileName('..')).toBe('document');
+  });
+});

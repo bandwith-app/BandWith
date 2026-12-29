@@ -14,6 +14,7 @@ import { sectionsFrom } from '@/lib/track/sections';
 import { CARD, Head, Label, Small, Steps } from './parts';
 import { TimeField } from './TimeField';
 import type { Track } from './useTrack';
+import { pickerAccept } from '@/lib/filePick';
 
 const MIN = 30;
 const MAX = 240;
@@ -195,7 +196,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
   const pickFile = (k: 'click' | 'midi') => {
     kind.current = k;
     if (!picker.current) return;
-    picker.current.accept = k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi';
+    picker.current.accept = pickerAccept(k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi') ?? '';
     picker.current.click();
   };
   const readFile = async (f: File) => {

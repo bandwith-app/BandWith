@@ -12,6 +12,7 @@ import { beatEdges, cellsToChart, unresolved, type Cell } from '@/lib/chordAnaly
 import { runAnalysis } from '@/lib/chordAnalyzer/runAnalysis';
 import { RATE } from '@/lib/chordAnalyzer/triads';
 import { BpmField } from './BpmField';
+import { pickerAccept } from '@/lib/filePick';
 
 /*
  * Chords from a recording (Chord Analyzer prototype, 12-15; local dev flag,
@@ -193,7 +194,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
               </PillButton>
             )}
             <p className="bw-body-sm text-muted-foreground">{t('Up to 60 seconds and 10 MB. Major and minor chords only, at a steady tempo.')}</p>
-            <input ref={fileInput} type="file" accept="audio/*" className="hidden" aria-hidden tabIndex={-1} onChange={(e) => void pickFile(e)} data-analyze-input />
+            <input ref={fileInput} type="file" accept={pickerAccept('audio/*')} className="hidden" aria-hidden tabIndex={-1} onChange={(e) => void pickFile(e)} data-analyze-input />
           </>
         )}
 

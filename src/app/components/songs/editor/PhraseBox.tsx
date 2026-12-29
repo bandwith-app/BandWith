@@ -17,6 +17,7 @@ import { clefOf, PLAYERS, playerName, soundsLow, staffAt } from '@/lib/songPage/
 import { Dot, Glyph, Key, KEYS, RestSign, sound } from './musicKeys';
 import { TakeSheet } from './TakeSheet';
 import { songFileTooLarge } from '@/lib/songImport';
+import { mayBeOneOf, pickerAccept } from '@/lib/filePick';
 
 const LENGTH_NAMES: Record<number, string> = { 48: 'Whole', 24: 'Half', 12: 'Quarter', 6: 'Eighth', 3: 'Sixteenth' };
 /** The same in the middle of a sentence. */
@@ -266,7 +267,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, scoreShi
         )}
       </div>
       {bad && <p role="alert" className="bw-body-sm">{bad}</p>}
-      <input ref={input} type="file" aria-label={t('Phrase file')} accept=".musicxml,.mxl,.xml" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && songFileTooLarge(f.name, f.size)) { setTake(null); setBad(t('This file is too large.')); } else if (f) void open(async () => musicXmlText(new Uint8Array(await f.arrayBuffer())), f.name); }} />
+      <input ref={input} type="file" aria-label={t('Phrase file')} accept={pickerAccept('.musicxml,.mxl,.xml')} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && !mayBeOneOf(f.name, ['musicxml', 'mxl', 'xml'])) { setTake(null); setBad(t('Couldn’t read that file. It takes MusicXML (.musicxml or .mxl).')); } else if (f && songFileTooLarge(f.name, f.size)) { setTake(null); setBad(t('This file is too large.')); } else if (f) void open(async () => musicXmlText(new Uint8Array(await f.arrayBuffer())), f.name); }} />
       <BwSheet tone="light" zIndex={130} open={who} onClose={() => setWho(false)} overline={t('Phrase')} title={t('Who plays it')}>
         <div className="flex flex-wrap gap-2">
           {PLAYERS.map(([x]) => <button key={x} type="button" aria-pressed={x === name} onClick={() => setPlayer(x)} className={cn('h-11 px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case', x === name && 'bg-foreground text-background')}>{playerName(x, t)}</button>)}

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Capacitor } from '@capacitor/core';
 import { ChevronDown, FileMusic, Upload } from '@/app/components/icons';
 import { PillButton, Toggle } from '@/app/components/bw';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -22,6 +21,7 @@ import { followedForm } from '@/lib/score/stage';
 import { readScoreFile, type ScoreFile } from '@/lib/services/songScores';
 import { hasPhrases, hasSigns } from '@/lib/songPage/charts';
 import { useSuggesting } from './suggesting';
+import { pickerAccept } from '@/lib/filePick';
 
 /** What the band takes from a file: what the song reads, and what it stores as a file. */
 export interface Taken {
@@ -250,8 +250,8 @@ export const ImportSheet: React.FC<{
         <input
           ref={input}
           type="file"
-          // iOS greys out types it doesn't know: no filter there, the file is checked once read.
-          accept={Capacitor.getPlatform() === 'ios' ? undefined : [suggesting ? '' : songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')}
+          // A phone that doesn't know a type would grey it out: no filter there (filePick.ts), the file is checked once read.
+          accept={pickerAccept([suggesting ? '' : songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(','))}
           className="hidden"
           aria-hidden
           tabIndex={-1}

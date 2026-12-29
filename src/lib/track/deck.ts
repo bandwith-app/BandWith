@@ -1,3 +1,4 @@
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 /** The Track page's own player: the track and its click on one clock, a section in a loop. */
 export class Deck {
   readonly ctx = new AudioContext();
@@ -64,6 +65,7 @@ export class Deck {
     this.cut();
     if (!this.track) return;
     const from = at >= this.ms - 50 ? 0 : at;
+    playThroughSilentSwitch();
     void this.ctx.resume();
     this.startedAt = this.ctx.currentTime + 0.03;
     this.from = from;

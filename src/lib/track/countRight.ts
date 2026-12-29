@@ -1,5 +1,6 @@
 /** The count-in on the right, where the track's click goes, for the person who runs it. */
 import { contextTimeAt, wallNow } from '@/lib/liveAudio';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 
 /** How the click sounds. */
 export const CLICK = { one: { hz: 1600, level: 0.9 }, other: { hz: 1050, level: 0.55 } } as const;
@@ -8,6 +9,7 @@ let countContext: AudioContext | null = null;
 let counting: OscillatorNode[] = [];
 /** In the tap on Play: a phone lets the page sound later only so. */
 export function readyCount(): void {
+  playThroughSilentSwitch();
   countContext ??= new AudioContext();
   void countContext.resume();
 }
