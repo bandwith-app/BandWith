@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 /**
  * What iOS can't tell by itself. The recordings on the device have no extension (their names say nothing of the song),
  * and Capacitor hands iOS a file with none as a page: an MP3, a WAV or a FLAC is recognized from its first bytes all the
- * same, an M4A or an AAC is refused (Gianluca's iPad, 12-29: "Can't play this recording here.").
+ * same, an M4A or an AAC is refused (12-29: "Can't play this recording here.").
  */
 export function untoldType(head: Uint8Array): string | null {
   if (String.fromCharCode(...head.slice(4, 8)) === 'ftyp') return 'audio/mp4';

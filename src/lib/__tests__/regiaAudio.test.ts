@@ -364,7 +364,7 @@ describe('Regia audio on a phone (native)', () => {
   });
 });
 
-describe('an M4A on an iPhone or iPad (Gianluca, 12-29)', () => {
+describe('an M4A on an iPhone or iPad', () => {
   it('its copy on the device plays: iOS is told what it is', async () => {
     native.platform = 'ios';
     const made = vi.fn((_b: Blob) => 'blob:m4a');

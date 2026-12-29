@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => stopPlayer());
 
-describe('an M4A from Drive on an iPhone or iPad (Gianluca, 12-29)', () => {
+describe('an M4A from Drive on an iPhone or iPad', () => {
   it('plays with its type said, and is let go with the song', async () => {
     const m4a = Uint8Array.from({ length: 32 }, (_, i) => 'ftypM4A '.charCodeAt(i - 4) || 0);
     files.head = btoa(String.fromCharCode(...m4a.slice(0, 16)));

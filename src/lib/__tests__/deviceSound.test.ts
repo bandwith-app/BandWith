@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Gianluca's iPad, 12-29: Kettle On (.m4a), saved on the device, said "Can't play this recording here.": iOS gets a file
+// 12-29, on an iPad: an .m4a saved on the device, said "Can't play this recording here.": iOS gets a file
 // with no extension as a page, and refuses an M4A or an AAC (tried on a simulated iPad; MP3, WAV and FLAC play).
 const device = vi.hoisted(() => ({ platform: 'ios' }));
 vi.mock('@capacitor/core', () => ({
