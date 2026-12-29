@@ -1,4 +1,6 @@
 import { TravelLine } from '@/app/components/travel/Travel';
+import { formatTime12 } from '@/app/components/event/format';
+import { askedAgainChanges, type AskNotice } from '@/lib/askedAgain';
 import { useTravel } from '@/lib/travel';
 import React from 'react';
 import { askSpot, spot, useSpotAsk, type SpotFocus } from '@/lib/spotlight';
@@ -79,6 +81,8 @@ export interface YourTurnHandlers {
   onTellAdmins?: () => void;
   /** The poll's dates to tap, on its row; null: not here, the row opens the poll. */
   renderPoll?: (pollId: string) => React.ReactNode;
+  /** The notices, for what an "Are you in?" asked again says changed (258). */
+  notices?: readonly AskNotice[];
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -170,15 +174,18 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Close'),
         onAction: () => h.onAckDate?.(item.quoteId),
       };
-    case 'rsvp':
+    case 'rsvp': {
+      // Asked again because it moved: said here too, as on the gig's page.
+      const moved = item.possible || item.event.seriesId || item.event.type !== 'gig' ? [] : askedAgainChanges(h.notices, { eventId: item.event.id, date: item.event.date ?? undefined, time: item.event.start ?? undefined, is_recurring: item.event.repeats });
+      const was = moved.map((c) => (c.key === 'date' ? dateName(parseLocalDate(c.before), { weekday: 'short', month: 'short', day: 'numeric' }) : formatTime12(c.before))).join(', ');
       return {
         // A date to keep free has the calendar's icon, as in a member's row.
         icon: item.possible ? <Calendar /> : <Users />,
         // Another band's: its name, as on a possible gig.
-        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
+        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : moved.length ? t('Something changed') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
-        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? t('Was {date}', { date: was }) : ''].filter(Boolean).join(' · '),
         // Not confirmed yet: the calendar's color for it, on every row that asks.
         tone: item.possible ? 'quote' : eventTone(item.event.type),
         action: t('Answer'),
@@ -197,6 +204,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
             }
           : {}),
       };
+    }
     case 'hold':
       return {
         icon: <Calendar />,

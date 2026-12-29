@@ -2,6 +2,7 @@
  * Demo data for development. Dates are relative to "today" so the demo always
  * has a gig today (Stage mode), rehearsals this week and past gigs for finance.
  */
+import { isGigType } from '../gigKind';
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 import { lyricsHash } from '../lineTiming';
 import { withSigns } from '../songPage/bandMarks';
@@ -330,7 +331,7 @@ export const buildSeed = (): DemoDB => {
       event_members.push({
         id: id(700 + em++), event_id: e.id, user_id: m.u,
         status: pendingForMe ? 'pending' : declined ? 'declined' : 'confirmed',
-        fee: e.event_type === 'gig' ? m.fee : null, role: m.instrument, notes: null,
+        fee: isGigType(e.event_type) ? m.fee : null, role: m.instrument, notes: null,
         responded_at: pendingForMe ? null : created, created_at: created,
         // Montauk is settled; Uptown Fest still shows "Payouts due" on Home.
         // Plan F3: a payout says how and when. The wedding paid two musicians

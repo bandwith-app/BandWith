@@ -295,7 +295,7 @@ async function nudgeBand(admin: SupabaseClient, userId: string, bandId: string):
       .eq("band_id", bandId).eq("is_active", true).is("left_at", null)),
     // Read, not counted there: what repeats is dated on its first night, one called off is not to come.
     admin.from("events").select(NIGHT_COLUMNS)
-      .eq("band_id", bandId).eq("event_type", "gig").or(toCome(now))
+      .eq("band_id", bandId).neq("event_type", "rehearsal").neq("event_type", "quote").or(toCome(now))
       .then(({ data }) => (data ? countToCome(data as NightRow[], now) : null)),
     count(admin.from("setlists").select("id", { count: "exact", head: true }).eq("band_id", bandId)),
   ]);

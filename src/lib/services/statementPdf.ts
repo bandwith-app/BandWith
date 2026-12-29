@@ -6,6 +6,7 @@
  * Helvetica, no library, works offline. Only rows the caller may see reach
  * it (bw_member_statement: an admin any musician, a member themselves).
  */
+import { readable } from '@/lib/fileName';
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { dayIn } from '@/lib/dayName';
 import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type FormatMoney, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
@@ -300,7 +301,7 @@ export const buildStatementPdfReady = async (input: StatementPdfInput): Promise<
 
 /** "Statement_Marta_C_2026.pdf" for a whole year, else with both dates. */
 export const statementFileName = (musician: string, from: string, to: string): string => {
-  const who = musician.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Musician';
+  const who = readable(musician).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Musician';
   const year = from.slice(0, 4);
   const when = from === `${year}-01-01` && to === `${year}-12-31` ? year : `${from}_${to}`;
   return `Statement_${who}_${when}.pdf`;

@@ -44,7 +44,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import { samePlots, type EventStageState } from './useEventStage';
 import { useSystemBack } from '@/lib/backStack';
-import { useUnsavedGuard } from '@/lib/unsavedGuard';
+import { runGuarded, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { watchSize } from '@/lib/watchSize';
 import { InPageAction, PageAction } from '@/app/components/bw/PageAction';
@@ -1530,7 +1530,7 @@ export const RiderStageScreen: React.FC<
   // wherever the screen was opened from), not past it to Home. Editors and
   // sheets opened on top register later, so they close first.
   useSystemBack(true, () => {
-    onClose();
+    runGuarded(onClose);
     return true;
   });
   const share = async () => {
@@ -1568,7 +1568,7 @@ export const RiderStageScreen: React.FC<
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(smallTitle);
   const controls = (
     <div className="flex items-center gap-3 min-h-11 empty:hidden">
-      <NavBackButton pane onClick={onClose} />
+      <NavBackButton pane onClick={() => runGuarded(onClose)} />
       {smallTitle && (
         <HeadName shown={collapsed}>{pageName}</HeadName>
       )}

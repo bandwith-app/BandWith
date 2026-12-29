@@ -5,6 +5,7 @@
  * it is not part of the app's stylesheet: the two files are fetched from the
  * app's own bundle the first time a card is drawn. Nothing goes to a server.
  */
+import { readable } from '@/lib/fileName';
 import geistLatin from '@/styles/fonts/geist-latin.woff2?url';
 import geistLatinExt from '@/styles/fonts/geist-latin-ext.woff2?url';
 import { WORDMARK_PATHS } from '@/app/components/bw/BrandMark';
@@ -60,9 +61,7 @@ export async function renderShareCard(format: ShareCardFormat, data: ShareCardDa
 /** A file name from the public title: "rooftop-session-feed.png". */
 export const shareCardFileName = (title: string, format: ShareCardFormat) =>
   `${
-    title
-      .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
+    readable(title)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')

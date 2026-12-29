@@ -1,4 +1,5 @@
 import { isOfflineEventId } from '@/lib/offline/syncQueue';
+import { isGigType } from '@/lib/gigKind';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
@@ -97,12 +98,12 @@ export async function listUpcomingGigs(bandId: string): Promise<{ data: Upcoming
     .from('events')
     .select(`id, title, event_type, status, date, ${NIGHT_COLUMNS}`)
     .eq('band_id', bandId)
-    .eq('event_type', 'gig')
+    .neq('event_type', 'rehearsal')
     .or(toCome())
     .order('event_date', { ascending: true })
     .limit(500);
   if (error) return { data: [], error };
-  const rows = (data ?? []) as (NightRow & { id: string; title: string | null; status: string | null })[];
+  const rows = ((data ?? []) as (NightRow & { id: string; title: string | null; status: string | null; event_type: string | null })[]).filter((r) => isGigType(r.event_type));
   return {
     data: byNextNight(rows.filter((r) => !['cancelled', 'draft'].includes(String(r.status || '').toLowerCase())))
       .slice(0, 60)

@@ -130,11 +130,12 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
           </p>
           {clientEvent && <p className="bw-body-sm text-foreground text-center" data-testid="client-event-note">{clientEvent}</p>}
           </AboveButton>
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2">
-            <PillButton variant="outline" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>
+          {/* One under the other when a language's words do not fit side by side. */}
+          <div className="flex flex-wrap gap-2">
+            <PillButton variant="outline" fullWidth={false} className="flex-1 min-w-max" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>
               {t('Other ways')}
             </PillButton>
-            <PillButton spoken={t('Send to client')} icon={<Send className="w-[18px] h-[18px]" />} loading={busy} disabled={!pages} onClick={email ? onSend : onShare}>
+            <PillButton fullWidth={false} className="flex-[1.6] min-w-max" spoken={t('Send to client')} icon={<Send className="w-[18px] h-[18px]" />} loading={busy} disabled={!pages} onClick={email ? onSend : onShare}>
               {t('Send')}
             </PillButton>
           </div>

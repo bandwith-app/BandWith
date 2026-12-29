@@ -1,4 +1,5 @@
 import { changeCopy } from '@/lib/offline/keptCopy';
+import { readable } from '@/lib/fileName';
 import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
@@ -680,7 +681,7 @@ export const signedCopyType = (file: Pick<File, 'name' | 'type'>): string | null
 };
 
 const fileSafeName = (name: string) =>
-  name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
+  readable(name).replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file';
 
 /** Where a contract's signed copy is kept: `<band>/signed-contracts/<contract>-…`. */
 export const signedCopyFolder = (c: Pick<Contract, 'id' | 'band_id'>) => `${c.band_id}/signed-contracts/${c.id}-`;
@@ -772,7 +773,7 @@ export const formatContractDate = (value?: string | null, tag: string = 'en-US')
 };
 
 export const contractFileName = (c: Pick<Contract, 'title' | 'type'>) => {
-  const base = c.title.trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80);
+  const base = readable(c.title).trim().replace(/[^\w\- ]+/g, '').replace(/\s+/g, '_').slice(0, 80);
   return `${base || (isRider(c) ? 'Rider' : 'Contract')}.pdf`;
 };
 

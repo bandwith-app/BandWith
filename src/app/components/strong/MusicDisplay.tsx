@@ -118,7 +118,7 @@ export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; cla
           const [main, suffix] = timeTileParts(x.value);
           return (
             <span key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
-              <span data-time-label className="bw-label-xs text-muted-foreground truncate max-[359px]:!tracking-[-0.02em]">{x.label}</span>{' '}
+              <span data-time-label className="bw-label-xs text-muted-foreground break-words max-[359px]:!tracking-[-0.02em]">{x.label}</span>{' '}
               <span className="flex items-baseline gap-0.5 whitespace-nowrap">
                 <span className="bw-num !text-[18px]">{main}</span>{' '}
                 {suffix && <span className="bw-label-xs">{suffix}</span>}

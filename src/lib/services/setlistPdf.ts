@@ -1,4 +1,5 @@
 import { buildTaggedPdf, recordCanvasText, type PdfTextRun } from './pdfDocument';
+import { readable } from '@/lib/fileName';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { getLocale, t } from '@/lib/i18n';
 import { drawnKey } from '@/lib/accidentalShapes';
@@ -191,7 +192,7 @@ export function generateSetlistPdf(opts: {
   }
   finishPage();
 
-  const safe = (name || 'Setlist').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Setlist';
+  const safe = readable(name || 'Setlist').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Setlist';
   const title = [name || t('Setlist'), bandName].filter(Boolean).join(' · ');
   return {
     blob: buildTaggedPdf(pages, { title, lang: getLocale(), text: pageText }),

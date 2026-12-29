@@ -696,7 +696,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     setPicking(null);
     const open = (terms: QuoteTerms | null, text?: string) => {
       const title = prefill.eventName ? `${t('Performance agreement')} · ${prefill.eventName}` : t('Performance agreement');
-      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany }, terms)), clientEmail: prefill.clientEmail, title };
+      const client = gigWithClient({ client_name: prefill.clientName, client_company: prefill.clientCompany, client_email: prefill.clientEmail }, terms);
+      const fill: GigFill = { eventName: prefill.eventName, eventDate: prefill.eventDate.slice(0, 10), clientName: contractClient(client), clientEmail: client.client_email || '', title };
       const at = terms ? termsAt(terms, { date: fill.eventDate }) : null;
       const own = [at?.notes, prefill.notes].filter(Boolean).join('\n\n');
       startNew(slotOfGig('contract', prefill.eventId ?? 'none'), 'contract', prefill.eventId, fill, terms, own || text);

@@ -1,3 +1,4 @@
+import { isGigType, NOT_GIG_TYPES } from '@/lib/gigKind';
 import { isGigOver } from './gigTiming';
 import { payoutState, receiptOverdue } from './payouts';
 
@@ -91,16 +92,7 @@ const gigCurrency = (g: { currency?: string | null }): { currency?: string } =>
 
 const PLAYED = new Set(['confirmed', 'completed']);
 
-/**
- * Band events that are not gigs. The gig wizards save the gig's kind
- * (club, wedding, pub…) in event_type, so a gig is any band event that is
- * not one of these.
- */
-export const NOT_GIG_TYPES = ['rehearsal', 'quote'] as const;
-
-export function isGigType(eventType: string | null | undefined): boolean {
-  return !(NOT_GIG_TYPES as readonly string[]).includes((eventType || '').toLowerCase());
-}
+export { isGigType, NOT_GIG_TYPES };
 
 /**
  * Who is owed on a played gig: confirmed, a fee above 0, not paid yet. The

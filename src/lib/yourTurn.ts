@@ -12,6 +12,7 @@
  * fill Home: the list in Quotes keeps them, and their money the clients' row.
  * Pure: no React, no fetching, no strings (the row formats them).
  */
+import { isGigType } from '@/lib/gigKind';
 import { placeToReach } from '@/lib/placeToReach';
 import { cantOn, nextICan } from './oneNight';
 import { isQuoteExpired } from './quoteExpiry';
@@ -213,7 +214,7 @@ const typeOf = (e: YourTurnInput['events'][number]): TurnEvent['type'] => {
   const t = String(e.event_type || e.eventType || '').toLowerCase();
   if (t === 'rehearsal' || String(e.status || '').toLowerCase() === 'rehearsal') return 'rehearsal';
   if (!e.band_id) return 'personal';
-  return t === 'gig' || !t ? 'gig' : 'other';
+  return isGigType(t) ? 'gig' : 'other';
 };
 const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00`);

@@ -1,4 +1,5 @@
 import { placeToReach } from '@/lib/placeToReach';
+import type { AskNotice } from '@/lib/askedAgain';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -156,6 +157,8 @@ interface HomeViewProps {
   /** Unread "How do you plug in?" notices (361), and opening one. */
   plugNotices?: Array<{ id: string; band_id?: string | null; body?: string | null; data?: Record<string, unknown> | null }>;
   onPlugIn?: (noticeId: string) => void;
+  /** The notices: "Are you in?" asked again says what changed. */
+  askNotices?: readonly AskNotice[];
   unread?: HomeUnread;
   /** Ask again for what `unread` names. */
   onRetryUnread?: () => void;
@@ -421,6 +424,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenSub,
   plugNotices,
   onPlugIn,
+  askNotices,
   onShowToast,
   currentUserId,
   userFeeMap,
@@ -949,6 +953,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     // Case 57: the reader opens at once (loading, then the song; offline, the copy on this phone; or why not).
     onPlugIn,
+    notices: askNotices,
     onPractise: (songId, title) => {
       if (contextBand?.id) void openPracticeSong(songId, contextBand.id, { title, userId: currentUserId, page: songPages });
     },
