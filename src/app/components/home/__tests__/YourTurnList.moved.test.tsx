@@ -1,6 +1,7 @@
 // Ninth walk F4: asked again after a move, Home only said "Are you in?"; the gig page said what changed.
+import { setLocalePref } from '@/lib/i18n';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, act } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/app/hooks/useGigReadiness', () => ({ useGigReadiness: () => ({ done: 0, total: 0, next: null, items: [] }) }));
@@ -27,5 +28,18 @@ describe('Home after a gig moved', () => {
     render(<YourTurnList items={[rsvp]} isAdmin={false} handlers={handlers([])} />);
     expect(text()).toContain('Are you in?');
     expect(text()).not.toContain('Was ');
+  });
+});
+
+// Tenth walk J2: Spanish said "Era el 20:30", the words for a date before a time.
+describe('J2: "was" of a time alone, in Spanish', () => {
+  afterEach(() => act(async () => { await setLocalePref('en'); }));
+  it('a time, then a day and a time', async () => {
+    await act(async () => { await setLocalePref('es'); });
+    const view = render(<YourTurnList items={[rsvp]} isAdmin={false} handlers={handlers([{ ...moved, data: { ...moved.data, reask_day_was: '2026-11-21' } }])} />);
+    expect(text()).toMatch(/Antes: 8:30|Antes: 20:30/);
+    view.unmount();
+    render(<YourTurnList items={[rsvp]} isAdmin={false} handlers={handlers([moved])} />);
+    expect(text()).toContain('Era el ');
   });
 });

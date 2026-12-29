@@ -708,7 +708,8 @@
   .bw-large-text [data-hint-field] > input:not(:placeholder-shown) ~ [data-field-hint] {
     visibility: hidden;
   }
-  .bw-large-text [data-hint-field] > input:not(:placeholder-shown, :focus) ~ [data-field-hint] {
+  /* Only a field that came filled and was never touched: after the focus leaves, nothing under it may move. */
+  .bw-large-text [data-hint-field]:not([data-hint-touched]) > input:not(:placeholder-shown, :focus) ~ [data-field-hint] {
     display: none;
   }
   .bw-large-text [class~="h-[52px]"]:has(> [data-hint-field]) {

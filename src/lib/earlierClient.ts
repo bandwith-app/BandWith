@@ -3,8 +3,18 @@
  * had it reads the other person's quote. The server keeps no old name: this device does, from the save.
  */
 const key = (quoteId: string) => `bw:quote-link-was:${quoteId}`;
-const words = (name: string) => name.toLowerCase().split(/\s+/).filter((w) => w && w !== 'client');
-/** Both named, with no word in common: a name fixed ("Emma Cartr" to "Emma Carter") keeps one. */
+/** Titles, articles and kinds of client, in the app's six languages: shared, they don't make two clients one. */
+const COMMON = new Set(
+  ('mr mrs ms miss dr prof sir the a an and of sr sra srta dra doña el la los las y de del sig ra signor signora dott ssa il lo le gli i e di ' +
+    'herr frau der die das und von m mme mlle monsieur madame les et du o os as da do dona ' +
+    'band banda groupe gruppo wedding boda matrimonio nozze hochzeit mariage casamento hotel hôtel bar club restaurant ristorante restaurante cafe café party event events').split(' '),
+);
+const words = (name: string) => {
+  const all = name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && w !== 'client');
+  const own = all.filter((w) => !COMMON.has(w));
+  return own.length > 0 ? own : all;
+};
+/** Both named, with no word of their own in common: a name fixed ("Emma Cartr" to "Emma Carter") keeps one. */
 const another = (a: string, b: string) => {
   const [x, y] = [words(a), words(b)];
   return x.length > 0 && y.length > 0 && !x.some((w) => y.includes(w));

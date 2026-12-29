@@ -288,6 +288,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const focusReply = useRef(!!startReply);
   const [allHistory, setAllHistory] = useState(false);
   const [confirm, setConfirm] = useState<'rotate' | 'revoke' | null>(null);
+  /** "New link" asked in the fold below: its question opens there, not in the card higher up. */
+  const [askedBelow, setAskedBelow] = useState(false);
   const [copied, setCopied] = useState(false);
   const lastStatus = useRef<string | null>(null);
   // Kept in a ref so a new callback from the parent doesn't reload the state.
@@ -1028,7 +1030,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const keepInBar = steps?.act === keepAct;
 
   const act: PageAct | null = revoked && !final
-    ? { words: t('New link'), spoken: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
+    ? { words: t('New link'), spoken: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => { setAskedBelow(false); setConfirm('rotate'); } }
     : steps
       ? steps.act
       : status === 'declined'
@@ -1312,10 +1314,10 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         {earlier && (
           <Card className="gap-2 items-start">
             <p className="bw-body-md">{t('{name} still has this link, and it now shows this quote.', { name: earlier })}</p>
-            <PillButton size="md" variant="outline" fullWidth={false} data-testid="quote-earlier-new-link" onClick={() => setConfirm('rotate')}>
+            <PillButton size="md" variant="outline" fullWidth={false} data-testid="quote-earlier-new-link" onClick={() => { setAskedBelow(false); setConfirm('rotate'); }}>
               {t('New link')}
             </PillButton>
-            {confirm === 'rotate' && confirmCard}
+            {confirm === 'rotate' && !askedBelow && confirmCard}
           </Card>
         )}
         {(!top || steps || (asking && writing && !revoked) || (turn.state === 'gig_apart' && !!onOpenGig)) && (
@@ -1327,7 +1329,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
               {steps?.body}
               {top && turn.state === 'gig_apart' && onOpenGig && <OpenGigButton onClick={onOpenGig} />}
-              {status === 'accepted' && !answeredInApp && !markedBy && (
+              {/* Not beside "Contract signed", nor while it isn't known yet: the two contradicted each other. */}
+              {status === 'accepted' && !answeredInApp && !markedBy && !(onPrepareContract && contractGig && (contractLoad.data === undefined || contractLoad.data === 'signed')) && (
                 <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
               )}
               {asking && replyForm}
@@ -1421,7 +1424,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('Remind client')}
             </PillButton>
           )}
-          <PillButton variant="outline" size="md" className={cn(revoked && 'col-span-2')} icon={<RefreshCw className="w-4 h-4" />} onClick={() => setConfirm('rotate')}>
+          <PillButton variant="outline" size="md" className={cn(revoked && 'col-span-2')} icon={<RefreshCw className="w-4 h-4" />} onClick={() => { setAskedBelow(true); setConfirm('rotate'); }}>
             {t('New link')}
           </PillButton>
           {!revoked && (
@@ -1430,7 +1433,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             </PillButton>
           )}
         </div>
-        {!revoked && !(earlier && confirm === 'rotate') && confirmCard}
+        {!revoked && !(earlier && confirm === 'rotate' && !askedBelow) && confirmCard}
       </FoldCard>
       <TellClientSheet
         open={!!tellClient}

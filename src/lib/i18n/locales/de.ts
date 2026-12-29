@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Was {time}": "Vorher {time}",
   "Done. The other admins were told.": "Erledigt. Die anderen Admins wurden informiert.",
   "If you can make it after all, say so here: the other admins will be told.": "Wenn du doch kannst, sag es hier: Die anderen Admins werden informiert.",
   "If you can make it after all, say so here.": "Wenn du doch kannst, sag es hier.",
@@ -10588,10 +10589,29 @@ const dict: Dictionary = {
   "Plays {count} bar: {order}": "{count} Takt gespielt: {order}",
   "The same bars come back. With repeat signs it’s {short} bar, not {long}.": "Dieselben Takte kommen wieder. Mit Wiederholungszeichen ist es {short} Takt statt {long}.",
   "{bars} bar of 4/4. Left out: {before} s before, {after} s after.": "{bars} Takt im 4/4. Ausgelassen: {before} s davor, {after} s danach.",
-  "Tap|line": "Tap",
+  "Tap|line": "Tippen",
   "{played} of {total} song played": "{played} von {total} Song gespielt",
   "{selected} of {total} musician selected": "{selected} von {total} Musikern ausgewählt",
   "{done} of {total} line": "{done} von {total} Zeile",
+  "It plays as soon as it’s ready.": "Er startet, sobald er bereit ist.",
+  "Added: {list}": "Hinzugefügt: {list}",
+  "1 thing moved: {list}": "1 Sache verschoben: {list}",
+  "{count} things moved: {list}": "{count} Sachen verschoben: {list}",
+  "As it was": "Wie zuvor",
+  "New order: {list}": "Neue Reihenfolge: {list}",
+  "{name}: {x}% from the left, {y}% from the back": "{name}: {x} % von links, {y} % von hinten",
+  "Sings": "Singt",
+  "{title} is ready. Tap Play.": "{title} ist bereit. Tippe auf Play.",
+  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "„{title}“ war zu spät bereit, um einzusteigen: Der Track läuft nicht. Starte den Song neu, um ihn zu hören.",
+  "They differ in ways not shown here.": "Sie unterscheiden sich in Punkten, die hier nicht zu sehen sind.",
+  "{name} saved theirs {when}.": "{name} hat die eigene Version {when} gespeichert.",
+  "Theirs was saved {when}.": "Die andere Version wurde {when} gespeichert.",
+  "{name} saved theirs.": "{name} hat die eigene Version gespeichert.",
+  "Lines placed: {n}": "Platzierte Zeilen: {n}",
+  "Tapped: {n}": "Von Hand getippt: {n}",
+  "Lines left out: {n}": "Ausgelassene Zeilen: {n}",
+  "Confirmed: {list}": "Bestätigt: {list}",
+  "Line {n}: {place}": "Zeile {n}: {place}",
 };
 
 export default dict;

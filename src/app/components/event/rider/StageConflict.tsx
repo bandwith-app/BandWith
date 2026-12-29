@@ -4,6 +4,10 @@ import { PillButton } from '@/app/components/bw/Form';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useT } from '@/lib/i18n';
 import type { StageData } from '@/lib/stagePlot';
+import { isListed, stageSides } from '@/lib/stageSides';
+import { asKept } from '@/lib/stageMerge';
+import { notShownText, savedAgo } from '@/lib/notShown';
+import type { StageUnits } from '@/lib/stageUnits';
 import { STAGE_FIELDS, sameSection, type StageConflict, type StageField } from './useEventStage';
 
 type T = ReturnType<typeof useT>;
@@ -19,19 +23,9 @@ export function conflictTitle(c: StageConflict, t: T): string {
 }
 
 
-/** One section of the stage in a few words, to set side by side. */
+/** A section that is read whole, in a few words to set side by side. */
 function summary(f: StageField, s: StageData, t: T): string {
   switch (f) {
-    case 'plots':
-      return s.plots.map((p) => `${p.name} (${p.items.length})`).join(', ') || '—';
-    case 'inputs':
-      return s.inputs.length ? `${t('{count} CH', { count: s.inputs.length })}: ${s.inputs.map((c) => c.source).filter(Boolean).join(', ')}` : '—';
-    case 'inputDetails':
-      return Object.keys(s.inputDetails ?? {}).length === 1
-        ? t('{count} channel with details', { count: 1 })
-        : t('{count} channels with details', { count: Object.keys(s.inputDetails ?? {}).length });
-    case 'monitorMixes':
-      return (s.monitorMixes ?? []).map((m) => [m.who, m.wants].filter(Boolean).join(': ') || m.kind).join(', ') || '—';
     case 'mixer':
       return s.mixer || '—';
     case 'bandBrings':
@@ -42,8 +36,10 @@ function summary(f: StageField, s: StageData, t: T): string {
       return s.venueAgreed ? t('The venue agreed') : t('Not confirmed');
     case 'showInfo': {
       const i = s.showInfo ?? {};
-      return [i.contactName, i.contactPhone, i.doors && `${t('Doors')} ${i.doors}`, i.curfew && `${t('Curfew')} ${i.curfew}`].filter(Boolean).join(' · ') || '—';
+      return [i.contactName, i.contactRole, i.contactPhone, i.doors && `${t('Doors')} ${i.doors}`, i.curfew && `${t('Curfew')} ${i.curfew}`].filter(Boolean).join(' · ') || '—';
     }
+    default:
+      return '';
   }
 }
 
@@ -85,7 +81,9 @@ export const StageConflictSheet: React.FC<{
   onUseTheirs: () => void;
   /** "Use mine" did not save: said above the buttons, with Try again. */
   error?: string | null;
-}> = ({ conflict, busy, onClose, onUseMine, onUseTheirs, error }) => {
+  /** The band's units, for sizes. */
+  units?: StageUnits;
+}> = ({ conflict, busy, onClose, onUseMine, onUseTheirs, error, units = 'metric' }) => {
   const t = useT();
   const [both, setBoth] = useState(false);
   const c = conflict ?? null;
@@ -98,7 +96,19 @@ export const StageConflictSheet: React.FC<{
   const who = c ? (c.byMe ? t('Other screen') : !c.by ? t('Venue') : c.byName ? firstName(c.byName) : t('Other admin')) : '';
   // A suggestion saved as it was: nothing of mine to put over theirs.
   const nothingMine = c?.mineChanged?.length === 0;
-  const rows = c ? STAGE_FIELDS.filter((f) => !sameSection(f, c.mine[f], c.theirs[f])) : [];
+  // Every section that differs as stored is named: the choice decides it, whether or not it can be said.
+  const [kept, keptTheirs] = c ? [asKept(c.mine), asKept(c.theirs)] : [null, null];
+  const rows = c
+    ? STAGE_FIELDS.filter((f) => !sameSection(f, kept![f], keptTheirs![f])).map((f) => {
+        const said = isListed(f)
+          ? stageSides(f, c.from ?? null, c.theirs, c.mine, units, t)
+          : { theirs: summary(f, c.theirs, t), mine: summary(f, c.mine, t) };
+        return { f, said: said && said.theirs !== said.mine ? said : null };
+      })
+    : [];
+  const when = savedAgo(c?.at, t);
+  // Who saved theirs, by name; the venue and my other screen have none to say.
+  const notShown = c ? notShownText(!c.byMe && c.byName ? firstName(c.byName) : null, c.at, t) : '';
   return (
     <BwSheet
       open={!!c}
@@ -133,19 +143,26 @@ export const StageConflictSheet: React.FC<{
         </p>
         {both && (
           <ul className="flex flex-col gap-2" aria-label={t('What differs')}>
-            {rows.map((f) => {
+            {rows.length === 0 && <li className="bw-body-sm">{notShown}</li>}
+            {rows.map(({ f, said }) => {
               const mineTaken = !c!.mineChanged || c!.mineChanged.includes(f);
               return (
                 <li key={f} className="rounded-[16px] bg-foreground/[0.06] p-3 flex flex-col gap-1.5 min-w-0">
                   <span className="bw-label-xs text-muted-foreground">{sectionLabel(f, t).toUpperCase()}</span>
-                  <span className="bw-body-sm break-words">
-                    <span className="bw-label-xs mr-1.5">{who.toUpperCase()}</span>
-                    {summary(f, c!.theirs, t)}
-                  </span>
-                  <span className="bw-body-sm break-words">
-                    <span className="bw-label-xs mr-1.5">{t('YOURS')}</span>
-                    {summary(f, c!.mine, t)}
-                  </span>
+                  {said ? (
+                    <>
+                      <span className="bw-body-sm break-words">
+                        <span className="bw-label-xs mr-1.5">{who.toUpperCase()}{when && <span className="text-muted-foreground"> · {when}</span>}</span>
+                        {said.theirs}
+                      </span>
+                      <span className="bw-body-sm break-words">
+                        <span className="bw-label-xs mr-1.5">{t('YOURS')}</span>
+                        {said.mine}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="bw-body-sm break-words">{notShown}</span>
+                  )}
                   {!mineTaken && <span className="bw-body-sm text-muted-foreground">{t("You didn't change this: theirs stays.")}</span>}
                 </li>
               );

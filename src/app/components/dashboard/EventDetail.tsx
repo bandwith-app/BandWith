@@ -3191,7 +3191,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const inChat = isAdmin || (userResponse === 'accepted' && !outsideLineup);
 
   // ─── Rehearsal studio cost ───
-  const roomLabel = shortPlace(event.venueName || event.location) || '';
+  // "TBD" stands for no place: it is not the room's name.
+  const roomLabel = shortPlace(event.venueName || event.location).replace(/^TBD$/i, '');
   const rehearsalLasts = windowMinutes(event.time, event.endTime);
   const goingCount = confirmedExact;
   // Admins see it (and set it) on a free rehearsal too.
@@ -4569,6 +4570,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
     </span>
   );
+  // A long way is part of the question too: with the place, never over the two answers, which it pushed down.
+  const howFar = showRsvpCard && !isRehearsal;
   const heroPlaceDo = dayView || personalNoPlace || cancelledDate ? null : (
     <div className="flex flex-col items-start gap-3 empty:hidden">
       <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
@@ -4602,6 +4605,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         )}
         </span>
       </span>
+      {howFar && <TravelLine to={placeAsked} className="-mb-3" />}
       {rehearsalTrip && stillToArrive(gigSteps, dayNow) && <LeaveLine trip={trip} onOpen={() => setTripOpen(true)} />}
       {heroSettingAsk}
     </div>
@@ -4650,8 +4654,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {/* A residency checks each of its nights itself. */}
             {/* Read before saying yes: beside the answers at every text size. */}
             <AlsoThatDay what={event.seriesId ? undefined : alsoOn(allEvents, { eventId: event.eventId, date: event.date, bandId: event.band_id }, t('Event'))} date={event.date} className="pb-2.5" />
-            {/* A long way is part of the question too. */}
-            {showRsvpCard && !isRehearsal && <TravelLine to={placeAsked} className="-mt-2" />}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
@@ -4668,7 +4670,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-col gap-1 empty:hidden">
                   <AboveButton><h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2></AboveButton>
-                  {movedSince.length > 0 && <span className="bw-label-md" data-testid="answer-was">{movedWords('now')} · {t('Was {date}', { date: movedWords('before') })}</span>}
+                  {movedSince.length > 0 && <span className="bw-label-md" data-testid="answer-was">{movedWords('now')} · {movedSince.some((c) => c.key === 'date') ? t('Was {date}', { date: movedWords('before') }) : t('Was {time}', { time: movedWords('before') })}</span>}
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question, read before saying yes. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
                     <span className="bw-label-sm" data-testid="answer-fee">
@@ -4696,6 +4698,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 repeats={answersSeries}
               />
             )}
+            {/* On the day the page's top has no place to ask it by. */}
+            {howFar && dayView && <TravelLine to={placeAsked} className="mt-1 -mb-2" />}
           </div>
           </div>
         </section>

@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Was {time}": "Antes: {time}",
   "Done. The other admins were told.": "Feito. Os outros admins foram avisados.",
   "If you can make it after all, say so here: the other admins will be told.": "Se no fim você puder, diga aqui: os outros admins serão avisados.",
   "If you can make it after all, say so here.": "Se no fim você puder, diga aqui.",
@@ -10596,6 +10597,25 @@ const dict: Dictionary = {
   "{played} of {total} song played": "{played} de {total} música tocada",
   "{selected} of {total} musician selected": "{selected} de {total} músico selecionado",
   "{done} of {total} line": "{done} de {total} linha",
+  "It plays as soon as it’s ready.": "Toca assim que estiver pronto.",
+  "Added: {list}": "Adicionado: {list}",
+  "1 thing moved: {list}": "1 coisa movida: {list}",
+  "{count} things moved: {list}": "{count} coisas movidas: {list}",
+  "As it was": "Como estava",
+  "New order: {list}": "Nova ordem: {list}",
+  "{name}: {x}% from the left, {y}% from the back": "{name}: {x}% da esquerda, {y}% do fundo",
+  "Sings": "Canta",
+  "{title} is ready. Tap Play.": "{title} está pronta. Toca em Tocar.",
+  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "“{title}” ficou pronta tarde demais para acompanhar, por isso a faixa não está a tocar. Recomeça a música para a ouvir.",
+  "They differ in ways not shown here.": "Elas diferem em coisas que não aparecem aqui.",
+  "{name} saved theirs {when}.": "{name} salvou a própria versão {when}.",
+  "Theirs was saved {when}.": "A outra foi salva {when}.",
+  "{name} saved theirs.": "{name} salvou a própria versão.",
+  "Lines placed: {n}": "Linhas posicionadas: {n}",
+  "Tapped: {n}": "Marcadas à mão: {n}",
+  "Lines left out: {n}": "Linhas de fora: {n}",
+  "Confirmed: {list}": "Confirmado: {list}",
+  "Line {n}: {place}": "Linha {n}: {place}",
 };
 
 export default dict;

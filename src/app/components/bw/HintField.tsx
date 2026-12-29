@@ -10,11 +10,14 @@ import { useLargeText } from '@/lib/textScale';
  */
 export const HintField: React.FC<{ hint?: string; className?: string; children: React.ReactElement<{ className?: string }> }> = ({ hint, className, children }) => {
   const large = useLargeText();
+  // Once typed in, the example's lines stay the field's: given back as the focus left, what was under the
+  // field moved away from the finger, and the first tap there was lost.
+  const [touched, setTouched] = React.useState(false);
   if (!large || !hint) return children;
   // "3:30" is one thing: never "3:" over "30".
   const number = /^[\d:.,/]+$/.test(hint);
   return (
-    <span data-hint-field="" className={cn('grid min-w-0', className)}>
+    <span data-hint-field="" data-hint-touched={touched ? '' : undefined} onFocus={() => setTouched(true)} className={cn('grid min-w-0', className)}>
       {children}
       {/* The field's own letters and padding, without its box. The same words are its placeholder: read once. */}
       <span aria-hidden data-field-hint="" className={cn(children.props.className, '!text-muted-foreground')} style={number ? { whiteSpace: 'nowrap' } : undefined}>

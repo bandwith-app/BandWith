@@ -24,7 +24,7 @@ const BUTTON = 'min-h-11 px-4 rounded-full border border-white/40 text-white bw-
 export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }> = ({ regia, className }) => {
   const t = useT();
   const m = regia.mix;
-  if (!m && !regia.stereo && !regia.nextPlay) return null;
+  if (!m && !regia.over && !regia.stereo && !regia.nextPlay) return null;
   const tap = (act: () => void) => () => {
     haptic.tap();
     act();
@@ -35,6 +35,7 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
         <>
           <p role={m.state === 'preparing' ? 'status' : 'alert'} className="flex-1 min-w-[14ch] bw-body-sm text-white [overflow-wrap:anywhere]">
             {mixSays(m, t)}
+            {m.state === 'preparing' && regia.keptPlays && <> {t('It plays as soon as it’s ready.')}</>}
           </p>
           {m.state === 'failed' && (
             <button type="button" className={BUTTON} onClick={tap(() => regia.retryMix())}>
@@ -45,6 +46,13 @@ export const RegiaMixNotice: React.FC<{ regia: StageRegia; className?: string }>
             {m.key ? t('Play in {key}', { key: m.key }) : t('Play without the click')}
           </button>
         </>
+      )}
+      {!m && regia.over && (
+        <p role="status" className="bw-body-sm text-white [overflow-wrap:anywhere]">
+          {regia.over.why === 'ready'
+            ? t('{title} is ready. Tap Play.', { title: regia.over.title })
+            : t('“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.', { title: regia.over.title })}
+        </p>
       )}
       {!m && regia.nextPlay && (
         <p role="status" className="bw-body-sm text-white">

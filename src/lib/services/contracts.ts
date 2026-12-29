@@ -1234,13 +1234,15 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
           // Its size is a tab on its top edge: names stay off it.
           const r = riserBox(it);
           const tw = textWidth(toWinAnsi(riserText(it, units, tr)), 6.5, true) + 4;
-          return [{ id: `tab:${it.id}`, kind: 'stand' as const, box: { left: ((r.left + r.w / 2) * boxW - tw / 2) * K, top: (r.upper * boxH - 4) * K, width: tw * K, height: 8 * K } }];
+          return [{ id: `tab:${it.id}`, kind: 'stand' as const, box: { left: ((r.left + r.w / 2) * boxW - tw / 2) * K, top: (r.upper * boxH - 4) * K, width: tw * K, height: 8 * K }, area: { left: r.left * boxW * K, top: r.upper * boxH * K, width: r.w * boxW * K, height: r.h * boxH * K } }];
         }
+        const [fw, fd] = it.kind === 'player' && plot.widthM && plot.depthM ? [(roomOf(it)[0] / plot.widthM) * boxW * K, (roomOf(it)[1] / plot.depthM) * boxH * K] : [0, 0];
         const [w, h] = markSize(it);
         return [{
           id: it.id,
           kind: it.kind,
           box: { left: (it.x * boxW - w / 2) * K, top: (it.y * boxH - h / 2) * K, width: w * K, height: h * K },
+          area: fw ? { left: it.x * boxW * K - fw / 2, top: it.y * boxH * K - fd / 2, width: fw, height: fd } : undefined,
           badge: badge || undefined,
           badgeWidth: (textWidth(badge, 6.5, bold) + 6) * K,
           side: it.kind === 'wedge' || it.kind === 'iem' ? mixBadgeSide(it) : undefined,

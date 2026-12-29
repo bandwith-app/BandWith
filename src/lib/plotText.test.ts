@@ -152,3 +152,30 @@ describe('the names after Suggest positions on a phone (an older plot, long labe
     expect(marks.filter((m) => covers(r!, m.box))).toEqual([]);
   });
 });
+
+// Seen in the pictures of 2.1: "2 × 20 A" of the outlet by the riser's corner lay on the riser and on the keys' room, with the back of the stage free beside it.
+describe('the words and the floor somebody else has', () => {
+  const at = (id: string, kind: PlotMarkBox['kind'], x: number, y: number, w: number, h: number, more: Partial<PlotMarkBox> = {}): PlotMarkBox => ({ id, kind, box: { left: x * 326 - w / 2, top: y * 217 - h / 2, width: w, height: h }, ...more });
+  const room = (x: number, y: number, w: number, h: number): Rect => ({ left: x * 326 - w / 2, top: y * 217 - h / 2, width: w, height: h });
+  const marks = [
+    at('riser', 'riser', 0.5, 0.25, 108, 108, { caption: 'RISER 8 × 8 FT · 1 FT' }),
+    at('ky', 'player', 0.18, 0.24, 44, 44, { badge: '6, 7, 10', caption: 'Keys', area: room(0.18, 0.24, 68, 45) }),
+    at('dr', 'player', 0.5, 0.24, 44, 44, { badge: '1–3', caption: 'Drums', area: room(0.5, 0.24, 90, 88) }),
+    at('p1', 'power', 0.34, 0.05, 18, 18, { caption: '2 × 20 A' }),
+    at('p2', 'power', 0.88, 0.05, 18, 18, { caption: '2 × 20 A' }),
+  ];
+  const floors = marks.flatMap((m) => (m.area ?? (m.kind === 'riser' ? m.box : null) ? [{ id: m.id, box: m.area ?? m.box }] : []));
+
+  it('an outlet’s words, and a number, stay off the riser and off a musician’s room while there is a place beside', () => {
+    const { badges, captions } = placePlotText(marks, { width: 326, height: 217 }, LETTER);
+    const on = (id: string, r: Rect | null) => floors.filter((f) => f.id !== id && r && covers(r, f.box)).map((f) => `${id} on ${f.id}`);
+    expect([captions.p1, captions.p2].every(Boolean)).toBe(true);
+    expect([...on('p1', captions.p1), ...on('p2', captions.p2), ...on('ky', badges.ky), ...on('ky', captions.ky)]).toEqual([]);
+  });
+
+  it('with every other place taken they are still on the drawing', () => {
+    const wall = [at('a', 'speaker', 0.2, 0.05, 60, 18), at('b', 'speaker', 0.34, 0.14, 90, 12)];
+    const { captions } = placePlotText([marks[0], marks[3], ...wall], { width: 326, height: 217 }, LETTER);
+    expect(captions.p1).not.toBeNull();
+  });
+});

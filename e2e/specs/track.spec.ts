@@ -64,6 +64,9 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
 
   const track = await openTrack(app);
   await expect(track.locator('[data-track]')).toHaveAttribute('data-track', 'tempo');
+  // It has all of the editor's room: as a column over half of it, on a tablet and a computer, it cut the editor's buttons.
+  const [over, under] = await Promise.all([track.boundingBox(), songPage(app).boundingBox()]);
+  expect([over!.x, over!.width].map(Math.round)).toEqual([under!.x, under!.width].map(Math.round));
   await app.check('Track: Tempo');
   await track.getByRole('button', { name: app.t('Play'), exact: true }).first().click();
   await expect(track.locator('[data-place]')).toContainText(app.t('Bar {n}', { n: 2 }), { timeout: 10_000 });

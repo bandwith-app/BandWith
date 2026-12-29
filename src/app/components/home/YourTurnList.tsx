@@ -185,7 +185,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : moved.length ? t('Something changed') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
-        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? t('Was {date}', { date: was }) : ''].filter(Boolean).join(' · '),
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place, was ? (moved.some((c) => c.key === 'date') ? t('Was {date}', { date: was }) : t('Was {time}', { time: was })) : ''].filter(Boolean).join(' · '),
         // Not confirmed yet: the calendar's color for it, on every row that asks.
         tone: item.possible ? 'quote' : eventTone(item.event.type),
         action: t('Answer'),
@@ -612,8 +612,6 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           {!large && <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
         </button>
         <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0 flex flex-col gap-2.5">
-          {/* Asked once: every other row has it as soon as there is a start. */}
-          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -mb-1" />}
           {night && row.ask && givenFor(given, row.ask.eventId)?.answer !== 'no' && <AlsoOn {...night} />}
           {row.ask ? (
             <AnswerPair
@@ -629,6 +627,9 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
           ) : (
             row.body
           )}
+          {/* Under the answer, the next step: over it, it pushed the two buttons under the menu. Asked once: every other row
+              has it as soon as there is a start. */}
+          {askStart && <TravelLine askOnly to={goTo} className="text-muted-foreground -my-1" />}
         </div>
       </li>
     );

@@ -121,6 +121,9 @@ export const DeputyGigCard: React.FC<{
   const [note, setNote] = React.useState(gig.reply_note ?? '');
   /** The message field has focus (keyboard up): the answer bar stops sticking. */
   const [typing, setTyping] = React.useState(false);
+  /** The bar sticks again a moment after the focus left: at once, it moved from under the finger on its way to it. */
+  const unstick = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(unstick.current), []);
   const [answersRef, tall] = useTall();
   /** Out of the way of what it would cover: in the flow while typing, and on a screen too low for it. */
   const inFlow = typing || tall;
@@ -418,8 +421,13 @@ export const DeputyGigCard: React.FC<{
               maxLength={500}
               rows={2}
               onChange={(e) => setNote(e.target.value)}
-              onFocus={() => setTyping(true)}
-              onBlur={() => setTyping(false)}
+              onFocus={() => {
+                window.clearTimeout(unstick.current);
+                setTyping(true);
+              }}
+              onBlur={() => {
+                unstick.current = window.setTimeout(() => setTyping(false), 300);
+              }}
               placeholder={t('e.g. I can bring my own amp')}
               className="w-full rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-md text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />

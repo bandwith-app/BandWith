@@ -150,6 +150,7 @@ export const StagePlotView: React.FC<{
                 id: item.id,
                 kind: item.kind,
                 box: markBox(item, plot, size, measured),
+                area: floorBox(item, plot, measured),
                 badge: badgeOf(item) || undefined,
                 side: item.kind === 'wedge' || item.kind === 'iem' ? mixBadgeSide(item) : undefined,
                 caption: captionOf(item, units, t) || undefined,
@@ -706,6 +707,14 @@ const markBox = (item: PlotItem, plot: StagePlot, size: 'md' | 'sm' | 'xs', stag
     return { left: r.left * stage.width, top: r.top * stage.height, width: r.width * stage.width, height: r.height * stage.height };
   }
   const [width, height] = realSize(item, plot, size, stage) ?? markSize(item.kind, size);
+  return { left: item.x * stage.width - width / 2, top: item.y * stage.height - height / 2, width, height };
+};
+
+/** A musician's room as Rooms draws it. */
+const floorBox = (item: PlotItem, plot: StagePlot, stage: { width: number; height: number }): Rect | undefined => {
+  if (item.kind !== 'player' || !plot.widthM || !plot.depthM) return undefined;
+  const [w, d] = roomOf(item);
+  const [width, height] = [(w / plot.widthM) * stage.width, (d / plot.depthM) * stage.height];
   return { left: item.x * stage.width - width / 2, top: item.y * stage.height - height / 2, width, height };
 };
 

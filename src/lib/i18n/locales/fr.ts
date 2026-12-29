@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Was {time}": "Avant : {time}",
   "Done. The other admins were told.": "C’est fait. Les autres admins ont été prévenus.",
   "If you can make it after all, say so here: the other admins will be told.": "Si finalement tu peux, dis-le ici : les autres admins seront prévenus.",
   "If you can make it after all, say so here.": "Si finalement tu peux, dis-le ici.",
@@ -10592,6 +10593,25 @@ const dict: Dictionary = {
   "{played} of {total} song played": "{played} morceau joué sur {total}",
   "{selected} of {total} musician selected": "{selected} musicien sur {total} choisi",
   "{done} of {total} line": "{done} sur {total} ligne",
+  "It plays as soon as it’s ready.": "La lecture démarre dès que c’est prêt.",
+  "Added: {list}": "Ajouté : {list}",
+  "1 thing moved: {list}": "1 élément déplacé : {list}",
+  "{count} things moved: {list}": "{count} éléments déplacés : {list}",
+  "As it was": "Comme avant",
+  "New order: {list}": "Nouvel ordre : {list}",
+  "{name}: {x}% from the left, {y}% from the back": "{name} : {x} % depuis la gauche, {y} % depuis le fond",
+  "Sings": "Chante",
+  "{title} is ready. Tap Play.": "{title} est prêt. Touche Lire.",
+  "“{title}” was ready too late to join, so its track isn’t playing. Start the song again to hear it.": "“{title}” a été prêt trop tard pour rejoindre le groupe : sa bande ne joue pas. Relance le morceau pour l’entendre.",
+  "They differ in ways not shown here.": "Elles diffèrent sur des points non affichés ici.",
+  "{name} saved theirs {when}.": "{name} a enregistré sa version {when}.",
+  "Theirs was saved {when}.": "L’autre version a été enregistrée {when}.",
+  "{name} saved theirs.": "{name} a enregistré sa version.",
+  "Lines placed: {n}": "Lignes placées : {n}",
+  "Tapped: {n}": "Marquées à la main : {n}",
+  "Lines left out: {n}": "Lignes omises : {n}",
+  "Confirmed: {list}": "Confirmé : {list}",
+  "Line {n}: {place}": "Ligne {n} : {place}",
 };
 
 export default dict;

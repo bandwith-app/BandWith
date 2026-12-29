@@ -24,12 +24,20 @@ test('@smoke how far a gig is, beside the answer, on Home and in Settings', asyn
   await expect(turn).toBeVisible();
   await expect(turn.getByRole('button', { name: app.t('How far is it?'), exact: true })).toHaveCount(1);
   await app.settle();
+  // Under the two answers: over them it pushed them under the menu of a phone (2.1).
+  const row = turn.locator('[data-turn]').filter({ has: app.page.getByTestId('travel-line') });
+  const lastAnswer = (await row.getByRole('button', { name: new RegExp(`^${app.t("I can't")}`) }).boundingBox())!;
+  expect((await row.getByTestId('travel-line').boundingBox())!.y).toBeGreaterThanOrEqual(lastAnswer.y + lastAnswer.height);
   await shot(app, 'travel-home-before');
 
   await openEvent(app, SEED.wedding);
   const bar = eventDetail(app).getByTestId('ed-answer-bar');
-  const ask = bar.getByRole('button', { name: app.t('How far is it?'), exact: true });
-  await expect(ask).toBeInViewport({ ratio: 1 });
+  // With the place, not in the bar: there it was over the two answers.
+  const ask = eventDetail(app).getByRole('button', { name: app.t('How far is it?'), exact: true });
+  await expect(ask).toHaveCount(1);
+  await expect(bar.getByTestId('travel-line')).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: app.t("I'm in"), exact: true })).toBeInViewport({ ratio: 1 });
+  await ask.scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, 'travel-gig-before');
   await ask.click();
@@ -43,11 +51,11 @@ test('@smoke how far a gig is, beside the answer, on Home and in Settings', asyn
   await sheet.getByLabel(app.t('Address'), { exact: true }).fill(START);
   await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(sheet).toBeHidden();
-  const line = bar.getByTestId('travel-line');
+  const line = eventDetail(app).getByTestId('travel-line');
   await expect(line).toContainText(/\d+ (km|mi)$/);
   await expect(bar.getByRole('button', { name: app.t("I'm in"), exact: true })).toBeInViewport({ ratio: 1 });
   await app.settle();
-  await app.check('answer bar with the travel');
+  await app.check('gig page with the travel');
   await shot(app, 'travel-gig');
   // It is on this device, never in the band's data.
   expect(JSON.stringify(await app.readDb())).not.toContain('Kent Ave');

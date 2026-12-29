@@ -11,6 +11,9 @@ import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { safeDecode } from '@/lib/safeDecode';
+import { songSides } from '@/lib/songSides';
+import { notShownText, savedAgo } from '@/lib/notShown';
+import { meterFor } from '@/lib/track/plan';
 import { useOnlyMine } from '@/lib/songBand';
 import { clockText, type DraftClock } from '@/lib/songClock';
 import { draftFieldLabel as labelOf, type DraftField, type FileSlot } from '@/lib/songDraft';
@@ -67,21 +70,31 @@ export const SongConflictSheet: React.FC<{
       {conflict && (
         <div className="flex flex-col gap-4">
           <p className="bw-body-md">{mine ? t('It was saved there while you were editing here. Nothing is lost: choose what to keep.') : t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
-          {conflict.conflicts.map((c) => (
+          {conflict.conflicts.map((c) => {
+            const said = songSides(c.field, c.mine, c.theirs, shown(c.field, c.mine), shown(c.field, c.theirs), {
+              t,
+              meter: meterFor({ timeSignature: conflict.draft.timeSignature, chart: conflict.draft.chart }),
+              song: conflict.theirs,
+              by: by ?? '',
+              ago: savedAgo(conflict.theirs.updated_at, t),
+            });
+            return (
             <div key={c.field} className="flex flex-col gap-2">
               <span className="bw-label-sm opacity-70">{mine && c.field === 'bandNotes' ? t('Song note') : labelOf(c.field, t)}</span>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-[16px] bg-card px-3 py-2 flex flex-col gap-1 min-w-0">
                   <span className="bw-label-xs opacity-70">{mine ? t('This device') : t('Yours')}</span>
-                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
+                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{said.mine}</span>
                 </div>
                 <div className="rounded-[16px] bg-card px-3 py-2 flex flex-col gap-1 min-w-0">
                   <span className="bw-label-xs opacity-70">{mine ? t('The other device') : by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
-                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
+                  <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{said.theirs}</span>
                 </div>
               </div>
+              {said.same && <span className="bw-body-sm opacity-70">{notShownText(mine ? null : by, conflict.theirs.updated_at, t)}</span>}
             </div>
-          ))}
+            );
+          })}
           {/* Mine and theirs side by side where there is room: all three fit the Duo's lower half. */}
           <div className="@container"><div className="grid grid-cols-1 @min-[460px]:grid-cols-2 gap-2">
             {conflict.conflicts.some((c) => c.field === 'bandNotes') && (

@@ -2,14 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const m = vi.hoisted(() => ({ rows: [] as object[], error: null as Error | null, gig: vi.fn() }));
+const m = vi.hoisted(() => ({ rows: [] as object[], error: null as Error | null, gig: vi.fn(), link: null as object | null }));
 vi.mock('@/lib/supabase', () => {
   const read = { select: () => read, eq: () => read, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: m.error ? null : m.rows, error: m.error }).then(ok) };
   return { supabase: { rpc: vi.fn(), from: () => read } };
 });
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
-  getQuoteLinkState: async () => ({ data: { link: null, activity: [] }, error: null }),
+  getQuoteLinkState: async () => ({ data: { link: m.link, activity: [] }, error: null }),
   getBalanceGig: m.gig,
 }));
 import { QuoteClientLink } from '../QuoteClientLink';
@@ -24,6 +24,7 @@ const show = () => {
 
 beforeEach(() => {
   m.error = null;
+  m.link = null;
   m.gig.mockResolvedValue({ data: { id: 'g1', status: 'confirmed', currency: 'USD', event_date: '2099-01-02' }, error: null });
 });
 afterEach(cleanup);
@@ -50,5 +51,17 @@ describe('the contract on an accepted quote', () => {
     show();
     expect(await screen.findByRole('button', { name: 'Contract' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Prepare contract' })).toBeNull();
+  });
+
+  // Seen in the pictures of 2.1: "Contract signed", and right under it "not a signature: formal signing stays in Contracts".
+  it.each([
+    ['Contract signed', 'signed', false],
+    ['Contract sent, waiting', 'sent', true],
+  ])('%s: that the yes is no signature is said: %s, %s', async (button, status, said) => {
+    m.rows = [row({ status })];
+    m.link = { id: 'l1', quote_id: quote.id, token: 't'.repeat(64), lang: 'en', status: 'accepted', version: 1, accepted_version: 1, revoked_at: null, accepted_name: 'Emma Parker', responded_at: '2026-11-16T15:00:00Z' };
+    show();
+    expect(await screen.findByRole('button', { name: button })).toBeTruthy();
+    expect(screen.queryAllByText(/^A recorded acceptance, not a signature/)).toHaveLength(said ? 1 : 0);
   });
 });
