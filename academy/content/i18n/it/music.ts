@@ -1897,7 +1897,6 @@ const music: AreaText = {
             "Nella pagina del brano, tocca **Modifica**. In **Dettagli**, imposta il **BPM** (**Tap** lo prende da te) e il **Metro**: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "Sul palco suonate sopra un file? Sotto **Traccia**, tocca **Aggiungi una base**: sta accanto alla registrazione del brano, che resta per studiare. Con **Suonaci sopra** attivo, **Riproduci** fa partire la base. Oppure tocca **Suona sopra la registrazione**.",
             "Tocca **Fai seguire il testo**: si apre **Traccia**, dove controlli il tempo e la battuta 1, le sezioni e dove entra ogni riga. Un brano senza file ha le battute al suo tempo.",
-            "La band entra prima della battuta 1? Imposta **Levare** in **Tempo**: il numero di movimenti prima della battuta 1.",
             "Sotto **Conteggio**, scegli **1 battuta** o **2 battute**, oppure **Già nella base** quando la base conta da sola. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
             "Tocca **Salva** in alto: tutto quello che è qui si salva con il brano.",
           ],
@@ -1958,7 +1957,6 @@ const music: AreaText = {
           title: "Come conta",
           items: [
             "Con **2 battute** impostate sul brano, la prima battuta conta a metà tempo e la seconda a tempo.",
-            "Un brano che parte prima del movimento 1 conta fino alla sua prima nota. Con **Prima nota sul tempo 4** leggi 1 2 3 ed entri sul 4.",
             "Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie **Qualcuno della band** sotto **Chi dà l’attacco**. Poi premi **Play** sull’uno: il brano parte subito su ogni telefono, senza numeri. **L’app** torna a 1 2 3 4. Sopra la barra c’è scritto **Premi sull’uno**.",
             "Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono (dopo **Riprendi**, dalla battuta in cui era in pausa) e l’evidenziazione si muove con la band (vedi [[follow-the-tempo]]). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.",
           ],

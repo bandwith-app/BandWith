@@ -1893,7 +1893,6 @@ const music: AreaText = {
             "Na página da música, toque em **Editar música**. Em **Detalhes**, defina o **BPM** (**Tap** pega de você) e o **Compasso**: 4/4, 3/4, 6/8, ou um dos outros: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "No palco vocês tocam por cima de um arquivo? Em **Faixa**, toque em **Adicionar um playback**: ele fica ao lado da gravação, que continua para estudo. Com **Tocar por cima** ligado, **Tocar** inicia o playback. Ou toque em **Tocar por cima da gravação**.",
             "Toque em **Fazer a letra acompanhar**: abre **Faixa**, onde você confere o andamento e o compasso 1, as seções e onde cada linha entra. Uma música sem arquivo tem os compassos no seu andamento.",
-            "A banda entra antes do compasso 1? Ajuste **Anacruse** em **Andamento**: o número de tempos antes do compasso 1.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**, ou **Já no playback** quando o playback conta sozinho. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
             "Toque em **Salvar** no topo: tudo aqui é salvo com a música.",
           ],
@@ -1954,7 +1953,6 @@ const music: AreaText = {
           title: "Como ela conta",
           items: [
             "Com **2 compassos** definidos na música, o primeiro compasso conta em meio tempo e o segundo no tempo.",
-            "Uma música que começa antes do tempo 1 conta até a primeira nota. Com **Primeira nota no tempo 4** você lê 1 2 3 e entra no 4.",
             "Se alguém da banda conta em voz alta, o líder abre as opções da contagem e escolhe **Alguém da banda** em **Quem faz a contagem**. Depois aperta **Play** no um: a música começa na hora em cada celular, sem números. **O app** volta a 1 2 3 4. Acima da barra está escrito **Toque no um**.",
             "Quando a contagem termina, a música começa no compasso 1 em todos os celulares (depois de **Retomar**, no compasso em que foi pausada) e o destaque anda com a banda (veja [[follow-the-tempo]]). Se a luz do tempo estiver rodando, ela continua no tempo. A contagem nunca inicia a luz do tempo sozinha.",
           ],

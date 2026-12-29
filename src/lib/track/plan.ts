@@ -8,7 +8,7 @@
  * Bars, sections and lines are a reference: they never start, stop or change a sound.
  */
 import { asSongChart } from '@/lib/ireal';
-import { audioKey, type TempoSegment } from '@/lib/tempoMap';
+import { audioKey, msForBeats, type TempoSegment } from '@/lib/tempoMap';
 import { asOver, liveLines, lyricsHash, type LineTiming } from '@/lib/lineTiming';
 import { beatOfTick, songMeter, tickMs, type Meter } from '@/lib/meter';
 import { msOfTicks, tapLines, ticksOfMs, timingFromTaps, type TapClock } from '@/lib/syncLines';
@@ -153,7 +153,7 @@ export interface Tempo {
 export function temposOf(p: Timed, m: Meter): Tempo[] {
   const segments = p.segments.length ? p.segments : [{ at: p.bar1, bpm: p.bpm }];
   const clock = clockOf({ ...p, segments }, m);
-  const marks = p.marks?.length ? p.marks : tempoLines(segments, p.bar1).map((l) => l.at);
+  const marks = p.marks?.length ? [p.bar1, ...marksAfter(p)] : tempoLines(segments, p.bar1).map((l) => l.at);
   const from = marks.length ? marks : [p.bar1];
   return from.map((start, i) => {
     const next = from[i + 1];
@@ -169,6 +169,33 @@ function averageBpm(segs: TempoSegment[], from: number, next: number | undefined
   if (segs.length < 2) return segs[0]?.bpm ?? null;
   const long = segs.map((s, k) => Math.max(1, (segs[k + 1]?.at ?? next ?? s.at + 30_000) - Math.max(s.at, from)));
   return segs.reduce((n, s, k) => n + s.bpm * long[k], 0) / long.reduce((a, b) => a + b, 0);
+}
+
+/** The changes after bar 1. One the 1 was moved past is kept in `marks`, not read: it is one again when the 1 goes back. */
+const marksAfter = (p: Timed) => p.marks!.slice(1).filter((x) => x > p.bar1 + 0.5);
+
+/**
+ * Bar 1 one beat on (1) or back (-1), along the tempo as the file has it there, so one step undoes the other. Uneven bars
+ * (5/8, 7/8) have beats of two lengths: a step is one tick, and every place is reached.
+ */
+export function bar1Step(p: Timed, m: Meter, way: -1 | 1): number {
+  const segments = p.segments.length ? p.segments : [{ at: p.bar1, bpm: p.bpm }];
+  const ticks = new Set(m.beats).size > 1 ? 1 : ticksPerBeat(m);
+  let left = (ticks * tickMs(m, p.bpm)) / (60000 / p.bpm);
+  let to: number;
+  if (way > 0) to = msForBeats(segments, p.bar1, left);
+  else {
+    let s = segments.length - 1;
+    while (s > 0 && segments[s].at >= p.bar1) s--;
+    let t = p.bar1;
+    for (; s > 0 && left > (t - segments[s].at) / (60000 / segments[s].bpm) + 1e-9; s--) {
+      left -= (t - segments[s].at) / (60000 / segments[s].bpm);
+      t = segments[s].at;
+    }
+    to = t - left * (60000 / segments[s].bpm);
+  }
+  // Without the dust of the sums, so that back is where it was.
+  return Math.round(to * 1e6) / 1e6;
 }
 
 /** Back to the file's own time. Every tempo keeps its bar: one that is moved, or counted faster, takes the ones after it along. */
@@ -187,7 +214,7 @@ export function withTempos(tempos: Tempo[], bar1: number, m: Meter): Pick<TrackP
 }
 
 /** How many times the tempo changes. */
-export const changesIn = (p: Timed) => Math.max(0, (p.marks?.length ?? tempoLines(p.segments, p.bar1).length) - 1);
+export const changesIn = (p: Timed) => (p.marks?.length ? marksAfter(p).length : Math.max(0, tempoLines(p.segments, p.bar1).length - 1));
 
 /** The song's BPM written by hand: the same tempo counted half or double, or the only one there is with no file. Null: another tempo than the file's. */
 export function planWithBpm(p: TrackPlan, bpm: number): TrackPlan | null {

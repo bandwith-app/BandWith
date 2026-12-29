@@ -10607,7 +10607,6 @@ const dict: Dictionary = {
   "The song’s tempo didn’t load. Tap to try again.": "Das Tempo des Songs wurde nicht geladen. Tippe, um es noch einmal zu versuchen.",
   "The 1. The arrow keys move it": "Die 1. Die Pfeiltasten verschieben sie",
   "Move the 1": "Die 1 verschieben",
-  "No room that way: the 1 went to the same beat of another bar.": "Kein Platz in diese Richtung: Die 1 liegt jetzt auf demselben Schlag eines anderen Takts.",
   "Found in the file.": "In der Datei gefunden.",
   "The band comes in on the 1": "Die Band setzt auf der 1 ein",
   "The band comes in 1 beat before the 1": "Die Band setzt 1 Schlag vor der 1 ein",
@@ -10618,6 +10617,8 @@ const dict: Dictionary = {
   "A touch earlier": "Eine Spur früher",
   "A touch later": "Eine Spur später",
   "The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.": "Die App kann beim Tempo danebenliegen. Drück auf Abspielen: Der hohe Klick muss auf die erste Zählzeit jedes Takts fallen.",
+  "The file starts here. Go one beat later until it sounds right.": "Hier beginnt die Datei. Geh einen Schlag später, bis es richtig klingt.",
+  "The 1 can’t go any later. Go one beat earlier until it sounds right.": "Weiter nach hinten geht die 1 nicht. Geh einen Schlag früher, bis es richtig klingt.",
 };
 
 export default dict;
