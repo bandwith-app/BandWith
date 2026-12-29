@@ -446,7 +446,7 @@ export function llmsTxt(): string {
     '',
     ...theFacts(),
     '',
-    'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, subs see only the requests sent to them. The server enforces it.',
+    'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients, or want the click apart from the backing track (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, subs see only the requests sent to them. The server enforces it.',
     '',
     '## Pages',
     '',

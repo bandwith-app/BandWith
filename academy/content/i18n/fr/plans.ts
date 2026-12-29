@@ -13,14 +13,14 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "La formule appartient au groupe, pas à une personne. Chaque groupe commence en **Free**, et Free garde tous les outils. **Pro** donne à un groupe plus de place pour son travail avec les clients. **Bandleader** donne Pro à plusieurs groupes gérés par la même personne, en un seul paiement. Quand une formule peut être choisie, un admin voit les prix et les chiffres exacts dans **Formule**.",
+        text: "La formule appartient au groupe, pas à une personne. Chaque groupe commence en **Free** : la musique, la scène, les gens du groupe et l’argent sont gratuits dans toutes les formules. **Pro** est pour un groupe qui travaille avec des clients, ou qui veut le clic séparé de la bande. **Bandleader** donne Pro à plusieurs groupes gérés par la même personne, en un seul paiement. Quand une formule peut être choisie, un admin voit les prix et les chiffres exacts dans **Formule**.",
       },
       {
         type: "table",
         head: ["Formule", "Pour"],
         rows: [
-          ["**Free**", "Tous les groupes, avec tous les outils et une limite sur la quantité de quelques éléments"],
-          ["**Pro**", "Un groupe qui travaille souvent avec des clients : plus d’événements clients, d’admins, de stockage et d’historique dans les graphiques, et pas de marque BandWith sur les documents"],
+          ["**Free**", "Tous les groupes : tout ce qu’il faut pour jouer, avec une limite sur la quantité de quelques éléments"],
+          ["**Pro**", "Un groupe qui travaille souvent avec des clients, ou qui veut le clic séparé de la bande : plus d’événements clients, d’admins, de stockage et d’historique dans les graphiques, et pas de marque BandWith sur les documents"],
           ["**Bandleader**", "Une personne qui gère deux groupes ou plus : Pro sur chacun d’eux, jusqu’à un certain nombre de groupes"],
         ],
       },
@@ -32,6 +32,7 @@ export const plansTexts: AreaText['articles'] = [
           "**Admins** : combien de personnes gèrent le groupe.",
           "**Stockage** : les fichiers du groupe. Les notes et les fichiers personnels des membres ne comptent jamais.",
           "L’historique dans les graphiques des **Statistiques**.",
+          "Le clic séparé de la bande, d’un côté : avec Pro.",
           "La marque « Fait avec BandWith » sur les PDF des devis et des setlists.",
           "Combien de groupes Free une même personne gère comme admin.",
         ],
@@ -40,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Jamais limité, quelle que soit la formule",
         items: [
-          "Les morceaux, les setlists, l’écran du morceau et la régie.",
+          "Les morceaux, les setlists, l’écran du morceau et la régie, avec la bande telle quelle.",
           "Les setlists gardées sur l’appareil pour jouer sans réseau.",
           "Les membres et les remplaçants.",
           "Les répétitions, les sondages, la discussion, les listes de tâches et le matériel.",

@@ -449,7 +449,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ein Song ohne Tempowechsel läuft mit einem BPM.",
           "Die Tempowechsel gelten nicht, solange die Band ihre eigene Reihenfolge der Teile spielt (siehe [[live-v2-arrangement]]).",
           "Mit Pro kann die App den Klick auch getrennt spielen, auf einer Seite, im Takt mit dem Playback. Das Playback so, wie es ist, bleibt kostenlos.",
-          "Ein Playback über 7 Minuten kann die Tonart nicht wechseln.",
+          "Das Playback wechselt die Tonart mit dem Song, sobald du seine angibst: unter **Ton**, **Diese Datei steht in**. Ein Playback über 7 Minuten kann die Tonart nicht wechseln.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Track, bei Tempo: das in der Datei gefundene Tempo, Takt 1 und die Buttons zum Anhören." },

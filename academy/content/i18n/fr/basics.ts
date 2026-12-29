@@ -279,7 +279,7 @@ const basics: AreaText = {
           type: "list",
           title: "Dans cette version",
           items: [
-            "**Les paroles suivent la bande**: Pour les admins : ajoute une bande et touche Faire suivre les paroles. Change la tonalité du morceau et la bande suit. Avec Pro, tu peux avoir le clic à part, d’un côté (voir [[song-live-settings]]).",
+            "**Les paroles suivent la bande**: Pour les admins : ajoute une bande et touche Faire suivre les paroles. Indique la tonalité du fichier, et la bande change de tonalité avec le morceau. Avec Pro, tu peux avoir le clic à part, d’un côté (voir [[song-live-settings]]).",
             "**Un décompte comme à la batterie**: Le décompte est maintenant 1 2 3 4. Tu entres après le 4. L’admin qui mène choisit qui donne le départ : l’app ou quelqu’un du groupe (voir [[count-in]]).",
             "**Plan de scène et patch**: Pour les admins : dessine la place de chacun, ou touche Suggérer les places. Chaque musicien répond à Comment tu te branches ?, et le patch s’écrit tout seul (voir [[input-list-for-the-engineer]]).",
             "**Une fiche du groupe, prête à partager**: Pour les admins : garde ta scène habituelle dans la fiche technique du groupe et partage-la. Un nouveau concert demande fiche et contrat selon son type, et retient tes choix (voir [[band-rider]]).",

@@ -22,7 +22,7 @@ export const bandPlanSteps = stepsFor(bandPlan, {
       await expect(planSection(c.app)).toContainText(c.app.t('Free for now: every tool, as your role allows.'));
     },
     free: async (c) => {
-      await shows(c, 'Free', c.app.t('Every tool, with limits on how many.'), 'Plan: Free');
+      await shows(c, 'Free', c.app.t('Everything you need to play, with a few limits.'), 'Plan: Free');
       await expect(planSection(c.app).getByRole('list', { name: c.app.t('What your band uses') })).toBeVisible();
     },
     trial: (c) => shows(c, 'Pro', c.app.t('Trial: {count} days left.', { count: 9 }), 'Plan: trial'),

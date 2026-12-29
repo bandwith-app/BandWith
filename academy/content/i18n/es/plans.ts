@@ -13,14 +13,14 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**, y Free tiene todas las herramientas. **Pro** da a una banda más espacio para su trabajo con clientes. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.",
+        text: "El plan es de la banda, no de una persona. Todas las bandas empiezan en **Free**: la música, el escenario, tu gente y tu dinero son gratis en todos los planes. **Pro** es para una banda que trabaja con clientes, o que quiere el clic separado de la pista. **Bandleader** da Pro a varias bandas que lleva la misma persona, con un solo pago. Cuando se puede elegir un plan, un admin ve los precios y los números exactos en **Plan**.",
       },
       {
         type: "table",
         head: ["Plan", "Para"],
         rows: [
-          ["**Free**", "Todas las bandas, con todas las herramientas y un límite en la cantidad de unas pocas cosas"],
-          ["**Pro**", "Una banda que trabaja a menudo con clientes: más eventos con clientes, admins, almacenamiento e historial en los gráficos, y sin la marca de BandWith en los documentos"],
+          ["**Free**", "Todas las bandas: todo lo que necesitas para tocar, con un límite en la cantidad de unas pocas cosas"],
+          ["**Pro**", "Una banda que trabaja a menudo con clientes, o que quiere el clic separado de la pista: más eventos con clientes, admins, almacenamiento e historial en los gráficos, y sin la marca de BandWith en los documentos"],
           ["**Bandleader**", "Una persona que lleva dos o más bandas: Pro en cada una, hasta un número de bandas"],
         ],
       },
@@ -32,6 +32,7 @@ export const plansTexts: AreaText['articles'] = [
           "**Admins**: cuántas personas llevan la banda.",
           "**Almacenamiento**: los archivos de la banda. Las notas y los archivos personales de los miembros nunca cuentan.",
           "El historial de los gráficos de **Estadísticas**.",
+          "El clic separado de la pista, en un lado: con Pro.",
           "La marca «Hecho con BandWith» en los PDF de presupuestos y setlists.",
           "Cuántas bandas Free lleva una persona como admin.",
         ],
@@ -40,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nunca limitado, en ningún plan",
         items: [
-          "Canciones, setlists, la pantalla de la canción y la cabina.",
+          "Canciones, setlists, la pantalla de la canción y la cabina, con la pista tal cual.",
           "Las setlists guardadas en el dispositivo para cuando no hay señal.",
           "Miembros y sustitutos.",
           "Ensayos, encuestas, chat, listas de tareas y equipo.",

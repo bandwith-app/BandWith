@@ -449,7 +449,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Un brano senza cambi di tempo suona a un solo BPM.",
           "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
           "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",
-          "Una base più lunga di 7 minuti non può cambiare tonalità.",
+          "La base cambia tonalità con il brano una volta detta la sua: in **Audio**, **Questo file è in**. Una base più lunga di 7 minuti non può cambiare tonalità.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Traccia, su Tempo: il tempo trovato nel file, la battuta 1 e i pulsanti per ascoltarla." },

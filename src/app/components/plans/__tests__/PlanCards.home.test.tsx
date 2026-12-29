@@ -108,5 +108,8 @@ describe('before the plans start', () => {
     expect(text).toContain(`Client events a month${LIMITS.free.clientEvents}`);
     expect(text).toContain(`Admins${LIMITS.free.admins}`);
     expect(text).toContain('Free bands you can run as admin');
+    // Free is not every tool: the click on one side is Pro's.
+    expect(text).toContain('Click apart from the backing trackWith Pro');
+    expect(text).not.toMatch(/every tool/i);
   });
 });

@@ -44,7 +44,7 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
 ];
 const LATEST: [string, string][] = [
   ['One date you can’t make', 'You can say no to one date of a weekly rehearsal and stay in for the others.'],
-  ['Words that follow the track', 'An admin adds a backing track to a song and can make the words follow it. Change the song’s key and the track changes with it.'],
+  ['Words that follow the track', 'An admin adds a backing track to a song and can make the words follow it. Once an admin has said which key the file is in, the track changes key with the song.'],
   ['The click, apart', 'With Pro, an admin can have the click on one side, apart from the track. The track as it is stays free.'],
   ['Count-in: 1 2 3 4', 'The count is now 1 2 3 4. You come in after 4.'],
   ['A stage plot you can draw', 'An admin puts everyone where they stand, or lets the app suggest the places.'],
@@ -58,7 +58,7 @@ const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pa
 const qa = (): [string, string][] => [
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
   ['How do I update to BandWith 2.0?', updateV2()],
-  ['Does 2.0 cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients every month, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
+  ['Does 2.0 cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
 

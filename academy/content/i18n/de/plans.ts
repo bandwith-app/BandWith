@@ -13,14 +13,14 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Der Tarif gehört der Band, nicht einer Person. Jede Band startet mit **Free**, und Free behält jedes Werkzeug. **Pro** gibt einer Band mehr Platz für ihre Arbeit mit Kunden. **Bandleader** gibt Pro mehreren Bands, die dieselbe Person leitet, mit einer einzigen Zahlung. Wenn ein Tarif gewählt werden kann, sieht ein Admin die Preise und die genauen Zahlen unter **Tarif**.",
+        text: "Der Tarif gehört der Band, nicht einer Person. Jede Band startet mit **Free**: Musik, Bühne, eure Leute und euer Geld sind in jedem Tarif kostenlos. **Pro** ist für eine Band, die mit Kunden arbeitet oder den Klick getrennt vom Playback will. **Bandleader** gibt Pro mehreren Bands, die dieselbe Person leitet, mit einer einzigen Zahlung. Wenn ein Tarif gewählt werden kann, sieht ein Admin die Preise und die genauen Zahlen unter **Tarif**.",
       },
       {
         type: "table",
         head: ["Tarif", "Für"],
         rows: [
-          ["**Free**", "Jede Band, mit jedem Werkzeug und einer Grenze bei der Anzahl einiger weniger Dinge"],
-          ["**Pro**", "Eine Band, die oft mit Kunden arbeitet: mehr Kundenevents, Admins, Speicher und Verlauf in den Diagrammen, und kein BandWith-Zeichen auf den Dokumenten"],
+          ["**Free**", "Jede Band: alles, was ihr zum Spielen braucht, mit einer Grenze bei der Anzahl einiger weniger Dinge"],
+          ["**Pro**", "Eine Band, die oft mit Kunden arbeitet oder den Klick getrennt vom Playback will: mehr Kundenevents, Admins, Speicher und Verlauf in den Diagrammen, und kein BandWith-Zeichen auf den Dokumenten"],
           ["**Bandleader**", "Eine Person, die zwei oder mehr Bands leitet: Pro auf jeder davon, bis zu einer bestimmten Zahl von Bands"],
         ],
       },
@@ -32,6 +32,7 @@ export const plansTexts: AreaText['articles'] = [
           "**Admins**: wie viele Personen die Band leiten.",
           "**Speicher**: die eigenen Dateien der Band. Persönliche Notizen und Dateien der Mitglieder zählen nie.",
           "Der Verlauf in den Diagrammen der **Statistiken**.",
+          "Der Klick getrennt vom Playback, auf einer Seite: mit Pro.",
           "Das Zeichen „Erstellt mit BandWith“ auf Angebots- und Setlist-PDFs.",
           "Wie viele Free-Bands eine Person als Admin leitet.",
         ],
@@ -40,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Nie begrenzt, in keinem Tarif",
         items: [
-          "Songs, Setlists, der Song-Bildschirm und die Regie.",
+          "Songs, Setlists, der Song-Bildschirm und die Regie, mit dem Playback, so wie es ist.",
           "Setlists, die für Orte ohne Netz auf dem Gerät gespeichert sind.",
           "Mitglieder und Vertretungen.",
           "Proben, Umfragen, Chat, To-do-Listen und Equipment.",

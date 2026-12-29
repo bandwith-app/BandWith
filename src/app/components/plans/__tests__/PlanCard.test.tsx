@@ -74,7 +74,7 @@ describe('PlanCard', () => {
 
   it('owner 12-13: Upgrade sits under the text, after the line, and spans the card', () => {
     render(<PlanCard bandId="b1" bandName="Velvet Static" onOpen={vi.fn()} />);
-    const line = screen.getByText('Every tool, with limits on how many.');
+    const line = screen.getByText('Everything you need to play, with a few limits.');
     const upgrade = screen.getByTestId('plan-card-upgrade');
     expect(line.compareDocumentPosition(upgrade) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(upgrade.parentElement).toBe(card());

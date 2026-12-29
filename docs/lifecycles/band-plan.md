@@ -25,7 +25,7 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `start` | The app as in the beta: plans switched off. |
-| `free` | Settings → Plan: Free, "Every tool, with limits on how many." and the meters. *(PlanSection.tsx; planText.ts planLine, planUsageRows)* |
+| `free` | Settings → Plan: Free, "Everything you need to play, with a few limits." and the meters. *(PlanSection.tsx; planText.ts planLine, planUsageRows)* |
 | `trial` | Pro, "Trial: 9 days left."; no meters for the counted limits left (Pro has none written). *(resolvePlan (trial); planLine)* |
 | `pro` | Pro, "Paid by you." *(resolvePlan (paid, active); planLine (is_payer))* |
 | `pastDue` | Still Pro (inside the grace days), "The last payment didn’t go through. Update the card by (the last day of grace) to keep Pro." *(resolvePlan (past_due, grace_days); planLine)* |

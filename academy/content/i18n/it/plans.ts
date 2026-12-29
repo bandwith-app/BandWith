@@ -13,14 +13,14 @@ export const plansTexts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Il piano è della band, non di una persona. Ogni band parte su **Free**, e Free ha tutti gli strumenti. **Pro** dà a una band più spazio per il lavoro con i clienti. **Bandleader** dà Pro a più band gestite dalla stessa persona, con un solo pagamento. Quando si può scegliere un piano, un admin vede i prezzi e i numeri esatti in **Piano**.",
+        text: "Il piano è della band, non di una persona. Ogni band parte su **Free**: musica, palco, persone e soldi sono gratis in ogni piano. **Pro** è per una band che lavora con i clienti, o che vuole il click separato dalla base. **Bandleader** dà Pro a più band gestite dalla stessa persona, con un solo pagamento. Quando si può scegliere un piano, un admin vede i prezzi e i numeri esatti in **Piano**.",
       },
       {
         type: "table",
         head: ["Piano", "Per chi"],
         rows: [
-          ["**Free**", "Ogni band, con tutti gli strumenti e un limite sulla quantità di poche cose"],
-          ["**Pro**", "Una band che lavora spesso con i clienti: più eventi con clienti, admin, spazio e storico dei grafici, e nessun marchio BandWith sui documenti"],
+          ["**Free**", "Ogni band: tutto quello che serve per suonare, con un limite sulla quantità di poche cose"],
+          ["**Pro**", "Una band che lavora spesso con i clienti, o che vuole il click separato dalla base: più eventi con clienti, admin, spazio e storico dei grafici, e nessun marchio BandWith sui documenti"],
           ["**Bandleader**", "Una persona che gestisce due o più band: Pro su ognuna, fino a un certo numero di band"],
         ],
       },
@@ -32,6 +32,7 @@ export const plansTexts: AreaText['articles'] = [
           "**Admin**: quante persone gestiscono la band.",
           "**Spazio**: i file della band. Le note e i file personali dei membri non contano mai.",
           "Lo storico nei grafici di **Statistiche**.",
+          "Il click separato dalla base, su un lato: con Pro.",
           "Il marchio “Fatto con BandWith” sui PDF dei preventivi e delle scalette.",
           "Quante band Free una persona gestisce come admin.",
         ],
@@ -40,7 +41,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "list",
         title: "Mai limitati, su ogni piano",
         items: [
-          "Brani, scalette, la schermata del brano e la regia.",
+          "Brani, scalette, la schermata del brano e la regia, con la base così com’è.",
           "Le scalette salvate sul dispositivo per quando non c’è segnale.",
           "Membri e sostituti.",
           "Prove, sondaggi, chat, checklist e attrezzatura.",

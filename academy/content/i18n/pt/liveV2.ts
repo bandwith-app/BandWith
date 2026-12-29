@@ -449,7 +449,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Uma música sem mudanças de andamento toca em um só BPM.",
           "As mudanças de andamento não são usadas enquanto a banda toca sua própria ordem de seções (veja [[live-v2-arrangement]]).",
           "Com o Pro, o app também pode tocar o clique à parte, em um lado, no tempo do playback. O playback como ele é continua grátis.",
-          "Um playback com mais de 7 minutos não pode mudar de tom.",
+          "O playback muda de tom com a música quando você diz o dele: em **Som**, **Este arquivo está em**. Um playback com mais de 7 minutos não pode mudar de tom.",
         ],
       },
       { type: "shot", id: "live-v2-bar1-found", caption: "Faixa, em Andamento: o andamento encontrado no arquivo, o compasso 1 e os botões para ouvir." },

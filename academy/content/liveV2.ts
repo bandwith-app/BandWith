@@ -454,7 +454,7 @@ export const liveV2Articles: Article[] = [
           "A song with no tempo changes plays at one BPM.",
           "The tempo changes are not used while the band plays its own order of sections (see [[live-v2-arrangement]]).",
           "With Pro, the app can also play the click apart, on one side, in time with the track. The track as it is stays free.",
-          "A track longer than 7 minutes can't change key.",
+          "The track changes key with the song once you say its own: on **Sound**, **This file is in**. A track longer than 7 minutes can't change key.",
         ],
       },
       {

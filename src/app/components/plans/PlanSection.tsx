@@ -395,7 +395,7 @@ export const PlanSection: React.FC = () => {
           <span className="bw-body-sm">
             {buyPlans.length > 0
               ? t('That’s when they open to every band. This band can already subscribe, below.')
-              : t('Free stays free, with every tool. Pro and Bandleader add more room for busy bands.')}
+              : t('Music, the stage, your people and your money are free on every plan. Pro is for bands that work with clients, or want the click apart from the backing track.')}
           </span>
         </div>
       )}

@@ -134,7 +134,7 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'words-follow',
         title: 'Words that follow the track',
-        body: 'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, you can have the click apart, on one side.',
+        body: 'For admins: add a backing track and tap Make the words follow. Say which key the file is in, and the track changes key with the song. With Pro, you can have the click apart, on one side.',
         article: 'song-live-settings',
         bandOnly: true,
       },
