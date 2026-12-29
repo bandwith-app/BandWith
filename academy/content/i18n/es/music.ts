@@ -1324,7 +1324,7 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "La setlist se abre en el segundo panel, junto a la lista de setlists." }],
         },
-        { type: "shot", id: "music-setlist-editor", caption: "El editor de setlists con dos sets, cada uno con su propio Añadir canciones." },
+        { type: "shot", id: "music-setlist-editor", caption: "El editor de setlists, set por set, cada uno con su propio Añadir canciones." },
       ],
     },
     {
@@ -1853,7 +1853,7 @@ const music: AreaText = {
             { role: "member", text: "Ve el resultado mientras toca. No puede cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "El editor de la canción, Detalles: el BPM y el compás, y luego Pista con su archivo, Tempo, secciones, letra y la cuenta." },
+        { type: "shot", id: "song-live-fields", caption: "El editor de la canción, Detalles: Pista con la base, Haz que la letra siga y la cuenta." },
       ],
     },
     {

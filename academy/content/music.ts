@@ -1368,7 +1368,7 @@ const music: AreaModule = {
           type: "devices",
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "The setlist opens in the second pane, beside the list of setlists." }],
         },
-        { type: "shot", id: "music-setlist-editor", caption: "The setlist editor with two sets, each with its own Add songs." },
+        { type: "shot", id: "music-setlist-editor", caption: "The setlist editor, set by set, each with its own Add songs." },
       ],
     },
     {
@@ -1921,7 +1921,7 @@ const music: AreaModule = {
             { role: "member", text: "Sees the result while playing. Can't change it." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "The song's editor, Details: the BPM and the time, then Track with the backing track, Tempo, sections, lyrics and the count-in." },
+        { type: "shot", id: "song-live-fields", caption: "The song’s editor, Details: Track with the backing track, Make the words follow and the count-in." },
       ],
     },
     {

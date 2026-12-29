@@ -1365,7 +1365,7 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "La scaletta si apre nel secondo pannello, accanto all’elenco delle scalette." }],
         },
-        { type: "shot", id: "music-setlist-editor", caption: "L’editor della scaletta con due set, ciascuno con il suo Aggiungi brani." },
+        { type: "shot", id: "music-setlist-editor", caption: "L’editor della scaletta, set per set, ciascuno con il suo Aggiungi brani." },
       ],
     },
     {
@@ -1918,7 +1918,7 @@ const music: AreaText = {
             { role: "member", text: "Vede il risultato mentre suona. Non può cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "L’editor del brano, Dettagli: il BPM e il metro, poi Traccia con la base, Tempo, sezioni, testo e il conteggio." },
+        { type: "shot", id: "song-live-fields", caption: "L’editor del brano, Dettagli: Traccia con la base, Fai seguire il testo e il conteggio." },
       ],
     },
     {
