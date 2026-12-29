@@ -79,7 +79,8 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
   ];
   const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
   const looped = plan.sections[track.sel];
-  /** The song on its bars, Play and the tabs: held on top, or on a short screen scrolled with the rest. */
+  /** The song on its bars, Play and the tabs: held on top; on a short screen, or with larger text on one not tall, scrolled with the rest. */
+  const rides = short || (large && tight);
   const head = (
     <>
       <TrackTimeline track={track} />
@@ -132,9 +133,9 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
       overline={track.draft.title || t('New song')}
       closeLabel={ear ? t('Stop marking') : t('Back to the song')}
       headerAction={<IconButton label={t('Undo')} icon={<RotateCcw />} disabled={!track.canUndo || !!ear} onClick={track.undo} />}
-      top={short || (ear && (tight || large)) ? undefined : head}
+      top={rides || (ear && (tight || large)) ? undefined : head}
     >
-      {short && !ear && <div className="-mx-4">{head}</div>}
+      {rides && !ear && <div className="-mx-4">{head}</div>}
       <div data-track={tab} className={cn('w-full max-w-[720px] mx-auto flex flex-col', ear ? 'h-full min-h-0 gap-2 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:gap-4' : 'pt-3 pb-10 gap-5')}>
         {ear ? (
           // The words and the taps share the screen: the words above (beside, on a short one), the taps always there.

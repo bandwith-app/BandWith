@@ -123,7 +123,8 @@ export const TrackLyrics: React.FC<{ track: Track; onDone: () => void }> = ({ tr
                   <span className="bw-label-xs normal-case tabular-nums text-muted-foreground">{placeText(at, track.meter, t)}</span>
                 </button>
                 {on && (
-                  <div className="flex flex-wrap items-center gap-2 px-2 pb-2">
+                  // A chip is pressed a little above itself: that room is its own, not the line's.
+                  <div className="flex flex-wrap items-center gap-2 px-2 pt-1.5 pb-2">
                     {steps.map((x) => <Selector key={x.label} size="md" selected={false} action ariaLabel={x.label} onClick={() => move(l.i, x.by)}>{`${x.sign} ${x.text}`}</Selector>)}
                     <PillButton size="sm" variant="ghost" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={() => track.go(Math.max(0, track.msAt(at - num / 2)))}>{t('Hear it')}</PillButton>
                   </div>
