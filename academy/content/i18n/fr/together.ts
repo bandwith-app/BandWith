@@ -130,7 +130,7 @@ const together: AreaText = {
           title: "Qui est prévenu",
           items: [
             "Une nouvelle date ou heure de début redemande : ceux qui avaient dit oui repassent à « sans réponse » et reçoivent « Répétition déplacée » avec la question. Ceux qui avaient refusé sont seulement prévenus de la nouvelle date.",
-            "Une répétition récurrente a une seule réponse par membre pour toute la série : déplacer la série (un autre jour ou une autre heure de début) redemande à tout le monde ; déplacer **Seulement cette date** redemande seulement pour cette date, et la série garde ses réponses.",
+            "Une répétition récurrente a une seule réponse par membre pour toute la série : déplacer la série (un autre jour ou une autre heure de début) redemande à tout le monde ; déplacer **Seulement cette date** redemande seulement pour cette date, et la série garde ses réponses. Un membre peut aussi dire non à une seule date ([[answer-a-rehearsal-invite]]).",
             "Une nouvelle heure de fin ou un nouveau lieu envoient une notification « Répétition modifiée » et un push aux personnes de la répétition.",
             "Les membres que tu ajoutes à l’effectif reçoivent l’invitation « Nouvelle répétition ».",
           ],
@@ -229,7 +229,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. Deux choses peuvent se faire sur une seule date : l’annuler (**Annuler cette date**, voir [[delete-a-rehearsal]]) et la modifier : quand tu changes le titre, la date, un horaire, le lieu, les notes ou le coût, **Quelles dates modifier ?** propose **Cette date** ou **Toutes les dates**. Une date modifiée seule devient une répétition à part. La formation et les morceaux valent pour toutes les dates.",
+          text: "Toutes les dates d’une série partagent la même répétition : un seul effectif, une seule réponse par membre, une seule setlist. Deux choses peuvent se faire sur une seule date : l’annuler (**Annuler cette date**, voir [[delete-a-rehearsal]]) et la modifier : quand tu changes le titre, la date, un horaire, le lieu, les notes ou le coût, **Quelles dates modifier ?** propose **Cette date** ou **Toutes les dates**. Une date modifiée seule devient une répétition à part. La formation et les morceaux valent pour toutes les dates. Chaque membre peut quand même dire non à une seule date ([[answer-a-rehearsal-invite]]).",
         },
       ],
     },

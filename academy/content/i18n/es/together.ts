@@ -126,7 +126,7 @@ const together: AreaText = {
           title: "A quién se avisa",
           items: [
             "Una fecha u hora de inicio nuevas vuelven a preguntar: quien dijo que sí vuelve a «sin respuesta» y recibe «Ensayo movido» con la pregunta. Quien rechazó solo recibe la nueva fecha.",
-            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas.",
+            "Un ensayo que se repite tiene una sola respuesta por miembro para toda la serie: mover la serie (otro día u hora de inicio) vuelve a preguntar a todos; mover **Solo esta fecha** vuelve a preguntar solo para esa fecha, y la serie mantiene sus respuestas. Un miembro también puede decir que no a una sola fecha ([[answer-a-rehearsal-invite]]).",
             "Una hora de fin o un lugar nuevos envían una notificación y una push «Ensayo actualizado» a las personas del ensayo.",
             "Los miembros que añades a la plantilla reciben la invitación «Nuevo ensayo».",
           ],
@@ -201,7 +201,7 @@ const together: AreaText = {
             ["Mensual", "MENSUAL"],
           ],
         },
-        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Dos cosas se pueden hacer con una sola fecha: cancelarla (**Cancelar esta fecha**, consulta [[delete-a-rehearsal]]) y cambiarla: al cambiar el título, la fecha, una hora, el lugar, las notas o el coste, **¿Qué fechas cambiar?** ofrece **Esta fecha** o **Todas las fechas**. Una fecha cambiada por separado pasa a ser un ensayo propio. La formación y las canciones son para todas las fechas." },
+        { type: "note", tone: "warning", text: "Todas las fechas de una serie comparten el mismo ensayo: una plantilla, una respuesta por miembro, una setlist. Dos cosas se pueden hacer con una sola fecha: cancelarla (**Cancelar esta fecha**, consulta [[delete-a-rehearsal]]) y cambiarla: al cambiar el título, la fecha, una hora, el lugar, las notas o el coste, **¿Qué fechas cambiar?** ofrece **Esta fecha** o **Todas las fechas**. Una fecha cambiada por separado pasa a ser un ensayo propio. La formación y las canciones son para todas las fechas. Aun así, cada miembro puede decir que no a una sola fecha ([[answer-a-rehearsal-invite]])." },
       ],
     },
     {
