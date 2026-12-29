@@ -119,16 +119,26 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     setAsked(false);
   };
   React.useEffect(() => leave, [file]);
-  const enter = async () => {
+  /** The times it has are needed to make or check the plan. */
+  const toMake = state === 'new' || state === 'otherFile' || state === 'otherLyrics';
+  const enter = async (tapped = false) => {
     if (stop.current) return;
     // The file and what the song has of its times are both read first.
     if ((file && !sound) || !clock.ready) return setAsked(true);
+    // Not read is not the same as no times: nothing is measured over what the song may have.
+    if (file && toMake && clock.unread) {
+      setAsked(tapped);
+      if (tapped) clock.reread();
+      return;
+    }
     setAsked(false);
     const stale = !!draft.plan && planStale(draft.plan, clock.row);
-    if (state === 'new' || state === 'otherFile' || state === 'otherLyrics' || stale) {
+    if (toMake || stale) {
       const before = gridHad(clock, draft);
-      let grid = file && state !== 'otherLyrics' ? before : null;
-      if (file && (state !== 'otherLyrics' || stale) && !grid) {
+      // Changed lyrics alone keep the plan's tempo; timed again elsewhere, the song's is read.
+      const its = state !== 'otherLyrics' || stale;
+      let grid = file && its ? before : null;
+      if (file && its && !grid) {
         const run = (stop.current = new AbortController());
         setPart(0);
         try {
@@ -162,6 +172,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     if (listening) return t('Listening for the beat, {n}%', { n: Math.round(part * 100) });
     if (file && sound === null && (there || plan)) return t('This device can’t read the file');
     if (asked) return t('Reading the file…');
+    if (file && toMake && clock.unread) return t('The song’s tempo didn’t load. Tap to try again.');
     if (state === 'new') return file ? t('3 short checks, by ear') : t('Optional. Needs no file.');
     if (state === 'otherFile') return t('Another file: check the tempo');
     if (state === 'otherLyrics') return t('The lyrics changed: check them');
@@ -210,7 +221,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
         <div data-editor-step="start">
           <div data-editor-step="changes">
             <div data-editor-step="parts" className="flex flex-col gap-2">
-              <OpenRow icon={<ListMusic />} label={file ? t('Make the words follow') : t('Count the song in bars')} hint={hint} onClick={() => void enter()} />
+              <OpenRow icon={<ListMusic />} label={file ? t('Make the words follow') : t('Count the song in bars')} hint={hint} onClick={() => void enter(true)} />
               {(listening || (asked && sound === undefined)) && (
                 <PillButton size="md" variant="ghost" fullWidth={false} className="self-start" onClick={leave}>
                   {t('Cancel')}

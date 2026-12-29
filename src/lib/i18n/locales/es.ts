@@ -10617,6 +10617,7 @@ const dict: Dictionary = {
   "Start the song again to hear it.": "Vuelve a empezar la canción para oírla.",
   "The other device saved it {when}.": "El otro dispositivo la guardó {when}.",
   "The other screen saved it {when}.": "La otra pantalla la guardó {when}.",
+  "The song’s tempo didn’t load. Tap to try again.": "No se cargó el tempo de la canción. Toca para volver a intentarlo.",
 };
 
 export default dict;
