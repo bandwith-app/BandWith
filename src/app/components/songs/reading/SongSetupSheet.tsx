@@ -195,7 +195,7 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         </div>
         {goesOn && (
           <div className="mt-5 pt-3 border-t border-border">
-            <Setting label={t('Next song starts by itself')} hint={t('In a setlist, when a song ends')}>
+            <Setting label={t('Next song starts by itself')} hint={t('In this setlist, when a song ends')}>
               <Toggle aria-label={t('Next song starts by itself')} checked={goesOn.on} onCheckedChange={goesOn.set} />
             </Setting>
           </div>

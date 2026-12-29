@@ -44,6 +44,8 @@ export interface SheetAction {
   disabled?: boolean;
   /** The row opens something further (a chevron instead of nothing). */
   more?: boolean;
+  /** A switch: on or off, turned where it is. The sheet stays, to see it turned. */
+  on?: boolean;
 }
 
 /** One row of an action sheet: 56 px, icon, label, optional hint. */
@@ -53,7 +55,10 @@ const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; /** The one
     disabled={action.disabled || !!busy}
     aria-busy={busy === action.key || undefined}
     data-action={action.key}
+    role={action.on === undefined ? undefined : 'switch'}
+    aria-checked={action.on}
     onClick={() => {
+      if (action.on !== undefined) return action.onSelect();
       if (action.work) return onWork(action);
       // The sheet goes first, so what the action opens is on top of the screen, not under the sheet.
       onDone();
@@ -80,6 +85,11 @@ const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; /** The one
         </span>
       )}
     </span>
+    {action.on !== undefined && (
+      <span aria-hidden className={cn('inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors', action.on ? 'bg-surface-inverse' : 'bg-foreground/15')}>
+        <span className={cn('block size-6 rounded-full transition-transform', action.on ? 'translate-x-5 bg-surface-inverse-foreground' : 'bg-white')} />
+      </span>
+    )}
     {action.more && <ChevronRight className="w-5 h-5 shrink-0 opacity-70" aria-hidden />}
   </button>
 );

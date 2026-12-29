@@ -180,17 +180,26 @@ test('a cut version: a section taken out takes its lines with it, and Undo bring
   await expect(track.locator('[data-skipped]')).toHaveCount(0);
 });
 
-test('in a setlist: a song ends and the next one starts; off in My setup, it doesn’t', async ({ app }) => {
+test('in a setlist: a song ends and the next one starts; off in its Options, it doesn’t', async ({ app }) => {
   test.slow();
   await serveTrack(app);
   await setlistOf(app, 'Rooftop set', ['Ferry Lights', 'Valerie'], (of) => {
     of('Valerie').audio_url = of('Ferry Lights').audio_url;
   });
   for (const goesOn of [true, false]) {
-    if (!goesOn) await app.page.evaluate(() => localStorage.setItem('bw-setlist-goes-on', 'off'));
     const panel = await openSetlist(app, 'Rooftop set');
-    // Chosen once, in My setup, for every setlist: not on each song's row (Antonio, Dec 29).
-    await expect(panel.getByRole('button', { name: /^(Continue|Stop)/ })).toHaveCount(0);
+    // A choice of the setlist, in its Options: not on each song's row (Antonio, Dec 29).
+    await expect(panel.getByRole('switch')).toHaveCount(0);
+    if (!goesOn) {
+      await panel.getByRole('button', { name: app.t('Options'), exact: true }).click();
+      const its = app.page.getByRole('switch', { name: app.t('Next song starts by itself') });
+      await expect(its).toHaveAttribute('aria-checked', 'true');
+      await its.click();
+      await expect(its).toHaveAttribute('aria-checked', 'false');
+      await app.check('Setlist: Options, the next song waits');
+      await app.page.keyboard.press('Escape');
+      await expect(its).toHaveCount(0);
+    }
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     await playing(app);
     await nearTheEnd(app);

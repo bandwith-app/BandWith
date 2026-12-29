@@ -1347,7 +1347,7 @@ const music: AreaText = {
           type: "p",
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
-        { type: "p", text: "Para tocar inteiro, abra a setlist e toque em **Tocar a setlist**: a página de cada música abre em sequência, e a próxima começa sozinha. **Meus ajustes** desliga isso, com **A próxima música começa sozinha**. Ou toque em uma música: a página dela abre com a anterior e a próxima embaixo, e deslizar muda de música. Todos na banda podem fazer isso (veja [[read-a-song]])." },
+        { type: "p", text: "Para tocar inteiro, abra a setlist e toque em **Tocar a setlist**: a página de cada música abre em sequência, e a próxima começa sozinha. Nas **Opções** da setlist, **A próxima música começa sozinha** desliga isso, só para essa setlist. Ou toque em uma música: a página dela abre com a anterior e a próxima embaixo, e deslizar muda de música. Todos na banda podem fazer isso (veja [[read-a-song]])." },
         { type: "p", text: "Você também pode começar no bandwith.fun, com o criador de setlists gratuito: toque lá em **Bring it to BandWith**. Com conta nova, as músicas ficam no seu repertório e a setlist fica pronta quando a banda é criada. Com uma conta que você já tem, o app mostra **Sua setlist está aqui**: adicione ali à sua banda (você precisa ser admin), ou em **Agora não** e encontre depois em Músicas e setlists." },
         {
           type: "note",

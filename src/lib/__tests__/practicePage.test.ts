@@ -22,6 +22,7 @@ import {
   practiceSides,
   practiceStep,
   returnToPractice,
+  setlistGoesOn,
   setSetlistGoesOn,
   startPractice,
   takePracticePage,
@@ -107,13 +108,29 @@ describe('open on its page', () => {
   });
 
   it('switched off: a song that ends stays there', async () => {
-    setSetlistGoesOn(false);
+    setSetlistGoesOn('sl', false);
     open();
     await play(0);
     ends();
     expect(now()).toBe('Ferry Lights');
     practiceStep(1);
     expect(now()).toBe('Superstition');
+  });
+
+  it('each setlist has its own: off in one, another goes on', async () => {
+    setSetlistGoesOn('another', false);
+    open();
+    await play(0);
+    ends();
+    expect(now()).toBe('Superstition');
+  });
+
+  it('switched off before 2.1, for every setlist: off where nothing was chosen, and one switched on goes on', () => {
+    localStorage.setItem('bw-setlist-goes-on', 'off');
+    expect(setlistGoesOn('sl')).toBe(false);
+    setSetlistGoesOn('sl', true);
+    expect(setlistGoesOn('sl')).toBe(true);
+    expect(setlistGoesOn('another')).toBe(false);
   });
 
   it('the last one ends: it is over, still open on it', async () => {

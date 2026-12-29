@@ -416,7 +416,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const marks = useBandMarks();
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
-  const [goesOn, setGoesOn] = useState(setlistGoesOn);
+  /** "Next song starts by itself" was changed, in the setlist's Options or on the song page: read again. */
+  const [goesOnSet, setGoesOnSet] = useState(0);
+  const setGoesOn = useCallback((setlistId: string | null | undefined, on: boolean) => {
+    setSetlistGoesOn(setlistId, on);
+    setGoesOnSet((n) => n + 1);
+  }, []);
   const setPage = setPageOpen && practice?.page ? practice : null;
   /** The setlist's page goes over what is open, but never over its own song: Resume brings back both, the song first. */
   const songInFront = useRef(false);
@@ -2239,13 +2244,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
-      goesOn,
-      setGoesOn: (on) => {
-        setSetlistGoesOn(on);
-        setGoesOn(on);
-      },
+      goesOn: setlistGoesOn(setlistId),
+      setGoesOn: (on) => setGoesOn(setlistId, on),
     };
-  }, [setPage, songsById, goesOn, isAdmin, look, t]);
+  }, [setPage, songsById, goesOnSet, setGoesOn, isAdmin, look, t]);
 
   // One song large, the others flat under it. Beside filters, only over the whole list.
   const learning = viewMode === 'songs' && !all && !mine && !searchQuery && (!hubShell || songFilter === 'all') ? shownSongs.filter((x) => x.status === 'learning') : [];
@@ -3090,6 +3092,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // While it plays the bar is the player's, and Edit is here.
           ...(running && songPages && !editMode && canEditThis && !editorLoadFailed
             ? [{ key: 'edit', label: t('Edit setlist'), icon: <Pencil />, onSelect: () => setSetlistEditing(true) }]
+            : []),
+          // What this setlist does when it is played here: a thing of its own, never on its songs' rows.
+          ...(songPages && !editMode && editingSetlistId && !editorLoadFailed && editorRows.length > 1
+            ? [{ key: 'goes-on', label: t('Next song starts by itself'), hint: t('In this setlist, when a song ends'), icon: <ListMusic />, on: setlistGoesOn(editingSetlistId), onSelect: () => setGoesOn(editingSetlistId, !setlistGoesOn(editingSetlistId)) }]
             : []),
           // Not while the setlist is being changed: the rehearsal takes the saved one.
           ...(onNewRehearsal && canEditThis && !editMode && !own && editorBandRef.current.id && editorRows.length > 0

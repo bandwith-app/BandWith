@@ -1350,7 +1350,7 @@ const music: AreaModule = {
           type: "p",
           text: "After you save, the band's active members get one push with what changed, for example “Setlist updated · Rooftop set” and “Leo M.: 2 songs moved, 1 added.” A rename is mentioned only when no song changed.",
         },
-        { type: "p", text: "To run through it, open the setlist and tap **Play setlist**: each song's page opens in turn, and the next song starts by itself. **My setup** turns that off, with **Next song starts by itself**. Or tap one song: its page opens with the song before and the one after at the bottom, and a swipe changes song. Everyone in the band can do it (see [[read-a-song]])." },
+        { type: "p", text: "To run through it, open the setlist and tap **Play setlist**: each song's page opens in turn, and the next song starts by itself. In the setlist's **Options**, **Next song starts by itself** turns that off, for that setlist only. Or tap one song: its page opens with the song before and the one after at the bottom, and a swipe changes song. Everyone in the band can do it (see [[read-a-song]])." },
         { type: "p", text: "You can also start on bandwith.fun, with the free setlist maker: tap **Bring it to BandWith** there. With a new account, its songs are in your repertoire and the setlist is ready once the band is created. With an account you already have, the app shows **Your setlist is here**: add it to your band there (you need to be its admin), or **Not now** and find it later in Songs & setlists." },
         {
           type: "note",

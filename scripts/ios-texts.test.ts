@@ -41,7 +41,7 @@ const NOT_ON_IOS_FILES: Record<string, string> = {
 const files = (dir: string): string[] =>
   readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) => {
     const p = `${dir}/${d.name}`;
-    if (d.isDirectory()) return d.name === '__tests__' || p === 'src/lib/i18n/locales' ? [] : files(p);
+    if (d.isDirectory()) return d.name === '__tests__' || p === 'src/test' || p === 'src/lib/i18n/locales' ? [] : files(p);
     return /\.tsx?$/.test(d.name) && !/\.(test|d)\.tsx?$/.test(d.name) ? [p] : [];
   });
 

@@ -64,7 +64,7 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { MiniPlayer } from '@/app/components/ui/MiniPlayer';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
-import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession, returnToPractice, setlistGoesOn, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 import { handleBackFromStack } from '@/lib/backStack';
 import { setDeviceAccount } from '@/lib/deviceAccount';
@@ -194,10 +194,19 @@ describe('from the setlist', () => {
     expect(await under()).toBe(false);
   });
 
-  it('what comes after a song isn’t on its row: chosen once, in My setup', async () => {
+  it('what comes after a song isn’t on its row: a switch of this setlist, in its Options', async () => {
     await openSet();
     expect(screen.getByText('Tap a key to change it only here.')).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: /^(Continue|Stop)/ })).toEqual([]);
+    const pane = screen.getByText('Tap a key to change it only here.').closest<HTMLElement>('.bw-pane-detail')!;
+    fireEvent.click(within(pane).getByRole('button', { name: 'Options' }));
+    const its = () => screen.getByRole('switch', { name: /Next song starts by itself/ });
+    expect(its().getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(its());
+    // Turned where it is: the sheet stays.
+    expect(its().getAttribute('aria-checked')).toBe('false');
+    expect(setlistGoesOn('sl-1')).toBe(false);
+    expect(setlistGoesOn('sl-2')).toBe(true);
   });
 
   it('Play setlist: its first song starts', async () => {

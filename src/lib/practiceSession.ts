@@ -88,18 +88,34 @@ export interface PracticeSession {
   closed?: boolean;
 }
 
-/** This device: at the end of a song the next one starts by itself (on until switched off). */
+/** At the end of a song the next one starts by itself: on until switched off. Of every setlist, until 2.1. */
 export const GOES_ON_KEY = 'bw-setlist-goes-on';
-export const setlistGoesOn = (): boolean => {
+/** Of one setlist, on this device: { setlist: on }. */
+export const SETS_GO_ON_KEY = 'bw-setlists-go-on';
+/** No more than this many are kept: the last ones chosen. */
+const MOST_SETS = 200;
+const setsGoOn = (): Record<string, boolean> => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(SETS_GO_ON_KEY) || '{}');
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {};
+  } catch {
+    return {};
+  }
+};
+export const setlistGoesOn = (setlistId?: string | null): boolean => {
+  const its = setlistId ? setsGoOn()[setlistId] : undefined;
+  if (typeof its === 'boolean') return its;
   try {
     return localStorage.getItem(GOES_ON_KEY) !== 'off';
   } catch {
     return true;
   }
 };
-export const setSetlistGoesOn = (on: boolean): void => {
+export const setSetlistGoesOn = (setlistId: string | null | undefined, on: boolean): void => {
   try {
-    localStorage.setItem(GOES_ON_KEY, on ? 'on' : 'off');
+    if (!setlistId) return localStorage.setItem(GOES_ON_KEY, on ? 'on' : 'off');
+    const { [setlistId]: _was, ...others } = setsGoOn();
+    localStorage.setItem(SETS_GO_ON_KEY, JSON.stringify(Object.fromEntries([...Object.entries(others), [setlistId, on] as const].slice(-MOST_SETS))));
   } catch {
     /* as it was */
   }
@@ -382,7 +398,7 @@ export function startPractice(
  */
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song has just ended. */ ended?: boolean } = {}): boolean {
   if (!session) return false;
-  if (opts.ended && session.page && !setlistGoesOn()) return false;
+  if (opts.ended && session.page && !setlistGoesOn(session.setlistId)) return false;
   const reader = !session.name || readerOnSession();
   const next = songAt(session, delta, reader);
   if (next === null) {

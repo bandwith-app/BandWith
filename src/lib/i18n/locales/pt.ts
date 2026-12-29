@@ -8919,7 +8919,7 @@ const dict: Dictionary = {
   "Previous song: {title}": "Música anterior: {title}",
   "{n} of {total}": "{n} de {total}",
   "Next song starts by itself": "A próxima música começa sozinha",
-  "In a setlist, when a song ends": "Em uma setlist, quando uma música termina",
+  "In this setlist, when a song ends": "Nesta setlist, quando uma música termina",
   "This song’s sound can’t play here: the setlist goes on without it.": "O som desta música não toca aqui: a setlist continua sem ele.",
   "Previous": "Anterior",
   "Key in this setlist": "Tom nesta setlist",
