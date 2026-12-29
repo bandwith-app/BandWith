@@ -74,6 +74,26 @@ beforeEach(() => {
 });
 afterEach(() => stopPlayer());
 
+describe('an M4A from Drive on an iPhone or iPad (Gianluca, 12-29)', () => {
+  it('plays with its type said, and is let go with the song', async () => {
+    const m4a = Uint8Array.from({ length: 32 }, (_, i) => 'ftypM4A '.charCodeAt(i - 4) || 0);
+    files.head = btoa(String.fromCharCode(...m4a.slice(0, 16)));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ arrayBuffer: async () => m4a.slice().buffer })));
+    const [make, drop] = [URL.createObjectURL, URL.revokeObjectURL];
+    URL.createObjectURL = vi.fn(() => 'blob:m4a');
+    const gone = (URL.revokeObjectURL = vi.fn());
+    try {
+      await playTrack(track, DRIVE);
+      expect(src[src.length - 1]).toBe('blob:m4a');
+      stopPlayer();
+      expect(gone).toHaveBeenCalledWith('blob:m4a');
+    } finally {
+      Object.assign(URL, { createObjectURL: make, revokeObjectURL: drop });
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 const state = () => renderHook(() => usePlayer()).result.current;
 
 describe('mini player and Google Drive links', () => {

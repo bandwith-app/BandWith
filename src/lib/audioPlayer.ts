@@ -3,6 +3,7 @@ import { playsFromSong, type PlayedSong } from './track/live';
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
+import { deviceSoundUrl } from './deviceSound';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
 import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
@@ -208,13 +209,16 @@ async function nativeDriveCopy(url: string, id: string, token: number): Promise<
     throw page ? Object.assign(new Error('not audio'), { drive: true }) : e;
   });
   const { uri } = await Filesystem.getUri(at);
+  const sound = await deviceSoundUrl(uri);
   if (!linkPending(token)) {
     // Stopped, or another song or recording started, while it came down.
+    if (sound.startsWith('blob:')) URL.revokeObjectURL(sound);
     await dropFile(path);
     throw new Error('stale');
   }
   copy = path;
-  return Capacitor.convertFileSrc(uri);
+  if (sound.startsWith('blob:')) blobUrl = sound;
+  return sound;
 }
 
 const element = (): HTMLAudioElement => {

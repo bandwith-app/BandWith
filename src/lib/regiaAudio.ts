@@ -33,6 +33,7 @@
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
+import { deviceSoundUrl } from './deviceSound';
 import { mayBeOggOpus, needsRewrap, playableSound } from './oggOpus';
 import { downloadWhole, isMissing, isPart, sizeOnServer, sweepParts } from './nativeDownload';
 import { PLAYER_DIR, SAVED_AUDIO_CHANGED } from './savedAudioEvent';
@@ -1073,7 +1074,7 @@ async function copyUrl(ref: string, any = false): Promise<string | null> {
     if (Capacitor.isNativePlatform()) {
       if (!any && owner && isOnline() && (await unsureOf(owner))[key]) return null;
       const uri = owner ? await nativeUri(owner, key) : await legacyNativeUri(key);
-      return uri ? Capacitor.convertFileSrc(uri) : null;
+      return uri ? await deviceSoundUrl(uri) : null;
     }
     const at = owner ? webKey(owner, key) : key;
     const stored = await idb<StoredAudio | undefined>('readonly', (s) => s.get(at) as IDBRequest<StoredAudio | undefined>);
