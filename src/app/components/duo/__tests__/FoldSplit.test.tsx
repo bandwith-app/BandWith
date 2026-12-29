@@ -194,9 +194,9 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
           // Cy: none of these dates. It is an answer too, as in the Calendar (walk B9).
           unavailable: [{ user_id: 'u3' }],
           options: [
-            { id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', created_at: '', vote_count: 2, has_voted: true,
+            { id: 'o1', poll_id: 'p', proposed_date: '2099-11-18', start_time: '19:00', created_at: '', vote_count: 2, has_voted: true,
               votes: [{ id: 'v1', poll_id: 'p', option_id: 'o1', user_id: 'u1', created_at: '' }, { id: 'v2', poll_id: 'p', option_id: 'o1', user_id: 'u2', created_at: '' }] },
-            { id: 'o2', poll_id: 'p', proposed_date: '2026-11-19', start_time: '19:00', created_at: '', vote_count: 0, votes: [] },
+            { id: 'o2', poll_id: 'p', proposed_date: '2099-11-19', start_time: '19:00', created_at: '', vote_count: 0, votes: [] },
           ],
         }}
         members={[{ id: 'u1', name: 'Me' }, { id: 'u2', name: 'Bo' }, { id: 'u3', name: 'Cy' }]}
@@ -215,6 +215,29 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     expect(onClose).toHaveBeenCalled();
   });
 
+  // Trial, Dec 29: a poll still offered the day before.
+  it('FindADateMode: a passed date is read, not tapped, and never the one to lock; with every date gone it says so', () => {
+    const onLock = vi.fn();
+    const at = (id: string, proposed_date: string, vote_count: number) => ({ id, poll_id: 'p', proposed_date, start_time: '19:00', created_at: '', vote_count, votes: [] });
+    const mode = (options: ReturnType<typeof at>[]) => (
+      <FindADateMode
+        poll={{ id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin', title: 'Rehearsal', status: 'polling', created_at: '', updated_at: '', total_members_count: 3, options }}
+        currentUserId="u1" isAdmin onToggleVote={() => {}} onLock={onLock} onNoneWork={() => {}} onDetails={() => {}}
+      />
+    );
+    tabletop();
+    const { rerender } = render(mode([at('gone', '2020-11-18', 3), at('left', '2099-11-19', 1)]));
+    const pads = () => screen.getAllByRole('button').filter((b) => /1[89]/.test(b.textContent ?? '') && b.hasAttribute('aria-pressed')) as HTMLButtonElement[];
+    expect(pads().map((b) => b.disabled)).toEqual([true, false]);
+    screen.getByText(/^Lock /).closest('button')!.click();
+    expect(onLock).toHaveBeenCalledWith('left');
+    rerender(mode([at('gone', '2020-11-18', 3)]));
+    expect(screen.getByText('All the dates have passed')).toBeInTheDocument();
+    expect(screen.getByText('Lock a date').closest('button')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'None of these dates' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
+  });
+
   // App 2.0: the Planner lists a poll as a row, so what its card had (another
   // date than the top pick, Delete poll, place and notes) opens from here.
   it.each([[true, 'Details · Lock in'], [false, 'Details']])('FindADateMode (admin %s) opens the rest of the poll', (isAdmin, name) => {
@@ -225,7 +248,7 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
         poll={{
           id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin', title: 'Rehearsal', status: 'polling',
           created_at: '', updated_at: '', total_members_count: 3,
-          options: [{ id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', created_at: '', vote_count: 0, votes: [] }],
+          options: [{ id: 'o1', poll_id: 'p', proposed_date: '2099-11-18', start_time: '19:00', created_at: '', vote_count: 0, votes: [] }],
         }}
         currentUserId="u1"
         isAdmin={isAdmin}

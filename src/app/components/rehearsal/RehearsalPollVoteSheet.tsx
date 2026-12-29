@@ -34,7 +34,9 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { notifyProposalDeclined } from '@/lib/services/pollNotices';
 import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
+import { todayLocal } from '@/lib/dates';
 import { isPollGone } from '@/lib/pollAsks';
+import { isPollDatePassed, isPollOver, pollDatesLeft } from '@/lib/pollDates';
 import type { Notification } from '@/lib/services/notifications';
 import { PollDetails } from './PollDetails';
 import { PollSubAnswers } from './PollSubAnswers';
@@ -222,7 +224,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   }, [storedDeclinedAll]);
 
   // After the vote-by deadline (117) the database refuses votes.
-  const votingClosed = !!poll && poll.status === 'polling' && isPollVotingClosed(poll);
+  const over = !!poll && poll.status === 'polling' && isPollOver(poll);
+  const votingClosed = over || (!!poll && poll.status === 'polling' && isPollVotingClosed(poll));
 
   // Handle vote toggle: shown at once, never blocked by the write before it.
   const handleToggleVote = (optionId: string) => {
@@ -249,6 +252,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
   const handleFinalize = async (optionId: string) => {
     if (!poll) return;
+    // The sheet was open since yesterday: the day picked is gone.
+    if (poll.options?.some((o) => o.id === optionId && isPollDatePassed(o))) {
+      setShowLocationInput(null);
+      onShowToast?.(t('This date has passed.'), 'error');
+      return;
+    }
     setIsFinalizing(true);
 
     const { data, error, unsent, unsaved } = await finalizePollIntoRehearsal({
@@ -353,11 +362,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   };
   const proposalOpenUntil = poll && isProposed ? proposalLastDay(poll.created_at, poll.preferred_days) : null;
 
-  // Vote analytics
+  const today = todayLocal();
+  // Vote analytics: the dates that can still be locked in.
+  const datesLeft = useMemo(() => pollDatesLeft(poll?.options, today), [poll?.options, today]);
   const maxVotes = useMemo(() => {
-    if (!poll?.options?.length) return 0;
-    return Math.max(...poll.options.map((o) => o.vote_count || 0));
-  }, [poll?.options]);
+    return Math.max(0, ...datesLeft.map((o) => o.vote_count || 0));
+  }, [datesLeft]);
 
   const hasUserVotedAny = useMemo(() => {
     if (!poll?.options) return false;
@@ -375,7 +385,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   // Who hasn't voted is asked again from here (350).
   const remind = useRemind('poll', poll?.id, isAdmin && poll?.status === 'polling' && !votingClosed, String(answeredCount));
   /** The first day most people can: said when another one is about to be locked in. */
-  const better = maxVotes > 0 ? poll?.options?.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
+  const better = maxVotes > 0 ? datesLeft.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
   const dayName = (iso: string) => dateName(new Date(`${iso}T12:00:00`), { weekday: 'short', month: 'short', day: 'numeric' });
 
   // rehearsal_polls.vote_by (migration 058); absent on older databases.
@@ -396,7 +406,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       ? t('Rehearsal proposal')
       : isConfirmed
         ? t('Rehearsal · Confirmed')
-        : t('Rehearsal poll · Active');
+        : over
+          ? t('Rehearsal poll')
+          : t('Rehearsal poll · Active');
 
   const initialsOf = (name?: string | null) =>
     name
@@ -610,7 +622,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               <div className="flex items-center gap-2 flex-wrap">
                 {/* What happened here, to read: no lime (that is for the button). "Active" is already above the name. */}
                 {(votingClosed || hasUserVotedAny || declinedAll) && (
-                  <Tag variant="outline" className="border-foreground/40">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('You answered') : t('None of these dates')}</Tag>
+                  <Tag variant="outline" className="border-foreground/40">{votingClosed ? t('Voting closed') : declinedAll ? t('None of these dates') : t('You answered')}</Tag>
                 )}
                 <span className="bw-body-sm text-muted-foreground">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
@@ -625,7 +637,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-muted-foreground" />
 
               <p className="bw-label-sm">
-                {votingClosed ? t('Voting has closed. An admin will lock in a date.') : canVote ? t('Select the dates that work for you') : t("You're not on this poll's invite list, so you can't vote.")}
+                {over ? t('All the dates have passed') : votingClosed ? t('Voting has closed. An admin will lock in a date.') : canVote ? t('Select the dates that work for you') : t("You're not on this poll's invite list, so you can't vote.")}
               </p>
 
               {/* Candidate pads */}
@@ -641,6 +653,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                         key={option.id}
                         onCard
                         selected={!!option.has_voted}
+                        passed={isPollDatePassed(option)}
                         disabled={!canVote || votingClosed}
                         day={dateName(d, { weekday: 'short' }).toUpperCase()}
                         date={d.getDate()}
@@ -657,13 +670,13 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 </p>
               )}
 
-              {canVote && !votingClosed && <AwayOnDates dates={(poll.options ?? []).map((o) => o.proposed_date)} />}
+              {canVote && !votingClosed && <AwayOnDates dates={datesLeft.map((o) => o.proposed_date)} />}
 
               {/* Responses (+ admin lock-in) */}
               {poll.options && poll.options.length > 0 && (isAdmin || anyVotes) && (
                 <section className="flex flex-col gap-2 pt-2">
                   <h3 className="bw-label-sm text-muted-foreground">
-                    {isAdmin ? t('Responses · Lock in a date') : t('Responses')}
+                    {isAdmin && !over ? t('Responses · Lock in a date') : t('Responses')}
                   </h3>
                   <RemindWaiting remind={remind} className="pb-2" />
                   {isAdmin && noneWorkNames.length > 0 && (
@@ -672,8 +685,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     </p>
                   )}
                   {poll.options.map((option) => {
-                    const isWinning = maxVotes > 0 && (option.vote_count || 0) === maxVotes;
-                    const isSelectingLocation = showLocationInput === option.id;
+                    const passed = isPollDatePassed(option);
+                    const isWinning = !passed && maxVotes > 0 && (option.vote_count || 0) === maxVotes;
+                    const isSelectingLocation = !passed && showLocationInput === option.id;
                     if (!isAdmin && !(option.votes && option.votes.length > 0)) return null;
 
                     return (
@@ -689,8 +703,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                             <span className="bw-body-sm text-muted-foreground">
                               {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
                             </span>
+                            {passed && !over && <span className="bw-body-sm text-muted-foreground">{t('This date has passed')}</span>}
                           </div>
-                          {isAdmin && (
+                          {isAdmin && !passed && (
                             <PillButton
                               size="sm"
                               fullWidth={false}

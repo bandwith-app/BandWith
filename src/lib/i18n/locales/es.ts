@@ -9084,6 +9084,7 @@ const dict: Dictionary = {
   "Tap every date that works": "Toca todas las fechas que te van",
   "{done} of {total} things ready": "{done} de {total} cosas listas",
   "This date has passed": "Esta fecha ya pasó",
+  "All the dates have passed": "Todas las fechas ya pasaron",
   "No longer needed": "Ya no hace falta",
   "You answered": "Has respondido",
   "Also that day: {what}": "Ese día también: {what}",

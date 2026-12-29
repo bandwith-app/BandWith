@@ -42,9 +42,9 @@ describe('bestOption', () => {
     id, poll_id: 'p', proposed_date: date, start_time: '19:00', created_at: '', vote_count: votes,
   });
   it('picks the most voted option, the earliest on ties, none without votes', () => {
-    expect(bestOption([opt('a', '2026-11-20', 2), opt('b', '2026-11-18', 3)])?.id).toBe('b');
-    expect(bestOption([opt('a', '2026-11-20', 2), opt('b', '2026-11-18', 2)])?.id).toBe('b');
-    expect(bestOption([opt('a', '2026-11-20', 0)])).toBeNull();
+    expect(bestOption([opt('a', '2099-11-20', 2), opt('b', '2099-11-18', 3)])?.id).toBe('b');
+    expect(bestOption([opt('a', '2099-11-20', 2), opt('b', '2099-11-18', 2)])?.id).toBe('b');
+    expect(bestOption([opt('a', '2099-11-20', 0)])).toBeNull();
   });
 });
 

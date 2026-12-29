@@ -28,6 +28,7 @@ const query = (table: string) => {
       return (...args: unknown[]) => {
         if (prop === 'insert' || prop === 'delete' || prop === 'upsert' || prop === 'update') op = String(prop);
         else if (prop === 'eq') filters.push(`${String(args[0])}:${String(args[1])}`);
+        else if (prop === 'in') filters.push(`${String(args[0])}:${(args[1] as string[]).join('+')}`);
         return q;
       };
     },
@@ -76,27 +77,32 @@ describe('case 273: deleting a poll is all or nothing', () => {
 
 describe('case 274: "None work" keeps my votes until the answer is saved', () => {
   it('the answer is stored first, then the votes go', async () => {
-    expect(await markPollUnavailable('p1', 'u1')).toEqual({ stored: true, error: null });
+    expect(await markPollUnavailable('p1', 'u1', ['o2', 'o3'])).toEqual({ stored: true, error: null });
     expect(log).toEqual([
       'rehearsal_poll_unavailable.upsert',
-      'rehearsal_poll_votes.delete[poll_id:p1,user_id:u1]',
+      'rehearsal_poll_votes.delete[poll_id:p1,user_id:u1,option_id:o2+o3]',
     ]);
+  });
+
+  it('no date left to take back: the answer alone', async () => {
+    await markPollUnavailable('p1', 'u1', []);
+    expect(log).toEqual(['rehearsal_poll_unavailable.upsert']);
   });
 
   it('the answer is not stored: my votes are not touched', async () => {
     fail['rehearsal_poll_unavailable.upsert'] = { code: '', message: 'Failed to fetch' };
-    const { error } = await markPollUnavailable('p1', 'u1');
+    const { error } = await markPollUnavailable('p1', 'u1', ['o2', 'o3']);
     expect(error).toBeTruthy();
     expect(log).toEqual(['rehearsal_poll_unavailable.upsert']);
   });
 
   it('the votes cannot be cleared: the answer is taken back, the votes stay', async () => {
     fail['rehearsal_poll_votes.delete'] = { code: '', message: 'Failed to fetch' };
-    const { error } = await markPollUnavailable('p1', 'u1');
+    const { error } = await markPollUnavailable('p1', 'u1', ['o2', 'o3']);
     expect(error).toBeTruthy();
     expect(log).toEqual([
       'rehearsal_poll_unavailable.upsert',
-      'rehearsal_poll_votes.delete[poll_id:p1,user_id:u1]',
+      'rehearsal_poll_votes.delete[poll_id:p1,user_id:u1,option_id:o2+o3]',
       'rehearsal_poll_unavailable.delete[poll_id:p1,user_id:u1]',
     ]);
   });

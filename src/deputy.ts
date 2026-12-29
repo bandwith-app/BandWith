@@ -21,6 +21,7 @@ import { subForBandRows, type SubForBand } from './lib/forBand';
 import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 import { pageLargeText } from './lib/pageLargeText';
+import { isPollDatePassed } from './lib/pollDates';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -327,12 +328,14 @@ function rehearsalAnswerCard(v: View) {
   return card;
 }
 
-/** 285: tap the dates you can make, send. */
+/** 285: tap the dates you can make, send. A passed one is not offered; what was said of it stays in the answer. */
 function pollCard(p: Poll) {
+  const left = p.options.filter((o) => !isPollDatePassed({ proposed_date: o.date }));
+  if (!left.length) return '';
   const set = picked.get(p.poll_id) ?? new Set(p.my_option_ids);
   picked.set(p.poll_id, set);
   const list = h('div', { class: 'stack', role: 'group', 'aria-label': S.pollTitle });
-  for (const o of p.options) {
+  for (const o of left) {
     list.append(
       h(
         'button',

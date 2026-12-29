@@ -475,7 +475,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Nessuna di queste date** toglie i tuoi voti e dice all’admin che nessuna data ti va bene. Un voto dato dopo sostituisce quella risposta. Se non parte, i tuoi voti restano com’erano, con **Riprova**.",
+          text: "**Nessuna di queste date** toglie i tuoi voti per le date non ancora passate e dice all’admin che nessuna data ti va bene. Un voto dato dopo sostituisce quella risposta. Se non parte, i tuoi voti restano com’erano, con **Riprova**.",
         },
         {
           type: "list",
@@ -1015,8 +1015,8 @@ const together: AreaText = {
     { term: "Sondaggio per una prova", definition: "I giorni che la band vota prima che un admin ne scelga uno.", see: "create-a-rehearsal-poll" },
     { term: "Chi vota", definition: "I membri chiamati a votare un sondaggio. Escludere qualcuno crea un elenco di invitati.", see: "poll-who-votes-and-deadline" },
     { term: "Vota entro", definition: "Il giorno e l’ora in cui un sondaggio smette di accettare voti. Dopo, il sondaggio mostra Votazione chiusa.", see: "poll-who-votes-and-deadline" },
-    { term: "Preferita", definition: "La data del sondaggio che finora ha più voti.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Nessuna di queste date", definition: "Una risposta a un sondaggio: nessun giorno proposto va bene. Toglie i tuoi voti e avvisa l’admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Preferita", definition: "La data del sondaggio, tra quelle non ancora passate, che finora ha più voti.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Nessuna di queste date", definition: "Una risposta a un sondaggio: nessun giorno proposto va bene. Toglie i tuoi voti per le date non ancora passate e avvisa l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Conferma", definition: "La scelta della data vincente di un sondaggio, che crea la prova.", see: "lock-in-a-poll-date" },
     { term: "Conteggio dei liberi", definition: "Quanti membri non hanno altri impegni in calendario a una certa ora, per esempio “4 su 5 liberi”. Si vede solo il numero.", see: "create-a-rehearsal-poll" },
     { term: "Brani di una prova", definition: "I brani su cui lavorare quel giorno. Nella pagina della prova il titolo dice il giorno, come **BRANI DI DOMANI**.", see: "rehearsal-songs-and-prep-tasks" },

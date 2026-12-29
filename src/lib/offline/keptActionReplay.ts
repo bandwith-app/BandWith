@@ -21,7 +21,7 @@ import { addGigExpense, correctSentExpense, type Transaction } from '@/lib/servi
 import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
 import type { StageData } from '@/lib/stagePlot';
-import type { VoteOverlay } from '@/lib/pollVoteSync';
+import { clearedDates, type VoteOverlay } from '@/lib/pollVoteSync';
 import type { GigSince, RefusedAction } from '@/lib/liveOutbox';
 import { EXPENSE_LABELS } from '@/lib/gigExpenses';
 import { shortDay } from '@/lib/pollDay';
@@ -268,7 +268,7 @@ async function replayVotes(p: KeptPollVote): Promise<KeptOutcome> {
   if ((poll as { status?: string } | null)?.status !== 'polling') return { ok: false, error: coded('BW_POLL_CLOSED'), refused: true };
   const { votes, declined } = p.overlay;
   if (declined) {
-    const { error } = await markPollUnavailable(p.pollId, p.userId);
+    const { error } = await markPollUnavailable(p.pollId, p.userId, clearedDates(p.overlay));
     return error ? { ok: false, error } : { ok: true };
   }
   for (const [optionId, voted] of Object.entries(votes)) {

@@ -475,7 +475,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "**Aucune de ces dates** efface tes votes et dit à l’admin qu’aucune date ne te convient. Voter ensuite pour une date remplace cette réponse. Si l’envoi échoue, tes votes restent comme avant, avec **Réessayer**.",
+          text: "**Aucune de ces dates** efface tes votes pour les dates à venir et dit à l’admin qu’aucune date ne te convient. Voter ensuite pour une date remplace cette réponse. Si l’envoi échoue, tes votes restent comme avant, avec **Réessayer**.",
         },
         {
           type: "list",
@@ -1015,8 +1015,8 @@ const together: AreaText = {
     { term: "Sondage de répétition", definition: "Les jours pour lesquels le groupe vote avant qu’un admin en choisisse un.", see: "create-a-rehearsal-poll" },
     { term: "Qui vote", definition: "Les membres invités à voter dans un sondage. Exclure quelqu’un crée une liste d’invités.", see: "poll-who-votes-and-deadline" },
     { term: "Voter avant le", definition: "Le jour et l’heure où un sondage n’accepte plus de votes. Ensuite, il affiche Vote clos.", see: "poll-who-votes-and-deadline" },
-    { term: "Favorite", definition: "La date du sondage qui a le plus de votes pour l’instant.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Aucune de ces dates", definition: "Une réponse à un sondage : aucun jour proposé ne te convient. Elle efface tes votes et prévient l’admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Favorite", definition: "La date à venir du sondage qui a le plus de votes pour l’instant.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Aucune de ces dates", definition: "Une réponse à un sondage : aucun jour proposé ne te convient. Elle efface tes votes pour les dates à venir et prévient l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Valider", definition: "Choisir la date gagnante d’un sondage, ce qui crée la répétition.", see: "lock-in-a-poll-date" },
     { term: "Nombre de libres", definition: "Combien de membres n’ont rien d’autre dans leur agenda à un moment donné, par exemple « 4 sur 5 libres ». Seul le nombre s’affiche.", see: "create-a-rehearsal-poll" },
     { term: "Morceaux d’une répétition", definition: "Les morceaux à travailler ce jour-là. Sur la page de la répétition, leur titre dit le jour, comme **MORCEAUX DE DEMAIN**.", see: "rehearsal-songs-and-prep-tasks" },

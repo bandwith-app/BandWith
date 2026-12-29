@@ -41,7 +41,7 @@ const poll = {
   id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin' as const, title: 'Rehearsal', status: 'polling' as const,
   created_at: '', updated_at: '', total_members_count: 2,
   options: [
-    { id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', end_time: '21:30', created_at: '', vote_count: 0, votes: [] },
+    { id: 'o1', poll_id: 'p', proposed_date: '2099-11-18', start_time: '19:00', end_time: '21:30', created_at: '', vote_count: 0, votes: [] },
   ],
 };
 

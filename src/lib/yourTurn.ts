@@ -21,6 +21,7 @@ import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
 import { hasPlayed, playedFrom } from './gigTiming';
+import { isPollOver, pollDatesLeft } from './pollDates';
 import { HOME_STAGES, SOON_DAYS, TURN_ORDER, type HomeStage, type TurnSlot } from './turnOrder';
 import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
 
@@ -172,7 +173,7 @@ export interface YourTurnInput {
     vote_deadline?: string | null;
     vote_by?: string | null;
     total_members_count?: number | null;
-    options?: Array<{ has_voted?: boolean; votes?: Array<{ user_id?: string }> | null }> | null;
+    options?: Array<{ proposed_date?: string; has_voted?: boolean; votes?: Array<{ user_id?: string }> | null }> | null;
     /** The viewer answered "None of these work" (102). */
     declined_all?: boolean;
     /** Who answered "None of these work" (102). */
@@ -503,6 +504,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   const allPolls = [...(input.polls ?? []).map((p) => ({ ...p, bandName: '', admin: isAdmin })), ...(input.elsewhere?.polls ?? [])];
   for (const p of allPolls) {
     if (p.status === 'polling') {
+      // Every date has passed: nothing left to vote or lock in.
+      if (isPollOver(p, input.today)) continue;
       const voters = new Set<string>();
       for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
       // "None of these work" is an answer too (102; Codex audit 12-17 #10).
@@ -511,8 +514,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const invited = p.invited_user_ids?.length || p.total_members_count || 0;
       const voted = !input.voting?.has(p.id) && ((p.options ?? []).some((o) => o.has_voted) || !!p.declined_all);
       if (voted || (input.canVote && !input.canVote(p))) {
-        // Lock in needs a vote for a date.
-        if (isAdmin && !p.bandName && voters.size > 0) {
+        // Lock in needs a vote for a date still to come.
+        if (isAdmin && !p.bandName && pollDatesLeft(p.options, input.today).some((o) => o.votes?.some((v) => v.user_id))) {
           const closes = day(p.vote_deadline || p.vote_by);
           items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
         }

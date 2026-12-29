@@ -7,6 +7,7 @@
 import { answeredAlready, type AnswerSeen } from '@/lib/inboxAnswerSeen';
 import { canAsk, needsYourAnswer } from '@/lib/inboxClear';
 import { isResidencyInvite } from '@/lib/inviteWhen';
+import { isPollOver } from '@/lib/pollDates';
 import { isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { pollStillAsks } from '@/lib/pollAsks';
 import type { DateHold } from '@/lib/dateHolds';
@@ -68,14 +69,14 @@ export function rowState(n: AskNotice, f: AskFacts): RowState {
   if (!canAsk(n) || n.data?.band_left) return { kind: 'news' };
   const pollId = pollIdOf(n);
   if (pollId) {
-    if (f.voting && f.poll) return { kind: 'poll', pollId, poll: f.poll };
+    if (f.voting && f.poll && !isPollOver(f.poll)) return { kind: 'poll', pollId, poll: f.poll };
     if (n.read) return f.poll?.options?.some((o) => o.has_voted) || f.poll?.declined_all ? { kind: 'voted' } : { kind: 'news' };
     if (f.poll === null) return { kind: 'over', why: 'gone' };
     if (n.type === 'rehearsal_proposal') return f.poll && !pollStillAsks(n.type, f.poll, f.userId) ? { kind: 'news' } : { kind: 'open' };
     if (!f.poll) return { kind: 'poll', pollId };
     if (pollStillAsks(n.type, f.poll, f.userId)) return { kind: 'poll', pollId, poll: f.poll };
     if (f.poll.options?.some((o) => o.has_voted) || f.poll.declined_all) return { kind: 'voted' };
-    return { kind: 'over', why: isPollVotingClosed(f.poll) || f.poll.status !== 'polling' ? 'closed' : 'gone' };
+    return { kind: 'over', why: isPollOver(f.poll) || isPollVotingClosed(f.poll) || f.poll.status !== 'polling' ? 'closed' : 'gone' };
   }
 
   const eventId = eventIdOf(n);
