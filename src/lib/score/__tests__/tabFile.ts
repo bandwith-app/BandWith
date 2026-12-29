@@ -9,11 +9,10 @@ const pitchXml = (tag: string, m: number) => {
 };
 /** A bar: its shapes, one after the other in equal time; null rests all of it. `mark`: the section that starts there. */
 export interface Bar { shapes: string[] | null; mark?: string }
-export interface Opts { on?: 'guitar' | 'bass'; tabOnly?: boolean; /** Something in the <notations> of a note: by bar, shape and string from the lowest. */ also?: (bar: number, shape: number, string: number) => string; /** The same, in its <technical>. */ how?: (bar: number, shape: number, string: number) => string; /** The frets of bars played by a second voice under the first. */ under?: Bar[] }
+export interface Opts { on?: 'guitar' | 'bass'; tabOnly?: boolean; /** Something in the <notations> of a note: by bar, shape and string from the lowest. */ also?: (bar: number, shape: number, string: number) => string; /** The same, in its <technical>. */ how?: (bar: number, shape: number, string: number) => string; /** The frets of bars played by a second voice under the first. */ under?: Bar[]; /** Frets the file's capo is on. */ capo?: number; /** Open strings of its own, from the lowest. */ open?: number[]; /** How many of them the file says. */ tuned?: number }
 
-export function tabFile(bars: Bar[], { on = 'guitar', tabOnly = false, also = () => '', how = () => '', under }: Opts = {}): string {
-  const open = OPEN[on];
-  const details = `<staff-lines>${open.length}</staff-lines>${open.map((m, i) => `<staff-tuning line="${i + 1}">${pitchXml('tuning', m)}</staff-tuning>`).join('')}`;
+export function tabFile(bars: Bar[], { on = 'guitar', tabOnly = false, also = () => '', how = () => '', under, capo, open = OPEN[on], tuned = open.length }: Opts = {}): string {
+  const details = `<staff-lines>${open.length}</staff-lines>${open.slice(0, tuned).map((m, i) => `<staff-tuning line="${i + 1}">${pitchXml('tuning', m)}</staff-tuning>`).join('')}${capo ? `<capo>${capo}</capo>` : ''}`;
   const clef = on === 'bass' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>';
   const head = `<divisions>4</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>${
     tabOnly ? `<clef><sign>TAB</sign><line>5</line></clef><staff-details>${details}</staff-details>`

@@ -46,8 +46,7 @@ it('goes up like stairs when the engraver is left alone', async () => {
 it.each([360, 768, 1200])('on a page %i wide: one level, and each rest as wide as its name', async (width) => {
   const { o, names } = await drawn(width, renderWithRests);
   expect(names.map((n) => n.name)).toEqual(NAMES);
-  // The first of a line may stand beside its count and not over it: less than a name lower.
-  expect(steps(names)).toBeLessThan(NAME);
+  expect(steps(names)).toBeLessThan(0.01);
   const widths = [...restWidths(o).values()];
   names.forEach((n, i) => expect(n.right - n.left, n.name).toBeGreaterThanOrEqual(widths[i] - 0.01));
   expect(widths[1]).toBeGreaterThan(widths[7]);

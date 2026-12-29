@@ -42,6 +42,14 @@ it('a note left out and a note the strings don’t have are said over the score,
   expect(s.says()).toBe('');
   expect(s.texts()).not.toContain('?');
 });
+it('what the page says comes into a place that was already there, so a screen reader says it', async () => {
+  const s = await sheet(tabFile([play('0 x x x x x')]), 0);
+  const place = s.box.querySelector('[aria-live=polite]')!;
+  expect(place.textContent).toBe('');
+  await s.to(-2);
+  expect(s.box.querySelector('[data-tab-says]')).toBe(place);
+  expect(place.textContent).toContain('?');
+});
 it('nothing but a tab: its notes, in the key its strings can’t play', async () => {
   const s = await sheet(tabFile([play('0 x x x x x', G)], { tabOnly: true }), -2);
   await waitFor(() => expect(s.says()).toBe('This part can’t be played on these strings in this key: here are the notes instead of the tab.'));

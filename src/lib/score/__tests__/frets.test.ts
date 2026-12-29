@@ -1,6 +1,7 @@
 // The tab in another key: whole chords in one hand, and an honest "?" where the strings can't.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { placeTab, playable, shapeFor, tabAsNotes, type Fretted, type Neck, type TabGaps } from '../frets';
+import { renderWithRests } from '../rests';
 import { play, tabFile, type Bar, type Opts } from './tabFile';
 
 const GUITAR: Neck = { open: [52, 47, 43, 38, 33, 28], frets: 24 };
@@ -8,6 +9,7 @@ type Lib = typeof import('opensheetmusicdisplay');
 let lib: Lib;
 beforeAll(async () => {
   HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (t: string) => ({ width: t.length * 8 }) })) as never;
+  (SVGElement.prototype as unknown as { getBBox: () => object }).getBBox = function (this: SVGElement) { return { x: 0, y: 0, width: (this.textContent ?? '').length * 8, height: 12 }; };
   lib = await import('opensheetmusicdisplay');
 });
 
@@ -97,6 +99,19 @@ describe('a guitar tab in a lower key', () => {
       expect(pitches(shapes[1])).toEqual(pitches(alone.shapes[0]));
     }
   });
+  it('a note held between two chords as full: on the string that costs neither a note', async () => {
+    const also = (_: number, k: number, string: number) => (string === 3 ? `<tied type="${k ? 'stop' : 'start'}"/>` : '');
+    const { gaps } = await drawn([play('x x 0 2 3 2', 'x x 0 2 3 1')], -2, { also });
+    const alone = await drawn([play('x x 0 2 3 2'), play('x x 0 2 3 1')], -2);
+    expect(gaps).toEqual(alone.gaps);
+  });
+  it('strings the file doesn’t tune are read from its notes: ? where there is no fret, never another octave', async () => {
+    const low = [play('0 x x x x x', '3 x x x x x'), play(FMAJ7)];
+    for (const tuned of [0, 1, 3]) expect(await drawn(low, -2, { tuned })).toMatchObject({ shapes: ['? x x x x x', '1 x x x x x', 'x 6 5 3 3 x'], gaps: { lighter: 0, none: 1 } });
+    // Low string down to D, and nothing in the file says so.
+    const dropped = await drawn([play('4 x x x x x', 'x 0 x x x x'), play(FMAJ7)], -2, { tuned: 0, open: [38, 45, 50, 55, 59, 64] });
+    expect(dropped.shapes.slice(0, 2)).toEqual(['2 x x x x x', '5 x x x x x']);
+  });
   it('a muted string has no key: it stays, and counts for nothing', async () => {
     const strum = 'm0 m0 m0 m0 m0 m0';
     const { shapes, gaps } = await drawn([play(strum, 'm0 x x x x x'), play('m0 m0 m0 x x x', 'm0 3 2 0 1 0')], -2);
@@ -127,6 +142,29 @@ describe('what was right stays as it was', () => {
     const [tune, bass] = [[play('x x x x x 5', 'x x x x x 7', 'x x x x x 8', 'x x x x x 10')], [play('x 0 x x x x')]];
     const two = { tabOnly: true, under: bass };
     expect((await drawn(tune, 2, two)).shapes).toEqual((await drawn(tune, 2, two, null)).shapes);
+  });
+  it('the same drawing, mark by mark: its own key, up, with a capo, and a part with no tab in any key', async () => {
+    const bars = [play(FMAJ7, DM7), play(E7, AM), play('3 x x x x x', 'x x x x x 5'), play(G, E)];
+    const picture = async (file: string, by: number, ours: boolean) => {
+      const box = document.createElement('div');
+      for (const w of ['clientWidth', 'offsetWidth']) Object.defineProperty(box, w, { value: 700 });
+      const o = new lib.OpenSheetMusicDisplay(box, { backend: 'svg', autoResize: false, drawingParameters: 'compact', autoGenerateMultipleRestMeasuresFromRestMeasures: true });
+      o.TransposeCalculator = new lib.TransposeCalculator();
+      await o.load(file);
+      o.Sheet.Transpose = by;
+      if (ours) placeTab(o.Sheet, lib);
+      o.updateGraphic();
+      if (ours) renderWithRests(o); else o.render();
+      // The engraver numbers its groups as it goes.
+      return box.innerHTML.replace(/ id="[^"]*"/g, '');
+    };
+    const plain = tabFile([play('0 x x x x x', FMAJ7), ...Array(8).fill({ shapes: null }), play(G)]).replace(/<sign>TAB<\/sign>/, '<sign>G</sign>').replace(/<staff-details.*?<\/staff-details>|<notations>.*?<\/notations>/g, '');
+    const cases: [string, number[]][] = [[tabFile(bars), [0, 1, 2, 5]], [tabFile(bars, { capo: 2 }), [0, 2]], [tabFile(bars, { tabOnly: true }), [0, 3]], [plain, [-3, -2, 0, 2]]];
+    for (const [i, [file, keys]] of cases.entries()) for (const by of keys) {
+      const own = await picture(file, by, false);
+      expect(own.length).toBeGreaterThan(2000);
+      expect((await picture(file, by, true)) === own, `file ${i}, key ${by}`).toBe(true);
+    }
   });
   it('back in its own key: the file’s own frets', async () => {
     const bars = [play(FMAJ7, G), play('0 x x x x x', E)];

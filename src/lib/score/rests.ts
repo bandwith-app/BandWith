@@ -33,6 +33,37 @@ export function restWidths(osmd: Osmd): Map<number, number> {
   return out;
 }
 
+type Mark = { getCategory: () => string; minBottomY?: number };
+type Measure = NonNullable<Osmd['GraphicSheet']['MeasureList'][number][number]>;
+const markOf = (m: Measure) => (m as unknown as { getVFStave?: () => { getModifiers: () => Mark[] } }).getVFStave?.().getModifiers().find((x) => x.getCategory() === 'stavesection');
+/** Pixels to the engraver's unit, and the room a name takes over the staff. */
+const PX = 10;
+
+/** The names over the long rests of a line, on the level of the highest: each was put just over what it met, its count or not. */
+function level(osmd: Osmd): void {
+  const lines = new Map<unknown, { m: Measure; mark: Mark }[]>();
+  for (const staves of osmd.GraphicSheet.MeasureList) {
+    for (const m of staves) {
+      if (!m || !((m.parentSourceMeasure?.multipleRestMeasures ?? 0) > 1)) continue;
+      const mark = markOf(m);
+      if (mark && m.ParentStaffLine) lines.set(m.ParentStaffLine, [...(lines.get(m.ParentStaffLine) ?? []), { m, mark }]);
+    }
+  }
+  lines.forEach((names) => {
+    const top = Math.min(...names.map((n) => n.mark.minBottomY ?? 0));
+    for (const { m, mark } of names) {
+      const by = (mark.minBottomY ?? 0) - top;
+      if (!by) continue;
+      mark.minBottomY = top;
+      // The line above keeps clear of where it is now.
+      const from = m.PositionAndShape.AbsolutePosition.x;
+      const sky = m.ParentStaffLine.SkyBottomLineCalculator;
+      const to = from + m.PositionAndShape.Size.width;
+      sky.updateSkyLineInRange(from, to, sky.getSkyLineMinInRange(from, to) - by / PX);
+    }
+  });
+}
+
 /** Draws with each long rest as wide as its name. The engraver asks for one width for all: it is told the one of the bar in hand. */
 export function renderWithRests(osmd: Osmd): void {
   const rules = osmd.EngravingRules;
@@ -51,9 +82,17 @@ export function renderWithRests(osmd: Osmd): void {
     }
   });
   Object.defineProperty(rules, 'MultipleRestMeasureDefaultWidth', { configurable: true, enumerable: true, get: () => now, set: () => {} });
+  // Between placing the names and placing the lines.
+  const maker = osmd.GraphicSheet.GetCalculator as unknown as { calculateRehearsalMarks: () => void };
+  const { calculateRehearsalMarks } = maker;
+  maker.calculateRehearsalMarks = () => {
+    calculateRehearsalMarks.call(maker);
+    level(osmd);
+  };
   try {
     osmd.render();
   } finally {
+    delete (maker as Partial<typeof maker>).calculateRehearsalMarks;
     Object.defineProperty(rules, 'MultipleRestMeasureDefaultWidth', { configurable: true, enumerable: true, writable: true, value: PLAIN });
   }
 }

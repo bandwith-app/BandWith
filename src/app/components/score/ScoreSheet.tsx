@@ -369,7 +369,8 @@ export const ScoreSheet: React.FC<{
   ];
   return (
     <>
-    {said.length > 0 && <p role="status" data-tab-says className={cn('bw-body-sm', muted)}>{said.join(' ')}</p>}
+    {/* Always here, so what comes into it is read out. */}
+    <p aria-live="polite" data-tab-says={said.length ? '' : undefined} className={said.length ? cn('bw-body-sm', muted) : 'sr-only'}>{said.join(' ')}</p>
     <div ref={root} data-score-sheet={failed ? 'error' : ready ? 'ready' : 'loading'} className={cn('relative w-full min-w-0', className)}>
       <div ref={host} role="img" aria-label={label} className={cn('relative w-full overflow-hidden', !ready && 'invisible h-0')} />
       {boxes.map((b) => (
