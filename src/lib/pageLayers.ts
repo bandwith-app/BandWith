@@ -109,7 +109,7 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       else if ((!document.activeElement || document.activeElement === document.body) && held.opener?.isConnected && !isTextEntry(held.opener)) held.opener.focus({ preventScroll: true });
     }
     for (const el of list) {
-      if (!heights.has(el)) raised.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-under-song'] });
+      if (!heights.has(el)) raised.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-under-song', 'data-bw-waits'] });
       heights.set(el, heightOf(el));
     }
     // One frame: the page inside another's (or drawn twice for its exit) comes after it.

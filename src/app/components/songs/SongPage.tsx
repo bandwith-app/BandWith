@@ -41,7 +41,7 @@ import { bandScore, followedForm } from '@/lib/score/stage';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
-import { besideList, paneMotion } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubWaits, waitsUnder } from '@/lib/restingPane';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
@@ -208,6 +208,7 @@ const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 export const SongPage: React.FC<SongPageProps> = (props) => {
   const { song, pane, beside = false, resting, onClose } = props;
   const waiting = song ? null : (props.waiting ?? null);
+  const waits = useHubWaits('repertoire');
   const t = useT();
   // Its own band's people and role, whichever band is open.
   const band = useBandOf(song?.band_id, props.isAdmin, props.mySongs?.own);
@@ -244,6 +245,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           key={props.setlist || waiting?.inSetlist ? 'setlist' : (props.pageOf ?? (song ?? waiting)!.id)}
           {...(pane ? paneMotion(beside) : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: { type: 'spring' as const, damping: 32, stiffness: 340 } })}
           {...besideList(beside, resting)}
+          {...waitsUnder(waits)}
           {...leftScroll('repertoire', `song ${song?.id}`)}
           className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}

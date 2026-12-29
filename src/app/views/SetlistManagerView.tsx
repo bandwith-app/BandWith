@@ -119,7 +119,7 @@ import { useBeneath } from '@/app/nav/useBeneath';
 import { t, useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { useSystemBack } from '@/lib/backStack';
-import { besideList, paneMotion, useHubInFront, useRestingId, useRestingTouch } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubInFront, useHubWaits, waitsUnder, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -375,6 +375,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** Two columns: a song or a setlist is always beside the list (restingPane.ts). */
   const beside = hubShell === 'rail';
   const inFront = useHubInFront();
+  const waits = useHubWaits('repertoire');
   /** The setlist that opened by itself there, until it is touched. */
   const [setlistByItself, setSetlistByItself] = useState<string | null>(null);
   const [songFilter, setSongFilter] = useState<SongFilter>('all');
@@ -3266,9 +3267,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             key={`setlist-${pick}`}
             {...paneMotion(beside)}
             {...besideList(beside, !!setlistByItself)}
+            {...waitsUnder(waits)}
             ref={setlistPaneRef}
             data-under-song={setPage ? '' : undefined}
-            className="bw-pane-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
+            // As a song's page, under a chat (z-80) opened since: one opened over the chat is lifted (raiseSetlist).
+            className="bw-pane-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col"
             style={{
               overscrollBehaviorX: 'none',
               touchAction: 'pan-y',

@@ -6,7 +6,7 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { useSystemBack } from '@/lib/backStack';
-import { besideList, paneMotion, useRestingId, useRestingTouch } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubWaits, waitsUnder, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { Capacitor } from '@capacitor/core';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -436,6 +436,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const hubShell = useHubShell();
+  const waits = useHubWaits('contracts');
   /** Two columns: a document is always beside the list (restingPane.ts), the first that waits for the band, or for the client. */
   const beside = hubShell === 'rail';
   const restingId = useRestingId({
@@ -2488,7 +2489,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
       {/* View document (Figma Sheet, Style=Dark) */}
       <BwSheet
-        open={!hubShell && !!viewingContract}
+        // A gig or a chat opened from a notification is in front: the document waits beneath, as it was.
+        open={!hubShell && !!viewingContract && !waits}
+        scrolls={viewingContract ? leftScroll('contracts', `document ${viewingContract.id}`) : undefined}
         onClose={() => setViewingId(null)}
         overline={viewingContract ? statusLabel(effectiveStatus(timed(viewingContract), now), viewingContract) : undefined}
         title={viewingContract?.title ?? ''}
@@ -2581,6 +2584,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             key={viewingContract.id}
             {...paneMotion(beside)}
             {...besideList(beside)}
+            {...waitsUnder(waits)}
             {...leftScroll('contracts', `document ${viewingContract.id}`)}
             className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}

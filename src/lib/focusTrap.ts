@@ -286,17 +286,29 @@ const makeGuard = (start: boolean) => {
   return g;
 };
 
+/** Scrolled out of the layer (over its top, or below its foot). Nothing laid out: it isn't. */
+const scrolledOut = (c: HTMLElement, layer: HTMLElement): boolean => {
+  const r = c.getBoundingClientRect();
+  const l = layer.getBoundingClientRect();
+  return r.height > 0 && l.height > 0 && (r.bottom <= Math.max(l.top, 0) || r.top >= Math.min(l.bottom, window.innerHeight));
+};
+
 /**
- * Focus into a layer that just opened (unless something in it took it
+ * Focus into a layer that just opened, or that another one left (unless something in it took it
  * already): its first control that is not a text field, so the on-screen
- * keyboard stays down and Escape still reaches the layer; else the layer.
+ * keyboard stays down and Escape still reaches the layer; else the layer. The person didn't ask for
+ * it with Tab, so nothing scrolls: a page they are back on stays where they had it.
  */
 const focusInto = (el: HTMLElement) => {
   if (!el.isConnected || el.contains(document.activeElement)) return;
-  if (el.hasAttribute('tabindex') || !focusFirstOf(tabbables(el).filter((c) => !isTextField(c)))) {
-    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
-    el.focus({ preventScroll: true });
+  const controls = el.hasAttribute('tabindex') ? [] : tabbables(el).filter((c) => !isTextField(c));
+  for (const c of controls) {
+    if (scrolledOut(c, el)) break;
+    c.focus({ preventScroll: true });
+    if (document.activeElement === c) return;
   }
+  if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+  el.focus({ preventScroll: true });
 };
 
 const restore = (opener: HTMLElement | null) => {
