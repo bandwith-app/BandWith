@@ -2,6 +2,7 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Was {time}": "Vorher {time}",
   "Done. The other admins were told.": "Erledigt. Die anderen Admins wurden informiert.",
   "If you can make it after all, say so here: the other admins will be told.": "Wenn du doch kannst, sag es hier: Die anderen Admins werden informiert.",
   "If you can make it after all, say so here.": "Wenn du doch kannst, sag es hier.",
