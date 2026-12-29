@@ -310,17 +310,19 @@ test('on stage and around it, on two and three phones', async () => {
     await expect(liveMain(toni.page), 'A sounds').toHaveAttribute('data-state', /going|pause/, { timeout: 15_000 });
     await openSetlistView(toni);
     const row = toni.page.getByRole('listitem').filter({ hasText: NEXT, visible: true }).last();
-    asToni(`UPDATE setlist_songs SET key = 'A' WHERE setlist_id = '${LIST}' AND song_id = (SELECT id FROM songs WHERE ${next});`);
-    await expect.poll(() => row.innerText(), { message: 'the new key is on the row', intervals: [200], timeout: 30_000 }).toContain('A+2');
+    asToni(`UPDATE setlist_songs SET key = 'B' WHERE setlist_id = '${LIST}' AND song_id = (SELECT id FROM songs WHERE ${next});`);
+    await expect.poll(() => row.innerText(), { message: 'the new key is on the row', intervals: [200], timeout: 30_000 }).toContain('B+4');
     await row.getByRole('button', { name: toni.t('Play {title}', { title: NEXT }), exact: true }).click();
-    await backToLive(toni);
-    await backToSong(toni);
     const bar = async (when: string) => {
       const dock = toni.page.locator('.bw-regia-dock').filter({ visible: true }).first();
       const words = (await dock.innerText({ timeout: 2_000 }).catch(() => '')).replace(/\s+/g, ' ');
       note(`  - K6 ${when}: ${await liveMain(toni.page).getAttribute('data-state')} | ${words}`);
     };
     await bar('after the tap on the row');
+    // Its file isn't made: this is the road where the Play was lost.
+    await expect(toni.page.locator('.bw-regia-dock').filter({ visible: true }).first(), 'B is still being made').toContainText(toni.t('It plays as soon as it’s ready.'), { timeout: 3_000 });
+    await backToLive(toni);
+    if (await toni.page.getByRole('tablist', { name: toni.t('Setlist') }).filter({ visible: true }).count()) await backToSong(toni);
     await expectSong(toni.page, NEXT);
     const ready2 = toni.page.getByText(toni.t('{title} is ready. Tap Play.', { title: NEXT })).filter({ visible: true }).first();
     const goes = async () => /going|pause/.test((await liveMain(toni.page).getAttribute('data-state')) ?? '');
