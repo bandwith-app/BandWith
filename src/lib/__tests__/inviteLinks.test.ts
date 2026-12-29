@@ -78,6 +78,8 @@ describe('the link of an invite', () => {
     expect([...domains.matchAll(/<string>(.*?)<\/string>/g)].map((m) => m[1])).toEqual([`applinks:${new URL(APP_URL).host}`]);
     const [android] = JSON.parse(read('public/.well-known/assetlinks.json')) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
     expect(android.target.package_name).toBe('fun.bandwith.app');
+    // Google Play's keys: the one in use, its post-quantum one, and the one before Dec 7, 2026, which older phones may still get. Never the upload key.
+    expect(android.target.sha256_cert_fingerprints).toHaveLength(3);
     for (const print of android.target.sha256_cert_fingerprints) expect(print).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 });

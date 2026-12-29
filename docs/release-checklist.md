@@ -42,7 +42,7 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 - [ ] The release worktree is a clean checkout of the release commit, with the local-only files copied in: `ios/App/App/GoogleService-Info.plist` (without it, iPhone crashes are unreadable), `android/app/google-services.json` (without it, no push), `android/local.properties`, and `.env.production.local` with `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` (without them, no plan can be bought).
 - [ ] **Invites open the installed app** (`/invite?invite=…`, and on iPhone the older `/?invite=…` too; no other address of the web app does). Without the three below nothing breaks: the link opens in the browser, as before.
   - Apple Developer › Identifiers › `app.bandwith.mobile`: **Associated Domains** is on. The provisioning profile is made again after that (Xcode does it by itself when it signs); without it the archive can't be signed.
-  - `public/.well-known/assetlinks.json` has the SHA-256 fingerprint of the **app signing key** of Google Play (Play Console › the app › App integrity › App signing; not the upload key). A fingerprint only: never a key or a keystore.
+  - `public/.well-known/assetlinks.json` has the SHA-256 fingerprint of the **app signing key** of Google Play (Play Console › the app › App integrity › App signing; not the upload key): in since Dec 29, all three that the page copies. A fingerprint only: never a key or a keystore.
   - Resend › Domains: click tracking is off for the sending domain. A rewritten link opens the browser.
 - [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: an older app has no My songs, and it shows a song's first file only.
 

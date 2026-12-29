@@ -127,9 +127,9 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
-    // 2.1. shippedAt: set on release day.
+    // 2.1.
     id: '2027-01-app-2-1',
-    shippedAt: null,
+    shippedAt: '2026-12-31',
     items: [
       {
         id: 'words-follow',

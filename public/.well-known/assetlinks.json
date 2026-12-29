@@ -4,7 +4,11 @@
     "target": {
       "namespace": "android_app",
       "package_name": "fun.bandwith.app",
-      "sha256_cert_fingerprints": []
+      "sha256_cert_fingerprints": [
+        "D2:41:7E:9A:DE:9D:C5:58:52:C7:F9:4F:4E:4B:36:2A:F5:D5:CE:1F:B4:BB:57:41:9D:74:3F:E8:32:63:C5:B5",
+        "23:AC:1A:78:12:AB:54:05:F5:CD:DC:40:A5:5F:4F:55:46:D7:D3:60:68:3E:BD:65:E3:37:19:A5:0D:F6:03:2C",
+        "12:9E:64:B2:18:6D:A6:55:30:AF:68:E7:FC:D8:84:9C:9A:7F:50:95:FB:CF:BD:AC:0B:7F:D1:22:EF:AF:18:1A"
+      ]
     }
   }
 ]
