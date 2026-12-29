@@ -291,11 +291,13 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
             ? t('Valid {count} day', { count: validDays })
             : t('Valid {count} days', { count: validDays });
 
+  // I2: changed and not told, the address on the quote may be one nothing went to.
+  const [notTold, setNotTold] = useState(false);
   const sentAt = quote.sentAt ? new Date(quote.sentAt) : null;
   const sentLine =
     sentAt && !isNaN(sentAt.getTime())
       ? `${
-          quote.clientEmail
+          quote.clientEmail && !notTold
             ? t('Sent to {email} on {date}', {
                 email: quote.clientEmail,
                 date: dateName(sentAt, { month: 'short', day: 'numeric' }),
@@ -539,6 +541,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               <QuoteClientLink
                 key={quote.id}
                 quote={quote}
+                onNotTold={setNotTold}
                 bandName={selectedBand?.name}
                 bar={bar}
                 top={laptop ? top : null}

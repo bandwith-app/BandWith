@@ -42,6 +42,7 @@ import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
 import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
 import { quoteChanged } from '@/lib/quoteChanged';
+import { rememberEarlierClient } from '@/lib/earlierClient';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
@@ -1342,18 +1343,20 @@ export function withAcceptedSchedule<T extends Partial<Quote>>(quote: T, accepte
  * then its PDF, in the language the client already got. Returns the new
  * version, or null when the quote has no sent link (nothing to do) or the
  * client already answered. `newRecipient`: the client changed (183), the
- * quote waits to be sent to the new one.
+ * quote waits to be sent to the new one. `wasFor`: the client's name before this save.
  */
 export async function republishClientQuote(
   quote: Quote,
   bandId: string,
   bandName: string,
+  wasFor?: string,
 ): Promise<Result<number> & { newRecipient?: boolean; previous?: number }> {
   const state = await getQuoteLinkState(quote.id);
   if (state.error) return { data: null, error: state.error };
   const link = state.data?.link;
   if (awaitingNewRecipient(link, state.data?.activity ?? [])) return { data: null, error: null, newRecipient: true };
   if (!link || link.status === 'draft' || link.status === 'accepted') return { data: null, error: null };
+  if (wasFor != null) rememberEarlierClient(quote.id, link.token, wasFor, quote.clientName || '');
   // Codex rev 2 #7: a package with an option that has no price is not published.
   const unpriced = unpricedProposalOption(quote);
   if (unpriced >= 0) {

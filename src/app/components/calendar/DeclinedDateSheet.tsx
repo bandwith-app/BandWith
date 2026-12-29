@@ -10,6 +10,7 @@ import { BwSheet, PillButton } from '@/app/components/bw';
 import { AlsoOn } from '@/app/components/event/AlsoThatDay';
 import { holdDay } from '@/lib/dateHolds';
 import { everyDateLine } from '@/lib/everyDate';
+import type { AdminsTold } from '@/lib/adminsToTell';
 import { useT } from '@/lib/i18n';
 import type { GivenAnswer } from '@/lib/rowAnswer';
 import { whoPlaysForMe } from '@/lib/services/deputies';
@@ -39,7 +40,9 @@ export const DeclinedDateSheet: React.FC<{
   /** Whoever runs the band opens the date itself. */
   onOpenEvent?: (eventId: string) => void;
   onClose: () => void;
-}> = ({ date, userId, today, taken, given, onYes, onUndo, onMessageAdmin, onOpenEvent, onClose }) => {
+  /** I3: an admin's yes reaches the other admins, or nobody. */
+  tells?: AdminsTold;
+}> = ({ date, userId, today, taken, given, onYes, onUndo, onMessageAdmin, onOpenEvent, onClose, tells = 'admins' }) => {
   const t = useT();
   const id = date?.eventId ?? null;
   const past = !!date?.date && date.date.slice(0, 10) < today;
@@ -70,7 +73,11 @@ export const DeclinedDateSheet: React.FC<{
         ? t('No connection. Try again when you are online.')
         : sub
           ? t("{name} is playing in your place. If you can make it after all, write to the admin.", { name: sub })
-          : t("If you can make it after all, say so here: the band's admins will be told.");
+          : tells === 'nobody'
+            ? t('If you can make it after all, say so here.')
+            : tells === 'others'
+              ? t('If you can make it after all, say so here: the other admins will be told.')
+              : t("If you can make it after all, say so here: the band's admins will be told.");
 
   const line = (Icon: typeof Clock, text: string) => (
     <span className="flex items-center gap-2 bw-body-md min-w-0">

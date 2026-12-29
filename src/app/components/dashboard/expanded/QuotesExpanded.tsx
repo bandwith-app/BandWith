@@ -754,7 +754,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
         if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
-        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
+        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
           if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), 'error');

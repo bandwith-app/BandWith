@@ -2,6 +2,10 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Done. The other admins were told.": "Erledigt. Die anderen Admins wurden informiert.",
+  "If you can make it after all, say so here: the other admins will be told.": "Wenn du doch kannst, sag es hier: Die anderen Admins werden informiert.",
+  "If you can make it after all, say so here.": "Wenn du doch kannst, sag es hier.",
+  "{name} still has this link, and it now shows this quote.": "{name} hat diesen Link noch, und er zeigt jetzt dieses Angebot.",
   "Free weekend": "Freies Wochenende",
   "To be there for the doors": "Um zum Einlass da zu sein",
   // Rider & stage: positions, room, plugging in
