@@ -10613,6 +10613,9 @@ const dict: Dictionary = {
   "Lines left out: {n}": "Righe escluse: {n}",
   "Confirmed: {list}": "Confermato: {list}",
   "Line {n}: {place}": "Riga {n}: {place}",
+  "Tap Play when it’s ready.": "Tocca Play quando è pronto.",
+  "“{title}” is already under way: its track isn’t playing.": "“{title}” è già partito: la sua base non sta suonando.",
+  "Start the song again to hear it.": "Fai ripartire il brano per sentirla.",
 };
 
 export default dict;

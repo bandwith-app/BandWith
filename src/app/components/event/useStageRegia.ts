@@ -96,6 +96,8 @@ interface Kept {
   sign: string | null;
   output: string | null;
   off: boolean;
+  /** How many taps asked: each one shows its line again. */
+  asks: number;
 }
 
 interface Options {
@@ -464,7 +466,9 @@ export function useStageRegia({
       const s = ctx.current.songs.find((x) => x.id === row);
       const now = clockNow();
       setOver(null);
+      const asks = keptRef.current?.row === row ? keptRef.current.asks + 1 : 0;
       setKept({
+        asks,
         row,
         then,
         at: now,
@@ -476,11 +480,14 @@ export function useStageRegia({
     },
     [setKept],
   );
-  /** Tapped again while it waits: called off, and nothing else is touched. False: nothing was waiting for `row`. */
+  /**
+   * Tapped again while it still promises to play: called off, and nothing else is touched. False: nothing to call off
+   * (nothing waits for `row`, or it wouldn't start by itself any more): the tap asks again.
+   */
   const callOff = useCallback(
     (row: string | undefined) => {
       const k = keptRef.current;
-      if (!k || k.row !== row || !inTheMaking(row)) return false;
+      if (!k || k.row !== row || k.off || clockNow() > k.until || !inTheMaking(row)) return false;
       if (clockNow() - k.at >= AGAIN_MS) setKept(null);
       return true;
     },
@@ -1418,15 +1425,27 @@ export function useStageRegia({
     player.pause();
   }, [takeSound]);
 
-  const stop = useCallback(async () => {
-    // A song still loading doesn't start after Stop either.
-    playOp.current += 1;
-    setOpening(false);
-    forgetKept();
-    cueRef.current = null;
-    giveBack();
-    await playerRef.current?.stop();
-  }, [giveBack, forgetKept]);
+  /** The file stops here; what waits for another song than `only` (a playhead that stopped) goes on waiting. */
+  const halt = useCallback(
+    async (only?: string | null) => {
+      // A song still loading doesn't start after Stop either.
+      playOp.current += 1;
+      setOpening(false);
+      if (only === undefined) forgetKept();
+      else {
+        if (keptRef.current?.row === only) setKept(null);
+        setOver((o) => (o?.row === only ? null : o));
+      }
+      cueRef.current = null;
+      giveBack();
+      await playerRef.current?.stop();
+    },
+    [giveBack, forgetKept, setKept],
+  );
+  const stop = useCallback(() => halt(), [halt]);
+  /** While the file of a playhead that stopped fades out: a kept Play waits for the silence. */
+  const fadingRef = useRef(false);
+  const [fading, setFading] = useState(false);
 
   // The song in the player has a new row: the same file, going on (before the cue on that row is read).
   useLayoutEffect(() => {
@@ -1454,8 +1473,16 @@ export function useStageRegia({
     const next = cueNow.current;
     const prev = cueRef.current;
     if (!next) {
-      // The playhead stopped: so does a file that was playing on it.
-      if (prev) void stop();
+      // The playhead stopped: so does a file that was playing on it. Play on another song is what stopped it, often:
+      // that one goes on waiting (a Stop pressed drops it: stop, dropKept).
+      if (prev) {
+        fadingRef.current = true;
+        setFading(true);
+        void halt(prev.songId).finally(() => {
+          fadingRef.current = false;
+          setFading(false);
+        });
+      }
       return;
     }
     // The same cue, its count-in over and gone: nothing moved.
@@ -1499,7 +1526,7 @@ export function useStageRegia({
     cueRef.current = next;
     void start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, cueKey, start, stop, publish]);
+  }, [on, cueKey, start, halt, publish]);
 
   // Silent, and the band moves on by hand.
   useEffect(() => {
@@ -1708,7 +1735,7 @@ export function useStageRegia({
   // Its file is there: started once if everything is still as at the tap, else let go and said.
   const keptMix = kept ? mixOf(kept.row) : null;
   useEffect(() => {
-    if (!kept || keptMix === 'preparing' || keptMix === 'later') return;
+    if (!kept || keptMix === 'preparing' || keptMix === 'later' || fadingRef.current) return;
     setKept(null);
     // It couldn't be made: the bar says why, and nothing starts by surprise later.
     if (keptMix !== 'ready') return;
@@ -1734,7 +1761,7 @@ export function useStageRegia({
       else void toggle();
     } else if (kept.then === 'now' || !startWith.current?.(i)) void play(i, kept.then === 'now');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when its file is there
-  }, [kept, keptMix]);
+  }, [kept, keptMix, fading]);
   // The band went on to another song, or another phone leads: that Play is over.
   useEffect(() => {
     if (keptRef.current && currentId && keptRef.current.row !== currentId) setKept(null);
@@ -1857,8 +1884,11 @@ export function useStageRegia({
     kept: kept?.row ?? null,
     /** It still starts by itself when its file is there. */
     keptPlays: !!kept && !kept.off,
+    keptAsks: kept?.asks ?? 0,
+    /** Stop pressed: what waits is taken back. */
+    dropKept: forgetKept,
     /** A kept Play let go: the song is ready and waits for a tap, or its track was too late to join the band. */
-    over: over && mixOf(over.row) === 'ready' ? { why: over.why, title: songs.find((s) => s.id === over.row)?.title ?? '' } : null,
+    over: over && mixOf(over.row) === 'ready' ? { why: over.why, title: songs.find((s) => s.id === over.row)?.title ?? '', canRestart: leads } : null,
     byBand,
     /** It plays for the band with no sound here (a call, the cable, no signal): `toggle` brings it back in its place. */
     silenced: silenced && !opening,
