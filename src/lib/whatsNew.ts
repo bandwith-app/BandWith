@@ -134,7 +134,7 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'words-follow',
         title: 'Words that follow the track',
-        body: 'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, the click plays apart, on one side.',
+        body: 'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, you can have the click apart, on one side.',
         article: 'song-live-settings',
         bandOnly: true,
       },
@@ -163,14 +163,14 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'gig-day',
         title: 'Your part of the gig, at a glance',
-        body: 'If you play a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show when the gig has them.',
+        body: 'For members: once you say yes to a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show for everyone when the gig has them.',
         article: 'gig-workspace',
         bandOnly: true,
       },
       {
         id: 'whos-free',
         title: 'Who’s free, on the Calendar',
-        body: 'The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once.',
+        body: 'The Calendar opens on the month, with Who’s free and your next dates. Away for several days? Mark them all at once.',
         article: 'calendar-overview',
         bandOnly: true,
       },

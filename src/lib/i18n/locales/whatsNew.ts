@@ -30,12 +30,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Der Text folgt dem Playback',
     pt: 'A letra acompanha o playback',
   },
-  'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, the click plays apart, on one side.': {
-    it: 'Per gli admin: aggiungi una base e tocca Fai seguire il testo. Cambi la tonalità del brano e la base la segue. Con Pro il click suona a parte, su un lato.',
-    es: 'Para admins: añade una pista y toca Haz que la letra siga. Cambia la tonalidad de la canción y la pista la sigue. Con Pro, el clic suena aparte, en un lado.',
-    fr: 'Pour les admins : ajoute une bande et touche Faire suivre les paroles. Change la tonalité du morceau et la bande suit. Avec Pro, le clic joue à part, d’un côté.',
-    de: 'Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro läuft der Klick getrennt, auf einer Seite.',
-    pt: 'Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, o clique toca à parte, de um lado.',
+  'For admins: add a backing track and tap Make the words follow. Change the song’s key and the track changes with it. With Pro, you can have the click apart, on one side.': {
+    it: 'Per gli admin: aggiungi una base e tocca Fai seguire il testo. Cambi la tonalità del brano e la base la segue. Con Pro puoi avere il click a parte, su un lato.',
+    es: 'Para admins: añade una pista y toca Haz que la letra siga. Cambia la tonalidad de la canción y la pista la sigue. Con Pro puedes tener el clic aparte, en un lado.',
+    fr: 'Pour les admins : ajoute une bande et touche Faire suivre les paroles. Change la tonalité du morceau et la bande suit. Avec Pro, tu peux avoir le clic à part, d’un côté.',
+    de: 'Für Admins: Füg ein Playback hinzu und tipp auf Text mitlaufen lassen. Änderst du die Tonart des Songs, ändert sich das Playback mit. Mit Pro kannst du den Klick getrennt auf eine Seite legen.',
+    pt: 'Para admins: adicione um playback e toque em Fazer a letra acompanhar. Mude o tom da música e o playback muda junto. Com o Pro, você pode ter o clique à parte, de um lado.',
   },
   'A count-in like a drummer’s': {
     it: 'Un attacco come quello del batterista',
@@ -86,12 +86,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Dein Part beim Gig, auf einen Blick',
     pt: 'Sua parte no show, num relance',
   },
-  'If you play a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show when the gig has them.': {
-    it: 'Se suoni in un gig, la sua pagina dice cosa suoni, il compenso e cosa portare, quanto è lontano e quando partire. Porte e fine tassativa compaiono se il gig li ha.',
-    es: 'Si tocas en un concierto, su página dice qué tocas, tu caché y qué llevar, a qué distancia está y cuándo salir. Puertas y hora límite aparecen si el concierto las tiene.',
-    fr: 'Si tu joues un concert, sa page dit ce que tu joues, ton cachet et quoi apporter, à quelle distance c’est et quand partir. Portes et couvre-feu s’affichent si le concert en a.',
-    de: 'Spielst du bei einem Gig, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde stehen da, wenn es sie gibt.',
-    pt: 'Se você toca num show, a página dele diz o que você toca, seu cachê e o que levar, a que distância fica e quando sair. Portas e hora limite aparecem se o show tiver.',
+  'For members: once you say yes to a gig, its page says what you play, your fee and what to bring, how far it is and when to leave. Doors and curfew show for everyone when the gig has them.': {
+    it: 'Per i membri: dopo il sì a un gig, la sua pagina dice cosa suoni, il compenso e cosa portare, quanto è lontano e quando partire. Porte e fine tassativa compaiono a tutti, se il gig li ha.',
+    es: 'Para miembros: cuando dices que sí a un concierto, su página dice qué tocas, tu caché y qué llevar, a qué distancia está y cuándo salir. Puertas y hora límite las ve toda la banda, si el concierto las tiene.',
+    fr: 'Pour les membres : quand tu dis oui à un concert, sa page dit ce que tu joues, ton cachet et quoi apporter, à quelle distance c’est et quand partir. Portes et couvre-feu s’affichent pour tout le monde, si le concert en a.',
+    de: 'Für Mitglieder: Sagst du bei einem Gig zu, zeigt seine Seite, was du spielst, deine Gage und was du mitbringst, wie weit es ist und wann du losfährst. Einlass und Sperrstunde sehen alle, wenn es sie gibt.',
+    pt: 'Para membros: quando você diz sim a um show, a página dele diz o que você toca, seu cachê e o que levar, a que distância fica e quando sair. Portas e hora limite aparecem para todos, se o show tiver.',
   },
   'Who’s free, on the Calendar': {
     it: 'Chi è libero, nel Calendario',
@@ -100,12 +100,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: 'Wer Zeit hat, im Kalender',
     pt: 'Quem está livre, no Calendário',
   },
-  'The Calendar opens on the month, with Who’s free and your next dates under it. Away for several days? Mark them all at once.': {
-    it: 'Il Calendario si apre sul mese, con Chi è libero e le tue prossime date sotto. Non ci sei per più giorni? Segnali tutti insieme.',
-    es: 'El Calendario se abre en el mes, con Quién está libre y tus próximas fechas debajo. ¿Fuera varios días? Márcalos todos a la vez.',
-    fr: 'Le Calendrier s’ouvre sur le mois, avec Qui est libre et tes prochaines dates dessous. Pas là plusieurs jours ? Marque-les d’un coup.',
-    de: 'Der Kalender öffnet mit dem Monat, darunter Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal.',
-    pt: 'O Calendário abre no mês, com Quem está livre e suas próximas datas abaixo. Fora por vários dias? Marque todos de uma vez.',
+  'The Calendar opens on the month, with Who’s free and your next dates. Away for several days? Mark them all at once.': {
+    it: 'Il Calendario si apre sul mese, con Chi è libero e le tue prossime date. Non ci sei per più giorni? Segnali tutti insieme.',
+    es: 'El Calendario se abre en el mes, con Quién está libre y tus próximas fechas. ¿Fuera varios días? Márcalos todos a la vez.',
+    fr: 'Le Calendrier s’ouvre sur le mois, avec Qui est libre et tes prochaines dates. Pas là plusieurs jours ? Marque-les d’un coup.',
+    de: 'Der Kalender öffnet mit dem Monat, dazu Wer Zeit hat und deine nächsten Termine. Mehrere Tage weg? Markier sie alle auf einmal.',
+    pt: 'O Calendário abre no mês, com Quem está livre e suas próximas datas. Fora por vários dias? Marque todos de uma vez.',
   },
   'My songs, a repertoire of your own': {
     it: 'I miei brani, un repertorio tutto tuo',

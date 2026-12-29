@@ -50,8 +50,8 @@ export const page: ChannelPage = {
       {
         title: 'Works without a connection',
         tag: 'Phone apps',
-        body: 'In Band › App settings › Offline & live, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
-        ui: { shot: 'settings-offline-live', region: [0.07, 0.68], alt: 'Offline & live: what is ready with no signal in your next 7 days, Download what’s missing, Automatic download and Wi-Fi only' },
+        body: 'In Band › App settings › Offline & sync, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
+        ui: { shot: 'settings-offline-live', region: [0.07, 0.68], alt: 'Offline & sync: what is ready with no signal in your next 7 days, Download what’s missing, Automatic download and Wi-Fi only' },
       },
       {
         title: 'Laptop pose',
@@ -90,7 +90,7 @@ export const page: ChannelPage = {
     { id: 'using-the-web-app', title: 'In a web browser', line: 'What works on the web, and what needs the app.' },
     { id: 'android-app', title: 'On Android', line: 'Install from Google Play, Back and exit.' },
     { id: 'offline-mode', title: 'Offline', line: 'What works without a connection, and how it syncs.' },
-    { id: 'offline-and-live-settings', title: 'Offline & live', line: 'Automatic download, Wi-Fi only and the space used.' },
+    { id: 'offline-and-live-settings', title: 'Offline & sync', line: 'Automatic download, Wi-Fi only and the space used.' },
     { id: 'changes-without-signal', title: 'Changes without signal', line: 'What waits on the phone, and when it is sent.' },
   ],
 };

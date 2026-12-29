@@ -44,16 +44,16 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
 ];
 const LATEST: [string, string][] = [
   ['One date you can’t make', 'You can say no to one date of a weekly rehearsal and stay in for the others.'],
-  ['Words that follow the track', 'Add a backing track to a song and the words follow it. Change the song’s key and the track changes with it.'],
-  ['The click, apart', 'With Pro, the click plays on one side, apart from the track. The track as it is stays free.'],
+  ['Words that follow the track', 'An admin adds a backing track to a song and can make the words follow it. Change the song’s key and the track changes with it.'],
+  ['The click, apart', 'With Pro, an admin can have the click on one side, apart from the track. The track as it is stays free.'],
   ['Count-in: 1 2 3 4', 'The count is now 1 2 3 4. You come in after 4.'],
-  ['A stage plot you can draw', 'Put everyone where they stand, or let the app suggest the places.'],
+  ['A stage plot you can draw', 'An admin puts everyone where they stand, or lets the app suggest the places.'],
   ['The input list writes itself', 'Each musician answers “How do you plug in?” and the channels follow.'],
-  ['One band rider', 'Keep your usual stage and share it. A new gig asks for a rider and a contract by its kind.'],
-  ['How far, and when to leave', 'A gig says the distance, the time by car without traffic and when to leave. Doors and curfew show when it has them.'],
+  ['One band rider', 'An admin keeps the usual stage and shares it. A new gig asks for a rider and a contract by its kind.'],
+  ['How far, and when to leave', 'A member who says yes to a gig sees the distance, the time by car without traffic and when to leave. Doors and curfew show for everyone when it has them.'],
   ['Who’s free', 'On the Calendar, with the month: who can play on which day.'],
 ];
-const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & live tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
+const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & sync tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
 
 const qa = (): [string, string][] => [
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
