@@ -80,7 +80,7 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
     case 'unknown':
       return t('No length to compare.');
     case 'longKey':
-      return t('Longer than 7 minutes: its key can’t be changed on a phone. Use a file already in the key you play.');
+      return t('Longer than 7 minutes: its key can’t be changed. Use a file already in the key you play.');
     case 'trackShorter':
       return t('The track looks much shorter than the lyrics (a cut version?).');
   }
