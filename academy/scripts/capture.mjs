@@ -398,7 +398,8 @@ const RECIPES = {
   'music-reader': [TOOL('Repertoire'), 'wait:1500', SONG('Harbor Lights'), 'wait:1500'],
   // Weekly rehearsal (tomorrow) with songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
-  'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
+  // The day before, the page's button is Practice: the rehearsal itself opens from Options.
+  'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Options', 'wait:800', 'click:Rehearse', 'wait:1500'],
   'music-song-only': ['seed:v2', 'seed:live', ...STAGE],
   // The lyrics correction on Paper Boats, with Changes selected.
   // Scrolled to the review buttons (phone and foldable).
@@ -434,9 +435,9 @@ const RECIPES = {
   // The "setlist ready without signal" push, tapped by a member who was never asked.
   'live-pack-consent': ['seed:live', 'member', 'push:live-pack|Rooftop Session', 'wait:800'],
   'live-offline-ready': ['seed:live', 'seed:ready', 'seed:usd', 'push:event|Rooftop Session', 'click:Offline: 4 of 5 members ready', 'wait:600', CENTER('[role=group][aria-label=Offline]')],
-  // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Band › App settings › Offline & live with Automatic download on.
+  // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Band › App settings › Offline & sync with Automatic download on.
   'settings-offline-live': ['seed:live', 'seed:focus', 'member', 'push:event|Rooftop Session', 'click:Back', 'wait:800', 'push:event|Weekly rehearsal', 'click:Back', 'wait:800',
-    'click:Band', 'wait:1200', 'click:App settings', 'wait:1200', 'click:Offline & live', 'wait:1000', 'click:Automatic download', 'wait:800'],
+    'click:Band', 'wait:1200', 'click:App settings', 'wait:1200', 'click:Offline & sync', 'wait:1000', 'click:Automatic download', 'wait:800'],
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's question on Home, answered; the admin's Who's free on the quote's event.
   // The question sits in Home's Your turn and is answered there: "You said you're free", with Undo and Add a note.
