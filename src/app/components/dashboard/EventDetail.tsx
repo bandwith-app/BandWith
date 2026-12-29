@@ -65,6 +65,7 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { GigExpenseSheet } from '@/app/components/event/GigExpenseSheet';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { shortDay } from '@/app/components/event/payoutWords';
+import { askedAgainChanges, type AskNotice } from '@/lib/askedAgain';
 import { getEventPayoutPrefs, getPayoutNotes, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { payNote } from '@/lib/payLinks';
 import { StatementSheet } from '@/app/components/event/StatementSheet';
@@ -272,6 +273,8 @@ interface EventDetailProps {
   subNews?: number;
   /** The viewer's own answer (an older 'maybe' asks for I'm in / I can't on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
+  /** The bell's rows: the one that asks again after a move says what the gig was (eighth walk A5). */
+  notices?: readonly AskNotice[];
   /** Resolves `false` when the answer was not saved: the page stays open. */
   onAccept?: () => Promise<boolean | void>;
   onDecline?: () => Promise<boolean | void>;
@@ -537,6 +540,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   event: eventProp,
   onClose: onCloseProp,
   userResponse = 'accepted',
+  notices,
   onAccept,
   rsvpWaiting,
   lineupNights,
@@ -1954,7 +1958,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined' && !nightOut;
   // Another gig of mine earlier that day: this one isn't left for from home.
   const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
-  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst);
+  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, memberGig ? riderStage.stage?.showInfo?.doors : undefined);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
   const dayNow = useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000)));
@@ -3010,6 +3014,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Pending gig invite: accept / decline card (unchanged).
   const showRsvpCard =
     !gigCancelled && !isPast && !isPersonalGig && !isRehearsal && isPending && !!onAccept && !!onDecline;
+  // Asked again for a moved gig: what changed is read before the answer, not only after a yes.
+  const movedSince = showRsvpCard && !event.seriesId && eventType === 'gig' ? askedAgainChanges(notices, event) : [];
+  const movedWords = (side: 'before' | 'now') => movedSince.map((c) => (c.key === 'date' ? dateName(parseLocalDate(c[side]), { weekday: 'short', month: 'short', day: 'numeric' }) : formatEventTime(c[side]))).join(', ');
   // Rehearsal (Figma 22:895): always visible to invited members, current answer selected.
   const showRehearsalRsvp =
     isRehearsal &&
@@ -4655,6 +4662,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-col gap-1 empty:hidden">
                   <AboveButton><h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2></AboveButton>
+                  {movedSince.length > 0 && <span className="bw-label-md" data-testid="answer-was">{movedWords('now')} · {t('Was {date}', { date: movedWords('before') })}</span>}
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question, read before saying yes. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
                     <span className="bw-label-sm" data-testid="answer-fee">
@@ -4948,6 +4956,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               {inHead(<>
               {memberGig && dayView && gigChanged.length > 0 && <div className="-mb-4"><GigChangedCard changes={gigChanged} onGotIt={gigChangesRead} /></div>}
+              {dayView && movedSince.length > 0 && <div className="-mb-4"><GigChangedCard changes={movedSince} /></div>}
               {dayView && (
                 <GigDayCard
                   date={event.date}
@@ -5098,6 +5107,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {memberGig && !dayView && gigChanged.length > 0 && <div className="-mb-4"><GigChangedCard changes={gigChanged} onGotIt={gigChangesRead} /></div>}
+              {!dayView && movedSince.length > 0 && <div className="-mb-4"><GigChangedCard changes={movedSince} /></div>}
               {tab && musicDisplay}
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
               {timeTiles && !dayView && !showMusic && (strongGig ? (

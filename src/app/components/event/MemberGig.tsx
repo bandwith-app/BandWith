@@ -17,7 +17,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { addDaysLocal } from '@/lib/assetStatus';
 import { parseLocalDate } from '@/lib/dates';
 import { durationLabel } from '@/lib/gigDuration';
-import type { DayStep } from '@/lib/gigDaySteps';
+import type { DayStep, DayTime } from '@/lib/gigDaySteps';
 import type { GigChange, SeenPart } from '@/lib/gigSeen';
 import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
@@ -34,13 +34,15 @@ const CARD = 'bg-card text-card-foreground rounded-[16px]';
 const clockOf = (d: Date) => clockLabel(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
 const shortDay = (d: Date) => dateName(d, { weekday: 'short', month: 'short', day: 'numeric' });
 
-const stepName = (key: DayStep['key'] | SeenPart, t: T): string =>
-  key === 'loadIn' ? t('Load-in') : key === 'soundcheck' ? t('Soundcheck') : key === 'show' ? t('Show') : key === 'end' ? t('End') : '';
+const stepName = (key: DayTime['key'] | SeenPart, t: T): string =>
+  key === 'loadIn' ? t('Load-in') : key === 'soundcheck' ? t('Soundcheck') : key === 'show' ? t('Show') : key === 'end' ? t('End') : key === 'doors' ? t('Doors') : '';
+/** Said wherever the time to leave is aimed at the doors. */
+const forTheDoors = (leave: Leave | null, t: T): string => (leave?.step.key === 'doors' ? t('To be there for the doors') : '');
 
 /* ─── What changed since this phone last showed it ─── */
 
 /** "Load-in 3 PM / Changed from 4 PM", until it is closed. */
-export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt: () => void }> = ({ changes, onGotIt }) => {
+export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt?: () => void }> = ({ changes, onGotIt }) => {
   const t = useT();
   if (changes.length === 0) return null;
   // 359: what is for the band is said with its name, "Dress code · Suits".
@@ -61,9 +63,11 @@ export const GigChangedCard: React.FC<{ changes: GigChange[]; onGotIt: () => voi
           );
         })}
       </ul>
-      <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={onGotIt}>
-        {t('Close')}
-      </PillButton>
+      {onGotIt && (
+        <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11 shrink-0" onClick={onGotIt}>
+          {t('Close')}
+        </PillButton>
+      )}
     </section>
   );
 };
@@ -113,11 +117,11 @@ export interface Trip {
   otherFirst?: boolean;
 }
 
-export function useTrip(to: string, steps: DayStep[], rehearsal?: boolean, otherFirst?: boolean): Trip {
+export function useTrip(to: string, steps: DayStep[], rehearsal?: boolean, otherFirst?: boolean, doors?: string): Trip {
   const { start, signedIn } = useTravelStart();
   const travel = useTravelTo(to);
   const spare = useTravelSpare();
-  const leave = useMemo(() => (otherFirst ? null : leaveFor(steps, travel?.minutes, spare)), [steps, travel, spare, otherFirst]);
+  const leave = useMemo(() => (otherFirst ? null : leaveFor(steps, travel?.minutes, spare, doors)), [steps, travel, spare, otherFirst, doors]);
   return { to, start, signedIn, travel, spare, steps, leave, rehearsal, otherFirst };
 }
 
@@ -126,7 +130,8 @@ const useFar = () => {
   return (travel: Travel) => formatDistance(Math.max(travel.km, unit === 'mi' ? KM_PER_MILE : 1), unit);
 };
 /** "2 h by car, without traffic": under the time to leave, on the day. */
-export const tripHow = (trip: Trip, t: T) => (trip.travel?.minutes ? t('{time} by car, without traffic', { time: durationLabel(trip.travel.minutes, t) }) : '');
+export const tripHow = (trip: Trip, t: T) =>
+  trip.travel?.minutes ? [t('{time} by car, without traffic', { time: durationLabel(trip.travel.minutes, t) }), forTheDoors(trip.leave, t)].filter(Boolean).join(' · ') : '';
 
 /** `wide`: the day of the gig, only while there is no start. */
 export const GettingThereTile: React.FC<{ trip: Trip; wide?: boolean; onOpen: () => void }> = ({ trip, wide, onOpen }) => {
@@ -154,7 +159,7 @@ export const GettingThereTile: React.FC<{ trip: Trip; wide?: boolean; onOpen: ()
       : travel === null
         ? [t('Not loaded'), undefined]
         : leave
-          ? [t('Leave {time}', { time: leaveClock(leave) }), drive]
+          ? [t('Leave {time}', { time: leaveClock(leave) }), [drive, forTheDoors(leave, t)].filter(Boolean).join(' · ')]
           : [drive || t('About {distance} away', { distance: far(travel) }), undefined];
   return <DetailTile testId="tile-travel" label={t('Getting there')} value={value} sub={sub} onOpen={onOpen} />;
 };
@@ -230,7 +235,7 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
   const [editing, setEditing] = useState(false);
   const { start, travel, leave, steps, spare } = trip;
   const form = !start || editing;
-  const first = steps.find((s) => s.key !== 'end');
+  const first = leave?.step ?? steps.find((s) => s.key !== 'end');
   const close = () => {
     setEditing(false);
     onClose();
@@ -264,6 +269,7 @@ export const GettingThereSheet: React.FC<{ trip: Trip; today: boolean; open: boo
             {leave && (leaveNow(leave)
               ? <KeyValueRow strong label={t('When to leave')} value={t('Leave now')} />
               : <KeyValueRow strong label={today ? t('Leave by') : t('Leave around')} value={leaveClock(leave)} />)}
+            {forTheDoors(leave, t) && <p className="bw-body-md font-semibold">{forTheDoors(leave, t)}</p>}
             <p className="bw-body-sm text-muted-foreground">
               {travel === undefined
                 ? t('Loading…')

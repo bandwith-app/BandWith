@@ -10,6 +10,8 @@ import { clockLabel, twelveHourClock } from '@/lib/clock';
 export interface TimePickerProps {
   value?: string; // "HH:mm" (e.g. "20:00") or ""
   onChange: (value: string) => void;
+  /** Where the wheel of an empty time opens (lib/timeSuggest): 8 PM without it. */
+  opensOn?: string;
   className?: string;
   disabled?: boolean;
   allowEmpty?: boolean;
@@ -155,13 +157,14 @@ export const TimePicker: React.FC<TimePickerProps> = ({
   placeholder,
   id,
   overline,
+  opensOn,
 }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
 
   // Parse 24h string e.g. "20:00"
-  const [rawH = '20', rawM = '00'] = (value || '20:00').split(':');
+  const [rawH = '20', rawM = '00'] = (value || opensOn || '20:00').split(':');
   const numH24 = parseInt(rawH, 10) || 0;
   const numM = parseInt(rawM, 10) || 0;
 

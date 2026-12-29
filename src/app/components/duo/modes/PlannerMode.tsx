@@ -208,13 +208,13 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   };
 
   const counts: { label: string; value: string }[] = [
-    { label: t('Gigs'), value: String(stats.gigs) },
-    { label: t('Rehearsals'), value: String(stats.rehearsals) },
+    { label: stats.gigs === 1 ? t('Gig') : t('Gigs'), value: String(stats.gigs) },
+    { label: stats.rehearsals === 1 ? t('Rehearsal') : t('Rehearsals'), value: String(stats.rehearsals) },
     // One figure per currency, the band's first, never one sum (review M4).
     ...(isAdmin
       ? [{ label: t('Fees'), value: [money(stats.fees), ...Object.entries(stats.otherFees).sort(([a], [b]) => a.localeCompare(b)).map(([c, v]) => feeText(v, c))].join(' · ') }]
       : []),
-    { label: t('Free weekends'), value: String(stats.freeWeekends) },
+    { label: stats.freeWeekends === 1 ? t('Free weekend') : t('Free weekends'), value: String(stats.freeWeekends) },
   ];
 
   const weeks = cells.length / 7;

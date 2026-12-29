@@ -3,20 +3,33 @@
  * (review of 2.0, points 1 to 3). By car and without traffic, as the route is
  * (travel.ts): the screens say so. No start, no route or no time: nothing.
  */
-import type { DayStep } from '@/lib/gigDaySteps';
+import type { DayStep, DayTime } from '@/lib/gigDaySteps';
 
 export interface Leave {
   at: Date;
-  /** What they have to be there for: the first time of the day. */
-  step: DayStep;
+  /** What they have to be there for: the first time of the day, or the doors. */
+  step: DayTime;
 }
 
 const MINUTE = 60_000;
 /** Down to the five minutes: "Leave by 12:43" says more than anybody knows. */
 const ROUND = 5 * MINUTE;
 
-export function leaveFor(steps: DayStep[], drive: number | null | undefined, spare: number): Leave | null {
-  const step = steps.find((s) => s.key !== 'end');
+/** With no load-in and no soundcheck, somebody who plays is there for the doors, not the show (eighth walk A3). */
+function forDoors(steps: DayStep[], doors: string | null | undefined): DayTime | undefined {
+  const show = steps.find((s) => s.key === 'show');
+  const [h, m] = (doors ?? '').split(':').map(Number);
+  if (!show || steps.some((s) => s.key === 'loadIn' || s.key === 'soundcheck') || !doors || Number.isNaN(h + m)) return undefined;
+  const at = new Date(show.at);
+  at.setHours(h, m, 0, 0);
+  // Written later than the show: the evening before (a show after midnight).
+  if (at > show.at) at.setDate(at.getDate() - 1);
+  // Hours and hours before the show, it is no door of this night.
+  return show.at.getTime() - at.getTime() <= 6 * 60 * MINUTE ? { key: 'doors', time: doors, at } : undefined;
+}
+
+export function leaveFor(steps: DayStep[], drive: number | null | undefined, spare: number, doors?: string | null): Leave | null {
+  const step = forDoors(steps, doors) ?? steps.find((s) => s.key !== 'end');
   if (!step || !drive) return null;
   return { at: new Date(Math.floor((step.at.getTime() - (drive + spare) * MINUTE) / ROUND) * ROUND), step };
 }

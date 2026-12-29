@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { DAY_GRID, dayColumn } from '@/lib/dayColumns';
 import { ArrowUpRight, Check, ChevronRight, Clock, Pencil } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
 import { StepHead } from '@/app/components/strong/NextStep';
@@ -35,7 +36,7 @@ export const GigDayCard: React.FC<{
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
   /** Who plays it, with a start of theirs: until this time it is the large one. */
-  leave?: { at: Date; step: DayStep; how: string; onOpen: () => void } | null;
+  leave?: { at: Date; step: DayTime; how: string; onOpen: () => void } | null;
   /** The way there is the page's button at the bottom. */
   noDirections?: boolean;
 }> = ({ date, times, venueTimes, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, leave, noDirections }) => {
@@ -134,7 +135,10 @@ export const GigDayCard: React.FC<{
         )}
         {listed.length > 1 && (
           // The same width each, except a word that needs more ("SOUNDCHECK" on a 360 phone); what doesn't fit whole goes on the next line.
-          <ol className={cn('gap-x-2 max-[359px]:gap-x-1 gap-y-3', listed.length > 4 ? 'grid grid-cols-3' : 'flex flex-wrap')}>
+          <ol
+            className={cn('gap-x-2 max-[359px]:gap-x-1 gap-y-3', listed.length > 4 ? DAY_GRID : 'flex flex-wrap')}
+            style={listed.length > 4 ? ({ '--day-col': `${dayColumn(listed.flatMap((s) => [label[s.key], formatTime(s.time)]))}px` } as React.CSSProperties) : undefined}
+          >
             {listed.map((s) => {
               const past = s.at <= now;
               return (
