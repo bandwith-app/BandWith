@@ -251,6 +251,14 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
             </span>
           )}
           {inTrack && <Small>{t('The app adds no clicks of its own.')}</Small>}
+          {draft.pickupBeats > 0 && (
+            <span className="flex flex-wrap items-center gap-3" data-pickup>
+              <p className="bw-body-md flex-1 min-w-[16ch]">
+                {draft.pickupBeats === 1 ? t('The band comes in 1 beat before the 1') : t('The band comes in {n} beats before the 1', { n: draft.pickupBeats })}
+              </p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => edit.set('pickupBeats', 0)}>{t('Remove')}</PillButton>
+            </span>
+          )}
         </div>
       )}
       {open && plan && (!file || sound) && <TrackScreen edit={edit} file={file ? sound! : null} plan={plan} onPlan={(p) => setDraft((d) => ({ ...d, plan: p }))} onClose={() => setOpen(false)} />}

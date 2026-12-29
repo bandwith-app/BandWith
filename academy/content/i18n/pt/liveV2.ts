@@ -411,8 +411,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Encontrar o andamento",
         items: [
           "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**. Na primeira vez o app ouve o arquivo no seu dispositivo: leva alguns segundos, mais numa música longa.",
-          "**Faixa** abre em **Andamento**, com a música desenhada nos compassos. Toque em **Tocar** com **Clique** ligado. Os cliques caem no tempo? Então toque em **No tempo**.",
-          "Não caem? Abra a linha do andamento e toque em **Metade** ou **Dobro**, ou bata o tempo em **Tap**. **Procurar de novo** ouve o arquivo outra vez.",
+          "**Faixa** abre em **Andamento**, com a música desenhada nos compassos. Toque em **Tocar** com **Clique** ligado. O app pode errar: o clique agudo cai no primeiro tempo de cada compasso? Então toque em **No tempo**. Se não, **Fora do tempo** leva você ao 1.",
+          "O próprio andamento está errado, rápido demais ou lento demais? Abra a linha do andamento e toque em **Metade** ou **Dobro**, ou bata o tempo em **Tap**. **Procurar de novo** ouve o arquivo outra vez.",
           "Quando o arquivo pode ser contado de mais de um jeito, você escolhe: **Usar** pega um, **Manter** deixa o que há, e cada um tem seu botão para ouvir. Quando a música diz um BPM diferente do arquivo, o app pergunta qual é o certo: **Andamento do playback** ou **Andamento da música**.",
           "Com um arquivo em estéreo, o app pode oferecer um clique em um lado: **Adicionar clique** ou **Manter estéreo**. Toque em **Salvar** no topo da música: tudo é salvo com ela.",
         ],
@@ -427,8 +427,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Definir o compasso 1",
         items: [
           "Em **Andamento**, o 1 no desenho da música é o compasso 1: onde a contagem termina e de onde a música é contada. Arraste-o até o primeiro tempo.",
-          "Ou abra a linha do andamento: **Compasso 1, um tempo** e **Compasso 1, um triz** o movem com − e +. **Ouvir o compasso 1** o toca com o clique.",
-          "A banda entra antes do compasso 1? Ajuste **Anacruse**: o número de tempos antes do compasso 1.",
+          "Abaixo da resposta, **Mover o 1** o move um tempo por vez com − e +, **Um triz** só um pouco, e a linha diz onde o compasso 1 começa. **Ouvir o compasso 1** o toca com o clique.",
         ],
       },
       {
@@ -545,7 +544,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Todas cedo ou tarde",
         items: [
-          "Todas as linhas entram um triz cedo ou tarde? Então o compasso 1 está fora do lugar: em **Andamento**, arraste o 1, ou mova-o com **Compasso 1, um triz** (veja [[live-v2-tempo-map]]).",
+          "Todas as linhas entram um triz cedo ou tarde? Então o compasso 1 está fora do lugar: em **Andamento**, arraste o 1, ou mova-o com **Um triz** em **Mover o 1** (veja [[live-v2-tempo-map]]).",
           "As linhas andam com os compassos.",
         ],
       },

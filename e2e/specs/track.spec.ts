@@ -136,9 +136,16 @@ test('@smoke “Not in time” brings the moving of the 1 into sight, in hand', 
   const at = one.locator('[aria-live]').first();
   const was = await at.innerText();
   await track.getByRole('button', { name: app.t('Play'), exact: true }).first().click();
+  const flag = track.getByRole('button', { name: app.t('The 1. The arrow keys move it'), exact: true });
+  const there = (await flag.getAttribute('style'))!;
   await later.click();
   await expect(at).not.toHaveText(was);
   await expect(later).toBeInViewport({ ratio: 1 });
+  // The 1 moves on the song's drawing too, the bars with it, and one Undo puts it back.
+  await expect(flag).not.toHaveAttribute('style', there);
+  await track.getByRole('button', { name: app.t('Undo'), exact: true }).click();
+  await expect(flag).toHaveAttribute('style', there);
+  await expect(at).toHaveText(was);
 });
 
 test('@smoke no file at all: the bars at the song’s tempo, sections and lyrics on them', async ({ app }) => {

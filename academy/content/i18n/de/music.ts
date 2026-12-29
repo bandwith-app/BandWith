@@ -1893,7 +1893,6 @@ const music: AreaText = {
             "Auf der Seite des Songs tippe auf **Song ändern**. Unter **Details** stell **BPM** ein (**Tap** nimmt es von dir) und die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
             "Spielt ihr auf der Bühne zu einer Datei? Bei **Track** tippe auf **Playback hinzufügen**: es liegt neben der Aufnahme, die zum Üben bleibt. Mit **Dazu spielen** an startet **Abspielen** das Playback. Oder tippe auf **Zur Aufnahme spielen**.",
             "Tippe auf **Text mitlaufen lassen**: **Track** öffnet sich, dort prüfst du Tempo und Takt 1, die Teile und wo jede Zeile einsetzt. Ein Song ohne Datei hat seine Takte in seinem Tempo.",
-            "Setzt die Band vor Takt 1 ein? Stell bei **Tempo** **Auftakt** ein: die Zahl der Schläge vor Takt 1.",
             "Unter **Einzählen** wähle **1 Takt** oder **2 Takte**, oder **Schon im Playback**, wenn das Playback selbst einzählt. Zwei Takte passen zu langsamen Songs: der erste zählt halbe Zeit.",
             "Tippe oben auf **Speichern**: alles hier wird mit dem Song gespeichert.",
           ],
@@ -1954,7 +1953,6 @@ const music: AreaText = {
           title: "Wie gezählt wird",
           items: [
             "Mit **2 Takte** im Song zählt der erste Takt im halben Tempo und der zweite im Tempo.",
-            "Ein Song, der vor Schlag 1 beginnt, zählt bis zu seinem ersten Ton. Mit **Erster Ton auf Schlag 4** liest du 1 2 3 und setzt auf der 4 ein.",
             "Zählt jemand aus der Band laut, öffnet der Leader die Optionen zum Einzählen und wählt unter **Wer einzählt** **Jemand aus der Band**. Dann drückt er **Play** auf der Eins: der Song startet sofort auf jedem Handy, ohne Zahlen. **Die App** bringt 1 2 3 4 zurück. Über der Leiste steht **Auf die Eins drücken**.",
             "Wenn das Einzählen endet, startet der Song auf jedem Handy ab Takt 1 (nach **Fortsetzen** ab dem Takt, in dem er pausiert wurde), und die Markierung läuft mit der Band mit (siehe [[follow-the-tempo]]). Läuft das Taktlicht, läuft es im Takt weiter. Das Einzählen startet das Taktlicht nie von selbst.",
           ],

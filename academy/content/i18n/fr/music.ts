@@ -1893,7 +1893,6 @@ const music: AreaText = {
             "Sur la page du morceau, touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
             "Sur scène, vous jouez par-dessus un fichier ? Sous **Piste**, touche **Ajouter une bande** : elle est à côté de l’enregistrement, qui reste pour travailler. Avec **Jouer par-dessus** activé, **Lecture** lance la bande. Ou touche **Jouer par-dessus l’enregistrement**.",
             "Touche **Faire suivre les paroles** : **Piste** s’ouvre, où tu vérifies le tempo et la mesure 1, les sections et l’entrée de chaque ligne. Un morceau sans fichier a ses mesures à son tempo.",
-            "Le groupe entre avant la mesure 1 ? Règle **Levée** dans **Tempo** : le nombre de temps avant la mesure 1.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**, ou **Déjà dans la bande** quand la bande compte seule. Deux mesures conviennent aux morceaux lents : la première compte à mi-tempo.",
             "Touche **Enregistrer** en haut : tout ce qui est ici est enregistré avec le morceau.",
           ],
@@ -1954,7 +1953,6 @@ const music: AreaText = {
           title: "Comment il compte",
           items: [
             "Avec **2 mesures** réglé sur le morceau, la première mesure compte à mi-tempo et la seconde à tempo.",
-            "Un morceau qui commence avant le temps 1 compte jusqu’à sa première note. Avec **Première note sur le temps 4**, tu lis 1 2 3 et tu entres sur le 4.",
             "Si quelqu’un du groupe compte à voix haute, le leader ouvre les options du décompte et choisit **Quelqu’un du groupe** sous **Qui donne le départ**. Puis il appuie sur **Play** sur le un : le morceau démarre aussitôt sur chaque téléphone, sans chiffres. **L’app** revient à 1 2 3 4. Au-dessus de la barre, il est écrit **Appuie sur le un**.",
             "À la fin du décompte, le morceau démarre à la mesure 1 sur chaque téléphone (après **Reprendre**, à la mesure où il était en pause) et le surlignage avance avec le groupe (voir [[follow-the-tempo]]). Si la lumière du tempo tourne, elle continue en mesure. Le décompte ne lance jamais la lumière du tempo tout seul.",
           ],

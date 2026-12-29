@@ -1832,7 +1832,6 @@ const music: AreaText = {
             "En la página de la canción, toca **Editar tema**. En **Detalles**, pon el **BPM** (**Tap** lo toma de ti) y el **Compás**: 4/4, 3/4, 6/8 o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
             "¿En el escenario tocáis sobre un archivo? En **Pista**, toca **Añadir una pista**: queda junto a la grabación de la canción, que sigue para estudiar. Con **Tocar encima** activado, **Reproducir** arranca la pista. O toca **Tocar sobre la grabación**.",
             "Toca **Haz que la letra siga**: se abre **Pista**, donde revisas el tempo y el compás 1, las secciones y dónde entra cada línea. Una canción sin archivo tiene sus compases a su tempo.",
-            "¿La banda entra antes del compás 1? Ajusta **Anacrusa** en **Tempo**: el número de tiempos antes del compás 1.",
             "En **Cuenta**, elige **1 compás** o **2 compases**, o **Ya en la pista** cuando la pista cuenta sola. Dos compases van bien en las canciones lentas: el primero cuenta a medio tempo.",
             "Toca **Guardar** arriba: todo lo de aquí se guarda con la canción.",
           ],
@@ -1893,7 +1892,6 @@ const music: AreaText = {
           title: "Cómo cuenta",
           items: [
             "Con **2 compases** en la canción, el primer compás se cuenta a medio tiempo y el segundo a tempo.",
-            "Una canción que empieza antes del tiempo 1 cuenta hasta su primera nota. Con **Primera nota en el tiempo 4** lees 1 2 3 y entras en el 4.",
             "Si alguien de la banda cuenta en voz alta, el líder abre las opciones de la cuenta y elige **Alguien de la banda** en **Quién da la entrada**. Luego pulsa **Play** en el uno: la canción empieza al momento en todos los teléfonos, sin números. **La app** vuelve a 1 2 3 4. Encima de la barra pone **Pulsa en el uno**.",
             "Cuando termina la cuenta, la canción empieza desde el compás 1 en todos los teléfonos (después de **Reanudar**, desde el compás en que se pausó) y el resaltado se mueve con la banda (consulta [[follow-the-tempo]]). Si la luz del pulso está en marcha, sigue a tempo. La cuenta de entrada nunca inicia la luz del pulso por sí sola.",
           ],

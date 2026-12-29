@@ -411,8 +411,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Trovare il tempo",
         items: [
           "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
-          "**Traccia** si apre su **Tempo**, con il brano disegnato sulle sue battute. Tocca **Riproduci** con **Click** attivo. I click cadono sul tempo? Allora tocca **È a tempo**.",
-          "Non ci cadono? Apri la riga del tempo e tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**. **Cercalo di nuovo** riascolta il file.",
+          "**Traccia** si apre su **Tempo**, con il brano disegnato sulle sue battute. Tocca **Riproduci** con **Click** attivo. L’app può sbagliare: il click acuto cade sul primo movimento di ogni battuta? Allora tocca **È a tempo**. Se no, **Non è a tempo** ti porta all’uno.",
+          "È sbagliato proprio il tempo, troppo veloce o troppo lento? Apri la riga del tempo e tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**. **Cercalo di nuovo** riascolta il file.",
           "Quando il file si può contare in più modi, scegli tu: **Usa** ne prende uno, **Tieni** lascia quello che c’è, e ognuno ha il suo pulsante per ascoltarlo. Quando il brano dice un BPM diverso dal file, l’app chiede qual è quello giusto: **Tempo base** o **Tempo brano**.",
           "Con un file in stereo l’app può poi proporre il click su un lato: **Aggiungi click** o **Resta in stereo**. Tocca **Salva** in cima al brano: tutto si salva con lui.",
         ],
@@ -427,8 +427,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Impostare la battuta 1",
         items: [
           "In **Tempo**, l’1 sul disegno del brano è la battuta 1: dove finisce il conteggio e da dove si conta la musica. Trascinalo sul primo movimento.",
-          "Oppure apri la riga del tempo: **Battuta 1, di un movimento** e **Battuta 1, di un filo** la spostano con − e +. **Ascolta la battuta 1** la fa sentire con il click.",
-          "La band entra prima della battuta 1? Imposta **Levare**: il numero di movimenti prima della battuta 1.",
+          "Sotto la risposta, **Sposta l’uno** lo muove di un movimento alla volta con − e +, **Di un filo** di poco, e la riga dice dove comincia la battuta 1. **Ascolta la battuta 1** la fa sentire con il click.",
         ],
       },
       {
@@ -545,7 +544,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Tutte presto o tardi",
         items: [
-          "Tutte le righe entrano un filo presto o tardi? Allora è la battuta 1 a essere fuori posto: in **Tempo**, trascina l’1, oppure spostalo con **Battuta 1, di un filo** (vedi [[live-v2-tempo-map]]).",
+          "Tutte le righe entrano un filo presto o tardi? Allora è la battuta 1 a essere fuori posto: in **Tempo**, trascina l’1, oppure spostalo con **Di un filo** sotto **Sposta l’uno** (vedi [[live-v2-tempo-map]]).",
           "Le righe si spostano con le battute.",
         ],
       },
