@@ -39,6 +39,8 @@ export const StatementGigList: React.FC<{
   flagging?: string | null;
   /** A gig of a band left (353): the admins can't be asked from here. */
   noFlag?: (eventId: string) => boolean;
+  /** I3: the only admin of the gig's band: there is nobody to ask. */
+  alone?: (eventId: string) => boolean;
   /** A gig to show first (Home's "You're owed" / "sent to you"): marked and scrolled to. */
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
@@ -49,7 +51,7 @@ export const StatementGigList: React.FC<{
   label?: string;
   /** Another amount on the page has cents (F2). */
   cents?: boolean;
-}> = ({ toPay, label, rows, today, formatMoney, cents: beside, onConfirm, confirming, notes, onFlag, flagging, noFlag, focusEventId, bandOf }) => {
+}> = ({ toPay, label, rows, today, formatMoney, cents: beside, onConfirm, confirming, notes, onFlag, flagging, noFlag, alone, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   const cents = beside ?? anyCents(rows.map((r) => r.fee));
@@ -57,7 +59,7 @@ export const StatementGigList: React.FC<{
   const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: toPay ? t('Owed', { context: 'toPay' }) : t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   // The one lime button: the money to confirm, else the first still owed.
-  const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt && !noFlag?.(r.eventId))?.eventId : undefined);
+  const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt && !noFlag?.(r.eventId) && !alone?.(r.eventId))?.eventId : undefined);
   const focusRef = React.useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
@@ -78,7 +80,7 @@ export const StatementGigList: React.FC<{
         const flaggedAt = notes?.[r.eventId]?.flaggedAt ?? null;
         // Nothing agreed for this one: no "$0", and nothing to ask for.
         const noFee = Math.round((Number(r.fee) || 0) * 100) === 0;
-        const canFlag = !!onFlag && !noFee && !noFlag?.(r.eventId) && (status === 'sent' || status === 'due');
+        const canFlag = !!onFlag && !noFee && !noFlag?.(r.eventId) && !alone?.(r.eventId) && (status === 'sent' || status === 'due');
         return (
           <li
             key={r.eventId}

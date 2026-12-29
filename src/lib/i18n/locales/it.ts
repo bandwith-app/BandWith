@@ -2,6 +2,9 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  "Done. The other admins were told.": "Fatto. Gli altri admin sono stati avvisati.",
+  "If you can make it after all, say so here: the other admins will be told.": "Se alla fine puoi, dillo qui: gli altri admin saranno avvisati.",
+  "If you can make it after all, say so here.": "Se alla fine puoi, dillo qui.",
   "{name} still has this link, and it now shows this quote.": "{name} ha ancora questo link, che ora mostra questo preventivo.",
   "Free weekend": "Weekend libero",
   "To be there for the doors": "Per esserci all’apertura",
