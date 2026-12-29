@@ -149,6 +149,12 @@ export function keepAppAwake(): () => void {
   };
 }
 const atRest = new Set<() => void>();
+const awakeListeners = new Set<() => void>();
+/** Told when somebody starts or stops being played or read from. */
+export function onAwakeChange(l: () => void): () => void {
+  awakeListeners.add(l);
+  return () => void awakeListeners.delete(l);
+}
 /** Someone is being played or read from: Live, a recording, a song's page. Nothing is taken off the device now. */
 export const isKeptAwake = (): boolean => keepAwakeUsers > 0;
 /** When the last of them has let go; at once when nobody holds it. */
@@ -161,11 +167,13 @@ export const awakeEnds = (): Promise<void> => (keepAwakeUsers ? new Promise((don
 export function holdKeepAwake(): () => void {
   keepAwakeUsers += 1;
   if (keepAwakeUsers === 1 && !appAwake) setKeepAwake(true);
+  awakeListeners.forEach((l) => l());
   let held = true;
   return () => {
     if (!held) return;
     held = false;
     keepAwakeUsers = Math.max(0, keepAwakeUsers - 1);
+    awakeListeners.forEach((l) => l());
     if (keepAwakeUsers > 0) return;
     if (!appAwake) setKeepAwake(false);
     atRest.forEach((done) => done());

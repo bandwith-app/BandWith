@@ -5,6 +5,9 @@
  * The phone writes it to itself: where they start from never leaves it. What it knows is what
  * the app read last: a time changed since is told once the app has read it, so the notice says
  * the time it counted from.
+ *
+ * Quiet Live (liveMode.ts): the phone rings by itself, so what is due soon is taken off it
+ * while Live is open or a song sounds, and written again afterwards. See `put`.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Capacitor } from '@capacitor/core';
@@ -14,7 +17,9 @@ import { deviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { durationLabel } from '@/lib/gigDuration';
 import { daySteps } from '@/lib/gigDaySteps';
 import { dateName, t, useLocale } from '@/lib/i18n';
+import { onAwakeChange } from '@/lib/keepAwake';
 import { leaveFor, type Leave } from '@/lib/leaveBy';
+import { onQuietChange, QUIET_CHANNEL, quietNow } from '@/lib/liveMode';
 import { getEventStage } from '@/lib/services/eventStage';
 import { upcomingOccurrences } from '@/lib/livePack';
 import { placeToReach } from '@/lib/placeToReach';
@@ -205,35 +210,127 @@ export function noticeFor({ id, title, leave, drive, night }: NoticeGig, now: Da
 
 /* ─── On the phone ─── */
 
-/** The notices waiting are these; `unread`: gigs whose way couldn't be read now, theirs stay as they are. */
-async function keepWaiting(notices: Notice[], unread: ReadonlySet<number>, still: () => boolean): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+/**
+ * What this phone should have waiting, kept on it: what Quiet Live takes off is written again
+ * from here, also by an app that was closed meanwhile and has not read the events yet.
+ */
+const LIST = 'bw-leave-notices:';
+function listed(userId: string): Notice[] | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LIST + userId) ?? 'null') as (Omit<Notice, 'at'> & { at: string })[] | null;
+    return saved && saved.map((n) => ({ ...n, at: new Date(n.at) }));
+  } catch {
+    return null;
+  }
+}
+const list = (userId: string, notices: Notice[]) => {
+  try {
+    localStorage.setItem(LIST + userId, JSON.stringify(notices));
+  } catch {
+    /* storage blocked: what Quiet Live takes off comes back with the next reading */
+  }
+};
+
+/** Due this soon, it could ring before Live or the song is over. */
+const HELD_AHEAD = 6 * 3_600_000;
+
+const isLeave = (n: { extra?: unknown }) => (n.extra as { type?: string } | undefined)?.type === LEAVE_NOTICE;
+
+/**
+ * The phone's notices made the list's, as quiet as it must be now:
+ * - Live open or a song sounding: what is due within HELD_AHEAD is taken off. Later ones stay
+ *   with the phone, so an app closed during Live loses none of them.
+ * - a song being read: the same ones are there, without a sound.
+ * - a moment that passed meanwhile is never told late: the gig page says it.
+ * An app closed during Live puts back what is still ahead the next time it is opened; a notice
+ * whose moment falls in between is not told.
+ * `unread`: gigs whose way couldn't be read now, what the phone has of theirs stays.
+ */
+async function put(userId: string, unread: ReadonlySet<number> = new Set()): Promise<void> {
+  if (!Capacitor.isNativePlatform() || deviceAccount() !== userId) return;
+  const quiet = quietNow();
+  const saved = listed(userId);
+  // Nothing read yet on this phone: what it has stays, unless it could ring now.
+  if (!saved && quiet !== 'silent') return;
+  const now = Date.now();
+  const near = (n: Notice) => n.at.getTime() - now < HELD_AHEAD;
+  const set = (leaveNoticeOn(userId) ? (saved ?? []) : []).filter((n) => n.at.getTime() > now && (quiet !== 'silent' || !near(n)));
   const { notifications } = await LocalNotifications.getPending();
-  if (!still()) return;
-  const wanted = new Set(notices.map((n) => n.id));
-  const gone = notifications.filter((n) => (n.extra as { type?: string } | undefined)?.type === LEAVE_NOTICE && !wanted.has(n.id) && !unread.has(n.id));
+  if (deviceAccount() !== userId) return;
+  const wanted = new Set(set.map((n) => n.id));
+  const gone = notifications.filter((n) => isLeave(n) && !wanted.has(n.id) && (quiet === 'silent' || !unread.has(n.id)));
   if (gone.length) await LocalNotifications.cancel({ notifications: gone.map((n) => ({ id: n.id })) });
-  if (!notices.length || !still()) return;
+  if (!set.length) return;
   await LocalNotifications.schedule({
-    notifications: notices.map((n) => ({
-      id: n.id,
-      title: n.title,
-      body: n.body,
-      largeBody: n.body,
-      schedule: { at: n.at, allowWhileIdle: true },
-      sound: 'default',
-      channelId: 'bandwith_events',
-      smallIcon: 'ic_stat_notification',
-      iconColor: '#050505',
-      extra: { type: LEAVE_NOTICE, event_id: n.gig, ...(n.night && { occurrence_date: n.night }) },
-    })),
+    notifications: set.map((n) => {
+      const muted = quiet === 'muted' && near(n);
+      return {
+        id: n.id,
+        title: n.title,
+        body: n.body,
+        largeBody: n.body,
+        schedule: { at: n.at, allowWhileIdle: true },
+        ...(muted ? {} : { sound: 'default' }),
+        channelId: muted ? QUIET_CHANNEL : 'bandwith_events',
+        smallIcon: 'ic_stat_notification',
+        iconColor: '#050505',
+        extra: { type: LEAVE_NOTICE, event_id: n.gig, ...(n.night && { occurrence_date: n.night }) },
+      };
+    }),
   });
+}
+
+/** One at a time: two writers would undo each other. */
+let turn: Promise<void> = Promise.resolve();
+const inTurn = (userId: string, unread?: ReadonlySet<number>): Promise<void> => (turn = turn.then(() => put(userId, unread)).catch(() => {}));
+
+/** Follows Live and sound for as long as the app runs. */
+function useQuietNotices(userId: string | null | undefined): void {
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !userId) return;
+    let was = quietNow();
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const look = () => {
+      const is = quietNow();
+      // While quiet, later ones come within reach: look again each time.
+      if (is === was && is !== 'silent') return;
+      was = is;
+      void inTurn(userId);
+    };
+    // Live closing is said while its page is still there: looked at once it is gone, and once more.
+    const changed = () => [0, 800].forEach((ms) => timers.add(setTimeout(look, ms)));
+    const offs = [onQuietChange(changed), onAwakeChange(changed)];
+    const PLAYS = ['play', 'pause', 'ended'];
+    PLAYS.forEach((e) => document.addEventListener(e, changed, true));
+    document.addEventListener('visibilitychange', changed);
+    const each = setInterval(look, 60_000);
+    // What an app closed during Live left off the phone goes back on.
+    void inTurn(userId);
+    return () => {
+      offs.forEach((off) => off());
+      PLAYS.forEach((e) => document.removeEventListener(e, changed, true));
+      document.removeEventListener('visibilitychange', changed);
+      clearInterval(each);
+      timers.forEach(clearTimeout);
+    };
+  }, [userId]);
 }
 
 /** Signed out for good: nothing is told on this phone about their gigs any more. */
 export function forgetLeaveNotice(userId: string | null | undefined): void {
   keep(false, userId);
-  void keepWaiting([], new Set(), () => true).catch(() => {});
+  if (userId) {
+    try {
+      localStorage.removeItem(LIST + userId);
+    } catch {
+      /* storage blocked */
+    }
+  }
+  if (!Capacitor.isNativePlatform()) return;
+  void (async () => {
+    const gone = (await LocalNotifications.getPending()).notifications.filter(isLeave);
+    if (gone.length) await LocalNotifications.cancel({ notifications: gone.map((n) => ({ id: n.id })) });
+  })().catch(() => {});
 }
 
 /** An event as the app's list has it. */
@@ -298,6 +395,7 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
   const locale = useLocale();
   const exact = useExactAlarms();
   const wanted = useLeaveNoticeWanted();
+  useQuietNotices(userId);
   // Allowed in Settings since it was asked for: it is on.
   useEffect(() => {
     if (!exact || !wanted || !userId || deviceAccount() !== userId) return;
@@ -319,14 +417,23 @@ export function useLeaveNotices(events: ListedGig[], userId: string | null | und
           if (!travel) unread.add(noticeId(g.id));
           // Neither load-in nor soundcheck: the doors, where written, are what to be there for.
           const bare = !g.steps.some((s) => s.key === 'loadIn' || s.key === 'soundcheck');
-          const doors = bare && travel?.minutes ? (await getEventStage(g.id).catch(() => null))?.data?.data.showInfo?.doors : undefined;
+          const stage = bare && travel?.minutes ? await getEventStage(g.id).catch(() => null) : undefined;
           if (!still()) return;
+          // Not read now: the doors may be there. The notice waiting stays, never one from the show time instead.
+          if (stage === null || stage?.error) {
+            unread.add(noticeId(g.id));
+            continue;
+          }
+          const doors = stage?.data?.data.showInfo?.doors;
           const leave = leaveFor(g.steps, travel?.minutes, spare, doors);
           const notice = leave && travel?.minutes ? noticeFor({ id: g.id, title: g.title, leave, drive: travel.minutes, night: g.night }, new Date()) : null;
           if (notice) notices.push(notice);
         }
       }
-      await keepWaiting(notices, unread, still);
+      if (!still()) return;
+      // A way that couldn't be read now: what was listed of that gig stays.
+      list(userId, [...notices, ...(on && exact ? (listed(userId) ?? []).filter((n) => unread.has(n.id)) : [])]);
+      await inTurn(userId, unread);
     })().catch(() => {});
     return () => {
       alive = false;

@@ -13,7 +13,7 @@ import { getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 import { LIVE_PACK_REFRESH_EVENT } from '@/lib/livePack';
 import { isFlagOn } from '@/lib/appFlags';
-import { quietNow } from '@/lib/liveMode';
+import { QUIET_CHANNEL, quietNow } from '@/lib/liveMode';
 import { notePosted } from './shadeNotices';
 import { noteArrived } from '@/lib/quietLive';
 import {
@@ -1072,8 +1072,7 @@ export const setupNativePushListeners = (
   };
 };
 
-/** Android: notifications without sound (Quiet Live). The same id is in BwMessagingService.java. */
-export const QUIET_CHANNEL = 'bandwith_quiet';
+export { QUIET_CHANNEL };
 
 // Create notification channel for Android
 export const createNotificationChannel = async (
