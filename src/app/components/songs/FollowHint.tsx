@@ -3,7 +3,7 @@
  * edit it; gone once a track is there, or when somebody says no.
  */
 import React from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
 import { doneFollowHint, wantsFollowHint } from '@/lib/songNextStep';
