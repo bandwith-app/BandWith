@@ -49,7 +49,7 @@ function Page({ on = true, what = '' }: { on?: boolean; what?: string }) {
   );
 }
 
-const ends = (el: HTMLElement) => 450 - Number(/inset\(0 0 (\d+)px 0\)/.exec(el.style.clipPath)?.[1] ?? 0);
+const ends = (el: HTMLElement) => 450 - (el.hasAttribute('data-half-line') ? parseFloat(el.style.getPropertyValue('--half-line')) : 0);
 
 describe('the last line over the fold', () => {
   afterEach(() => document.body.replaceChildren());
@@ -73,11 +73,11 @@ describe('the last line over the fold', () => {
 
   it('only there: open flat, or on a phone, the page is as it was', () => {
     const { getByTestId, rerender } = render(<Page on={false} />);
-    expect(getByTestId('body').style.clipPath).toBe('');
+    expect(getByTestId('body').hasAttribute('data-half-line')).toBe(false);
     rerender(<Page />);
     expect(ends(getByTestId('body'))).toBe(436);
     rerender(<Page on={false} />);
-    expect(getByTestId('body').style.clipPath).toBe('');
+    expect(getByTestId('body').hasAttribute('data-half-line')).toBe(false);
   });
 });
 

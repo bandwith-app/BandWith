@@ -48,22 +48,28 @@ export function halfLineAtFoot(body: Element): number {
 
 /**
  * Half folded, the page ends at the fold and the menu is right after it: the chords of a line were over the fold and
- * its words under the menu. Such a line waits, whole, for the page to move. Nothing changes place.
+ * its words under the menu. Such a line waits, whole, for the page to move. Nothing changes place, and a finger there
+ * still moves the page (a mask, not a clip: song-reading.css).
  */
 export function useWholeLines(body: React.RefObject<HTMLElement | null>, on: boolean, what: string): void {
   React.useLayoutEffect(() => {
     const el = body.current;
     if (!on || !el) return;
-    const see = () => {
-      const foot = halfLineAtFoot(el);
-      el.style.clipPath = foot ? `inset(0 0 ${foot}px 0)` : '';
+    let was = 0;
+    const put = (foot: number) => {
+      if (foot === was) return;
+      was = foot;
+      el.toggleAttribute('data-half-line', foot > 0);
+      if (foot) el.style.setProperty('--half-line', `${foot}px`);
+      else el.style.removeProperty('--half-line');
     };
+    const see = () => put(halfLineAtFoot(el));
     const stop = watchSize([el, el.querySelector('[data-slide]')], see);
     el.addEventListener('scroll', see, { passive: true });
     return () => {
       stop();
       el.removeEventListener('scroll', see);
-      el.style.clipPath = '';
+      put(0);
     };
   }, [body, on, what]);
 }

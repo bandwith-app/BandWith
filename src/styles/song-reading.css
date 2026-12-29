@@ -233,6 +233,12 @@
   flex: 0 0 auto;
   height: calc(var(--bw-display-h) - var(--song-head, 0px));
 }
+/* A line the fold would cut from its words isn't drawn until the page moves (src/lib/songPage/wholeLines.ts).
+   A mask: nothing changes place, and a finger there still scrolls and swipes. */
+.bw-song-reading [data-song-body][data-half-line] {
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+}
 :root[data-bw-posture="tabletop"] .bw-song-reading > [data-menu="bottom"] {
   margin-top: calc(var(--bw-deck-top) - var(--bw-display-h));
   border-top-color: transparent;
