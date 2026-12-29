@@ -76,6 +76,15 @@ export function remember(lag: number, key = output): void {
 /** What is being put right on an element, to end it. */
 const nudged = new WeakMap<HTMLMediaElement, () => void>();
 
+/** What it plays first, up to `to` seconds (or its end), is in the element already. */
+function holds(el: HTMLMediaElement, to: number): boolean {
+  const got = el.buffered;
+  const at = el.currentTime;
+  const end = Math.min(to, el.duration || to);
+  for (let i = 0; i < (got?.length ?? 0); i++) if (got.start(i) <= at + 0.01 && got.end(i) >= end - 0.01) return true;
+  return false;
+}
+
 export interface Start {
   /** How long after play() it was heard. */
   ms: number;
@@ -89,8 +98,11 @@ export function measureStart(el: HTMLMediaElement): () => Promise<Start | null> 
   const from = el.currentTime;
   const at = performance.now();
   let usual = from <= FROM_TOP_S;
+  // Chrome says `waiting` for a play right after a seek too (Live seeks before each counted Play): with the file
+  // already here and nothing heard yet, that is not a wait for data.
+  const here = holds(el, from + FROM_TOP_S);
   const waited = () => {
-    usual = false;
+    if (!here || el.currentTime > from + 0.03) usual = false;
   };
   el.addEventListener('waiting', waited);
   return () =>
@@ -133,6 +145,45 @@ export function nudge(el: HTMLMediaElement, ms: number): void {
   nudged.set(el, end);
 }
 
+/** A silent start of the same file, on an element of its own: nothing of the player's moves, nothing is heard. */
+export async function rehearse(src: string, within: number): Promise<void> {
+  const on = output;
+  const el = new Audio();
+  el.muted = true;
+  el.preload = 'auto';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      (async () => {
+        await new Promise<void>((resolve, reject) => {
+          el.addEventListener('canplay', () => resolve(), { once: true });
+          el.addEventListener('error', () => reject(new Error('unplayable')), { once: true });
+          el.src = src;
+        });
+        const measured = measureStart(el);
+        await el.play();
+        const got = await measured();
+        if (got?.usual) remember(got.ms, on);
+      })(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, within);
+      }),
+    ]);
+  } catch {
+    /* not measured: the first Play does it */
+  } finally {
+    clearTimeout(timer);
+    el.pause();
+    el.removeAttribute('src');
+    el.load();
+  }
+}
+
+const confirm = (el: HTMLMediaElement) => {
+  const src = el.getAttribute?.('src');
+  if (src && startsKnown() === 1) void rehearse(src, GIVE_UP_MS);
+};
+
 /**
  * Play, told `lead` ms before its moment: measured as it starts, remembered, and put in place. `measured`: from
  * measureStart, taken before play().
@@ -142,6 +193,10 @@ export async function settle(el: HTMLMediaElement, lead: number, measured: () =>
   const got = await measured();
   if (!got) return;
   // Not of this output if the sound moved meanwhile.
-  if (got.usual && on === output) remember(got.ms, on);
+  if (got.usual && on === output) {
+    remember(got.ms, on);
+    // One start alone is not believed far (leadOf): asked again in silence once this Play stops, so the next is in place.
+    if (startsKnown(on) === 1) el.addEventListener('pause', () => confirm(el), { once: true });
+  }
   nudge(el, got.ms - lead);
 }

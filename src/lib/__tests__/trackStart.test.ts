@@ -1,7 +1,7 @@
 // The start of a recording on Android: measured, remembered for the output, and put in place with no jump.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { followStartOutput, startLead } from '../trackLead';
-import { leadOf, measureStart, nudge, remember, settle, startsOn } from '../trackStart';
+import { leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn } from '../trackStart';
 
 const route = vi.hoisted(() => ({ now: { kind: 'speaker', name: '' }, change: null as ((o: { kind: string; name: string }) => void) | null }));
 vi.mock('../audioOutput', () => ({
@@ -23,6 +23,24 @@ function slow(late: number, at = 0) {
     (el as { paused: boolean }).paused = false;
   };
   return el;
+}
+
+/** `new Audio()`, each heard `late` ms after play(). */
+function fakeAudio(late: number) {
+  const made: (HTMLMediaElement & { begin: () => void })[] = [];
+  vi.stubGlobal('Audio', function () {
+    const el = slow(late);
+    Object.assign(el, {
+      load() {},
+      removeAttribute() {},
+      play: async () => el.begin(),
+      pause: () => Object.assign(el, { paused: true }),
+    });
+    Object.defineProperty(el, 'src', { set: () => queueMicrotask(() => el.dispatchEvent(new Event('canplay'))) });
+    made.push(el);
+    return el;
+  });
+  return made;
 }
 
 beforeEach(() => {
@@ -92,6 +110,50 @@ describe('the start of a recording', () => {
     expect(el.playbackRate).toBeGreaterThan(1);
   });
 
+  // Live seeks just before each counted Play, and Chrome then says `waiting` though the file is all here.
+  it('learns from a counted Play after its own seek, with the file already here', async () => {
+    startsOn('speaker:');
+    const el = slow(150);
+    Object.assign(el, { buffered: { length: 1, start: () => 0, end: () => 4 }, duration: 4 });
+    const measured = measureStart(el);
+    el.begin();
+    void settle(el, 0, measured);
+    el.dispatchEvent(new Event('waiting'));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(leadOf('speaker:')).toBe(100);
+    expect(startsKnown('speaker:')).toBe(1);
+  });
+
+  it('does not learn from one that ran out of data once it had started', async () => {
+    startsOn('speaker:');
+    const el = slow(100);
+    Object.assign(el, { buffered: { length: 1, start: () => 0, end: () => 4 }, duration: 4 });
+    const measured = measureStart(el);
+    el.begin();
+    void settle(el, 0, measured);
+    await vi.advanceTimersByTimeAsync(180);
+    el.dispatchEvent(new Event('waiting'));
+    await vi.advanceTimersByTimeAsync(600);
+    expect(startsKnown('speaker:')).toBe(0);
+  });
+
+  // A count too short for a silent start: the first Play is the only one measured, and one alone is not believed far.
+  it('confirms a first measurement with a silent start once that Play stops, so the next is in place', async () => {
+    startsOn('speaker:');
+    const made = fakeAudio(210);
+    const el = slow(220);
+    Object.assign(el, { getAttribute: () => 'blob:x' });
+    await run(el);
+    expect(made).toHaveLength(0);
+    expect(leadOf('speaker:')).toBe(100);
+    el.dispatchEvent(new Event('pause'));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(made).toHaveLength(1);
+    expect(made[0].muted).toBe(true);
+    expect(leadOf('speaker:')).toBeCloseTo(210, -1);
+    vi.unstubAllGlobals();
+  });
+
   it('puts right a start as far off as the longest lead', () => {
     const el = slow(0);
     nudge(el, -380);
@@ -141,19 +203,7 @@ describe('the start of a recording', () => {
 describe('the first counted Play on Android', () => {
   it('tries the file silently, and leads by what that took', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
-    const made: (HTMLMediaElement & { begin: () => void })[] = [];
-    vi.stubGlobal('Audio', function () {
-      const el = slow(120);
-      Object.assign(el, {
-        load() {},
-        removeAttribute() {},
-        play: async () => el.begin(),
-        pause: () => Object.assign(el, { paused: true }),
-      });
-      Object.defineProperty(el, 'src', { set: () => queueMicrotask(() => el.dispatchEvent(new Event('canplay'))) });
-      made.push(el);
-      return el;
-    });
+    const made = fakeAudio(120);
     const lead = startLead('blob:x', 3000);
     await vi.advanceTimersByTimeAsync(2000);
     expect(await lead).toBeCloseTo(120, -1);
