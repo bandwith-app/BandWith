@@ -47,6 +47,7 @@ import {
 import type { OverviewEditApi } from './useOverviewEdit';
 import { newUuid } from '@/lib/uuid';
 import { asksLineupAgain, reaskNote } from '@/lib/dateReask';
+import { suggestTime, type SuggestedTime } from '@/lib/timeSuggest';
 import { localToday } from '@/lib/audioPrefetch';
 import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
@@ -392,6 +393,9 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
   const [venueWas, setVenueWas] = useState(venueV);
   const [asked, setAsked] = useState<('doors' | 'curfew')[]>([]);
   const venueDirty = !!venueTimes && (venueV.doors !== venueWas.doors || venueV.curfew !== venueWas.curfew);
+  // Gigs only: where the wheel of a time not written yet opens.
+  const opensOn = (field: SuggestedTime) =>
+    kind === 'gig' ? suggestTime(field, { show: v.startTime, end: v.endTime, loadIn: v.loadInTime, soundcheck: v.soundcheckTime, minutes: event.performanceMinutes }) : undefined;
   const opened = useOpened(open, event);
   const dates = useWhichDates({ open, onClose, event, opened, kind, api, scope, to: v.date });
   useEffect(() => {
@@ -552,7 +556,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <Label htmlFor="ovw-end">{t('Ends')}</Label>
-          <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+          <TimePicker id="ovw-end" opensOn={opensOn('end')} value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>
       {reask && (
@@ -564,16 +568,16 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2 min-w-0">
             <Label htmlFor="ovw-loadin">{t('Load-in (optional)')}</Label>
-            <TimePicker id="ovw-loadin" value={v.loadInTime} onChange={(x) => set({ loadInTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+            <TimePicker id="ovw-loadin" opensOn={opensOn('loadIn')} value={v.loadInTime} onChange={(x) => set({ loadInTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
           </div>
           <div className="flex flex-col gap-2 min-w-0">
             <Label htmlFor="ovw-soundcheck">{t('Soundcheck (optional)')}</Label>
-            <TimePicker id="ovw-soundcheck" value={v.soundcheckTime} onChange={(x) => set({ soundcheckTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+            <TimePicker id="ovw-soundcheck" opensOn={opensOn('soundcheck')} value={v.soundcheckTime} onChange={(x) => set({ soundcheckTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
           </div>
           {venueTimes && (['doors', 'curfew'] as const).filter((k) => venueWas[k] || asked.includes(k)).map((k, i) => (
             <div key={k} className="flex flex-col gap-2 min-w-0">
               <Label htmlFor={`ovw-${k}`}>{k === 'doors' ? t('Doors') : t('Curfew')}</Label>
-              <TimePicker id={`ovw-${k}`} value={venueV[k]} onChange={(x) => setVenueV((s) => ({ ...s, [k]: x }))} accentColor={accent} align={i ? 'end' : 'start'} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
+              <TimePicker id={`ovw-${k}`} opensOn={opensOn(k)} value={venueV[k]} onChange={(x) => setVenueV((s) => ({ ...s, [k]: x }))} accentColor={accent} align={i ? 'end' : 'start'} textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
             </div>
           ))}
         </div>

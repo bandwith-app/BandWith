@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { suggestTime, type SuggestedTime } from '@/lib/timeSuggest';
 import { FormTitle } from '@/app/components/bw/FormTitle';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useNudge } from '@/app/components/bw/useNudge';
@@ -2083,6 +2084,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return `${kindLabel} · ${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })}`;
   })();
 
+  // A gig's times not written yet: the wheel opens where each is likely (eighth walk A2).
+  const opensOn = (field: SuggestedTime) =>
+    suggestTime(field, { show: details.startTime, end: details.endTime, loadIn: details.loadInTime, soundcheck: details.soundcheckTime, minutes: details.duration });
+
   const renderTimeFields = () => (
     <div className="flex flex-col gap-4">
     <div className="grid grid-cols-2 gap-3">
@@ -2107,6 +2112,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </FieldLabel>
         <TimePicker
           id="cem-end-time"
+          opensOn={opensOn('end')}
           value={details.endTime}
           allowEmpty={endTimeOptional}
           emptyLabel={t('Add')}
@@ -2132,6 +2138,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FieldLabel htmlFor="cem-loadin-time">{t('Load-in (optional)')}</FieldLabel>
         <TimePicker
           id="cem-loadin-time"
+          opensOn={opensOn('loadIn')}
           value={details.loadInTime}
           onChange={val => setDetails(prev => ({ ...prev, loadInTime: val }))}
           accentColor={activeAccentColor}
@@ -2147,6 +2154,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <FieldLabel htmlFor="cem-soundcheck-time">{t('Soundcheck (optional)')}</FieldLabel>
         <TimePicker
           id="cem-soundcheck-time"
+          opensOn={opensOn('soundcheck')}
           value={details.soundcheckTime}
           onChange={val => setDetails(prev => ({ ...prev, soundcheckTime: val }))}
           accentColor={activeAccentColor}
@@ -2482,6 +2490,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           <FormRow label={t('Ends')} htmlFor="cem-end-time" side={<span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span>} cue="pick">
             <TimePicker
               id="cem-end-time"
+          opensOn={opensOn('end')}
               value={details.endTime}
               onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
               accentColor={activeAccentColor}
