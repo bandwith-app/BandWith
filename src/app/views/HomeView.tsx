@@ -30,7 +30,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
 import { isAsk } from '@/lib/rehearsalNotes';
 import { useSongPageV2 } from '@/lib/songPageV2';
-import { splitHidden, toPractise } from '@/lib/toPractise';
+import { leadNote, splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
 import { repeatDates } from '@/lib/recurrence';
@@ -892,7 +892,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         plugAsks,
         owing,
         practise: practiseGroups.map((g) => {
-          return isAsk(g.notes[0]) ? { ...g, asked: { by: g.notes[0].onlyMe ? '' : askedBy(g.notes[0]) ?? t('An admin'), words: g.notes[0].body || t('Practice this song') } } : g;
+          const lead = leadNote(g.notes);
+          return isAsk(lead) ? { ...g, asked: { by: lead.onlyMe ? '' : askedBy(lead) ?? t('An admin'), words: lead.body || t('Practice this song') } } : { ...g, lastDate: lead.date };
         }),
         todos: myTodos,
         accepted: dueReminders

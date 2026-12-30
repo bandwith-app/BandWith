@@ -15,7 +15,7 @@ import { markPlaceSeen } from '@/lib/whatsNew';
 import { useBandFlag } from '@/lib/flags';
 import { isAsk } from '@/lib/rehearsalNotes';
 import { useSongPageV2 } from '@/lib/songPageV2';
-import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
+import { leadNote, splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
 import { closeToPractise, openToPractise, showToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -136,6 +136,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
         {shown.map((g) => {
           const title = g.title ?? t('Song');
           const ids = g.notes.map((n) => n.id);
+          const lead = leadNote(g.notes);
           return (
             <SongSection key={g.songId} title={t('To practice · {title}', { title })} onOpen={() => openSong(g)}>
               <button
@@ -148,14 +149,14 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
                 <span className="flex flex-col min-w-0">
                   <span className="bw-h3 line-clamp-2 break-words">{title}</span>
                   <span className="bw-label-sm text-muted-foreground">
-                    {isAsk(g.notes[0]) ? g.notes[0].onlyMe ? t('Only you see this') : (askedBy(g.notes[0]) ? t('{name} asks you to practice it', { name: askedBy(g.notes[0])! }) : t('An admin asks you to practice it')) : `${notesCount(g.notes.length, t)} · ${t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}`}
+                    {lead.onlyMe ? t('Only you see this') : isAsk(lead) ? (askedBy(lead) ? t('{name} asks you to practice it', { name: askedBy(lead)! }) : t('An admin asks you to practice it')) : `${notesCount(g.notes.filter((n) => !n.onlyMe).length, t)} · ${t('From the rehearsal of {date}', { date: shortDay(lead.date) })}`}
                   </span>
                 </span>
                 <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
               <ul className="flex flex-col divide-y divide-border">
                 {g.notes.map((n) => (
-                  <PractiseNoteRow key={n.id} askerSaid={n === g.notes[0] && isAsk(n)} note={n} userId={userId} onPractised={onPractised} />
+                  <PractiseNoteRow key={n.id} askerSaid={n === lead && isAsk(n)} note={n} userId={userId} onPractised={onPractised} />
                 ))}
               </ul>
               <div className="flex">

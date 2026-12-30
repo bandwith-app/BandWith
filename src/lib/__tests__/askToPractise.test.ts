@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fromNoteRow, isAsk, oneAskEach, toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
-import { focusSuggestions, fromLastTime, openCountBySong, toPractise } from '@/lib/toPractise';
+import { focusSuggestions, fromLastTime, leadNote, openCountBySong, toPractise } from '@/lib/toPractise';
 import { notificationTarget } from '@/lib/notificationRouting';
 
 const ask = (id: string, at: string, people: Array<[string, boolean]>, over: Partial<RehearsalNote> = {}): RehearsalNote => ({
@@ -46,7 +46,10 @@ describe('a song asked for from its own page (370)', () => {
     const mine = ask('m', '2026-12-30T10:00:00Z', [['me', false]], { createdBy: 'me', onlyMe: true });
     const mineBefore = ask('m0', '2026-12-28T10:00:00Z', [['me', false]], { createdBy: 'me', onlyMe: true });
     expect(oneAskEach([mine, asked, mineBefore]).map((n) => [n.id, n.assignees.length])).toEqual([['m', 1], ['a', 2]]);
-    expect(toPractise([mine, asked], 'me')[0].notes.map((n) => n.id)).toEqual(['m', 'a']);
+    const { notes } = toPractise([mine, asked], 'me')[0];
+    expect(notes.map((n) => n.id)).toEqual(['m', 'a']);
+    // What an admin asks is what the song says on Home and in To practice, never hidden by mine.
+    expect([leadNote(notes).id, leadNote([mine]).id]).toEqual(['a', 'm']);
   });
 
   it('is written as mine alone, or with the ideas it answers; read back with whose idea it was (371)', () => {

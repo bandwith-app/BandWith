@@ -54,6 +54,9 @@ export function splitHidden(groups: PractiseGroup[], hidden: ReadonlySet<string>
   return { home: home.sort(order), hidden: off.sort(order) };
 }
 
+/** What a song's notes are led by: what somebody asks or the rehearsal left, before what I keep for myself. */
+export const leadNote = (notes: RehearsalNote[]): RehearsalNote => notes.find((n) => !n.onlyMe) ?? notes[0];
+
 /** The song page: the song's open notes, the ones for me first, newest first. */
 export function songNotes(notes: RehearsalNote[], songId: string, userId: string | null | undefined): RehearsalNote[] {
   return notes
