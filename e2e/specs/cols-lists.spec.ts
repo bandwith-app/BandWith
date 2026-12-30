@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openHubPage } from '../support/hub';
 import { textZoom } from '../support/textZoom';
+import { leaveBand } from '../support/flows';
 
 /**
  * To-dos, Riders & stage and Sub gigs as every other list (owner, Dec 29): on two columns a list and, beside it,
@@ -142,4 +143,67 @@ test('@smoke To-dos at 320 px with the largest text: the words keep the row’s 
   });
   expect(inset).toBeGreaterThanOrEqual(12);
   expect((await row.getByRole('checkbox').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+/** Turned, or the Duo folded: the other layout, the same screen. */
+const turn = async (app: App) => {
+  const { width, height } = app.page.viewportSize()!;
+  await app.page.setViewportSize({ width: height, height: width });
+  await app.settle();
+};
+
+test('@smoke Turned to the other layout, the open to-do, the open request and a half typed message are still there', async ({ app }, info) => {
+  test.skip(info.project.name !== 'ipad-landscape', 'two columns to one and back');
+  await openHubPage(app, 'Sub gigs');
+  await pane(app, 'deputy-pane').getByRole('textbox').click();
+  await pane(app, 'deputy-pane').getByRole('textbox').fill('I can bring my own amp');
+  for (let i = 0; i < 2; i++) {
+    await turn(app);
+    await expect(pane(app, 'deputy-pane').getByRole('textbox')).toHaveValue('I can bring my own amp');
+  }
+  await app.page.goto('/');
+  await app.settle();
+  await openHubPage(app, 'To-dos');
+  const second = app.page.getByTestId('band-todo').filter({ visible: true }).nth(1);
+  const name = (await second.getByRole('checkbox').getAttribute('aria-label'))!;
+  await second.locator('[data-hub-row]').click();
+  for (let i = 0; i < 2; i++) {
+    await turn(app);
+    await expect(pane(app, 'todo-pane').getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+});
+
+test('@smoke A sub with no band: the browser’s Back closes the request’s page, not the app', async ({ app }, info) => {
+  test.skip(!['phone-portrait', 'android'].includes(info.project.name), 'one column');
+  await leaveBand(app, true);
+  const row = app.page.locator('[data-hub-row]').filter({ visible: true }).first();
+  await row.click();
+  await expect(pane(app, 'deputy-pane')).toBeVisible();
+  await app.page.goBack();
+  await expect(pane(app, 'deputy-pane')).toHaveCount(0);
+  await expect(row).toBeVisible();
+});
+
+test('@smoke @desktop Sub gigs: after “I’m in” the same request stays where it was, booked', async ({ app }) => {
+  await openHubPage(app, 'Sub gigs');
+  const card = app.page.getByRole('article', { name: /Jazz Brunch/ }).filter({ visible: true });
+  await expect(card).toBeVisible();
+  await button(app, "I'm in").first().click();
+  await expect(card).toContainText(app.t("You're booked"));
+  await app.settle();
+  await expect(card).toBeVisible();
+  await expect(app.page.getByRole('article', { name: /The Late Shift/ }).filter({ visible: true })).toHaveCount(1);
+  await expect(button(app, "I'm in")).toHaveCount(0);
+  await app.check('a sub request just answered');
+});
+
+test('@smoke @desktop To-dos on two columns: the one just done stays beside the list', async ({ app }) => {
+  await openHubPage(app, 'To-dos');
+  test.skip(!(await two(app)), 'two columns');
+  const todo = pane(app, 'todo-pane');
+  const name = (await todo.getByRole('heading').first().textContent())!;
+  await button(app, 'Mark as done').click();
+  await expect(button(app, 'Open again')).toBeVisible();
+  await app.settle();
+  await expect(todo.getByRole('heading').first()).toHaveText(name);
 });
