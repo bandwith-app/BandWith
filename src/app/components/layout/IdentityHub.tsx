@@ -675,16 +675,15 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       .toUpperCase() ||
     'BW';
 
-  // With no signal, or after a read that failed, the numbers are from earlier: shown, never "all in order".
+  // With no signal, or after a read that failed, what was known is said the same way; only "All in order" is not.
   const online = useOnline();
-  const stale: AssetId[] = online ? entityCounts?.stale ?? [] : ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'];
   // Contracts hold the client and the gig price: admins only (migration 075).
   const statusParts = assetStatusParts(entityCounts?.status ?? EMPTY_ASSET_STATUS, {
     repertoire: entityCounts?.repertoire ?? 0,
     inventory: entityCounts?.inventory ?? 0,
     documents: entityCounts?.documents ?? 0,
     templates: entityCounts?.templates ?? 0,
-  }, stale);
+  });
   // Counted for this band, or nothing is known yet: not "0 songs", not "All in order".
   const counted = !!entityCounts?.bandId && (!activeBandDetails?.id || entityCounts.bandId === String(activeBandDetails.id));
   /** Could not be counted (no signal, never counted here) or not read yet: no number, never "0 songs". */
@@ -1150,7 +1149,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     return statusPartText(p);
   };
   // What could not be read (offline, an error) is never taken for "nothing waiting". Contracts are the admins'.
-  const notAllRead = [...(entityCounts?.unread ?? []), ...stale].some((id) => isAdmin || id !== 'DOCUMENTS');
+  const mine = (id: AssetId) => isAdmin || id !== 'DOCUMENTS';
+  const notAllRead = !!entityCounts?.unread?.some(mine);
+  const earlier = !online || !!entityCounts?.stale?.some(mine);
   const looks: StartRow[] = !counted ? [] : ([
     ['REPERTOIRE', t('Repertoire'), <Music key="r" />, () => openTool('REPERTOIRE')],
     ['TEMPLATES', t('To-dos'), <CheckSquare key="t" />, () => openTool('TODOS')],
@@ -1178,13 +1179,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     requestInviteSheet();
     openMembers();
   };
-  const nothingWaiting = counted && !notAllRead && looks.length === 0;
+  const nothingLeft = counted && !notAllRead && looks.length === 0;
+  const nothingWaiting = nothingLeft && !earlier;
   const besideTheBand = isOpen && half === 'band' && !isEditingBandDetails && (
     <StartColumn
       title={nothingWaiting ? t('All in order') : t('Needs a look')}
       line={
         !counted ? t('Checking…')
-          : notAllRead ? t('Not everything could be checked.')
+          : notAllRead || (nothingLeft && earlier) ? t('Not everything could be checked.')
           : nothingWaiting ? t('Nothing to learn, fix or sign, and no to-do due this week.')
           : undefined
       }
