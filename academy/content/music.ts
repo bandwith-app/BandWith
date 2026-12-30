@@ -1634,7 +1634,7 @@ const music: AreaModule = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["stage", "gig day", "live", "run of show", "go live", "performance mode", "rehearsal", "Live", "rehearsal live", "big chords", "lyrics only", "full screen", "options"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1757,6 +1757,80 @@ const music: AreaModule = {
         },
         { type: "shot", id: "music-stage", caption: "The setlist in Live on gig day, with each song's key and Prev / Next." },
       ],
+    },
+    {
+      "id": "live-lock",
+      "title": "The lock in Live",
+      "summary": "After a minute without a touch Live locks: the music stays open, money, chats and the rest of the app ask for the device’s own unlock.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "lock",
+        "locked",
+        "unlock",
+        "BandWith is locked",
+        "Guided Access",
+        "music stand",
+        "privacy",
+        "All songs"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live keeps the screen on, so a phone or tablet on a music stand stays open. That is why BandWith locks everything beyond Live by itself."
+        },
+        {
+          "type": "list",
+          "title": "What locks, and when",
+          "items": [
+            "While Live or a rehearsal is on screen, one minute without a touch locks it. **Locked** shows on the screen. The music never stops, and the song and your place don’t change.",
+            "Money, chats, gigs, settings and every other page ask for the unlock. So do notifications, links, adding or removing files and **Suggest to the band**.",
+            "On phones and tablets with a code, a fingerprint or a face set. A device with nothing to unlock with, a computer and the web version don’t lock."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "What stays open",
+          "items": [
+            "Live: Play and Stop, the previous and next song, the setlist, skipping and reordering, the text size and your notes on the song.",
+            "**All songs**, at the foot of the setlist: the band’s repertoire, to read and play. There is no editing there, and your notes, files and **My songs** are not shown.",
+            "What the leader sends to everybody keeps arriving."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Unlock",
+          "items": [
+            "Ask for anything beyond Live, for example tap **Exit Live**. **BandWith is locked** comes up.",
+            "Tap **Unlock** and use Face ID, Touch ID, your fingerprint or the device’s code. What you asked for opens.",
+            "Or tap **Back to Live**. With no touch for 30 seconds it goes back by itself."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Closing the app or restarting the device does not remove the lock. Live comes back by itself while that night is still on. Once the gig or rehearsal is over, was deleted or canceled, or nobody touched it for six hours, **BandWith is locked** offers **Unlock** only, and then Home."
+        },
+        {
+          "type": "list",
+          "title": "Keep the rest of the device locked",
+          "items": [
+            "**iPhone and iPad, Guided Access.** Open Settings, then Accessibility, then Guided Access. Turn it on. Tap Passcode Settings and set a code. You can add Face ID. Open BandWith, click the side button three times and tap Start. With a Home button, use that one; on a tablet, the top button. To leave, click it three times again and use that code.",
+            "**Android, app pinning.** Open Settings, search for App pinning and turn it on. If it offers to ask for the PIN before unpinning, turn that on too. Open BandWith, then the recent apps. Tap the BandWith icon, then Pin. To leave, swipe up and hold, or hold Back and Recents together. Then enter your code. The names change a little from one device to another."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith can lock its own pages only. It can’t block the Home gesture, the other apps or the notification panel, and it can’t turn on the system’s own lock on an app or see whether it is on. Without that lock, whoever holds the device can leave BandWith."
+        }
+      ]
     },
     {
       id: "lead-stage-mode",

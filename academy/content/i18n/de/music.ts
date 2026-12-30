@@ -1756,6 +1756,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "Die Sperre in Live",
+      "summary": "Nach einer Minute ohne Berührung sperrt Live: Die Musik bleibt offen; Geld, Chats und der Rest der App verlangen das Entsperren des Geräts.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "Sperre",
+        "gesperrt",
+        "entsperren",
+        "BandWith ist gesperrt",
+        "Geführter Zugriff",
+        "Notenständer",
+        "Datenschutz",
+        "Alle Songs"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live hält den Bildschirm an, deshalb bleibt ein Handy oder Tablet auf dem Notenständer offen. Darum sperrt BandWith selbst alles, was über Live hinausgeht."
+        },
+        {
+          "type": "list",
+          "title": "Was gesperrt wird, und wann",
+          "items": [
+            "Ist Live oder eine Probe auf dem Bildschirm, sperrt eine Minute ohne Berührung. **Gesperrt** erscheint. Die Musik stoppt nie, Song und Stelle bleiben.",
+            "Geld, Chats, Gigs, Einstellungen und alle anderen Seiten verlangen das Entsperren. Ebenso Mitteilungen, Links, Dateien hinzufügen oder entfernen und **Der Band vorschlagen**.",
+            "Auf Handys und Tablets mit Code, Fingerabdruck oder Gesicht. Ein Gerät ohne etwas zum Entsperren, ein Computer und die Webversion sperren nicht."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Was offen bleibt",
+          "items": [
+            "Live: Play und Stop, voriger und nächster Song, die Setlist, Überspringen und Umstellen, die Textgröße und deine Notizen zum Song.",
+            "**Alle Songs**, unten in der Setlist: das Repertoire der Band, zum Lesen und Spielen. Dort wird nichts bearbeitet, und deine Notizen, Dateien und **Meine Songs** sind nicht zu sehen.",
+            "Was die Leitung an alle schickt, kommt weiter an."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Entsperren",
+          "items": [
+            "Verlange etwas außerhalb von Live, tippe zum Beispiel auf **Live beenden**. **BandWith ist gesperrt** erscheint.",
+            "Tippe auf **Entsperren** und nimm Face ID, Touch ID, deinen Fingerabdruck oder den Gerätecode. Was du verlangt hast, öffnet sich.",
+            "Oder tippe auf **Zurück zu Live**. Ohne Berührung geht es nach 30 Sekunden von selbst zurück."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Die App zu schließen oder das Gerät neu zu starten hebt die Sperre nicht auf. Live kommt von selbst zurück, solange dieser Abend noch läuft. Ist der Gig oder die Probe vorbei, gelöscht oder abgesagt, oder hat sechs Stunden niemand das Gerät berührt, bietet **BandWith ist gesperrt** nur **Entsperren** an, und dann die Startseite."
+        },
+        {
+          "type": "list",
+          "title": "Den Rest des Geräts gesperrt halten",
+          "items": [
+            "**iPhone und iPad, Geführter Zugriff.** Öffne Einstellungen, dann Bedienungshilfen, dann Geführter Zugriff. Schalte ihn ein. Tippe auf Codeeinstellungen und lege einen Code fest. Du kannst Face ID hinzufügen. Öffne BandWith, drücke dreimal die Seitentaste und tippe auf Starten. Mit Home-Taste nimmst du diese, auf einem Tablet die obere Taste. Zum Verlassen drücke sie wieder dreimal und gib diesen Code ein.",
+            "**Android, App-Fixierung.** Öffne die Einstellungen, suche „App-Fixierung“ und schalte sie ein. Wenn vor dem Lösen die PIN verlangt werden kann, schalte das auch ein. Öffne BandWith, dann die letzten Apps. Tippe auf das BandWith-Symbol, dann auf Fixieren. Zum Verlassen nach oben wischen und halten oder Zurück und Übersicht zusammen gedrückt halten. Dann deinen Code eingeben. Die Namen sind je nach Gerät etwas anders."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith kann nur seine eigenen Seiten sperren. Es kann weder die Home-Geste noch andere Apps oder die Mitteilungsleiste sperren, und es kann die App-Sperre des Geräts weder einschalten noch erkennen. Ohne diese Sperre kann, wer das Gerät in der Hand hat, BandWith verlassen."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Die Band leiten",
       summary: "Als Admin startest du jeden Song mit Play, führst die Band zu einem anderen Song, änderst die Reihenfolge und lässt heute einen Song aus.",
