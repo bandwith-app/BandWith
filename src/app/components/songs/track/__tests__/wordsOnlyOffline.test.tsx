@@ -31,7 +31,7 @@ describe('Track with the song’s times unread (offline)', () => {
     expect(row()).toHaveTextContent('The lyrics changed: check them');
     fireEvent.click(row());
     await waitFor(() => expect(edit.setDraft).toHaveBeenCalled());
-    const write = edit.setDraft.mock.calls.at(-1)![0] as (d: object) => { plan: { bpm: number; bar1: number; ok: { grid: boolean } } };
+    const write = edit.setDraft.mock.calls[edit.setDraft.mock.calls.length - 1][0] as (d: object) => { plan: { bpm: number; bar1: number; ok: { grid: boolean } } };
     expect(write({}).plan).toMatchObject({ bpm: 120, bar1: 4000, ok: { grid: true } });
     expect(clock.reread).not.toHaveBeenCalled();
   });
