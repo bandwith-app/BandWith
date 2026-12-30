@@ -589,7 +589,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
         ) : chatSearch.trim() ? null : startHere ? (
           <ChatStart ways={ways} onStart={(tab) => onStartChat?.(tab)} />
-        ) : !noChats && chatFilter !== 'all' ? (
+        ) : side && noChats ? null /* said beside, with the ways to start */ : !noChats && chatFilter !== 'all' ? (
           <EmptyState title={t('Nothing in “{name}”', { name: filterLabels[chatFilter] })} />
         ) : (
           <EmptyState title={t('No chats yet')}>

@@ -72,6 +72,12 @@ describe('Start a conversation', () => {
     expect(screen.getByRole('region', { name: 'Start a conversation' }).textContent).not.toContain('tap a chat');
   });
 
+  it('two columns, no chat yet: said once, beside the list', () => {
+    layout.two = true;
+    show({ noChats: true, resting: true });
+    expect(screen.getAllByText('No chats yet')).toHaveLength(1);
+  });
+
   it('chats, none on this tab: the list says so, not "No chats yet"', () => {
     show({ chatFilter: 'event' });
     expect(screen.queryByText('No chats yet')).toBeNull();
