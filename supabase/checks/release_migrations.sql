@@ -740,6 +740,7 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
+  ('367', 'bw_trg_quote_recipient_changed', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
   ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
@@ -927,7 +928,8 @@ source(m, pr) AS (VALUES
   ('361', '#825'),
   ('362', '#825'),
   ('363', '#825'),
-  ('364', '#825')
+  ('364', '#825'),
+  ('367', '#000')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2009,6 +2011,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
           'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
+  -- 367: another client name on a sent quote makes a new link.
+  ('367', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_quote_recipient_changed' AND strpos(src, 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);') > 0),
+          'bw_trg_quote_recipient_changed: a new client name on a quote already sent, a new link'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

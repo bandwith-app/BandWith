@@ -48,6 +48,7 @@
 -- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
 -- 233 → 354.
+-- 183 → 367 (367 re-creates 183's recipient trigger with a new client name in it; its guard raises without 183).
 -- 195 → 355, 261 → 355, 269 → 355, 288 → 355, 301 → 355, 339 → 355, 350 → 355, 354 → 355.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
@@ -441,6 +442,7 @@ FROM (VALUES
   ('bw_delete_chat_history', '252', '175', '252: remove from my list only'),
   ('bw_mark_chat_read', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
+  ('bw_trg_quote_recipient_changed', '367', '183', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),
   -- 245 adds a six-argument respond with p_option from 187's body and keeps 187's five-argument
   -- one as its wrapper (187 → 245, hard: its guard raises without 187). 261 re-creates both from

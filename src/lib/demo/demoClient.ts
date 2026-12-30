@@ -34,7 +34,7 @@ import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
-import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
+import { demoNewClientName, demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
 import { demoBalanceDay, demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
@@ -794,6 +794,7 @@ class DemoQuery implements PromiseLike<Result> {
           // 300: the stage's trigger (revision, venue agreed reset) on a direct write.
           if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
+          if (this.name === 'quotes') demoNewClientName({ table, uuid, uid: demoUid() }, before, r);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
