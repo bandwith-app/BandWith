@@ -76,6 +76,8 @@ export const LiveLockLayer: React.FC = () => {
   // The kept lists open it at once, stale or not: the server is asked too, and its no closes it, whichever came first.
   const [askedBack, setAskedBack] = React.useState<string>();
   if (eventId && askedBack !== eventId) setAskedBack(eventId);
+  // Unlocked, or another gig by now: the old question is over, and its "no" is about nothing on screen.
+  if (askedBack && !eventId && (!active || lock.place?.eventId !== askedBack)) setAskedBack(undefined);
   React.useEffect(() => {
     if (!active || !askedBack) return;
     let alive = true;

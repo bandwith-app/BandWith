@@ -5,8 +5,8 @@ import { act, cleanup, render } from '@testing-library/react';
 
 vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<object>()), Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, getPlatform: () => 'ios' }, registerPlugin: () => ({ setShowWhenLocked: async () => {} }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
-const server = vi.hoisted(() => ({ mine: (): Promise<string> => Promise.resolve('unknown') }));
-vi.mock('@/lib/liveLockStillMine', () => ({ stillMine: () => server.mine() }));
+const server = vi.hoisted(() => ({ mine: (_id?: string): Promise<string> => Promise.resolve('unknown') }));
+vi.mock('@/lib/liveLockStillMine', () => ({ stillMine: (id: string) => server.mine(id) }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false }));
 vi.mock('@/lib/appLock', () => ({
   isAppLockedNow: () => false,
@@ -110,6 +110,29 @@ describe('the lock’s layer', () => {
     await act(async () => close());
     const { renderHook } = await import('@testing-library/react');
     expect(renderHook(() => lock.useLiveLock()).result.current.current).toBe(false);
+    server.mine = () => Promise.resolve('unknown');
+  });
+
+  it('a later lock in another gig asks nothing about the one before', async () => {
+    localStorage.setItem('bw-live-lock-v1', JSON.stringify({ eventId: 'e1', at: Date.now(), locked: true }));
+    const asked: (string | undefined)[] = [];
+    server.mine = (id) => (asked.push(id), Promise.resolve('unknown'));
+    const { lock, LiveLockLayer } = await load();
+    render(<LiveLockLayer />);
+    const live = document.body.appendChild(document.createElement('div'));
+    live.setAttribute('data-bw-live-root', '');
+    live.setAttribute('data-bw-lock-ok', '');
+    let close = () => {};
+    await act(async () => void (close = lock.enterLive({ eventId: 'e1' })));
+    expect(asked).toContain('e1');
+    await act(async () => void (await lock.unlockLive('', { cancel: '', title: '' })));
+    await act(async () => close());
+    asked.length = 0;
+    await act(async () => void (close = lock.enterLive({ eventId: 'e2' })));
+    act(() => lock.lockNow());
+    await act(async () => {});
+    expect(lock.isLiveLocked()).toBe(true);
+    expect(asked).not.toContain('e1');
     server.mine = () => Promise.resolve('unknown');
   });
 });
