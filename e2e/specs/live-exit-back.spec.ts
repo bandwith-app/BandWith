@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { liveTransport } from '../support/live';
+import { exitLive, liveTransport } from '../support/live';
 import { settle } from '../support/settle';
 
 /** Live opened from Home: Exit Live is Home again, not the gig's page (it was). */
@@ -12,10 +12,8 @@ test('Live opened from Home exits to Home @smoke @duo-book', async ({ app }) => 
   const go = () => page.getByRole('button', { name: t('Live'), exact: true }).filter({ visible: true }).first();
   await go().click();
   await expect(liveTransport(page)).toBeVisible();
-  const exit = page.getByRole('button', { name: t('Exit Live') }).filter({ visible: true }).first();
-  // The book pose keeps it in Options.
-  if (!(await exit.count())) await page.getByRole('button', { name: t('Options'), exact: true }).filter({ visible: true }).first().click();
-  await exit.click();
+  // On the bar, or in Live's Options (the book pose, a tablet upright).
+  await exitLive(app);
   await expect(liveTransport(page)).toHaveCount(0);
   await settle(page);
   await expect(go()).toBeVisible();
