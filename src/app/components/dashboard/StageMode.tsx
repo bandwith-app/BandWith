@@ -1588,6 +1588,9 @@ const StageScreen: React.FC<StageModeProps> = ({
   const liveRows: Pick<SetlistRowsProps, 'says' | 'length' | 'guard'> = { guard: live?.isLeader ? noStray : undefined, says: (song, i) => songSays(song as StageSong, i), length: (song) => (song as StageSong).duration ?? null };
 
   // Where the bar at the bottom of the setlist goes, in every layout.
+  // No room for Previous, the two buttons between and Next in one line (the closed Duo on its side): Previous and
+  // Next go under them, each half of it. (In one line Next was squeezed to nothing.)
+  const twoRows = click && countButton ? '@max-[264px]:order-1' : '';
   const footerCell = cn(
     '[@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end',
     split && 'col-start-1 row-start-3 self-end',
@@ -2535,7 +2538,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           <div className={cn('@container relative shrink-0', footerCell)}>
           <StepHint show={stepHint.told} />
           {/* Narrow (a 360 phone, the Duo closed): Previous is its arrow and Next, the one pressed all night, takes the room. */}
-          <div className={cn('grid gap-3', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr] @max-[352px]:grid-cols-[48px_auto_auto_1fr] @max-[352px]:gap-2' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2')}>
+          <div className={cn('grid gap-3', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr] @max-[352px]:grid-cols-[48px_auto_auto_1fr] @max-[352px]:gap-2 @max-[264px]:grid-cols-2' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2')}>
             <StepButton
               held={songPlays}
               at={current}
@@ -2543,7 +2546,7 @@ const StageScreen: React.FC<StageModeProps> = ({
               onStep={() => stepSong(-1)}
               onShortPress={stepHint.tell}
               label={t('Previous song')}
-              className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
+              className={cn('flex items-center justify-center gap-2 min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40', twoRows)}
             >
               {/* Closed Duo on its side: the left column is too narrow for the words. */}
               <ChevronLeft className="w-6 h-6 shrink-0" /> <span className={cn('[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only', click && countButton && '@max-[352px]:sr-only')}>{t('Prev')}</span>
@@ -2566,7 +2569,7 @@ const StageScreen: React.FC<StageModeProps> = ({
               onStep={() => stepSong(1)}
               onShortPress={stepHint.tell}
               label={t('Next song')}
-              className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] text-black bw-button-sm disabled:opacity-40"
+              className={cn('flex items-center justify-center gap-2 min-h-14 rounded-[20px] text-black bw-button-sm disabled:opacity-40', twoRows)}
               style={{ backgroundColor: accentColor }}
             >
               <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Next')}</span> <ChevronRight className="w-6 h-6 shrink-0" />

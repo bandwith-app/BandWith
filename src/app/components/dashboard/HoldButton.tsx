@@ -200,7 +200,7 @@ export const HoldButton: React.FC<{
       className={cn('relative overflow-hidden touch-none', className, still && told && 'overflow-visible z-10 @max-[440px]:[.bw-large-text_&]:overflow-hidden @max-[440px]:[.bw-large-text_&]:z-auto')}
     >
       {about && (
-        <span id={aboutId} className="sr-only">
+        <span id={aboutId} hidden>
           {about}
         </span>
       )}
