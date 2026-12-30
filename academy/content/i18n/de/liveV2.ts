@@ -32,7 +32,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Die Tasten unten",
         items: [
-          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
+          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile. Während ein Song läuft, halte die Taste eine halbe Sekunde gedrückt, um zu wechseln: Ein kurzes Tippen zeigt nur **Zum Songwechsel gedrückt halten**.",
           "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**. Während der Song läuft, steht dort **Läuft**; in der Probe ist sie **Pause**, dann **Fortsetzen**. Bei einem Song ohne BPM steht dort **Du leitest** (siehe [[live-v2-lead-a-song]]).",
           "**Stopp** hat daneben seinen eigenen Platz, für den Admin, der leitet, und ist aus, wenn nichts läuft. Halte die Taste gedrückt, um den Song für alle zu stoppen; beim Einzählen genügt ein Tipp.",
           "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]). Bei einem Song mit Tempo hat das Mitglied daneben auch das Taktlicht: das Tempo mit **Licht** darunter (**Taktlicht** auf breiten Bildschirmen), ein Tipp startet oder stoppt es (siehe [[stage-click]]).",

@@ -32,7 +32,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Os botões embaixo",
         items: [
-          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas.",
+          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas. Enquanto uma música toca, segure o botão por meio segundo para trocar: um toque só diz **Segure para trocar de música**.",
           "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**. Enquanto a música toca, diz **Tocando**; no ensaio é **Pausar**, depois **Retomar**. Numa música sem BPM diz **Você conduz** (veja [[live-v2-lead-a-song]]).",
           "**Parar** tem o seu próprio lugar ao lado, para o admin que conduz, e fica apagado quando nada toca. Segure para parar a música para todos; durante a contagem basta um toque.",
           "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]). Numa música com andamento, o membro tem ao lado também a luz do tempo: o andamento com **Luz** embaixo (**Luz do tempo** em telas largas); um toque inicia ou para (veja [[stage-click]]).",
