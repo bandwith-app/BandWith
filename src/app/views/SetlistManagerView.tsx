@@ -1459,12 +1459,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // Its order changed in Live with no signal: as the gig and Live show it. (Saved here since, that save has its own.)
     const order = pendingRef.current.saves[setlistId] ? null : waitingLiveOrder(keptRef.current.userId, setlistId);
     liveOrderRef.current = order && { setlistId, order };
-    const played = withWaitingOrder(ordered.map((s) => ({ ...s, setNumber: s.set_number ?? 1 })), order);
+    const played = withWaitingOrder(ordered.map((s) => ({ ...s, setNumber: s.set_number ?? 1, setName: s.set_name ?? undefined, spare: !!s.spare })), order);
     // One out of the repertoire (archived) and still in this setlist is played, so it is shown.
     const here = new Set(shownSongsRef.current.map((s) => s.id));
     const beside = withoutGone('song', ordered.flatMap((s) => { const { song } = s as { song?: Song | null }; return song && !here.has(song.id) ? [song] : []; }));
     if (beside.length) setEditorOwnSongs((prev) => [...prev, ...beside]);
-    const blocks: EditorBlock[] = groupSets(played, (s) => ({ n: s.setNumber, name: s.set_name, spare: s.spare })).map((g) => ({
+    const blocks: EditorBlock[] = groupSets(played, (s) => ({ n: s.setNumber, name: s.setName, spare: s.spare })).map((g) => ({
       uid: newEditorKey(),
       songs: g.items.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}), key: s.key ?? null })),
       ...(g.name ? { name: g.name } : {}),

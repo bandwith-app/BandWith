@@ -1624,9 +1624,9 @@ export function useStageRegia({
       const inStore = new Set(asStored.map((s) => s.id));
       const shown = ordered.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber ?? 1 }));
       const saved = shown.filter((s) => inStore.has(s.id));
-      const curAt = shown.findIndex((s) => s.id === cur);
-      // With nothing current: the setlist's last, never among the Spares (366).
+      // With nothing current, or a spare: the setlist's last, never among the Spares (366).
       const reserve = new Set(stored.filter((s) => s.spare).map((s) => s.id));
+      const curAt = cur && reserve.has(cur) ? -1 : shown.findIndex((s) => s.id === cur);
       const inSets = saved.filter((s) => !reserve.has(s.id)).length || saved.length;
       const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : inSets;
       const at = curAt >= 0 ? Math.max(0, insertAt - 1) : inSets - 1;
@@ -1696,8 +1696,8 @@ export function useStageRegia({
         // it: right after the song current when it was picked, else last.
         const ids = new Set(order);
         const kept = pendingAfter!.filter((id) => ids.has(id) && id !== added.id);
-        const afterCur = cur ? kept.indexOf(cur) : -1;
-        const insertAt = afterCur >= 0 ? afterCur + 1 : kept.length;
+        const afterCur = cur && !reserve.has(cur) ? kept.indexOf(cur) : -1;
+        const insertAt = afterCur >= 0 ? afterCur + 1 : kept.filter((id) => !reserve.has(id)).length;
         order = [...kept.slice(0, insertAt), added.id, ...kept.slice(insertAt)];
       }
       jump(added.id, order, rowsAfter);

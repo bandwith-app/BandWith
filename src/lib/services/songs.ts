@@ -8,7 +8,7 @@ import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 import { withoutGone } from '@/lib/heldDeletes';
-import { overMine, type SeenRow } from '@/lib/setlistOver';
+import { overMine, type SeenRow, inStoredOrder, sameRows } from '@/lib/setlistOver';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { byNextNight, NIGHT_COLUMNS, toCome, type NightRow } from '@/lib/nextNight';
 
@@ -896,8 +896,8 @@ export type SetlistExpected = SetlistState | Pick<SetlistState, 'songs'>;
 export const setlistMatches = (stored: SetlistState, expected: SetlistState) =>
   stored.name === expected.name &&
   stored.songs.length === expected.songs.length &&
-  expected.songs.every((x, i) => {
-    const s = stored.songs[i];
+  inStoredOrder(expected.songs).every((x, i) => {
+    const s = inStoredOrder(stored.songs)[i];
     return (
       x.song_id === s.song_id &&
       (x.set_number ?? 1) === (s.set_number ?? 1) &&
@@ -951,7 +951,7 @@ export const replaceSetlistSongs = async (
 ): Promise<{ error: Error | null; previous?: PreviousSetlistRow[]; conflict?: SetlistState; rows?: SavedSetlistRow[] }> => {
   const entries = songs.map(setlistEntry);
   const name = opts?.name?.trim() || null;
-  const expected = opts?.expected;
+  const expected = opts?.expected && { ...opts.expected, songs: inStoredOrder(opts.expected.songs) };
   try {
     const res = await supabase.rpc('bw_save_setlist_songs', {
       p_setlist_id: setlistId,
@@ -1183,6 +1183,14 @@ export const saveSetlistOrder = async (
   }
 };
 
+/** A row of an order made in Live, as it is saved: with its set's name and Spares mark when it says them (366). */
+export const orderEntry = (r: { id: string; song_id: string; set_number: number; set_name?: string | null; spare?: boolean }) => ({
+  id: r.id,
+  song_id: r.song_id,
+  set_number: r.set_number,
+  ...(r.spare !== undefined ? { set_name: r.set_name ?? null, spare: r.spare } : {}),
+});
+
 /**
  * Stage: the leader's new order (`rows`, from reorderRows), in one save (188)
  * and only over the order it was made on (`saved`, in play order). Another
@@ -1192,27 +1200,24 @@ export const saveSetlistOrder = async (
  */
 export const saveStageOrder = async (
   setlistId: string,
-  rows: { id: string; song_id: string; set_number: number }[],
+  rows: { id: string; song_id: string; set_number: number; set_name?: string | null; spare?: boolean }[],
   /** With `id`: that row must still be in that place (188 checks row ids). */
-  saved: { songId: string; setNumber?: number; id?: string }[],
+  saved: { songId: string; setNumber?: number; id?: string; setName?: string; spare?: boolean }[],
   /** Earlier orders of mine that may have landed: saved over them too. */
   mine?: SeenRow[][]
 ): Promise<{ error: Error | null }> => {
+  // With a name or Spares in it (366), one given meanwhile is a change too.
+  const marked = saved.some((s) => s.setName || s.spare);
   const res = await overMine(
-    (expected: SetlistExpected) => replaceSetlistSongs(setlistId, rows.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })), { expected }),
-    { songs: saved.map((s) => ({ ...(s.id ? { id: s.id } : {}), song_id: s.songId, set_number: s.setNumber ?? 1 })) },
+    (expected: SetlistExpected) => replaceSetlistSongs(setlistId, rows.map(orderEntry), { expected }),
+    { songs: saved.map((s) => ({ ...(s.id ? { id: s.id } : {}), song_id: s.songId, set_number: s.setNumber ?? 1, ...(marked ? { set_name: s.setName ?? null, spare: !!s.spare } : {}) })) },
     mine,
     rows
   );
   if (res.error) return { error: res.error };
   if (!res.conflict) return { error: null };
   // Changed meanwhile into exactly this order (sent before, its answer lost): saved.
-  const now = res.conflict.songs;
-  if (
-    now.length === rows.length &&
-    rows.every((r, i) => r.song_id === now[i].song_id && r.set_number === (now[i].set_number ?? 1) && (!now[i].id || now[i].id === r.id))
-  )
-    return { error: null };
+  if (sameRows(res.conflict.songs, rows)) return { error: null };
   return { error: Object.assign(new Error('The setlist changed meanwhile.'), { code: 'BW_SETLIST_CONFLICT' }) };
 };
 
