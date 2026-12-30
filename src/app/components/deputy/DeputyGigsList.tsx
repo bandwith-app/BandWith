@@ -728,7 +728,7 @@ export const DeputyGigPage: React.FC<{
   return (
     <BesidePane
       label={title}
-      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} />}
+      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} collapses />}
       foot={setFoot}
       testId="deputy-pane"
       onClose={onClose}
