@@ -3395,7 +3395,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {beside && !editMode ? (
                     <PaneHead
                       title={editingSetlistName.trim() || t('Setlist')}
-                      facts={editorLoadFailed ? undefined : [notOpenBand, editorSetMeta(editorItems)].filter(Boolean).join(' · ')}
+                      facts={editorLoadFailed ? undefined : [notOpenBand, setlistLine(editorTotals, t)].filter(Boolean).join(' · ')}
                       actions={<OptionsButton disabled={exportingPdf} onClick={() => setSetlistOptionsOpen(true)} />}
                     />
                   ) : (
@@ -3411,7 +3411,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             editorTotals.count === 1
                             ? t('Setlist · {count} song', { count: 1 })
                             : t('Setlist · {count} songs', { count: editorTotals.count })
-                          : [notOpenBand, strongSet ? t('Setlist') : editorSetMeta(editorItems)].filter(Boolean).join(' · ')
+                          : [notOpenBand, strongSet ? t('Setlist') : setlistLine(editorTotals, t)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
