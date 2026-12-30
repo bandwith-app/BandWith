@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Quand tu touches **Jouer** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
-            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, l’écran passe au morceau suivant.",
+            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, l’écran passe au morceau suivant. Pendant que le morceau joue, la personne qui mène garde la pédale enfoncée pour changer de morceau.",
             "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
             "En bas, il y a **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play** (en répétition, puis **Pause**), ou **Tu mènes** sur un morceau sans BPM, avec **Arrêter** toujours à côté. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
             "Le bandeau a deux boutons ronds : **Options**, avec tout ce dont tu n’as pas besoin à chaque temps, et X (**Quitter Live**, ou **Quitter la répétition**).",
-            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre.",
+            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre. Pour passer à un autre morceau avec la pédale pendant que celui-ci joue, garde-la enfoncée : un seul appui ne le fait jamais.",
           ],
         },
         {

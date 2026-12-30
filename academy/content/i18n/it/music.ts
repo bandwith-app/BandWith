@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Quando tocchi **Suona** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
-            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, si passa al brano successivo.",
+            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, si passa al brano successivo. Mentre il brano suona, chi guida tiene premuto il pedale per cambiare brano.",
             "Per un PDF, **Apri PDF** apre il file fuori dalla pagina.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
             "In basso ci sono **Indietro**, **Avanti** e, in mezzo, un pulsante che cambia secondo il tuo ruolo. L’admin che guida vede **Play** (in prova, poi **Pausa**), oppure **Guidi tu** su un brano senza BPM, con **Stop** sempre accanto. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
             "Sulla striscia ci sono due pulsanti rotondi: **Opzioni**, con tutto quello che non ti serve a ogni battuta, e X (**Esci da Live**, o **Esci dalla prova**).",
-            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte.",
+            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte. Per passare a un altro brano con il pedale mentre questo suona, tienilo premuto: una sola pressione non lo fa mai.",
           ],
         },
         {

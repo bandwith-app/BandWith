@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Wiederholen**, neben **Tap Tempo**, wiederholt den laufenden Teil (ein Vamp, ein Solo), bis du auf **Loslassen** tippst. Während er sich wiederholt, steht **Loslassen** auch über dem Song.",
           "Bei einer Fermate wartet der Song auf dich: Tippe über dem Song auf **Weiter**.",
-          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag.",
+          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag. Im ersten und im letzten Teil hältst du es gedrückt, um zum Song davor oder danach zu gehen.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Tippe unten auf **Weiter** oder **Zurück**.",
           "Wische den Song zur Seite: nach links für den nächsten Song, nach rechts für den vorigen.",
-          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um.",
+          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um. Während ein Song läuft, hält die Person, die führt, gedrückt: Ein einzelner Tritt wechselt nie den Song.",
           "Tippe auf die Leiste und wähle einen Song aus der Setlist.",
         ],
       },

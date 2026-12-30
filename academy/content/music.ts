@@ -1150,7 +1150,7 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, the screen goes to the next song.",
+            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, the screen goes to the next song. While the song plays, whoever leads keeps the pedal down to change song.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },
@@ -1659,7 +1659,7 @@ const music: AreaModule = {
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
             "At the bottom are **Prev**, **Next** and, between them, a button that changes with your role. The admin who leads sees **Play** (in a rehearsal, then **Pause**), or **Leading** on a song with no BPM, with **Stop** always beside it. A member sees **Following**, **Back now** or **Follow**.",
             "Two round buttons are on the strip: **Options**, with everything you don't need on every beat, and X (**Exit Live**, or **Exit rehearsal**).",
-            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.",
+            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead. To go to another song with a pedal while this one plays, keep it down: a single press never does.",
           ],
         },
         {

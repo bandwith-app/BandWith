@@ -1147,7 +1147,7 @@ const music: AreaText = {
             "Quando você toca em **Tocar** na página da música, a parte tocada acende e a página vai até ela.",
             "Com dois dedos você aumenta as páginas.",
             "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
-            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, a tela vai para a próxima música.",
+            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, a tela vai para a próxima música. Enquanto a música toca, quem conduz mantém o pedal pisado para mudar de música.",
             "Em um PDF, **Abrir PDF** abre o arquivo fora da página.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
             "Embaixo ficam **Anterior**, **Próximo** e, entre eles, um botão que muda conforme a sua função. O admin que conduz vê **Play** (no ensaio, depois **Pausar**), ou **Você conduz** numa música sem BPM, sempre com **Parar** ao lado. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "A faixa tem dois botões redondos: **Opções**, com tudo o que você não precisa a cada tempo, e X (**Sair do Live**, ou **Sair do ensaio**).",
-            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção.",
+            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção. Para ir a outra música com o pedal enquanto esta toca, mantenha-o pisado: uma só pisada nunca faz isso.",
           ],
         },
         {

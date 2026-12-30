@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Repetir**, ao lado de **Tap tempo**, repete a seção que está tocando (um vamp, um solo) até você tocar em **Soltar**. Enquanto ela se repete, **Soltar** também fica sobre a música.",
           "Numa fermata a música espera por você: toque em **Continuar** sobre a música.",
-          "Com um pedal, enquanto a banda toca a música, uma pisada leva todos para a seção seguinte ou para a anterior, no tempo.",
+          "Com um pedal, enquanto a banda toca a música, uma pisada leva todos para a seção seguinte ou para a anterior, no tempo. Na primeira e na última seção, mantenha-o pisado para ir à música anterior ou seguinte.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toque em **Próximo** ou **Anterior** embaixo.",
           "Deslize a música para o lado: para a esquerda para a próxima música, para a direita para a anterior.",
-          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas.",
+          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas. Enquanto uma música toca, quem conduz o mantém pisado: uma só pisada nunca muda de música.",
           "Toque na faixa e escolha uma música da setlist.",
         ],
       },

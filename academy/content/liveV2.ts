@@ -189,7 +189,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "**Hold**, beside **Tap tempo**, repeats the section being played (a vamp, a solo) until you tap **Let go**. While it repeats, **Let go** is also over the song.",
           "At a fermata the song waits for you: tap **Go on** over the song.",
-          "With a pedal, while the band plays the song, a press moves everyone to the next or the previous section, on the beat.",
+          "With a pedal, while the band plays the song, a press moves everyone to the next or the previous section, on the beat. In the first and the last section, keep it down to go to the song before or after.",
         ],
       },
     ],
@@ -294,7 +294,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "Tap **Next** or **Prev** at the bottom.",
           "Swipe the song sideways: to the left for the next song, to the right for the previous one.",
-          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first.",
+          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first. While a song plays, whoever leads keeps it down: a single press never changes the song.",
           "Tap the strip and pick a song from the setlist.",
         ],
       },

@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Répéter**, à côté de **Tap tempo**, répète la section en cours (un vamp, un solo) jusqu’à ce que tu touches **Relâcher**. Pendant la répétition, **Relâcher** est aussi au-dessus du morceau.",
           "Sur un point d’orgue, le morceau t’attend : touche **Continuer** au-dessus du morceau.",
-          "Avec une pédale, pendant que le groupe joue le morceau, un appui amène tout le monde à la section suivante ou précédente, sur le temps.",
+          "Avec une pédale, pendant que le groupe joue le morceau, un appui amène tout le monde à la section suivante ou précédente, sur le temps. Dans la première et la dernière section, garde-la enfoncée pour aller au morceau d’avant ou d’après.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Touche **Suivant** ou **Précédent** en bas.",
           "Balaie le morceau sur le côté : vers la gauche pour le morceau suivant, vers la droite pour le précédent.",
-          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues. Sur une partition dont les pages restent fixes, elles tournent d’abord ses pages.",
+          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues. Sur une partition dont les pages restent fixes, elles tournent d’abord ses pages. Pendant qu’un morceau joue, la personne qui mène garde l’appui : un seul appui ne change jamais de morceau.",
           "Touche le bandeau et choisis un morceau dans la setlist.",
         ],
       },

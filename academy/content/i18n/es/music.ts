@@ -1119,7 +1119,7 @@ const music: AreaText = {
             "Cuando tocas **Tocar** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente.",
+            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente. Mientras la canción suena, quien dirige mantiene pisado el pedal para cambiar de canción.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },
@@ -1595,7 +1595,7 @@ const music: AreaText = {
             "La canción ocupa el centro, en la vista que hayas elegido. Sigue a la banda cuando cambia la canción.",
             "Abajo están **Anterior**, **Siguiente** y, entre los dos, un botón que cambia según tu rol. El admin que dirige ve **Play** (en un ensayo, luego **Pausa**), o **Diriges tú** en una canción sin BPM, siempre con **Detener** al lado. Un miembro ve **Siguiendo**, **Volver ya** o **Seguir**.",
             "En la franja hay dos botones redondos: **Opciones**, con todo lo que no necesitas en cada pulso, y X (**Salir de Live**, o **Salir del ensayo**).",
-            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones.",
+            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones. Para pasar a otra canción con el pedal mientras esta suena, mantenlo pisado: una sola pulsación nunca lo hace.",
           ],
         },
         {

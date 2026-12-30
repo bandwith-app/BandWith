@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Spielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht der Bildschirm zum nächsten Song.",
+            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht der Bildschirm zum nächsten Song. Während der Song läuft, hält die Person, die führt, das Pedal gedrückt, um den Song zu wechseln.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
             "Unten sitzen **Zurück**, **Weiter** und dazwischen eine Taste, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play** (in der Probe danach **Pause**) oder **Du leitest** bei einem Song ohne BPM, immer mit **Stopp** daneben. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "In der Leiste sind zwei runde Tasten: **Optionen**, mit allem, was du nicht bei jedem Schlag brauchst, und X (**Live beenden** oder **Probe verlassen**).",
-            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil.",
+            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil. Um während eines laufenden Songs mit dem Pedal zu einem anderen zu gehen, halte es gedrückt: Ein einzelner Tritt tut das nie.",
           ],
         },
         {
