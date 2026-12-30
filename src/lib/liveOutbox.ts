@@ -25,11 +25,16 @@ export interface OrderRow {
   spare?: boolean;
 }
 
-/** A setlist as it was seen, in play order. */
-export type OrderSeen = { songId: string; setNumber?: number; id?: string };
+/** A setlist as it was seen, in play order. With `spare` said, its set names and Spares were seen too (366). */
+export type OrderSeen = { songId: string; setNumber?: number; id?: string; setName?: string; spare?: boolean };
 const TRIED_MAX = 8;
 export const seenOf = (rows: OrderRow[]): OrderSeen[] =>
-  [...rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position).map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
+  [...rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position).map((r) => ({
+    id: r.id,
+    songId: r.song_id,
+    setNumber: r.set_number ?? 1,
+    ...(r.spare !== undefined ? { setName: r.set_name ?? undefined, spare: r.spare } : {}),
+  }));
 
 /**
  * Server problems met by a waiting change (not "no signal"): how many tries,

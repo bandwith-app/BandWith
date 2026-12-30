@@ -1222,7 +1222,7 @@ export const saveStageOrder = async (
   if (res.error) return { error: res.error };
   if (!res.conflict) return { error: null };
   // Changed meanwhile into exactly this order (sent before, its answer lost): saved.
-  if (sameRows(res.conflict.songs, rows)) return { error: null };
+  if (sameRows(rows, res.conflict.songs)) return { error: null };
   return { error: Object.assign(new Error('The setlist changed meanwhile.'), { code: 'BW_SETLIST_CONFLICT' }) };
 };
 

@@ -3,7 +3,13 @@ import { readLiveOutbox, seenOf, type LiveOp, type OrderSeen } from '../liveOutb
 
 type LiveOrder = Extract<LiveOp, { kind: 'order' }>;
 
-export const seenRows = (order: OrderSeen[]) => order.map((b) => ({ ...(b.id ? { id: b.id } : {}), song_id: b.songId, set_number: b.setNumber ?? 1 }));
+export const seenRows = (order: OrderSeen[]) =>
+  order.map((b) => ({
+    ...(b.id ? { id: b.id } : {}),
+    song_id: b.songId,
+    set_number: b.setNumber ?? 1,
+    ...(b.spare !== undefined ? { set_name: b.setName ?? null, spare: b.spare } : {}),
+  }));
 /** What the server may hold while an order waits, all of it mine to save over: as it was before, or one of mine that landed. */
 export const versionsUnder = (op: LiveOrder) => [op.before, ...(op.tried ?? []), seenOf(op.rows)].map(seenRows);
 
