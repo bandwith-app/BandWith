@@ -196,6 +196,7 @@ function SortableRow({
           size="sm"
           icon={<X />}
           className="w-8 h-8 -my-1 shrink-0"
+          data-row-tool=""
           onMouseDown={stop}
           onTouchStart={stop}
           onClick={onRemove}
@@ -207,6 +208,7 @@ function SortableRow({
           type="button"
           aria-label={t('Reorder {title}', { title })}
           aria-describedby={describedBy}
+          data-row-tool=""
           onKeyDown={(e) => {
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault();
@@ -214,7 +216,8 @@ function SortableRow({
             }
           }}
           className={cn(
-            'w-8 h-11 -mr-1 flex items-center justify-center shrink-0 rounded-full cursor-grab focus-visible:outline-2',
+            // 32 px wide, a 44 px touch: the hit area reaches into the gap beside it (walk A10).
+            "relative w-8 h-11 -mr-1 flex items-center justify-center shrink-0 rounded-full cursor-grab focus-visible:outline-2 after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-['']",
             stage ? 'text-white/50 focus-visible:outline-white' : 'text-muted-foreground focus-visible:outline-foreground'
           )}
         >
@@ -404,6 +407,7 @@ export function SortableSongList<S extends SortableSong>({
                 size="sm"
                 icon={<X />}
                 className="w-8 h-8 -my-1 shrink-0"
+                data-row-tool=""
                 onClick={() => onRemove(song.uid)}
               />
             )}

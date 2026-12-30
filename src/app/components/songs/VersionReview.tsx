@@ -1,4 +1,5 @@
 import React from 'react';
+import { useKeptReason } from '@/lib/keptReason';
 import { ActionAbout, BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
@@ -25,7 +26,7 @@ import { stripVoiceMarkers, voicesLost } from '@/lib/voiceParts';
  * Nothing is taken unseen: words and charts are drawn, and a chart that can't
  * be is left out unless the admin says so.
  */
-export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBack: () => void; onDone: () => void }> = ({ s, song: loaded, onBack, onDone }) => {
+export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBack: () => void; onDone: () => void; userId?: string }> = ({ s, song: loaded, onBack, onDone, userId }) => {
   const t = useT();
   const [now, setNow] = React.useState<SongFields>(loaded);
   React.useEffect(() => setNow(loaded), [loaded]);
@@ -44,7 +45,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
   const open = parts.filter((p) => answer(p) === undefined);
   const taken = parts.filter((p) => answer(p));
   const [declining, setDeclining] = React.useState(false);
-  const [reason, setReason] = React.useState('');
+  const [reason, setReason, dropReason] = useKeptReason('suggestion-reason', userId, s.id);
   const [busy, setBusy] = React.useState<'accept' | 'reject' | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const name = authorName(s.created_by, s.author, t('Member'), t('Former member'));
@@ -64,6 +65,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
       setTake({});
       return setError(t('The song changed while you were looking. Check it again.'));
     }
+    dropReason();
     const unsaved = lineTimesNotSaved(times);
     const again = times?.state === 'saved' && times.lines.length ? ` ${retapLabel(times.lines, t)}` : '';
     if (unsaved) showAppToast(unsaved.text, unsaved.type);
@@ -143,7 +145,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
       <BwSheet
         open={declining}
         onClose={() => !busy && setDeclining(false)}
-        leaveGuard={{ dirty: declining && !!reason.trim(), busy: !!busy }}
+        leaveGuard={{ dirty: declining && !!reason.trim(), busy: !!busy, onDiscard: () => setReason('') }}
         overline={s.song_title}
         title={t('Not this time')}
         tone="light"

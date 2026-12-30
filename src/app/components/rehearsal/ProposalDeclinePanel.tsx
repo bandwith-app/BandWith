@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useKeptReason } from '@/lib/keptReason';
 import { PillButton, PillField } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 
@@ -8,14 +9,17 @@ import { useT } from '@/lib/i18n';
  */
 export const ProposalDeclinePanel: React.FC<{
   id: string;
+  /** The proposal: its reason is kept under it until it is declined. */
+  proposalId: string;
+  userId: string;
   /** Who proposed it: they read the reason. */
   name: string;
   busy: boolean;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
-}> = ({ id, name, busy, onCancel, onConfirm }) => {
+}> = ({ id, proposalId, userId, name, busy, onCancel, onConfirm }) => {
   const t = useT();
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useKeptReason('decline-reason', userId, proposalId);
   return (
     <div role="alertdialog" aria-labelledby={id} className="flex flex-col gap-3 p-4 rounded-[16px] border-2 border-destructive">
       <div className="flex flex-col gap-1">

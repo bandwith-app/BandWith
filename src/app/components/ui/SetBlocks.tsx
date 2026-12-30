@@ -107,10 +107,13 @@ export function SetBlocks<S extends SortableSong>({
         <section key={set.uid} aria-label={many ? nameOf(i) : undefined} className="flex flex-col gap-1">
           {many && (
             <div className="flex items-center gap-2 pl-1 pb-1 border-b border-foreground/80">
-              <h3 className="bw-label-md shrink-0">{nameOf(i)}</h3>
-              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground truncate">
-                {set.spare ? `${countOf(set.songs.length)} · ${t('Not in the total')}` : setMeta ? setMeta(set, i) : countOf(set.songs.length)}
-              </span>
+              {/* The name gives way (two lines, then cut), never the count, the minutes or the menu (walk A1). */}
+              <div className="flex-1 min-w-0 flex flex-wrap items-baseline gap-x-2">
+                <h3 className="bw-label-md min-w-0 max-w-full line-clamp-2 [overflow-wrap:anywhere]">{nameOf(i)}</h3>
+                <span className="max-w-full bw-label-xs text-muted-foreground">
+                  {set.spare ? `${countOf(set.songs.length)} · ${t('Not in the total')}` : setMeta ? setMeta(set, i) : countOf(set.songs.length)}
+                </span>
+              </div>
               {canEdit && (
                 <IconButton
                   label={t('{set} options', { set: nameOf(i) })}
@@ -143,6 +146,7 @@ export function SetBlocks<S extends SortableSong>({
                           size="sm"
                           icon={<ArrowLeftRight />}
                           className="w-8 h-8 -my-1 shrink-0"
+                          data-row-tool=""
                           onClick={() => setMoving({ setUid: set.uid, songUid: song.uid, title })}
                         />
                       );
@@ -210,6 +214,8 @@ export function SetBlocks<S extends SortableSong>({
               value={naming.value}
               maxLength={SET_NAME_MAX}
               enterKeyHint="done"
+              // The one thing this sheet is for: the cursor is in it, as in "Create setlist" (walk A8).
+              autoFocus
               placeholder={setLabel(sets.map((s) => (s.uid === naming.uid ? { ...s, name: undefined } : s)), sets.findIndex((s) => s.uid === naming.uid), t)}
               onChange={(e) => setNaming({ ...naming, value: e.target.value })}
             />

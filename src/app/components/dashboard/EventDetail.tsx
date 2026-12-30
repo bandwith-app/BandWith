@@ -3007,7 +3007,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
-          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1, setName: set.name, spare: set.spare })),
+          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, songId: sg.songId, setNumber: i + 1, setName: set.name, spare: set.spare })),
         )
     : setlistSongs
   ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
@@ -4095,9 +4095,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             />
             {setlistLoading ? (
               <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
-            ) : numSongs > 0 ? (
+            ) : previewSongs.length > 0 ? (
               <RehearsalSongs
-                songs={setlistSongs}
+                // The draft, as the gig's page: a song removed in the sheet is gone here too, before Save (walk A2).
+                songs={previewSongs as typeof setlistSongs}
                 earlier={earlierNotes}
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}
