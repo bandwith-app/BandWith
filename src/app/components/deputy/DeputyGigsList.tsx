@@ -51,6 +51,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls, useSubPolls, type OpenPolls } from './useOpenPolls';
 import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
 import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
+import { subOver } from '@/lib/subOver';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -237,6 +238,8 @@ export const DeputyGigCard: React.FC<{
 
   const reply = async (a: DeputyAnswer, keepNote = true) => {
     if (busy) return;
+    // Left open until after the gig: it turns past, and nothing is sent.
+    if (subOver(gig)) return onChanged({ ...gig, closed: true });
     setBusy(a);
     setError(null);
     const written = keepNote ? note : gig.reply_note;

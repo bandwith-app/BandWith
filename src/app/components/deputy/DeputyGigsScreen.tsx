@@ -15,6 +15,7 @@ import { DeputyGigsList } from './DeputyGigsList';
 import { DeputyGigsBeside } from './DeputyGigsBeside';
 import { useDeputyMemory } from './deputyMemory';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
+import { subOver } from '@/lib/subOver';
 
 /** What the claim did, in a sentence (null while nothing to say). */
 export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v?: Record<string, string>) => string) {
@@ -98,8 +99,9 @@ export function useMyDeputyGigs(enabled = true, /** Home: who plays as a sub for
       });
     });
   }, [enabled, load]);
+  // Played is past here, before the server says so (subOver.ts).
   const shown = React.useMemo(
-    () => (data && waiting.size ? { ...data, gigs: data.gigs.map((g) => (waiting.has(g.id) ? { ...g, waiting: waiting.get(g.id) } : g)) } : data),
+    () => data && { ...data, gigs: data.gigs.map((g) => ({ ...g, ...(waiting.has(g.id) && { waiting: waiting.get(g.id) }), closed: g.closed || subOver(g) })) },
     [data, waiting],
   );
   return { data: shown, error, savedAt, reload: load, update };
