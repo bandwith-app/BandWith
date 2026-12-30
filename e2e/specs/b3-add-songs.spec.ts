@@ -271,7 +271,7 @@ test.describe('Suggesting a change (member)', () => {
   test('@smoke 58: the song’s own editor; closed, the draft is kept; sent, everything goes together and the song stays', async ({ app }) => {
     await openRepertoire(app);
     const editor = await openSuggest(app, 'Paper Boats');
-    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admin')}$`) });
+    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admins')}$`) });
     await expect(send).toHaveAttribute('aria-disabled', 'true');
     // Never used on this device: Details, as "Edit song".
     await expect(editor).toHaveAttribute('data-editor', 'details');
@@ -298,7 +298,7 @@ test.describe('Suggesting a change (member)', () => {
     await expect(wordsBox(editor, app)).toHaveValue(/Every horn a bit louder/);
     await app.check('Suggest a change: the draft is back');
     await send.click();
-    await expect(app.page.getByText(app.t('Sent. The band’s song changes when an admin accepts it.')).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(app.t('Sent. The band’s song changes when the admins accept it.')).filter({ visible: true }).first()).toBeVisible();
     await expect(songEditor(app)).toHaveCount(0);
     const db = await app.readDb();
     const mine = db.song_suggestions.filter((x) => x.song_title === 'Paper Boats' && JSON.stringify(x.proposed).match(/Every horn a bit louder|We end on the chorus twice/));

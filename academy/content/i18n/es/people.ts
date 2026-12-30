@@ -73,7 +73,7 @@ const people: AreaText = {
           items: [
             "En **Miembros**, toca **Invita a la banda** abajo. El enlace de la banda está listo.",
             "Toca **Compartir** y elige el chat de la banda. Donde el dispositivo no puede compartir, el botón es **Copiar**.",
-            "Cada persona abre el enlace en el navegador, se registra o inicia sesión con cualquier correo, dice su nombre y qué toca, y pide unirse. La app puede venir después.",
+            "Cada persona abre el enlace en el navegador, se registra con cualquier correo, dice su nombre y qué toca, y pide unirse. Quien ya usa BandWith toca **Entrar** y usa el mismo correo: la banda aparece también en su app en cuanto un admin diga que sí. La app puede venir después.",
             "Recibes una notificación y una tarjeta **Solicitud para unirse**. Toca **Aprobar** y ya está dentro, como miembro. Las solicitudes también esperan en **Miembros**, en **Piden unirse**.",
           ],
         },
@@ -82,6 +82,7 @@ const people: AreaText = {
           title: "Lo que conviene saber del enlace",
           items: [
             "Funciona durante 30 días y la hoja dice hasta cuándo. Antes de que un admin diga que sí, solo se ven el nombre de la banda, su logo y quién compartió el enlace.",
+            "Con un enlace pueden pedir unirse 20 personas al día. Cuando está completo, la hoja lo dice y recibes una notificación: **Crear un enlace nuevo** y se empieza de nuevo.",
             "**Crear un enlace nuevo** y **Desactivar el enlace** paran el que compartiste. Quien lo abra leerá que ya no funciona; quien ya pidió unirse sigue en la lista.",
             "Quien rechaces no puede volver a pedirlo durante 30 días. Quien ya estuvo en la banda aparece marcado en la solicitud.",
             "Con el enlace nadie se convierte en admin: para eso usa **Una persona por correo**.",

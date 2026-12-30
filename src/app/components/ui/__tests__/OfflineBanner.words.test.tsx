@@ -371,6 +371,36 @@ describe('back online, the bar is calm and goes by itself', () => {
     expect(el().dataset.gone).toBeUndefined();
   });
 
+  it('rested, then something is sent: the bar is back to say it', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(true, { wasOffline: false, page: 'before' }));
+    rerender(bar(false, { page: 'before' }));
+    lasts();
+    rerender(bar(false));
+    rerender(bar(true));
+    wait(5000);
+    expect(el().dataset.gone).toBe('true');
+    rerender(bar(true, { sent: { words: 'Back online · 1 change sent', at: 1 } }));
+    expect(el().dataset.gone).toBeUndefined();
+    expect(el()).toHaveTextContent('1 change sent');
+    wait(5000);
+    expect(el().dataset.gone).toBe('true');
+  });
+
+  it('rested, then work that isn’t leaving: the bar is back and stays', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(true, { wasOffline: false, page: 'before' }));
+    rerender(bar(false, { page: 'before' }));
+    lasts();
+    rerender(bar(false));
+    rerender(bar(true));
+    wait(5000);
+    rerender(bar(true, { pendingCount: 1, retryLaterCount: 1 }));
+    wait(31_000);
+    expect(el().dataset.gone).toBeUndefined();
+    expect(el()).toHaveTextContent('Not sent yet: 1 change');
+  });
+
   it('in Live, over a song: the signal back shows nothing', () => {
     vi.useFakeTimers();
     const Song = () => (useShowsStageSong('song 1'), null);

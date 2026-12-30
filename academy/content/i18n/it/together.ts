@@ -328,7 +328,7 @@ const together: AreaText = {
             "Scrivi un **Argomento**, per esempio “Provare i passaggi della nuova scaletta”. È obbligatorio.",
             "Se vuoi, tocca i **Giorni preferiti (facoltativo)** che ti vanno bene.",
             "Se vuoi, aggiungi **Note o brani (facoltativo)**.",
-            "Tocca **Invia**, sotto **Agli admin della band**.",
+            "Tocca **Invia**, sotto **Agli admin**.",
           ],
         },
         {

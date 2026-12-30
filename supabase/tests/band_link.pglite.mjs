@@ -220,9 +220,13 @@ await q(`INSERT INTO auth.users (id, email) SELECT x::uuid, x || '@example.com' 
 const adminNotes = async (kind) => n(`SELECT count(*) AS n FROM notifications WHERE data ->> 'kind' = $1 AND band_id = $2 AND created_at > now() - interval '1 hour'`, [kind, BAND]);
 for (const u of crowd2.slice(0, 20)) { const r = await ask(u, T4); if (r?.request_id) await decide(AVA, r.request_id, false); }
 ok(await adminNotes('join_request') === 9, '7: three in an hour have their own card (three admins)', await adminNotes('join_request'));
-ok(await adminNotes('join_requests_many') === 3, '7: past that, one gathered notice each', await adminNotes('join_requests_many'));
+ok(await n(`SELECT count(*) AS n FROM notifications WHERE data ->> 'kind' = 'join_requests_many' AND band_id = $1 AND data ->> 'full_link' IS NULL AND created_at > now() - interval '1 hour'`, [BAND]) === 3, '7: past that, one gathered notice each', await adminNotes('join_requests_many'));
 ok(/too_many_requests/.test((await ask(crowd2[20], T4))?.error ?? ''), '7: twenty a day for a link, the declined ones counted');
-const T5 = (await call(AVA, 'bw_band_link_new', BAND, T4))?.token;
+ok(await n(`SELECT count(*) AS n FROM notifications WHERE data ->> 'kind' = 'join_requests_many' AND band_id = $1 AND data ->> 'full_link' IS NOT NULL AND body LIKE '%link%'`, [BAND]) === 3, '7: the day full: each admin is told a new link starts again');
+ok((await call(AVA, 'bw_band_link', BAND))?.full === true, '7: and the admins read it on the link');
+const made = await call(AVA, 'bw_band_link_new', BAND, T4);
+const T5 = made?.token;
+ok(made?.full === false, '7: the new one is not full', made);
 for (const u of crowd2.slice(20, 30)) await ask(u, T5);
 ok((await ask(crowd2[30], T5))?.status === 'pending', '7: a new link starts the day again, however many came by the one before');
 for (const u of crowd2.slice(20, 30)) await ask(u, T5);

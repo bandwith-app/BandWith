@@ -4,6 +4,7 @@ import { ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { LiveSong } from '@/lib/livePack';
+import { liveHeads } from '@/lib/setlistAware';
 import { haptic } from '@/lib/haptics';
 import { canMarkOk, isForMe, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { EarlierRow, type EarlierNotes } from '@/app/components/dashboard/FromLastTime';
@@ -35,6 +36,8 @@ export const RehearsalSongs: React.FC<{
   // A song past the eighth is here too when it has a note: that is what the rehearsal is for.
   const shown = songs.filter((s, i) => i < SHOWN || noted(s));
   const more = songs.length - shown.length;
+  // The sets' names and Spares, as everywhere the songs are listed.
+  const heads = liveHeads(shown, t);
   return (
     <div className="bg-card rounded-[16px] px-4 py-1 flex flex-col" data-testid="rehearsal-songs">
       <ol className="flex flex-col divide-y divide-border">
@@ -44,7 +47,11 @@ export const RehearsalSongs: React.FC<{
             ? notes.filter((n) => n.songId === song.songId && n.status === 'open').sort((a, b) => Number(isForMe(b, userId)) - Number(isForMe(a, userId)))
             : [];
           return (
-            <li key={song.id || i} className="flex flex-col">
+            <React.Fragment key={song.id || i}>
+            {heads[i] && (
+              <li data-set-head="" className="pt-3 pb-1 bw-label-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{heads[i]}</li>
+            )}
+            <li className="flex flex-col">
               <button
                 type="button"
                 onClick={() => {
@@ -70,6 +77,7 @@ export const RehearsalSongs: React.FC<{
                 </div>
               )}
             </li>
+            </React.Fragment>
           );
         })}
       </ol>

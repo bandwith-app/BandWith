@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 
 // Song editor (12-15): "Suggest a change" also covers the key, the tempo and
-// the length. Sent to the admin as a note that says what changes. Made-up song (New York).
+// the length. Sent to the admins as a note that says what changes. Made-up song (New York).
 const m = vi.hoisted(() => ({ send: vi.fn(async () => ({ data: null, error: null })) }));
 vi.mock('@/lib/services/songSuggestions', async (orig) => {
   const real = await orig<typeof import('@/lib/services/songSuggestions')>();

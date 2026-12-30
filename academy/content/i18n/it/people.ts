@@ -74,7 +74,7 @@ const people: AreaText = {
           items: [
             "In **Membri**, tocca **Invita la band** in fondo. Il link della band è pronto.",
             "Tocca **Condividi** e scegli la chat della band. Dove il dispositivo non può condividere, il pulsante è **Copia**.",
-            "Ognuno apre il link nel browser, si registra o accede con qualsiasi email, scrive il suo nome e cosa suona, e chiede di entrare. L’app può arrivare dopo.",
+            "Ognuno apre il link nel browser, si registra con qualsiasi email, scrive il suo nome e cosa suona, e chiede di entrare. Chi ha già BandWith tocca **Accedi** e usa la stessa email: la band compare anche nella sua app appena un admin dice sì. L’app può arrivare dopo.",
             "Ricevi una notifica e una scheda **Richiesta di ingresso**. Tocca **Approva** ed è dentro, come membro. Le richieste aspettano anche in **Membri**, sotto **Chiedono di entrare**.",
           ],
         },
@@ -83,6 +83,7 @@ const people: AreaText = {
           title: "Da sapere sul link",
           items: [
             "Funziona per 30 giorni, e il foglio dice fino a quando. Prima del sì di un admin si vedono solo il nome della band, il logo e chi ha condiviso il link.",
+            "Con un link possono chiedere 20 persone al giorno. Quando è al completo il foglio lo dice e ricevi una notifica: **Crea un nuovo link** e si riparte.",
             "**Crea un nuovo link** e **Disattiva il link** fermano quello che hai condiviso. Chi lo apre legge che non funziona più; chi ha già chiesto resta nell’elenco.",
             "Chi rifiuti non può chiedere di nuovo per 30 giorni. Chi è già stato nella band è segnalato nella richiesta.",
             "Con il link nessuno diventa admin: per quello usa **Una persona via email**.",

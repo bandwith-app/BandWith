@@ -80,7 +80,7 @@ const people: AreaModule = {
           items: [
             'On **Members**, tap **Invite the band** at the bottom. The band’s link is ready.',
             'Tap **Share** and pick the band’s chat. Where the device can’t share, the button is **Copy**.',
-            'Each person opens the link in the browser, signs up or signs in with any email, says their name and what they play, and asks to join. The app can come later.',
+            'Each person opens the link in the browser, signs up with any email, says their name and what they play, and asks to join. Whoever is already on BandWith taps **Sign in** and uses the same email: the band appears in their app too once an admin says yes. The app can come later.',
             'You get a notification and a **Join request** card. Tap **Approve** and they’re in, as a member. The requests also wait on **Members**, under **Asked to join**.',
           ],
         },
@@ -89,6 +89,7 @@ const people: AreaModule = {
           title: 'Good to know about the link',
           items: [
             'It works for 30 days, and the sheet says until when. Before an admin says yes, people only see the band’s name, its logo and who shared the link.',
+            'One link lets 20 people ask in a day. When it is full, the sheet says so and you get a notification: **Make a new link** and it starts again.',
             '**Make a new link** and **Turn off the link** stop the one you shared. Whoever opens it is told that it no longer works; who has already asked stays on the list.',
             'Someone you decline can’t ask again for 30 days. Someone who was in the band before is marked in the request.',
             'Nobody becomes an admin with the link: for that, use **One person by email**.',

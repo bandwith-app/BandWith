@@ -612,6 +612,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         kind={shareKind}
         onAskClient={askWhenOpen}
         onLinkChanged={() => setLinkRefresh((n) => n + 1)}
+        onChangeRecipient={canEdit && onEdit ? () => onEdit(quote) : undefined}
       />
 
       {quote.status === 'ACCEPTED' && selectedBand?.id && isUuid(quote.id) && (

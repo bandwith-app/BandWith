@@ -141,7 +141,7 @@ export const InputListEditor: React.FC<{
             <h1 className="bw-display-lg">{t('EDIT INPUT LIST')}</h1>
           </div>
           <div className="flex items-center justify-between bw-label-xs text-muted-foreground">
-            <span>{t('{count} CHANNELS', { count: list.length })}</span>
+            <span>{list.length === 1 ? t('1 CHANNEL') : t('{count} CHANNELS', { count: list.length })}</span>
             <span>{t('DRAG TO REORDER')}</span>
           </div>
 

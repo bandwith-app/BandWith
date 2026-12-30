@@ -116,7 +116,7 @@ describe('QuoteShareModal: a link goes out only after its publish', () => {
     mocks.publish.mockResolvedValue({ data: null, error: new Error('BW_VERSION_CHANGED: another version was published meanwhile') });
     open();
     await ready();
-    fireEvent.click(screen.getAllByText('Message with the quote link')[0].closest('button') as HTMLButtonElement);
+    fireEvent.click(screen.getByText('WhatsApp').closest('button') as HTMLButtonElement);
     await screen.findAllByText(/This quote changed meanwhile/);
     // At most the blank window of the tap: no address with the link was opened.
     expect((window.open as unknown as ReturnType<typeof vi.fn>).mock.calls.every((c) => !c[0])).toBe(true);
@@ -137,7 +137,7 @@ describe('QuoteShareModal: a link goes out only after its publish', () => {
       />,
     );
     await screen.findByText(/This quote changed meanwhile/, undefined, { timeout: 20_000 });
-    for (const title of ['Copy message & link', 'Message with the quote link']) expect(linkOff(title)).toBe(true);
+    for (const title of ['Copy message & link', 'WhatsApp']) expect(linkOff(title)).toBe(true);
     expect(bySubtitle('Native share sheet').disabled).toBe(true);
     expect(bySubtitle('Save to your computer').disabled).toBe(true);
     expect(mocks.publish).not.toHaveBeenCalled();

@@ -186,3 +186,19 @@ describe('QuoteShareModal round 5: the version and the client it opened with', (
     expect(mocks.publish.mock.calls[0][1].client).toEqual({ name: 'Jordan Lee', email: 'jordan@brooklynevents.example' });
   });
 });
+
+describe('before it goes: the address, plainly, and a way to change it', () => {
+  it('names the email above Send and the number on the other ways; Change opens the quote to edit', async () => {
+    const onChangeRecipient = vi.fn();
+    const onClose = vi.fn();
+    render(<QuoteShareModal isOpen quote={quote} bandId="00000000-0000-0000-0000-000000000001" bandName="The Night Shift" onClose={onClose} onChangeRecipient={onChangeRecipient} />);
+    await ready();
+    expect(screen.getByTestId('quote-send-to').textContent).toContain('To jordan@brooklynevents.example');
+    expect(button('WhatsApp').textContent).toContain('To +1 646 555 0199');
+    expect(button('Text message').textContent).toContain('To +1 646 555 0199');
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    expect(onChangeRecipient).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+});

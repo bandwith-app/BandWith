@@ -604,7 +604,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Wenn du beim Gig spielst und die Band nicht leitest",
           items: [
-            "Die Seite zeigt, was dich betrifft, in dieser Reihenfolge: die Zeiten, die Proben dafür, dann **Du spielst**, **Deine Gage**, **Anfahrt**, **Dresscode**, **Du bringst mit** und **Essen**. Was niemand eingetragen hat, steht nicht da.",
+            "Die Seite zeigt, was dich betrifft, in dieser Reihenfolge: die Zeiten, die Proben dafür, dann **Auf der Bühne**, **Deine Gage**, **Anfahrt**, **Dresscode**, **Du bringst mit** und **Essen**. Was niemand eingetragen hat, steht nicht da.",
             "**Anfahrt** sagt, wann du losmusst. Gib einmal deinen Startpunkt ein und wähle deinen **Puffer**: Das siehst nur du, auf diesem Gerät. Die Zeit gilt mit dem Auto, ohne Verkehr. Ohne Load-in und Soundcheck richtet sich das nach dem Einlass, und da steht **Um zum Einlass da zu sein**. In den Apps für Handy und Tablet schaltest du **Sag mir, wann ich losmuss** ein: Du wirst 15 Minuten vor der Abfahrtszeit benachrichtigt, für den ersten Gig jedes Tages. Ein Admin, der in der Besetzung steht, hat **Anfahrt** auch, unter den Kacheln seiner Seite, und nur für den eigenen Weg.",
             "Hat sich eine Zeit, der Tag oder die Location geändert, seit du den Gig zuletzt auf diesem Gerät geöffnet hast, steht es oben auf der Seite, mit dem alten Wert. **Schließen** nimmt es weg.",
             "**Die Band** hat die Besetzung, den Rider, den Chat und **Deine Antwort**, wo du absagen kannst.",
@@ -1554,7 +1554,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Antworten",
           items: [
-            "Bei **Bist du dabei?** antwortet die Vertretung mit **Bin dabei**, **Noch unsicher** oder **Ich kann nicht**, optional mit einer Nachricht an die Band. Die Seite, die sich über den Link öffnet, hat dieselben drei Antworten.",
+            "Die Vertretung antwortet mit **Bin dabei**, **Noch unsicher** oder **Ich kann nicht**, optional mit einer Nachricht an die Band. Die Seite, die sich über den Link öffnet, hat dieselben drei Antworten.",
             "Der Status zeigt dann **Du bist gebucht**, **Du sagst später Bescheid** oder **Du hast abgesagt**. Mit **Antwort ändern** lässt er sich ändern.",
             "Ändert die Band danach Datum, Zeiten oder Location, zeigt die Anfrage **Etwas hat sich geändert** mit alten und neuen Werten und fragt **Passt weiterhin**. Die Vertretung wird auch informiert: per Push in der App oder ohne Konto per E-Mail.",
             "Am Tag vor dem Gig bekommt eine Vertretung, die zugesagt hat, eine Erinnerung mit Aufbau, Beginn und Ort (ohne Konto per E-Mail).",

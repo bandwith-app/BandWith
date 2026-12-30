@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { quoteContractTerms } from '@/lib/contractForm';
 import { stillAsksPaid } from '@/lib/contractFacts';
+import { loadDictionary, setLocalePref } from '@/lib/i18n';
 
 vi.mock('@/lib/services/acceptedVersion', () => ({
   acceptedView: async () => ({ patch: {}, apart: [] }),
@@ -42,5 +43,23 @@ describe('a contract whose balance is paid', () => {
     const terms = await acceptedTerms(quote, { price: 2000, deposit_paid: true, deposit_amount: 600, payment_status: 'partial' });
     expect(terms.notes).toContain('$1,400');
     expect(terms.settled).toBeUndefined();
+  });
+
+  it('flags a text written after more than the deposit had come in', async () => {
+    const { acceptedTerms } = await import('@/lib/services/contractStart');
+    const before = quoteContractTerms(quote, 800);
+    expect(before.notes).toContain('the balance of $1,200');
+    expect(stillAsksPaid(before.notes, await acceptedTerms(quote, paidRow))).toBe(true);
+  });
+
+  it('flags a text written in another language of the app', async () => {
+    const { acceptedTerms } = await import('@/lib/services/contractStart');
+    await loadDictionary('it');
+    await setLocalePref('it');
+    const before = [quoteContractTerms(quote), quoteContractTerms({ ...quote, balanceDueDate: '' }, 700), quoteContractTerms({ ...quote, depositRequired: false, depositPercentage: 0 })];
+    await setLocalePref('en');
+    const after = await acceptedTerms(quote, paidRow);
+    for (const b of before) expect(stillAsksPaid(b.notes, after)).toBe(true);
+    expect(stillAsksPaid(after.notes, after)).toBe(false);
   });
 });

@@ -2597,7 +2597,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             summary={[
               eventType && eventType !== 'gig' ? eventTypeLabels[eventType]?.label ?? eventType : t('Not set'),
               setting ? settingCap(setting) : null,
-              details.guests > 0 ? t('~{count} guests', { count: details.guests }) : null,
+              details.guests > 0 ? (Number(details.guests) === 1 ? t('~1 guest') : t('~{count} guests', { count: details.guests })) : null,
             ].filter(Boolean).join(' · ')}
           >
             {renderEventTypeGrid()}

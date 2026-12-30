@@ -604,7 +604,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Se você toca no show e não cuida da banda",
           items: [
-            "A página tem o que interessa a você, nesta ordem: os horários, os ensaios para o show, depois **Você toca**, **Seu cachê**, **A viagem**, **Traje**, **Você leva** e **Refeição**. O que ninguém escreveu não aparece.",
+            "A página tem o que interessa a você, nesta ordem: os horários, os ensaios para o show, depois **No palco**, **Seu cachê**, **A viagem**, **Traje**, **Você leva** e **Refeição**. O que ninguém escreveu não aparece.",
             "**A viagem** diz quando sair. Escreva uma vez de onde você sai e escolha a sua **Folga**: só você vê, neste dispositivo. O tempo é de carro, sem trânsito. Sem montagem nem passagem de som, ele mira a abertura das portas e avisa: **Para estar lá na abertura das portas**. Nos apps de celular e tablet, ligue **Avise-me quando sair**: você é avisado 15 minutos antes da hora de sair, para o primeiro show de cada dia. Um admin que está na formação também tem **A viagem**, abaixo dos blocos da página dele, e só para o próprio caminho.",
             "Se um horário, o dia ou o local mudou desde a última vez que você abriu o show neste dispositivo, o início da página avisa, com o que era antes. **Fechar** tira o aviso.",
             "**A banda** tem a formação, o rider, o chat e **Sua resposta**, por onde você pode sair do show.",
@@ -1559,7 +1559,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Como responder",
           items: [
-            "Em **Você pode ir?**, o substituto responde **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional para a banda. A página que abre pelo link tem as mesmas três respostas.",
+            "O substituto responde **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional para a banda. A página que abre pelo link tem as mesmas três respostas.",
             "O status passa a dizer **A vaga é sua**, **Você vai confirmar depois** ou **Você disse que não pode**. **Mudar sua resposta** permite alterá-la.",
             "Se a banda mudar depois a data, os horários ou o local, o pedido mostra **Algo mudou** com os valores antigos e novos e pergunta **Ainda posso**. O substituto também é avisado: um push no app, ou um email se não tiver conta.",
             "Na véspera do show, um substituto que disse sim recebe um lembrete com montagem, horário de início e local (por email se não tiver conta).",

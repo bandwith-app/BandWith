@@ -599,7 +599,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Si tocas en el concierto y no llevas la banda",
           items: [
-            "La página tiene lo que te toca a ti, en este orden: los horarios, los ensayos para el concierto, y luego **Tocas**, **Tu caché**, **El viaje**, **Vestimenta**, **Tú llevas** y **Comida**. Lo que nadie ha escrito no aparece.",
+            "La página tiene lo que te toca a ti, en este orden: los horarios, los ensayos para el concierto, y luego **En el escenario**, **Tu caché**, **El viaje**, **Vestimenta**, **Tú llevas** y **Comida**. Lo que nadie ha escrito no aparece.",
             "**El viaje** dice cuándo salir. Escribe una vez desde dónde sales y elige tu **Margen**: solo lo ves tú, en este dispositivo. El tiempo es en coche, sin tráfico. Sin montaje ni prueba, apunta a la apertura de puertas y lo dice: **Para estar en la apertura de puertas**. En las apps de teléfono y tablet, activa **Avísame cuándo salir**: te avisa 15 minutos antes de la hora de salir, para el primer concierto de cada día. Un admin que está en la formación también tiene **El viaje**, debajo de las tarjetas de su página, y solo para su propio camino.",
             "Si un horario, el día o el local han cambiado desde la última vez que abriste el concierto en este dispositivo, la página lo dice al principio, con lo que había antes. **Cerrar** lo quita.",
             "**La banda** tiene la formación, el rider, el chat y **Tu respuesta**, desde donde puedes darte de baja.",
@@ -1551,7 +1551,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cómo responde",
           items: [
-            "En **¿Te apuntas?**, el sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
+            "El sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
             "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**. El sustituto también recibe el aviso: un push en la app, o un email si no tiene cuenta.",
             "El día antes del concierto, un sustituto que dijo que sí recibe un recordatorio con el montaje, la hora de inicio y el lugar (por email si no tiene cuenta).",

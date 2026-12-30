@@ -1182,7 +1182,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "A janela já avisa: “Um admin vê sua sugestão e a adiciona às músicas da banda.” Para uma música que já está na biblioteca, envie letra, acordes ou um novo tom com [[suggest-a-change-to-a-song]].",
+          text: "A janela já avisa: “Os admins veem sua sugestão e a adicionam às músicas da banda.” Para uma música que já está na biblioteca, envie letra, acordes ou um novo tom com [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1201,8 +1201,8 @@ const music: AreaText = {
             "No repertório, toque na música, abra o menu, depois **Opções** e **Sugerir uma alteração**. A música abre no editor como está agora, com **Sua sugestão** embaixo do título.",
             "Em **Letra e acordes**, toque em uma palavra, depois em **Acorde**, e escolha o acorde. A letra e as seções também mudam ali, como em [[chord-editor]].",
             "Em **Grade**, mude os compassos. Uma sugestão pode mudar a grade da banda, não tirá-la.",
-            "Em **Detalhes**, defina **Tom**, **BPM** ou **Duração**. Há também uma **Nota para toda a banda** e, se ajudar, uma **Mensagem para o admin (opcional)**.",
-            "Toque em **Enviar ao admin** (**Enviar** no celular). O app diz “Enviado. A música da banda muda quando um admin aceitar.”",
+            "Em **Detalhes**, defina **Tom**, **BPM** ou **Duração**. Há também uma **Nota para toda a banda** e, se ajudar, uma **Mensagem para os admins (opcional)**.",
+            "Toque em **Enviar aos admins** (**Enviar** no celular). O app diz “Enviado. A música da banda muda quando os admins aceitarem.”",
           ],
         },
         {
@@ -1212,7 +1212,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Quem canta cada linha aqui é só para ler: “Para mudar quem canta uma linha, escreva na mensagem para o admin.” Gravações, páginas da partitura e cores também não podem ir numa sugestão.",
+          text: "Quem canta cada linha aqui é só para ler: “Para mudar quem canta uma linha, escreva na mensagem para os admins.” Gravações, páginas da partitura e cores também não podem ir numa sugestão.",
         },
         {
           type: "p",

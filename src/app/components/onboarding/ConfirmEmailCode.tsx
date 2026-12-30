@@ -3,6 +3,7 @@ import { useLargeText } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { AlertCircle, Check } from '@/app/components/icons';
 import { supabase, getAuthCallbackUrl } from '@/lib/supabase';
+import { signUpReturnUrl } from '@/lib/pendingInvite';
 import { authErrorMessage } from '@/lib/authErrors';
 import { callbackProblemText } from '@/lib/authCallback';
 import {
@@ -325,7 +326,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
       ({ error: resendError } = await supabase.auth.resend({
         type: 'signup',
         email,
-        options: { emailRedirectTo: getAuthCallbackUrl() },
+        options: { emailRedirectTo: signUpReturnUrl(getAuthCallbackUrl) },
       }));
     } catch (err) {
       resendError = err;

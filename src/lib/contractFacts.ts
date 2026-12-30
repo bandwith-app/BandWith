@@ -2,9 +2,9 @@
  * Dec 22: what the client gets with a contract (fee, date, venue, email), and what changed on its gig or
  * quote since the text was written. Pure rules, tested on their own. Nothing here writes a document.
  */
-import { t } from '@/lib/i18n';
+import { LANGUAGES, t, translate } from '@/lib/i18n';
 import { placeIn } from '@/lib/contractPlace';
-import { contractClient, gigWithClient, moveDateInTextChecked, fullDate, type GigFill, type GigLike, type QuoteTerms } from '@/lib/contractForm';
+import { contractClient, gigWithClient, moveDateInTextChecked, fullDate, type GigFill, type GigLike, type QuoteTerms, ASKING } from '@/lib/contractForm';
 
 /** What a text was written over. A field left out isn't known, so nothing is claimed about it. */
 export interface GigFacts {
@@ -128,9 +128,16 @@ export const saysDeposit = (text: string, deposit: string): boolean => !depositA
 /** What of the quote isn't as accepted: a sum only when this text says it (one already put right is no news), a condition always. */
 export const apartIn = (text: string, terms: Pick<QuoteTerms, 'apart'> | null | undefined): NonNullable<QuoteTerms['apart']>['lines'] =>
   (terms?.apart?.lines ?? []).filter((d) => !['price', 'deposit'].includes(d.fact) || d.named || (d.quote ? saysAmount(text, d.quote) : !!d.client && !saysAmount(text, d.client)));
-/** All of it came in and the text still has the app's sentence that asks for it (written before the payment). */
+/**
+ * All of it came in and the text still has the app's sentence that asks for it, whatever the sums and in whichever
+ * of the app's languages it was written. A language not loaded yet is asked for, and read on the next drawing.
+ */
 export const stillAsksPaid = (text: string, terms: Pick<QuoteTerms, 'settled'> | null | undefined): boolean =>
-  !!terms?.settled?.some((line) => text.includes(line));
+  !!terms?.settled && LANGUAGES.some(({ id }) => ASKING.some((source) => {
+    // The sums and the day are whatever they were; a day ending in a dot takes the sentence's own.
+    const words = translate(id, source).split(/\{\w+\}\.?/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    return new RegExp(words.join('[^\\n]*?')).test(text);
+  }));
 /** The same money, whatever the language it was written in. */
 export const sameMoney = (a: Pick<QuoteTerms, 'fee' | 'deposit'>, b: Pick<QuoteTerms, 'fee' | 'deposit'>): boolean =>
   digits(a.fee) === digits(b.fee) && digits(a.deposit) === digits(b.deposit);

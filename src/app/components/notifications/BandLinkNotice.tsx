@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { PillButton } from '@/app/components/bw/Form';
 import { deadLinkWords, newLinkPlease, turnedDownWords } from '@/app/components/onboarding/bandLinkWords';
 import { useAuth } from '@/lib/AuthContext';
@@ -67,6 +68,9 @@ export const BandLinkNotice: React.FC<{ look: BandLinkLook; onDone: () => void; 
         <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>
         <h2 id="invite-link-title" className="bw-h3 [overflow-wrap:anywhere]">{words.title}</h2>
         {words.body && <p className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">{words.body}</p>}
+        {look.me === 'pending' && !Capacitor.isNativePlatform() && (
+          <p className="bw-body-sm text-sheet-foreground/70">{t('Have BandWith on your phone? The band appears there too once an admin says yes.')}</p>
+        )}
         {canAsk && (profile?.full_name || profile?.instrument) && (
           <p className="bw-body-sm font-medium [overflow-wrap:anywhere]">{[profile?.full_name, instrumentText(profile?.instrument)].filter(Boolean).join(' · ')}</p>
         )}

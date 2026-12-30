@@ -41,6 +41,7 @@ vi.mock('../ProfileSetup', () => ({
 
 import { BandLinkFlow } from '../BandLinkFlow';
 import { InviteError } from '@/lib/services/invitations';
+import { forgetInvite, keptInvite, noteConfirmReturn, openInvite } from '@/lib/pendingInvite';
 import type { BandLinkLook } from '@/lib/services/bandLink';
 
 const LOOK: BandLinkLook = {
@@ -58,6 +59,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.who = { user: null, profile: null };
   m.step = 0;
+  forgetInvite();
+  sessionStorage.clear();
   m.look.mockResolvedValue(LOOK);
 });
 afterEach(() => {
@@ -66,13 +69,44 @@ afterEach(() => {
 });
 
 describe('the band’s link, opened', () => {
+  it('signed out, said first: who is on BandWith already signs in with the same email; two ways in', () => {
+    const onSignIn = vi.fn();
+    openInvite('tok');
+    render(<BandLinkFlow look={LOOK} onIn={onIn} onLeave={onLeave} onMeanwhile={() => {}} onForgotPassword={() => {}} onSignIn={onSignIn} />);
+    const already = screen.getByText('Already on BandWith? Sign in with the same email.');
+    expect(already.compareDocumentPosition(screen.getByText(/Marta invited you/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Create account/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onSignIn).toHaveBeenCalled();
+    expect(keptInvite()).toMatchObject({ token: 'tok', link: true });
+  });
+
+  it('back from the confirmation email on another device: the email is confirmed, sign in here', () => {
+    noteConfirmReturn('https://app.bandwith.fun/join?band=x&code=abc');
+    const onSignIn = vi.fn();
+    render(<BandLinkFlow look={LOOK} onIn={onIn} onLeave={onLeave} onMeanwhile={() => {}} onForgotPassword={() => {}} onSignIn={onSignIn} />);
+    expect(screen.getByText('Your email is confirmed. Go back to the page where you started, or sign in here.')).toBeTruthy();
+    // The main button does what the page says: Sign in, never a second account.
+    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create account' }).getAttribute('aria-describedby')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onSignIn).toHaveBeenCalled();
+  });
+
+  it('a link just opened says nothing about an email', () => {
+    noteConfirmReturn('https://app.bandwith.fun/join?band=x');
+    noteConfirmReturn('https://app.bandwith.fun/join?band=x&error_code=otp_expired');
+    open();
+    expect(screen.queryByText(/Your email is confirmed/)).toBeNull();
+  });
+
   it('signed out: which band, who invites, how to get in, then an account with any address', () => {
     open();
     expect(screen.getByRole('heading', { name: 'Hudson Street Band' })).toBeTruthy();
     expect(screen.getByText(/Marta invited you to the band on BandWith/)).toBeTruthy();
     expect(screen.getByText('Create your account or sign in, with any email.')).toBeTruthy();
     expect(screen.getByText('Marta lets you in.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    fireEvent.click(screen.getByRole('button', { name: /Create account/ }));
     expect(screen.getByText('account page')).toBeTruthy();
   });
 
@@ -95,6 +129,7 @@ describe('the band’s link, opened', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
     expect(await screen.findByText('Waiting for an admin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Get the app' })).toBeTruthy();
+    expect(screen.getByText('Have BandWith on your phone? The band appears there too once an admin says yes.')).toBeTruthy();
   });
 
   it('waiting: the yes opens the band by itself', async () => {
@@ -136,7 +171,7 @@ describe('the band’s link, opened', () => {
     open({ state });
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     expect(screen.getByText('Ask Marta for a new link to Hudson Street Band.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Create account/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
     await waitFor(() => expect(share.mock.calls[0]?.[0].text).toContain('Can you send me a new one?'));
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });

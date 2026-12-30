@@ -85,7 +85,7 @@ export const EditorWords: React.FC<{
         </div>
         {parts.length > 0 && <VoiceLegend parts={parts} mine={null} highlight={false} onHighlight={() => {}} />}
         {/* The legend is there to read: how to have it changed is said under it. */}
-        {parts.length > 0 && toMessage && <p className="bw-body-sm text-muted-foreground">{t('To change who sings a line, write it in the message for the admin.')}</p>}
+        {parts.length > 0 && toMessage && <p className="bw-body-sm text-muted-foreground">{t('To change who sings a line, write it in the message for the admins.')}</p>}
         {untidy && (
           <EditorNote
             action={

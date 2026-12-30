@@ -6,9 +6,9 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const now = vi.hoisted(() => ({ shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
+const now = vi.hoisted(() => ({ admin: true, shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
 vi.mock('@/lib/BandContext', () => {
-  const ctx = () => ({ selectedBand: now.band, bands: [{ id: 'band-1', name: 'Velvet Static' }, { id: 'band-2', name: 'Night Owls' }], isAdmin: true });
+  const ctx = () => ({ selectedBand: now.band, bands: [{ id: 'band-1', name: 'Velvet Static' }, { id: 'band-2', name: 'Night Owls' }], isAdmin: now.admin });
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -73,6 +73,7 @@ afterEach(() => {
   __resetPracticeSession();
   delete (document as { elementFromPoint?: unknown }).elementFromPoint;
   now.shell = 'rail';
+  now.admin = true;
   places.value = null;
   now.band = { id: 'band-1', name: 'Velvet Static', members: [] };
   localStorage.clear();
@@ -125,6 +126,17 @@ it('no songs yet: nothing beside the page', async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   await screen.findByText('No songs in library');
   expect(beside()).toHaveLength(0);
+});
+
+// Walk 12-30, C2: a member can only suggest, and was told to add and import.
+it.each(['rail', 'top'] as const)('no songs yet, a member (%s): told what they can do, with Suggest the one action', async (shell) => {
+  now.admin = false;
+  now.shell = shell;
+  svc.getSongs.mockResolvedValue({ data: [], error: null });
+  render(<SetlistManagerView onClose={() => {}} />);
+  await screen.findByText('Suggest the first song. The admins add it to the repertoire.');
+  expect(document.body.textContent).not.toContain('import your song list');
+  expect(screen.getAllByRole('button', { name: /suggest a song/i })).toHaveLength(1);
 });
 
 it('a suggestion, or a song being added, beside the list: no song or setlist is marked as the open one', async () => {
@@ -435,7 +447,7 @@ describe.each([
   }],
   ['the Setlists tab', () => fireEvent.click(screen.getByRole('tab', { name: /^Setlists/ }))],
 ])('with a new song half typed beside the list: %s', (_what, tap) => {
-  it('asked before anything moves', async () => {
+  it('it is kept, without a question, and the move goes on (walk A12)', async () => {
     const go = vi.fn();
     const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
     places.value = {
@@ -447,8 +459,8 @@ describe.each([
     fireEvent.click(screen.getAllByRole('button', { name: /Add (a )?song/i })[0]);
     fireEvent.change(await screen.findByRole('textbox', { name: /title/i }), { target: { value: 'Half typed' } });
     tap();
-    expect(await screen.findByRole('button', { name: /Discard/ })).toBeTruthy();
-    expect(go).not.toHaveBeenCalled();
-    expect(screen.getByRole('textbox', { name: /title/i })).toHaveValue('Half typed');
+    await waitFor(() => expect(screen.queryByTestId('song-add-page')).toBeNull());
+    expect(screen.queryByRole('button', { name: /Discard/ })).toBeNull();
+    expect(Array.from({ length: localStorage.length }, (_, n) => localStorage.getItem(localStorage.key(n)!)).join()).toContain('Half typed');
   });
 });

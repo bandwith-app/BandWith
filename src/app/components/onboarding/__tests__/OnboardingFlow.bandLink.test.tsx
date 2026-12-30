@@ -58,7 +58,7 @@ describe('the band’s link, kept on the device', () => {
   it('Join, then Google (the page loads again): on to the name and the instrument, no second Join', async () => {
     keep();
     await open(1);
-    fireEvent.click(await screen.findByRole('button', { name: 'Join' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Create account/ }));
     expect(screen.getByRole('heading', { name: 'Join Hudson Street Band' })).toBeInTheDocument();
     expect(kept().accepted).toBe(true);
     cleanup();

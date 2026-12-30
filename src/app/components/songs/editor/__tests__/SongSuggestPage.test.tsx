@@ -55,7 +55,7 @@ const onDone = vi.fn();
 const at = (over: Row, step: SongStep | null) => <SongSuggestPage song={{ ...SONG, ...over } as unknown as Song} pane={false} step={step} onDone={onDone} />;
 const open = (over: Row = {}, step: SongStep | null = null) => render(at(over, step));
 const root = () => screen.getByTestId('song-editor');
-const send = () => screen.getByRole('button', { name: 'Send to the admin' });
+const send = () => screen.getByRole('button', { name: 'Send to the admins' });
 const press = async (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const words = () => root().querySelector<HTMLTextAreaElement>('[data-editor-step="words"] textarea')!;
 const write = (from: string, to: string) => {
@@ -91,7 +91,7 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(db.sent[0].proposed).toEqual({ lyrics: '# Verse 1\n[Bb]Lights on the [F]river\n{bv}Every window glows{/bv}' });
     expect(db.wrote.filter((x) => x !== 'bw_band_features')).toEqual([]);
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenLastCalledWith('Sent. The band’s song changes when an admin accepts it.', 'success');
+    expect(toast).toHaveBeenLastCalledWith('Sent. The band’s song changes when the admins accept it.', 'success');
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     fireEvent.change(screen.getByLabelText('BPM'), { target: { value: '92' } });
     expect(root().querySelector('[data-details-change]')!.textContent).toContain('92');
     fireEvent.change(note(), { target: { value: 'We end on the chorus twice' } });
-    fireEvent.change(screen.getByLabelText('Message for the admin (optional)'), { target: { value: 'It breathes more' } });
+    fireEvent.change(screen.getByLabelText('Message for the admins (optional)'), { target: { value: 'It breathes more' } });
     await press(send());
     expect(db.sent.map((r) => [r.kind, r.proposed.note])).toEqual([['note', 'BPM: 96 to 92'], ['note', 'We end on the chorus twice']]);
     expect(parseDetailsMessage(db.sent[0].message)).toEqual({ proposed: { bpm: 92 }, message: 'It breathes more' });
@@ -150,9 +150,9 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(root().querySelector('[data-voice-legend]')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Who sings what|Name the styles/ })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Styles' })).toBeNull();
-    expect(screen.getByText('To change who sings a line, write it in the message for the admin.')).toBeTruthy();
+    expect(screen.getByText('To change who sings a line, write it in the message for the admins.')).toBeTruthy();
     await press(screen.getByRole('button', { name: 'Message' }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Message for the admin (optional)')));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Message for the admins (optional)')));
   });
 
   it('a chart written for a song that has none leaves the band’s signs on its words', async () => {
@@ -259,7 +259,7 @@ describe('nothing written is lost', () => {
     write('bridge', 'river');
     db.fail = () => ({ message: 'TypeError: Failed to fetch', code: '' });
     await press(send());
-    expect(toast).toHaveBeenLastCalledWith('Saved on this device. It goes to the admin when you’re back online.', 'info');
+    expect(toast).toHaveBeenLastCalledWith('Saved on this device. It goes to the admins when you’re back online.', 'info');
     expect(onDone).toHaveBeenCalledTimes(1);
     const kept = Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i)!)).join();
     expect(kept).toContain('river');

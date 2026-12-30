@@ -1190,7 +1190,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         value={seriesEndOf(data)}
         onChange={(end) => setData((prev) => ({ ...prev, seriesEnd: end }))}
         cadenceLabel={rehearsalCadence(true, cadence, data.date)}
-        countLabel={(count) => t('{count} rehearsals', { count })}
+        countLabel={(count) => (count === 1 ? t('1 rehearsal') : t('{count} rehearsals', { count }))}
         accentColor={activeAccentColor}
       />
     );

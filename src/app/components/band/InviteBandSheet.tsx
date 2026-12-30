@@ -203,6 +203,10 @@ export const InviteBandSheet: React.FC<{
             </div>
           ) : null}
 
+          {at?.state === 'on' && at.full && (
+            <p role="status" className="bw-body-md font-medium">{t('No more people can ask with this link today. A new link starts again.')}</p>
+          )}
+
           {error && (
             <LoadFailed message={error} onRetry={at?.state === 'none' ? () => void make(null, false) : undefined} retrying={busy === 'new'} />
           )}

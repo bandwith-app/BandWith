@@ -102,7 +102,7 @@ export const WhereSheet: React.FC<{ open: boolean; what: 'song' | 'setlist'; onC
     <BwSheet open={open} onClose={onClose} overline={what === 'song' ? t('Add song') : t('New setlist')} title={t('Where does it go?')} tone="light" zIndex={105}>
       <ul className="flex flex-col gap-3 pb-2" data-testid="where-sheet">
         {bands.map((b) => (
-          <Row key={b.id} icon={<Avatar band={b} />} title={b.name} under={b.user_role === 'admin' ? t('The whole band sees it') : t('The admin decides')} onClick={() => onPick(b.id)} />
+          <Row key={b.id} icon={<Avatar band={b} />} title={b.name} under={b.user_role === 'admin' ? t('The whole band sees it') : t('The admins decide')} onClick={() => onPick(b.id)} />
         ))}
         <Row icon={<Round><Lock className="w-5 h-5" /></Round>} title={t('My songs')} under={t('Only you see it')} onClick={() => onPick(null)} />
       </ul>

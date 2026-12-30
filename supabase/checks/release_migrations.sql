@@ -742,13 +742,13 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
-  -- 368: one link for the whole band
   -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
   ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
+  -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
   ('368', 'bw_band_link_look', '''band_id'', CASE WHEN v_me = ''member'' THEN l.band_id END'),
-  ('368', 'bw_band_link_ask', 'RAISE EXCEPTION ''too_many_requests'''),
+  ('368', 'bw_band_link_ask', 'AND n.data ->> ''full_link'' = l.id::text'),
   ('368', 'bw_band_link_decide', 'RETURN jsonb_build_object(''status'', r.status, ''band_id'', r.band_id, ''by_itself'', r.decided_by IS NULL);'),
   ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
   ('368', 'bw_trg_band_link_members', 'VALUES (v_band, v_user, coalesce(auth.uid() <> v_user, false))'),
@@ -784,8 +784,7 @@ marker(m, f, txt) AS (VALUES
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text'),
   -- 366: set names and Spares. The helper (the lines in the live bodies are read in redefined_functions.sql).
-  ('366', 'bw_setlist_set_marks', 'The same block: every other one'),
-  ('366', 'bw_save_setlist_songs', 'its song in its own set')
+  ('366', 'bw_setlist_set_marks', 'The same block: every other one')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers

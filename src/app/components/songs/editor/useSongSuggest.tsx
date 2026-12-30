@@ -141,8 +141,8 @@ export function useSongSuggest({ song, onDone }: { song: Song; onDone: () => voi
         setAll(blankSuggestion(loaded));
         setKeptBack(null);
         setBehind(false);
-        if (how === 'queued') showAppToast(t('Saved on this device. It goes to the admin when you’re back online.'), 'info');
-        else showAppToast(t('Sent. The band’s song changes when an admin accepts it.'), 'success');
+        if (how === 'queued') showAppToast(t('Saved on this device. It goes to the admins when you’re back online.'), 'info');
+        else showAppToast(t('Sent. The band’s song changes when the admins accept it.'), 'success');
         onDone();
       },
     },
@@ -205,7 +205,7 @@ export function useSongSuggest({ song, onDone }: { song: Song; onDone: () => voi
       setMessage: (v) => setAll((d) => ({ ...d, message: v })),
     },
     under: t('Your suggestion'),
-    act: { label: t('Send to the admin'), short: t('Send'), icon: <Send className="w-4 h-4" /> },
+    act: { label: t('Send to the admins'), short: t('Send'), icon: <Send className="w-4 h-4" /> },
     added: t('Added. Not sent yet'),
     hasChart: !!draftOf(loaded).chart,
     behind,

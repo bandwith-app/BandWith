@@ -178,6 +178,20 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
     await waitFor(() => expect(screen.getByTestId('ed-primary-bar')).toBeTruthy());
   });
 
+  // Walk A2: the song removed in the sheet was still on the rehearsal's page while the bar said "Unsaved changes".
+  it('a rehearsal’s page shows the draft: a song removed in the sheet is gone from it too', async () => {
+    render(<EventDetail event={{ ...gig, status: 'REHEARSAL' }} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    const section = (await screen.findByTestId('rehearsal-songs')).closest('section')!;
+    await waitFor(() => fireEvent.click(within(section).getByRole('button', { name: /edit/i })));
+    await waitFor(() => expect(order()).toHaveLength(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove song' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close sheet' }));
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0));
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toBeTruthy();
+    expect(screen.getByTestId('rehearsal-songs').textContent).not.toContain('O sole mio');
+    expect(screen.getByTestId('rehearsal-songs').textContent).toContain('Volare');
+  });
+
   it('Cancel puts the saved order back without writing', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await openEditor();

@@ -60,7 +60,7 @@ import {
 } from '@/lib/contractForm';
 import { ContractSendSheet, type SendCheck } from '@/app/components/contracts/ContractSendSheet';
 import { ContractGigPicker, type UnfinishedDraft } from '@/app/components/contracts/ContractGigPicker';
-import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, whatClientGets } from '@/app/components/contracts/ContractGets';
+import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, textStaleWords, whatClientGets } from '@/app/components/contracts/ContractGets';
 import { useGigNow } from '@/app/components/contracts/useGigNow';
 import { placeIn } from '@/lib/contractPlace';
 import { dropOver, keepOver, readOver } from '@/lib/contractOver';
@@ -83,6 +83,7 @@ import {
   createContract,
   deleteContract,
   effectiveStatus,
+  waitsForSignature,
   fetchBandName,
   formatContractDate,
   isRider,
@@ -433,7 +434,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const status = effectiveStatus(timed(c), now);
     if (!movedTo(c) && riderDone(timed(c), now)) return 'done';
     if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
-    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
+    return waitsForSignature(timed(c), now) ? 'waiting' : 'done';
   };
 
   const hubShell = useHubShell();
@@ -1675,11 +1676,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const terms = text.trim() ? gigNow.terms : null;
     const moved = !!terms && (known?.fee ? !sameMoney({ fee: known.fee, deposit: known.deposit ?? '' }, terms) : neverSent(c));
     const money = !terms || !moved ? [] : !saysAmount(text, terms.fee) ? [moneyWords('fee', terms.fee, t)] : !saysDeposit(text, terms.deposit) ? [moneyWords('deposit', terms.deposit, t)] : [];
-    if (stillAsksPaid(text, gigNow.terms)) money.push(t('The client has paid it all. The text still says money is due. Change it before you send.'));
+    if (stillAsksPaid(text, gigNow.terms)) money.push(textStaleWords('paid', '', !neverSent(c), t));
     const older = olderDateIn(text, known);
-    if (older && !all.some((x) => x.what === 'date')) money.push(otherDateWords(older));
+    if (older && !all.some((x) => x.what === 'date')) money.push(textStaleWords('otherDate', formatContractDate(older, intlLocale()), !neverSent(c), t));
     const other = otherFeeIn(text, known, c.event_id ?? null, gigNow.terms);
-    if (other) money.push(t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: other }));
+    if (other) money.push(textStaleWords('otherFee', other, !neverSent(c), t));
     return !money.length && !older && all.every((x) => x.what === 'date') ? [] : [...all.map((x) => changeWords(x, t)), ...money];
   };
   const changesCard = (c: Contract, light: boolean) => {

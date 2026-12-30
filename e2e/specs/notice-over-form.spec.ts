@@ -68,3 +68,14 @@ test('something typed: the usual question first; kept, the words stay; discarded
   await btn(app, 'Discard').click();
   await seen(app);
 });
+
+test('a notification for a gig that is gone: said, and the form stays as it was', async ({ app }) => {
+  await openHubPage(app, 'To-do lists');
+  await app.page.getByRole('button', { name: new RegExp(app.t('New list'), 'i') }).filter({ visible: true }).last().click();
+  const name = app.page.getByRole('textbox').filter({ visible: true }).last();
+  await name.fill('Load-in');
+  await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: '00000000-0000-4000-8000-000000000000' } })));
+  await expect(app.page.getByText(/on your calendar/).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Keep editing'), exact: true })).toHaveCount(0);
+  await expect(name).toHaveValue('Load-in');
+});

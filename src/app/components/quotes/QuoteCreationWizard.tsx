@@ -111,7 +111,7 @@ import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview
 import { personName } from '@/lib/personName';
 import { durationLabel } from '@/lib/gigDuration';
 import { t, useT, intlLocale, getLocale, translate, dateName, useLocaleReady, type Locale } from '@/lib/i18n';
-import { newClientNeedsNewLink } from '@/lib/newClientLink';
+import { contactsLeft, newClientNeedsNewLink } from '@/lib/newClientLink';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -851,7 +851,7 @@ const QuoteWizardForm: React.FC<
       q.vatRate !== undefined && `${q.vatRate}%`,
       q.depositPercentage !== undefined && `${q.depositPercentage}%`,
       money(q.travelFee), money(q.soundFee), money(q.accommodationFee), money(q.mealsFee),
-      q.eventName, eventTypeLabel(q.eventType), q.guestCount && t('{count} guests', { count: q.guestCount }),
+      q.eventName, eventTypeLabel(q.eventType), q.guestCount && (Number(q.guestCount) === 1 ? t('1 guest') : t('{count} guests', { count: q.guestCount })),
       ...(q.quoteOptions ?? []).map((o) => o.name || o.label),
       q.clientNotes, q.internalNotes, q.specialRequests, q.quoteDescription,
     ].filter(Boolean).join(' · ');
@@ -2253,7 +2253,7 @@ const QuoteWizardForm: React.FC<
           id,
           pkg.name,
           pkg.musiciansCount,
-          pkg.description || t('{count} Musicians', { count: pkg.musiciansCount }),
+          pkg.description || (pkg.musiciansCount === 1 ? t('1 musician') : t('{count} Musicians', { count: pkg.musiciansCount })),
           pkg.flatPrice + setsAndExtrasAmount + travelAndProductionAmount,
           optionDiscount
         ),
@@ -4158,7 +4158,7 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
   const proposalSummary = [
-    includeProposalSummary ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
+    includeProposalSummary && quoteOptions.length > 1 ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
     paymentMethods.length > 0
       ? paymentMethods
           .map(p => (p === 'bank_transfer' ? t('bank transfer') : p === 'credit_card' ? t('credit card') : p === 'cash' ? t('cash') : p.replace(/_/g, ' ')))
@@ -4220,11 +4220,16 @@ const QuoteWizardForm: React.FC<
         <FormRow label={t('Client')} htmlFor="quote-client-name" cue="type">
           <RowInput id="quote-client-name" value={clientName} onChange={e => setClientName(e.target.value)} placeholder={t('Client full name')} />
         </FormRow>
-        {isEditing && newClientNeedsNewLink(asSaved, clientName) && (
-          <p role="status" className="bw-body-sm text-muted-foreground px-4 pb-3" data-testid="quote-new-link-note">
-            {t('The client gets a new link. The old one stops working.')}
-          </p>
-        )}
+        {isEditing && newClientNeedsNewLink(asSaved, clientName) && (() => {
+          const left = contactsLeft(asSaved, clientEmail, clientPhone);
+          return (
+            <div role="status" className="flex flex-col gap-1 px-4 pb-3 bw-body-sm [overflow-wrap:anywhere]" data-testid="quote-new-link-note">
+              <p className="text-muted-foreground">{t('The client gets a new link. The old one stops working.')}</p>
+              {left.email && <p className="font-medium">{t('The email is still {email}. Check it’s the new client’s.', { email: left.email })}</p>}
+              {left.phone && <p className="font-medium">{t('The phone number is still {phone}. Check it’s the new client’s.', { phone: left.phone })}</p>}
+            </div>
+          );
+        })()}
         <FormRow label={t('Client email')} htmlFor="quote-client-email" cue="type">
           <RowInput
             id="quote-client-email"

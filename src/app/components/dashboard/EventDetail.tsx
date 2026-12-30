@@ -3014,7 +3014,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
-          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1, setName: set.name, spare: set.spare })),
+          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, songId: sg.songId, setNumber: i + 1, setName: set.name, spare: set.spare })),
         )
     : setlistSongs
   ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
@@ -3482,7 +3482,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
     <>
-      {plays[0] && <DetailTile testId="tile-play" label={t('You play')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
+      {plays[0] && <DetailTile testId="tile-play" label={t('On stage')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
       {!dayView && <DetailTile testId="tile-money" label={t('Your fee')} value={feeTile} warn={myFeeNotRead} spot={payoutToConfirm ? undefined : spot('fee')} onOpen={() => setActiveSheet('fee')} />}
       {!dayView && <GettingThereTile trip={trip} onOpen={() => setTripOpen(true)} />}
       {dress && <DetailTile testId="tile-dress" label={t('Dress code')} value={dress} />}
@@ -4102,9 +4102,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             />
             {setlistLoading ? (
               <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
-            ) : numSongs > 0 ? (
+            ) : previewSongs.length > 0 ? (
               <RehearsalSongs
-                songs={setlistSongs}
+                // The draft, as the gig's page: a song removed in the sheet is gone here too, before Save (walk A2).
+                songs={previewSongs as typeof setlistSongs}
                 earlier={earlierNotes}
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}

@@ -17,7 +17,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
 import { occurrenceDate } from '@/lib/rehearsalSession';
-import { REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
+import { REOPEN_GONE_EVENT, REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
@@ -232,7 +232,7 @@ import { bandMoneyStats, dashboardRevenueFallback, feeCurrency, memberPayStats }
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
-import { effectiveStatus, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, waitsForSignature, type Contract } from '@/lib/services/contracts';
 import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
@@ -2099,13 +2099,14 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const missingCtxRef = useRef({ userId: user?.id, isAdminOfBand, eventMembersMap, bandLookup });
   missingCtxRef.current = { userId: user?.id, isAdminOfBand, eventMembersMap, bandLookup };
   /** Works out why an event isn't in the list, or opens it when it can. */
-  const explainMissingEvent = useCallback(async (eventDbId: string, openAt?: (item: EventData) => void, isCurrent?: () => boolean) => {
+  const explainMissingEvent = useCallback(async (eventDbId: string, openAt?: (item: EventData) => void, isCurrent?: () => boolean, say?: (words: string) => void) => {
     // A gig picked since: this one's message never covers it (25).
     const report = (e: NonNullable<typeof eventLoadError>) => {
       if (isCurrent && !isCurrent()) return;
       // Answered: Home no longer waits for it once the message is closed.
       eventPendingUntilRef.current = 0;
-      setEventLoadError(e);
+      if (say) say(e.message ?? e.title ?? '');
+      else setEventLoadError(e);
     };
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
     const { data: publicRow, error } = await withMovedFrom((moved) => supabase.from('events').select(moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle());
@@ -2422,11 +2423,21 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       reopening.current = null;
       setStageOnOpen(null);
     };
+    // Not mine any more: nothing on its way arrives, and a page of it that came from a kept list closes.
+    const notMine = (e: globalThis.Event) => {
+      const { eventId } = (e as CustomEvent<{ eventId: string }>).detail;
+      off();
+      eventOpenSeqRef.current += 1;
+      eventPendingUntilRef.current = 0;
+      closeEveryCopy(nav, 'event', (x) => (x as EventData).eventId === eventId);
+    };
+    window.addEventListener(REOPEN_GONE_EVENT, notMine);
     window.addEventListener(REOPEN_LIVE_EVENT, again);
     window.addEventListener(REOPEN_OFF_EVENT, off);
     return () => {
       window.removeEventListener(REOPEN_LIVE_EVENT, again);
       window.removeEventListener(REOPEN_OFF_EVENT, off);
+      window.removeEventListener(REOPEN_GONE_EVENT, notMine);
     };
   }, [navigateToEvent]);
 
@@ -2658,6 +2669,25 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           return;
         }
         todosUnread = !!todosBand && !itsBandKnown() && unread;
+      }
+      // A gig that is gone is said over the page on screen: no form is asked about or closed for nothing.
+      if (d.screen === "event" && d.eventId && navigator.onLine !== false && !inviteEventsRef.current.some((e) => e.eventId === String(d.eventId))) {
+        const id = String(d.eventId);
+        const goes = nav.goes.current;
+        const gone = await Promise.race([
+          (async () => {
+            const { data, error } = await supabase.from('events').select('id').eq('id', id).maybeSingle();
+            // A possible date of mine has no row to read, and a card of its own (178).
+            return !data && !error && !(await fetchMyDateHolds()).data.some((h) => h.eventId === id);
+          })().catch(() => false),
+          new Promise<boolean>((r) => window.setTimeout(() => r(false), 4000)),
+        ]);
+        if (tap !== notificationTapRef.current || goes !== nav.goes.current) return;
+        if (gone) {
+          await explainMissingEvent(id, undefined, () => tap === notificationTapRef.current, (words) => showAppToast(words));
+          done();
+          return;
+        }
       }
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).
@@ -3816,8 +3846,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
-          ? supabase.from('contracts').select('status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
-          : Promise.resolve({ data: [] as { status: string; expires_at: string | null; event_date: string | null }[] }),
+          ? supabase.from('contracts').select('type, status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
+          : Promise.resolve({ data: [] as { type?: string | null; status: string; expires_at: string | null; event_date: string | null }[] }),
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
           .from('rehearsal_tasks')
@@ -3828,7 +3858,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       ]);
       const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
-      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
+      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'type' | 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
       const tasks = ((taskRows.data || []) as unknown as { due_date: string | null; events: (NightRow & { band_id: string }) | (NightRow & { band_id: string })[] | null }[])
         .map((r) => ({ due_date: r.due_date, ev: Array.isArray(r.events) ? r.events[0] : r.events }))
         .filter((r) => r.ev?.band_id === bandId)
@@ -3852,7 +3882,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         DOCUMENTS: documents === null || failed(contractRows) ? null : {
           total: documents,
           status: {
-            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c))).length,
+            contractsToSign: contracts.filter((c) => waitsForSignature(c)).length,
             contractsDraft: contracts.filter((c) => effectiveStatus(c) === 'draft').length,
           },
         },

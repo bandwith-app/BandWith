@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { isJoinRequestNews } from '@/lib/bandMembership';
-import { bandLinkReturn, forgetInvite, markInviteLink, openInvite } from '@/lib/pendingInvite';
+import { isSignInReturn, CONFIRM_FLAG } from '@/lib/authCallback';
+import { bandLinkReturn, forgetInvite, markInviteLink, openInvite, signUpReturnUrl } from '@/lib/pendingInvite';
 import { bandLinkUrl, inviteTokenFromUrl, parseInviteCode } from '@/lib/services/invitations';
 
 /**
@@ -23,7 +24,7 @@ describe('the address of the band’s link', () => {
     expect(inviteTokenFromUrl(url)).toBe(TOKEN);
     expect(parseInviteCode(url)).toBe(TOKEN);
     expect(parseInviteCode(`Join Hudson Line\n${url}\nBandWith: https://bandwith.fun/get/`)).toBe(TOKEN);
-    expect(inviteTokenFromUrl(`https://app.bandwith.fun/auth/callback?band=${TOKEN.replace(/-/g, '')}`)).toBe(TOKEN);
+    expect(inviteTokenFromUrl(`${url}&code=abc`)).toBe(TOKEN);
     expect(inviteTokenFromUrl('https://app.bandwith.fun/join?band=nothing')).toBeNull();
   });
 });
@@ -46,5 +47,18 @@ describe('the confirmation email of an account made from the link', () => {
     openInvite(TOKEN);
     expect(bandLinkReturn()).toEqual({ band: TOKEN.replace(/-/g, '') });
     forgetInvite(TOKEN);
+  });
+
+  it('uses the web app’s own address, which the sign-in service always accepts; the phone app takes it back', () => {
+    const callback = (p?: Record<string, string>) => `app.example://auth/callback${p ? `?${new URLSearchParams(p)}` : ''}`;
+    forgetInvite();
+    expect(signUpReturnUrl(callback)).toBe(`app.example://auth/callback?${CONFIRM_FLAG}=1`);
+    openInvite(TOKEN);
+    markInviteLink(TOKEN);
+    expect(signUpReturnUrl(callback)).toBe(`${window.location.origin}/join?band=${TOKEN.replace(/-/g, '')}`);
+    forgetInvite(TOKEN);
+    expect(isSignInReturn('https://app.bandwith.fun/join?band=x&code=abc')).toBe(true);
+    expect(isSignInReturn('https://app.bandwith.fun/join?band=x')).toBe(false);
+    expect(isSignInReturn('app.bandwith.mobile://auth/callback?code=abc')).toBe(true);
   });
 });

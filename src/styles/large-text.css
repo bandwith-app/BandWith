@@ -315,6 +315,15 @@
   .bw-large-text [data-sort-row]:has(> :nth-child(3)) {
     --ends: 168px;
   }
+  /* The row's tools on their own line are not left tiny beside the words: 44 px each, their drawing growing with the text (walk A10). */
+  .bw-large-text [data-sort-row] [data-row-tool] {
+    width: 44px;
+    height: 44px;
+  }
+  .bw-large-text [data-sort-row] [data-row-tool] svg {
+    width: calc(16px * min(var(--bw-text-scale), 1.75));
+    height: calc(16px * min(var(--bw-text-scale), 1.75));
+  }
 
   /* ── A chat: its name has the head's width (on a phone the round picture took it); while a message is typed the
      head is the name alone and the gig pinned under it goes, or no message was left in sight (320 px) ── */

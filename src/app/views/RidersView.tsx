@@ -14,7 +14,7 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { StagePlotView, plotRatio } from '@/app/components/event/rider/StagePlotView';
 import { BottomAction } from '@/app/components/bw/BottomAction';
-import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, NoSignal, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
@@ -109,14 +109,16 @@ const PlotPreview: React.FC<{ state: ReturnType<typeof useEventStage>; reading: 
   const t = useT();
   const plot = reading ? undefined : state.stage?.plots?.[0];
   if (!plot?.items.length) {
-    if (!bare || reading) return null;
-    // Not read isn't the same as none.
-    const why = !state.error ? t('No stage plot yet.') : getIsNetworkOnline() ? state.error : t('You’re offline. The stage plot loads when you’re back online.');
-    return (
-      <p className="bw-body-md text-muted-foreground" data-testid="stage-preview">
-        {why}
-      </p>
-    );
+    if (reading) return null;
+    // Not read isn't the same as none, in a card or beside the list.
+    if (state.error) {
+      return (
+        <div data-testid="stage-preview">
+          {getIsNetworkOnline() ? <LoadFailed compact message={state.error} onRetry={state.reload} /> : <NoSignal>{t('You’re offline. The stage plot loads when you’re back online.')}</NoSignal>}
+        </div>
+      );
+    }
+    return bare ? <p className="bw-body-md text-muted-foreground" data-testid="stage-preview">{t('No stage plot yet.')}</p> : null;
   }
   return (
     <section className="flex flex-col gap-3" aria-label={t('Stage plot')} data-testid="stage-preview">
@@ -196,7 +198,8 @@ const RiderPane: React.FC<{ title: string; facts?: string; line: string; button:
 /** The band rider beside the list: its stage plot, or that it is still to be checked and saved. */
 const BandPane: React.FC<{ bandId: string; bandName: string; lineup: LineupPlayer[]; units: StageUnits; button: React.ComponentProps<typeof RiderPane>['button']; drawn: number }> = ({ bandId, bandName, lineup, units, button, drawn }) => {
   const t = useT();
-  const { state, loading, reload } = useBandRider({ bandId, bandName, lineup, units });
+  const { state, loading, failed, reload } = useBandRider({ bandId, bandName, lineup, units });
+  useBackOnline(reload, failed);
   // Edited on its own page: read again.
   const was = useRef(drawn);
   useEffect(() => {
@@ -206,7 +209,7 @@ const BandPane: React.FC<{ bandId: string; bandName: string; lineup: LineupPlaye
   }, [drawn, reload]);
   return (
     <RiderPane title={t('Band rider')} facts={bandName} line={state.isSuggestion ? t('Not saved yet. We start from who plays: check it and save it.') : t('The one new gigs start from')} button={button}>
-      <PlotPreview state={state} reading={loading} units={units} bare />
+      {failed ? <LoadFailed message={t('Couldn’t load the band rider')} onRetry={reload} compact /> : <PlotPreview state={state} reading={loading} units={units} bare />}
     </RiderPane>
   );
 };

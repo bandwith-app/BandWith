@@ -53,7 +53,7 @@ export const LockScreen: React.FC<{ canGoBack: boolean; onBack: () => void }> = 
       <div className="my-auto w-full max-w-[420px] flex flex-col gap-5 py-4">
         <Lock aria-hidden className="w-16 h-16 shrink-0" />
         <h1 id="bw-live-lock-title" className="bw-display-lg">{t('BandWith is locked')}</h1>
-        <p className="bw-body-lg text-white/80">{t('Money, chats and gigs stay private. The music stays open.')}</p>
+        <p className="bw-body-lg text-white/80">{canGoBack ? t('Money, chats and gigs stay private. The music stays open.') : t('Money, chats and gigs stay private. Unlock to open BandWith.')}</p>
       </div>
       <div className="w-full max-w-[420px] flex flex-col gap-3 shrink-0">
         {error && <FormError>{t('Couldn’t check it’s you. Try again.')}</FormError>}

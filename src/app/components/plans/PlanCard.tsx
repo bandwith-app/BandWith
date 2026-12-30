@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, ChevronRight, Crown } from '@/app/components/icons';
+import { ArrowUpRight, Check, ChevronRight, Crown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { usePlan } from '@/lib/usePlan';
 import { usePaymentOnItsWay } from '@/lib/planArrival';
@@ -41,7 +41,8 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
       className={cn(
         'bg-card text-card-foreground rounded-[24px] p-5 w-full text-left flex flex-col gap-1.5 transition-transform active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
         // 2.0 (ASPETTO): black is the music's. The plan is a card like the others; Upgrade is its lime call.
-        selected && 'ring-[1.5px] ring-inset ring-foreground',
+        // Open beside its list: lit as every row is.
+        selected && 'bw-row-open',
         className,
       )}
     >
@@ -52,7 +53,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
       <span className="flex items-center gap-2 min-w-0">
         <Crown aria-hidden className="w-[22px] h-[22px] shrink-0" />
         <span className="bw-h3 flex-1 min-w-0 [overflow-wrap:anywhere]">{planName(ent)}</span>
-        {!upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
+        {selected ? <Check aria-hidden className="w-5 h-5 shrink-0" /> : !upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
       </span>
       <span className="bw-body-sm text-muted-foreground">{payment ? (payment.mine ? t('Payment received, turning your plan on') : t('A payment for this plan is on its way')) : planLine(ent, new Date())}</span>
       {/* Owner 12-13: the call under the text, so the card reads top to bottom. */}

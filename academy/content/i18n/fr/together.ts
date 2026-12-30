@@ -328,7 +328,7 @@ const together: AreaText = {
             "Saisis un **Thème**, par exemple « Travailler les enchaînements de la nouvelle setlist ». Il est obligatoire.",
             "Touche si tu veux les **Jours préférés (facultatif)** qui t’arrangent.",
             "Ajoute si tu veux des **Notes ou morceaux (facultatif)**.",
-            "Touche **Envoyer**, sous **Aux admins du groupe**.",
+            "Touche **Envoyer**, sous **Aux admins**.",
           ],
         },
         {

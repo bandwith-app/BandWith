@@ -604,7 +604,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Si tu joues au concert sans gérer le groupe",
           items: [
-            "La page contient ce qui te concerne, dans cet ordre : les horaires, les répétitions pour ce concert, puis **Tu joues**, **Ton cachet**, **S’y rendre**, **Tenue**, **Tu apportes** et **Repas**. Ce que personne n’a écrit n’y est pas.",
+            "La page contient ce qui te concerne, dans cet ordre : les horaires, les répétitions pour ce concert, puis **Sur scène**, **Ton cachet**, **S’y rendre**, **Tenue**, **Tu apportes** et **Repas**. Ce que personne n’a écrit n’y est pas.",
             "**S’y rendre** dit quand partir. Écris une fois d’où tu pars et choisis ta **Marge** : toi seul le vois, sur cet appareil. Le temps est en voiture, sans trafic. Sans arrivée ni balance, il vise l’ouverture des portes et le dit : **Pour être là à l’ouverture des portes**. Dans les apps pour téléphone et tablette, active **Me dire quand partir** : tu es prévenu 15 minutes avant l’heure du départ, pour le premier concert de chaque jour. Un admin qui fait partie de la formation a aussi **S’y rendre**, sous les tuiles de sa page, et seulement pour son propre trajet.",
             "Si un horaire, le jour ou la salle a changé depuis la dernière ouverture du concert sur cet appareil, le haut de la page le dit, avec ce que c’était avant. **Fermer** l’enlève.",
             "**Le groupe** contient la formation, la fiche technique, le chat et **Ta réponse**, d’où tu peux te retirer.",
@@ -1559,7 +1559,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Répondre",
           items: [
-            "Dans **Tu viens ?**, le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
+            "Le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
             "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**. Le remplaçant est prévenu aussi : un push dans l’app, ou un email sans compte.",
             "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’arrivée, l’heure de début et le lieu (par email sans compte).",

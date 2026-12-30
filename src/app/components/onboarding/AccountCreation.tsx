@@ -237,7 +237,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
         <div className="flex flex-col px-4 pt-2 gap-5">
           <Kicker overline={t('Account')} title={bandLink ? t('Join {band}', { band: bandLink.bandName }) : isJoiner ? t('Join a band') : t('Create account')} className={CLOCK_CLEAR_END} />
           <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground -mt-1">
-            {bandLink ? t('Create your account or sign in, with any email.') : isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
+            {bandLink ? t('Already on BandWith? Sign in with the same email.') : isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
           </p>
 
           {/* OAuth */}

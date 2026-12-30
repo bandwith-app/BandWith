@@ -1154,7 +1154,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "La hoja lo dice: «Un admin ve tu sugerencia y la añade a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra, acordes o un tono nuevo con [[suggest-a-change-to-a-song]].",
+          text: "La hoja lo dice: «Los admins ven tu sugerencia y la añaden a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra, acordes o un tono nuevo con [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1173,8 +1173,8 @@ const music: AreaText = {
             "En el repertorio, toca la canción, abre el menú, luego **Opciones** y **Sugerir un cambio**. La canción se abre en el editor tal como está ahora, con **Tu sugerencia** debajo del título.",
             "En **Letra y acordes**, toca una palabra, luego **Acorde**, y elige el acorde. Ahí también se cambian la letra y las secciones, como en [[chord-editor]].",
             "En **Cuadro**, cambia los compases. Una sugerencia puede cambiar el cuadro de la banda, no quitarlo.",
-            "En **Detalles**, pon un nuevo **Tono**, **BPM** o **Duración**. También hay una **Nota para toda la banda** y, si ayuda, un **Mensaje para el admin (opcional)**.",
-            "Toca **Enviar al admin** (**Enviar** en el móvil). La app dice «Enviado. La canción de la banda cambia cuando un admin lo acepta.»",
+            "En **Detalles**, pon un nuevo **Tono**, **BPM** o **Duración**. También hay una **Nota para toda la banda** y, si ayuda, un **Mensaje para los admins (opcional)**.",
+            "Toca **Enviar a los admins** (**Enviar** en el móvil). La app dice «Enviado. La canción de la banda cambia cuando los admins lo acepten.»",
           ],
         },
         {
@@ -1184,7 +1184,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Quién canta cada línea aquí solo se lee: «Para cambiar quién canta una línea, escríbelo en el mensaje para el admin.» Las grabaciones, las páginas de la partitura y los colores tampoco pueden ir en una sugerencia.",
+          text: "Quién canta cada línea aquí solo se lee: «Para cambiar quién canta una línea, escríbelo en el mensaje para los admins.» Las grabaciones, las páginas de la partitura y los colores tampoco pueden ir en una sugerencia.",
         },
         {
           type: "p",
