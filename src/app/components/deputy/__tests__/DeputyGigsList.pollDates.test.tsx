@@ -10,9 +10,13 @@ vi.mock('@/lib/services/rehearsalSubs', () => ({
 }));
 
 import { DeputyGigCard } from '../DeputyGigsList';
+import { forgetSubPolls } from '../useOpenPolls';
 import type { DeputyGig } from '@/lib/services/deputies';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  forgetSubPolls();
+});
 
 const gig = {
   id: 'r1', token: 't1', status: 'available', deputy_name: 'Sam Rivera', role: 'Bass', fee: null, currency: 'USD', reply_note: null, responded_at: null,

@@ -46,8 +46,9 @@ import {
 import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { clockLabel, clockRange } from '@/lib/clock';
-import { openSubPolls, SUB_DATES_SENT, useOpenPolls } from './useOpenPolls';
-import { answerSubPoll, getRehearsalExtras, listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
+import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls } from './useOpenPolls';
+import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
+import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -175,6 +176,7 @@ export const DeputyGigCard: React.FC<{
     };
   }, [rehearsal, gig.token, gig.for_title, gig.setlist, gig.closed]);
   const forTitle = gig.for_title ?? extras?.for_title ?? null;
+  const [bookedBefore] = React.useState(() => gig.status === 'available');
   const songs = gig.setlist ?? extras?.songs ?? [];
   const saved = gig.reply_note ?? '';
   const [editing, setEditing] = React.useState(() => drafts?.has(gig.id) === true && gig.status !== 'pending');
@@ -424,7 +426,8 @@ export const DeputyGigCard: React.FC<{
         ? !gig.closed && songs.length > 0 && <DeputySetlist songs={songs} title={t('Songs')} />
         : confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
 
-      {!rehearsal && confirmed && <SubPolls token={gig.token} quiet={lead && changed} />}
+      {/* On a card over the list a poll read late isn't put in: it would move the rows. Unless it was just booked here. */}
+      {!rehearsal && confirmed && <SubPolls token={gig.token} quiet={lead && changed} late={!headed || !bookedBefore} />}
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
@@ -703,52 +706,61 @@ export const DeputyGigsList: React.FC<{
   onRetry?: () => void;
   /** The page open, held by who draws the list (the shell dims behind it). */
   pick?: [string | null, (id: string | null) => void];
-}> = ({ gigs, onChanged, error, onRetry, pick }) => {
+  /** Held by who draws the list, so that it outlives it (another layout). */
+  memory?: DeputyMemory;
+}> = ({ gigs, onChanged, error, onRetry, pick, memory: given }) => {
   const t = useT();
   const own = React.useState<string | null>(null);
   const [picked, setPicked] = pick ?? own;
   const inFront = useHubInFront();
   const waits = useHubWaits('deputy');
-  const drafts = React.useRef(new Map<string, string>()).current;
+  const ownMemory = useDeputyMemory();
+  const memory = given ?? ownMemory;
   useLeftOpen('deputy', 'picked', picked, setPicked, { ready: !!gigs, inList: true });
-  const open = sortDeputyGigs(gigs ?? []).open;
   const polls = useOpenPolls(gigs);
-  /** The one on top for its poll stays once the dates are sent, to say so. */
-  const held = React.useRef<string | null>(null);
-  let lead = leadDeputyGig(gigs ?? []);
-  if (!lead) {
-    lead = open.find((g) => g.id === held.current) ?? leadDeputyGig(gigs ?? [], polls);
-    held.current = lead?.id ?? null;
+  // Chosen as the list first shows, and then held: only opening another lets go of it.
+  if (picked) memory.opened = true;
+  else if (memory.opened) {
+    memory.opened = false;
+    memory.top = null;
   }
-  // Tonight's gig as before, and the first request waiting: both without a tap.
-  const whole = [...open.filter(playsToday), ...(lead && !playsToday(lead) ? [lead] : [])];
+  const all = gigs ? withGone(gigs, memory, [...(memory.top ?? []), picked]) : [];
+  if (polls && all.length > 0 && !memory.top) {
+    // Tonight's gig, and the first request waiting: both without a tap.
+    const open = sortDeputyGigs(all).open;
+    const first = leadDeputyGig(all, polls);
+    memory.top = [...open.filter(playsToday), ...(first && !playsToday(first) ? [first] : [])].map((g) => g.id);
+    withGone(all, memory, memory.top);
+  }
+  const whole = (memory.top ?? []).flatMap((id) => all.find((g) => g.id === id) ?? []);
+  const lead = whole.find(subWaits) ?? whole[0];
   // The request a notification is about: on top already, or its own page (one Back, never two cards of it).
   const ask = useSpotAsk('request');
-  const asked = ask?.id && gigs?.some((g) => g.id === ask.id) ? ask : null;
+  const asked = polls && ask?.id && gigs?.some((g) => g.id === ask.id) ? ask : null;
   React.useEffect(() => {
     if (asked?.id) setPicked(whole.some((g) => g.id === asked.id) ? null : asked.id);
     // Once for each tap on a notification, when its request is in the list.
   }, [asked?.at]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (gigs == null) {
-    return error ? (
+  if (gigs == null || (all.length > 0 && !polls)) {
+    return error && gigs == null ? (
       <LoadFailed message={t('Couldn’t load your sub gigs')} onRetry={onRetry} />
     ) : (
       <SkeletonRows lead="date" />
     );
   }
-  if (gigs.length === 0) {
+  if (all.length === 0) {
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
-  const mine = subClashes(gigs);
-  const current = inFront ? undefined : gigs.find((g) => g.id === picked);
+  const mine = subClashes(all);
+  const current = inFront ? undefined : all.find((g) => g.id === picked);
   return (
     <div className="flex flex-col gap-8">
       {whole.map((g) => (
-        <DeputyGigCard key={g.id} gig={g} onChanged={onChanged} lead={g === lead} mine={mine} drafts={drafts} headed />
+        <DeputyGigCard key={g.id} gig={g} onChanged={onChanged} lead={g === lead} mine={mine} drafts={memory.drafts} headed />
       ))}
-      <DeputyGigRows groups={groupDeputyGigs(gigs.filter((g) => !whole.includes(g)), polls)} polls={polls} onPick={setPicked} />
-      {current && <DeputyGigPage key={current.id} gig={current} onChanged={onChanged} mine={mine} drafts={drafts} onClose={() => setPicked(null)} waits={waits} />}
+      <DeputyGigRows groups={groupDeputyGigs(all.filter((g) => !whole.includes(g)), polls)} polls={polls} onPick={setPicked} />
+      {current && <DeputyGigPage key={current.id} gig={current} onChanged={onChanged} mine={mine} drafts={memory.drafts} onClose={() => setPicked(null)} waits={waits} />}
     </div>
   );
 };
@@ -783,25 +795,28 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
  * you can make, send. Nothing shows when no poll is open or it can't be read.
  * A passed date is not offered; what was said of it stays in the answer.
  */
-function SubPolls({ token, quiet }: { token: string; /** Another button of the card is the lime one. */ quiet?: boolean }) {
+function SubPolls({ token, quiet, late }: { token: string; /** Another button of the card is the lime one. */ quiet?: boolean; /** What is read after the card was drawn may still be put in. */ late: boolean }) {
   const t = useT();
-  const [polls, setPolls] = React.useState<SubPoll[]>([]);
+  const [polls, setPolls] = React.useState<SubPoll[]>(() => knownSubPolls(token) ?? []);
+  const [known] = React.useState(() => knownSubPolls(token) !== undefined);
   React.useEffect(() => {
+    if (!known && !late) return;
     let live = true;
-    void listSubPolls(token).then(({ data }) => {
-      if (live) setPolls(openSubPolls(data));
+    void readSubPolls(token).then((data) => {
+      if (live && data) setPolls(data);
     });
     return () => {
       live = false;
     };
-  }, [token]);
+  }, [token, known, late]);
   if (polls.length === 0) return null;
+  // Read after the card was drawn: under its buttons, so none of them moves.
   return (
-    <>
+    <div className={cn('flex flex-col gap-6', !known && 'order-last')}>
       {polls.map((p) => (
         <SubPollCard key={p.poll_id} token={token} poll={p} t={t} quiet={quiet} />
       ))}
-    </>
+    </div>
   );
 }
 
@@ -835,7 +850,7 @@ function SubPollCard({ token, poll, t, quiet }: { token: string; poll: SubPoll; 
       });
       setKept('kept' in out);
       setSent(true);
-      window.dispatchEvent(new CustomEvent(SUB_DATES_SENT, { detail: requestId }));
+      subDatesSent(token, poll.poll_id, picked, !('kept' in out));
     } catch {
       setError(true);
     }

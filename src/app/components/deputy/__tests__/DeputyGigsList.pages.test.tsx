@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { askSpot } from '@/lib/spotlight';
+import { forgetSubPolls } from '../useOpenPolls';
 import { DeputyGigsList, groupDeputyGigs, leadDeputyGig } from '../DeputyGigsList';
 import type { DeputyGig } from '@/lib/services/deputies';
 
@@ -26,12 +27,16 @@ const gig = (id: string, event_title: string, over: Partial<DeputyGig> = {}): De
   venue_name: 'Pier 13', venue_city: 'Hoboken', venue_address: null, event_cancelled: false, changes: [], before: {}, closed: false, ...over,
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  forgetSubPolls();
+});
 const gigs = [gig('g1', 'Jazz Brunch'), gig('g2', 'Harbor Lights'), gig('g3', 'Winter Wedding', { status: 'available', changes: ['start'], before: { start: '18:00' } })];
 
 describe('Sub gigs, one column', () => {
-  it('the first request waiting is answerable at once; the others are rows', () => {
+  it('the first request waiting is answerable at once; the others are rows', async () => {
     render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    await screen.findByRole('article');
     expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
     expect(screen.getByRole('article')).toHaveAccessibleName(/Jazz Brunch/);
     expect(screen.queryByTestId('deputy-pane')).toBeNull();
@@ -40,6 +45,7 @@ describe('Sub gigs, one column', () => {
 
   it('a row opens the same card on its page, and Back closes it', async () => {
     render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    await screen.findByRole('article');
     fireEvent.click(screen.getByRole('button', { name: /^Harbor Lights/ }));
     const page = screen.getByTestId('deputy-pane');
     expect(within(page).getByRole('button', { name: "I'm in" })).toBeTruthy();
@@ -50,6 +56,7 @@ describe('Sub gigs, one column', () => {
 
   it('a notification about the request on top stays there; about another, opens its page', async () => {
     const { rerender } = render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    await screen.findByRole('article');
     act(() => askSpot({ kind: 'request', id: 'g1' }));
     expect(screen.queryByTestId('deputy-pane')).toBeNull();
     act(() => askSpot({ kind: 'request', id: 'g2' }));
