@@ -1,3 +1,4 @@
+import { runGuarded } from '@/lib/unsavedGuard';
 // Add song on the editor's screen (song_page_v2, Repertoire 2.0 block 3): the title is enough, the
 // song the band has is said and never blocks, what is typed survives closing, no signal waits.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -167,8 +168,9 @@ describe('Add song', () => {
     type('Artist', 'Nora Whitfield');
     close();
     expect(fns.onClose).toHaveBeenCalledTimes(1);
-    expect(toast.mock.calls[0][0]).toMatch(/^Not added yet/);
+    // Said as the page goes.
     cleanup();
+    await waitFor(() => expect(toast.mock.calls[0]?.[0]).toMatch(/^Not added yet.*Add song brings it back/));
     open();
     expect(field('Artist').value).toBe('Nora Whitfield');
     expect(screen.getByText('The song you were adding is back.')).toBeTruthy();
@@ -177,6 +179,17 @@ describe('Add song', () => {
     cleanup();
     open();
     expect(field('Title').value).toBe('');
+  });
+
+  // Walk A12: the side bar and Escape asked "Discard this song?" while the X kept it.
+  it('a move elsewhere keeps it too: no question, the page closes and the move goes on', () => {
+    open();
+    type('Title', 'Night Ferry');
+    const go = vi.fn();
+    act(() => runGuarded(go));
+    expect(screen.queryByText('Discard this song?')).toBeNull();
+    expect(fns.onClose).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledTimes(1);
   });
 
   it('typed in 1.1.0 and not added before the update: back here with every field, once', async () => {

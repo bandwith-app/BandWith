@@ -326,7 +326,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
                 return (
                 <React.Fragment key={`${x.at}-${i}`}>
                 {heads[i] && (
-                  <li data-set-head="" className="pt-4 first:pt-0 pb-1 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{heads[i]}</li>
+                  <li data-set-head="" className="pt-4 first:pt-0 pb-1 bw-label-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{heads[i]}</li>
                 )}
                 <li className="flex items-center gap-3 border-b border-border last:border-b-0">
                   <button type="button" data-locked-song={s.id} data-on-now={s.id === songNow ? '' : undefined} aria-current={open?.at === x.at && wide ? true : undefined} onClick={() => setPicked(x.at)} className={cn(songRow(wide && open?.at === x.at), 'flex-1 min-w-0')}>
