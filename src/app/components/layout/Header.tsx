@@ -298,6 +298,7 @@ export const Header: React.FC<HeaderProps> = ({
                       sizes={FIT.header}
                       thenLines={NAME_LINES}
                       onStep={setNameStep}
+                      hug
                       maxLines={1}
                       data-head-name=""
                       style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}

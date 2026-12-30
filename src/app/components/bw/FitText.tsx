@@ -51,6 +51,8 @@ export interface FitTextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'c
    */
   wholeWords?: boolean;
   /** When clamped, a tap shows the whole text (detail screens). */
+  /** A wrapped text takes only the width of its longest line. */
+  hug?: boolean;
   expandable?: boolean;
 }
 
@@ -69,6 +71,7 @@ export const FitText: React.FC<FitTextProps> = ({
   onStep,
   wholeWords = false,
   expandable = false,
+  hug = false,
   className,
   style,
   onClick,
@@ -90,9 +93,23 @@ export const FitText: React.FC<FitTextProps> = ({
     if (!el) return;
     let lastWidth = -1;
 
+    /** Once wrapped, only as wide as its longest line: what stands beside it stays next to the words. */
+    const close = () => {
+      if (!hug) return;
+      el.style.width = '';
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = [...(range.getClientRects?.() ?? [])];
+      const box = el.getBoundingClientRect();
+      if (lines.length < 2 || !box.width) return;
+      const widest = Math.max(...lines.map((r) => r.right)) - box.left;
+      el.style.width = `${Math.ceil(widest / (box.width / el.offsetWidth))}px`;
+    };
+
     const fit = () => {
+      if (hug) el.style.width = '';
       const width = el.clientWidth;
-      if (width === 0 || width === lastWidth) return;
+      if (width === 0 || width === lastWidth) return close();
       lastWidth = width;
       let chosen = steps.length - 1;
       let fits = false;
@@ -122,10 +139,14 @@ export const FitText: React.FC<FitTextProps> = ({
       setLeast(floor);
       setTier(chosen);
       setClamped(!fits);
+      // After the size chosen is drawn.
+      if (hug) requestAnimationFrame(close);
     };
 
     setExpanded(false);
     const stop = watchSize(el, fit);
+    // Its own width is held: the room it has is its parent's.
+    const stopRoom = hug && el.parentElement ? watchSize(el.parentElement, () => { lastWidth = -1; fit(); }) : null;
     const again = () => {
       lastWidth = -1;
       fit();
@@ -137,8 +158,9 @@ export const FitText: React.FC<FitTextProps> = ({
       window.removeEventListener('resize', again);
       stopFonts();
       stop();
+      stopRoom?.();
     };
-  }, [text, key, maxLines, wholeWords, large, scale]);
+  }, [text, key, maxLines, wholeWords, large, scale, hug]);
 
   const at = steps[Math.min(tier, steps.length - 1)];
   const step = least === null ? at : { ...at, size: least };
