@@ -83,6 +83,7 @@ import {
   createContract,
   deleteContract,
   effectiveStatus,
+  waitsForSignature,
   fetchBandName,
   formatContractDate,
   isRider,
@@ -433,7 +434,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const status = effectiveStatus(timed(c), now);
     if (!movedTo(c) && riderDone(timed(c), now)) return 'done';
     if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
-    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
+    return waitsForSignature(timed(c), now) ? 'waiting' : 'done';
   };
 
   const hubShell = useHubShell();
