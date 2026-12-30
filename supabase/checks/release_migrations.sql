@@ -767,7 +767,9 @@ marker(m, f, txt) AS (VALUES
   -- and an admin couldn't put on the list the channels of who had chosen their own
   ('361', 'bw_set_plug_in', 'IF v_theirs IS NOT NULL THEN RETURN ''ok''; END IF; -- 361: their answer stays theirs'),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
-  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
+  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text'),
+  -- 366: set names and Spares. The helper (the lines in the live bodies are read in redefined_functions.sql).
+  ('366', 'bw_setlist_set_marks', 'one with none of its songs left')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -927,7 +929,8 @@ source(m, pr) AS (VALUES
   ('361', '#825'),
   ('362', '#825'),
   ('363', '#825'),
-  ('364', '#825')
+  ('364', '#825'),
+  ('366', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2009,6 +2012,9 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
           'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
+  -- 366: a set's own name, and the Spares.
+  ('366', (SELECT count(*) FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'setlist_songs' AND g.column_name IN ('set_name', 'spare') AND g.grantee = 'authenticated' AND g.privilege_type IN ('SELECT', 'INSERT', 'UPDATE')) = 6,
+          'setlist_songs.set_name and spare, read and written by signed-in users (the admins, by RLS); the save writes and keeps them'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

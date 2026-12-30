@@ -190,4 +190,7 @@
 # Until 364 what a kind of gig goes without stays on each device.
 # until then: col bands.gig_not_needed
 364 #825 fix/people-walk 9641aabc
+# Until 366 a set's name and the Spares can't be saved: it goes in before the app. The PR number is filled in when it is opened.
+# until then: col setlist_songs.set_name, col setlist_songs.spare
+366 #0 feat/set-names 19c0de7b
 # == second half: release day (checklist, step 5): nothing in this release
