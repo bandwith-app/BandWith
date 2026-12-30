@@ -8911,6 +8911,7 @@ const dict: Dictionary = {
   "Pick one to approve it for the band.": "Choisis-en un pour l’approuver pour le groupe.",
   "{status}: change the status": "{status} : changer le statut",
   "Only you see this song": "Toi seul vois ce morceau",
+  "Light|beat": "Lumière",
   "Next|song": "Suivant",
   "Previous|song": "Précédent",
   "Play setlist": "Jouer la setlist",

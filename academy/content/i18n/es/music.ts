@@ -1789,7 +1789,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**).",
+            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**). El miembro la tiene también en la barra de abajo, en las canciones con tempo: es el botón con el tempo.",
             "Un destello recorre el borde de la pantalla en cada pulso, más intenso en el primer pulso del compás.",
             "Toca **Luz del pulso** otra vez (**Detener la luz del pulso**) para pararla. En la setlist (toca la franja) también está en **Opciones**, con los BPM de la canción.",
           ],

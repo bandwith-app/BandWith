@@ -1854,7 +1854,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**).",
+            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**). Il membro la trova anche nella barra in basso, sui brani con un tempo: è il pulsante con il tempo del brano.",
             "Un bagliore lampeggia lungo il bordo dello schermo a ogni battito, più forte sul primo della battuta.",
             "Tocca di nuovo **Luce del tempo** (**Ferma la luce del tempo**) per fermarla. Anche nella scaletta (tocca la striscia) è in **Opzioni**, con il BPM del brano.",
           ],

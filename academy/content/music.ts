@@ -1857,7 +1857,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the song screen, tap **Options**. Under **For rehearsals**, tap **Beat light** (**Start the beat light**).",
+            "On the song screen, tap **Options**. Under **For rehearsals**, tap **Beat light** (**Start the beat light**). A member also has it in the bar at the bottom, on a song with a tempo: the button with the tempo on it.",
             "A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.",
             "Tap **Beat light** again (**Stop the beat light**) to stop. In the setlist (tap the strip) it is in **Options** too, with the song's BPM.",
           ],

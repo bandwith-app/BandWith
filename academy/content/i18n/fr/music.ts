@@ -1850,7 +1850,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**).",
+            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**). Le membre l’a aussi dans la barre du bas, sur un morceau avec un tempo : c’est le bouton qui porte le tempo.",
             "Une lueur clignote sur le bord de l’écran à chaque temps, plus forte sur le premier temps de la mesure.",
             "Touche de nouveau **Lumière du tempo** (**Arrêter la lumière du tempo**) pour l’arrêter. Dans la setlist (touche le bandeau), elle est aussi dans **Options**, avec le BPM du morceau.",
           ],

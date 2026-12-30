@@ -1850,7 +1850,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf dem Song-Bildschirm auf **Optionen**. Tippe unter **Für Proben** auf **Taktlicht** (**Taktlicht starten**).",
+            "Tippe auf dem Song-Bildschirm auf **Optionen**. Tippe unter **Für Proben** auf **Taktlicht** (**Taktlicht starten**). Das Mitglied hat es auch in der Leiste unten, bei einem Song mit Tempo: die Taste mit dem Tempo.",
             "Bei jedem Schlag leuchtet der Bildschirmrand auf, beim ersten Schlag des Takts heller.",
             "Tippe noch einmal auf **Taktlicht** (**Taktlicht stoppen**), um es anzuhalten. In der Setlist (tippe auf die Leiste) steht es ebenfalls in **Optionen**, mit dem BPM des Songs.",
           ],

@@ -1850,7 +1850,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela da música, toque em **Opções**. Em **Para ensaios**, toque em **Luz do tempo** (**Iniciar a luz do tempo**).",
+            "Na tela da música, toque em **Opções**. Em **Para ensaios**, toque em **Luz do tempo** (**Iniciar a luz do tempo**). O membro também a tem na barra de baixo, nas músicas com andamento: é o botão com o andamento.",
             "Um brilho pisca na borda da tela a cada tempo, mais forte no primeiro tempo do compasso.",
             "Toque em **Luz do tempo** de novo (**Parar a luz do tempo**) para parar. Na setlist (toque na faixa) ela também está em **Opções**, com o BPM da música.",
           ],
