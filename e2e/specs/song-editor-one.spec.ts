@@ -1,3 +1,4 @@
+import { systemBack } from '../support/flows';
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songEditor, songPage } from '../support/songs';
 
@@ -76,6 +77,48 @@ test('Edit song opens on the part used last on this device, Details the first ti
   await expect(editor).toHaveCount(0);
   await options();
   await expect(editor).toHaveAttribute('data-editor', 'chart');
+});
+
+test('Edit song on its remembered part closes by its button and by Back, and leaves the song where it was, changed or not @smoke @desktop', async ({ app }) => {
+  await on(app);
+  await openRepertoire(app);
+  await openSong(app, 'Harbor Lights');
+  const editor = songEditor(app);
+  const heading = songPage(app).getByRole('heading', { level: 1 });
+  const open = async () => {
+    const page = songPage(app);
+    const button = page.getByRole('button', { name: app.t('Options'), exact: true });
+    if (!(await button.isVisible())) await page.locator('[data-way-in]').click();
+    await button.click();
+    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
+    await expect(editor).toBeVisible();
+    await app.settle();
+  };
+  const back = async (how: 'button' | 'back') => {
+    if (how === 'button') await app.page.getByRole('button', { name: app.t('Close the editor'), exact: true }).filter({ visible: true }).first().click();
+    else await systemBack(app);
+    await app.settle();
+    // One step: the editor goes, the song stays.
+    await expect(editor).toHaveCount(0);
+    await expect(heading).toContainText('Harbor Lights');
+  };
+  await open();
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  if (process.env.SHOTS) await app.page.screenshot({ path: `${process.env.SHOTS}/edit-song-words-${test.info().project.name}.png` });
+  await back('back');
+  await open();
+  await expect(editor).toHaveAttribute('data-editor', 'words');
+  // Opened on the words, nothing is typed into yet: no keyboard over the page.
+  expect(await app.page.evaluate(() => document.activeElement?.tagName)).not.toBe('TEXTAREA');
+  await back('button');
+  await open();
+  await editor.locator('[data-editor-tabs] [data-tab="details"]').click();
+  await editor.locator('[data-editor-title]').fill('Harbor Lights (slow)');
+  await editor.locator('[data-editor-title]').blur();
+  await back('back');
+  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Draft kept')}`) }).click();
+  await expect(editor).toHaveAttribute('data-editor', 'details');
+  await expect(editor.locator('[data-editor-title]')).toHaveValue('Harbor Lights (slow)');
 });
 
 test('Add song: a title is enough, and a song the band has is said while typing', async ({ app, profileId }) => {
