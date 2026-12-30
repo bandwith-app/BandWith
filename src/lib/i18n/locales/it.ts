@@ -1269,6 +1269,7 @@ const dict: Dictionary = {
   "EARNINGS": "GUADAGNI",
   "My fee": "Il mio compenso",
   "LOADING LINEUP…": "CARICO LA FORMAZIONE…",
+  'You’re offline. The stage plot loads when you’re back online.': "Sei offline. La pianta palco si carica appena torni online.",
   "You're offline. The lineup loads when you're back online.": "Sei offline. La formazione si carica appena torni online.",
   "Open lineup details": "Apri i dettagli della formazione",
   "No one invited yet": "Ancora nessun invitato",

@@ -3,6 +3,8 @@ import { watchSize } from '@/lib/watchSize';
 import { TravelLine } from '@/app/components/travel/Travel';
 import { placeToReach } from '@/lib/placeToReach';
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { subForBandRows } from '@/lib/forBand';
 import { subClashes, subWaits } from '@/lib/subHome';
 import { spot, useSpotAsk } from '@/lib/spotlight';
@@ -46,7 +48,7 @@ import {
 import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { clockLabel, clockRange } from '@/lib/clock';
-import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls } from './useOpenPolls';
+import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls, useSubPolls, type OpenPolls } from './useOpenPolls';
 import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
 import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
 
@@ -160,7 +162,9 @@ export const DeputyGigCard: React.FC<{
   foot?: HTMLElement | null;
   /** A message typed and not sent, by request: kept while the card moves, and asked about before it goes. */
   drafts?: Map<string, string>;
-}> = ({ gig, onChanged, lead = false, mine, headed = false, foot, drafts }) => {
+  /** On a card over the list: where a poll read after it was drawn goes, so that nothing moves. */
+  lateSlot?: HTMLElement | null;
+}> = ({ gig, onChanged, lead = false, mine, headed = false, foot, drafts, lateSlot }) => {
   const t = useT();
   const rehearsal = gig.event_type === 'rehearsal';
   // 191: the gig a rehearsal is for and its songs (the list may not carry them).
@@ -197,6 +201,9 @@ export const DeputyGigCard: React.FC<{
   const unstick = React.useRef<number | undefined>(undefined);
   React.useEffect(() => () => window.clearTimeout(unstick.current), []);
   const [answersRef, tall] = useTall();
+  /** On a low screen, and on the Duo as a laptop, the answers are one small row: they stay in reach and cover little. */
+  const laptop = useLaptopPose();
+  const low = laptop || window.innerHeight < 560;
   /** Out of the way of what it would cover: in the flow while typing, and on a screen too low for it. */
   const inFlow = typing || tall;
   const [busy, setBusy] = React.useState<DeputyAnswer | null>(null);
@@ -426,8 +433,7 @@ export const DeputyGigCard: React.FC<{
         ? !gig.closed && songs.length > 0 && <DeputySetlist songs={songs} title={t('Songs')} />
         : confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
 
-      {/* On a card over the list a poll read late isn't put in: it would move the rows. Unless it was just booked here. */}
-      {!rehearsal && confirmed && <SubPolls token={gig.token} quiet={lead && changed} late={!headed || !bookedBefore} />}
+      {!rehearsal && confirmed && <SubPolls token={gig.token} quiet={lead && changed} late={headed && bookedBefore ? lateSlot : undefined} gig={deputyGigTitle(gig, t)} />}
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
@@ -497,31 +503,48 @@ export const DeputyGigCard: React.FC<{
   const shownStreet = onDay ? null : address;
   const repeats = often();
   const toReach = placeToReach({ venue: gig.venue_name, address: gig.venue_address, city: gig.venue_city });
-    const answers = showAnswers && (
-      <div
-        data-deputy-answers
-        data-tour="deputy-requests"
-        ref={answersRef}
-        className={cn('w-full flex flex-col gap-2', foot === undefined && !inFlow && 'sticky z-[1] bg-background pt-2')}
-        style={foot === undefined && !inFlow ? { bottom: 'var(--bw-hub-pinned-clear, 0px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 8px)' } : undefined}
-      >
-        {!answered && !rehearsal && <p className="bw-body-md text-center text-balance text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>}
-        {problem}
-        <PillButton size="main" icon={<Check />} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
-          {t("I'm in")}
+  const hint = !answered && !rehearsal && <p className="bw-body-md text-center text-balance text-muted-foreground">{t('The first sub to say yes gets the gig.')}</p>;
+  const size = low ? 'md' : 'main';
+  const yes = (
+    <PillButton size={size} fullWidth={!low} className={low ? 'flex-[2_1_8rem]' : undefined} icon={<Check />} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
+      {t("I'm in")}
+    </PillButton>
+  );
+  const others = (
+    <>
+      {!rehearsal && (
+        <PillButton size={size} variant="outline" fullWidth={false} className={low ? 'flex-[1_1_6rem]' : 'flex-[1_1_0] min-w-[8rem]'} loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
+          {t('Not sure yet')}
         </PillButton>
+      )}
+      <PillButton size={size} variant="outline" fullWidth={false} className={low ? 'flex-[1_1_6rem]' : 'flex-[1_1_0] min-w-[8rem]'} loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
+        {t("I can't")}
+      </PillButton>
+    </>
+  );
+  const answers = showAnswers && (
+    <div
+      data-deputy-answers
+      data-tour="deputy-requests"
+      ref={answersRef}
+      className={cn('w-full flex flex-col gap-2', foot === undefined && !inFlow && 'sticky z-[1] bg-background pt-2')}
+      style={foot === undefined && !inFlow ? { bottom: 'var(--bw-hub-pinned-clear, 0px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 8px)' } : undefined}
+    >
+      {!low && hint}
+      {problem}
+      {low ? (
         <div className="flex flex-wrap gap-2">
-          {!rehearsal && (
-            <PillButton size="main" variant="outline" fullWidth={false} className="flex-[1_1_0] min-w-[8rem]" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
-              {t('Not sure yet')}
-            </PillButton>
-          )}
-          <PillButton size="main" variant="outline" fullWidth={false} className="flex-[1_1_0] min-w-[8rem]" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
-            {t("I can't")}
-          </PillButton>
+          {yes}
+          {others}
         </div>
-      </div>
-    );
+      ) : (
+        <>
+          {yes}
+          <div className="flex flex-wrap gap-2">{others}</div>
+        </>
+      )}
+    </div>
+  );
   return (
     <article {...spot('request', gig.id)} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className="flex flex-col gap-6 min-w-0">
       {headed && (
@@ -575,6 +598,7 @@ export const DeputyGigCard: React.FC<{
           )}
           {noteField}
           {cancel}
+          {low && hint}
         </>
       )}
       {!showAnswers && change}
@@ -625,14 +649,21 @@ export function groupDeputyGigs(gigs: DeputyGig[], polls?: ReadonlySet<string> |
   return { waiting, booked, other, closed };
 }
 
+const Asks: React.FC<{ words: string; held?: boolean }> = ({ words, held }) => (
+  <span className={cn('flex items-center gap-2', held && 'invisible')} aria-hidden={held || undefined}>
+    <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
+    {words}
+  </span>
+);
+
 /** The requests as rows, grouped by how they stand. */
 export const DeputyGigRows: React.FC<{
   groups: ReturnType<typeof groupDeputyGigs>;
   onPick: (id: string) => void;
   /** The one beside the list. */
   lit?: string;
-  /** The booked gigs whose rehearsal date poll still waits. */
-  polls?: ReadonlySet<string> | null;
+  /** The booked gigs' rehearsal date polls. */
+  polls?: OpenPolls | null;
 }> = ({ groups, onPick, lit, polls }) => {
   const t = useT();
   const group = (title: string, list: DeputyGig[], said = false) =>
@@ -646,14 +677,9 @@ export const DeputyGigRows: React.FC<{
             line={
               <>
                 {[deputyGigDate(g.event_date, false), g.band_name, g.waiting ? t('Not sent yet') : said ? deputyStatus(g, null, t).label : null].filter(Boolean).join(' · ')}
-                {[!g.waiting && subWaits(g) === 'confirm' && t('Something changed'), polls?.has(g.id) && t('When can you rehearse?')]
-                  .filter((x): x is string => !!x)
-                  .map((asks) => (
-                    <span key={asks} className="flex items-center gap-2">
-                      <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
-                      {asks}
-                    </span>
-                  ))}
+                {!g.waiting && subWaits(g) === 'confirm' && <Asks words={t('Something changed')} />}
+                {/* Read late: its line was held, so the rows under it don't move. */}
+                {(polls?.open.has(g.id) || polls?.late.has(g.id)) && <Asks words={t('When can you rehearse?')} held={!polls.open.has(g.id)} />}
               </>
             }
             open={lit === g.id}
@@ -718,8 +744,9 @@ export const DeputyGigsList: React.FC<{
   const memory = given ?? ownMemory;
   useLeftOpen('deputy', 'picked', picked, setPicked, { ready: !!gigs, inList: true });
   const polls = useOpenPolls(gigs);
+  const [lateSlot, setLateSlot] = React.useState<HTMLDivElement | null>(null);
   // Chosen as the list first shows, and then held: only opening another lets go of it.
-  if (picked) memory.opened = true;
+  if (picked && !memory.top?.includes(picked)) memory.opened = true;
   else if (memory.opened) {
     memory.opened = false;
     memory.top = null;
@@ -728,17 +755,27 @@ export const DeputyGigsList: React.FC<{
   if (polls && all.length > 0 && !memory.top) {
     // Tonight's gig, and the first request waiting: both without a tap.
     const open = sortDeputyGigs(all).open;
-    const first = leadDeputyGig(all, polls);
+    const first = leadDeputyGig(all, polls.first);
     memory.top = [...open.filter(playsToday), ...(first && !playsToday(first) ? [first] : [])].map((g) => g.id);
     withGone(all, memory, memory.top);
+    if (picked && memory.top.includes(picked)) memory.opened = false;
   }
   const whole = (memory.top ?? []).flatMap((id) => all.find((g) => g.id === id) ?? []);
   const lead = whole.find(subWaits) ?? whole[0];
   // The request a notification is about: on top already, or its own page (one Back, never two cards of it).
   const ask = useSpotAsk('request');
   const asked = polls && ask?.id && gigs?.some((g) => g.id === ask.id) ? ask : null;
+  // Standing on top already, it has no page too: one card of each request, with one message.
+  const onTop = !!picked && whole.some((g) => g.id === picked);
   React.useEffect(() => {
-    if (asked?.id) setPicked(whole.some((g) => g.id === asked.id) ? null : asked.id);
+    if (onTop) setPicked(null);
+  }, [onTop]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    if (asked?.id && whole.some((g) => g.id === asked.id)) {
+      // What is on top stays as chosen: it is there to be lit.
+      memory.opened = false;
+      setPicked(null);
+    } else if (asked?.id) setPicked(asked.id);
     // Once for each tap on a notification, when its request is in the list.
   }, [asked?.at]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -753,13 +790,15 @@ export const DeputyGigsList: React.FC<{
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
   const mine = subClashes(all);
-  const current = inFront ? undefined : all.find((g) => g.id === picked);
+  const current = inFront || onTop ? undefined : all.find((g) => g.id === picked);
   return (
     <div className="flex flex-col gap-8">
       {whole.map((g) => (
-        <DeputyGigCard key={g.id} gig={g} onChanged={onChanged} lead={g === lead} mine={mine} drafts={memory.drafts} headed />
+        <DeputyGigCard key={g.id} gig={g} onChanged={onChanged} lead={g === lead} mine={mine} drafts={memory.drafts} lateSlot={lateSlot} headed />
       ))}
-      <DeputyGigRows groups={groupDeputyGigs(all.filter((g) => !whole.includes(g)), polls)} polls={polls} onPick={setPicked} />
+      <DeputyGigRows groups={groupDeputyGigs(all.filter((g) => !whole.includes(g)), polls?.first)} polls={polls} onPick={setPicked} />
+      {/* A poll of a card above, read after it was drawn: under everything, where it moves nothing. */}
+      <div ref={setLateSlot} className="flex flex-col gap-6 empty:hidden" />
       {current && <DeputyGigPage key={current.id} gig={current} onChanged={onChanged} mine={mine} drafts={memory.drafts} onClose={() => setPicked(null)} waits={waits} />}
     </div>
   );
@@ -795,28 +834,33 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
  * you can make, send. Nothing shows when no poll is open or it can't be read.
  * A passed date is not offered; what was said of it stays in the answer.
  */
-function SubPolls({ token, quiet, late }: { token: string; /** Another button of the card is the lime one. */ quiet?: boolean; /** What is read after the card was drawn may still be put in. */ late: boolean }) {
+function SubPolls({ token, quiet, late, gig }: { token: string; /** Another button of the card is the lime one. */ quiet?: boolean; /** Where one read after the card was drawn goes; undefined: under the card's buttons. */ late: HTMLElement | null | undefined; gig: string }) {
   const t = useT();
-  const [polls, setPolls] = React.useState<SubPoll[]>(() => knownSubPolls(token) ?? []);
-  const [known] = React.useState(() => knownSubPolls(token) !== undefined);
+  const polls = useSubPolls(token) ?? [];
+  const [atFirst] = React.useState(() => new Set((knownSubPolls(token) ?? []).map((p) => p.poll_id)));
   React.useEffect(() => {
-    if (!known && !late) return;
-    let live = true;
-    void readSubPolls(token).then((data) => {
-      if (live && data) setPolls(data);
-    });
-    return () => {
-      live = false;
-    };
-  }, [token, known, late]);
-  if (polls.length === 0) return null;
-  // Read after the card was drawn: under its buttons, so none of them moves.
+    void readSubPolls(token);
+  }, [token]);
+  const cards = (list: SubPoll[]) => list.map((p) => <SubPollCard key={p.poll_id} token={token} poll={p} t={t} quiet={quiet} />);
+  const first = polls.filter((p) => atFirst.has(p.poll_id));
+  const after = polls.filter((p) => !atFirst.has(p.poll_id));
   return (
-    <div className={cn('flex flex-col gap-6', !known && 'order-last')}>
-      {polls.map((p) => (
-        <SubPollCard key={p.poll_id} token={token} poll={p} t={t} quiet={quiet} />
-      ))}
-    </div>
+    <>
+      {first.length > 0 && <div className="flex flex-col gap-6">{cards(first)}</div>}
+      {after.length > 0 &&
+        (late === undefined ? (
+          <div className="order-last flex flex-col gap-6">{cards(after)}</div>
+        ) : (
+          late &&
+          createPortal(
+            <div className="flex flex-col gap-3">
+              <h3 className="bw-h3 [overflow-wrap:anywhere]">{gig}</h3>
+              {cards(after)}
+            </div>,
+            late,
+          )
+        ))}
+    </>
   );
 }
 

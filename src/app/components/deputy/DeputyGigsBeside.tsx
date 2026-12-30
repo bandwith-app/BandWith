@@ -37,12 +37,12 @@ export const DeputyGigsBeside: React.FC<{
   const polls = useOpenPolls(data?.gigs ?? null);
   // The one beside the list stays there, also once the band took it back.
   const gigs = data ? withGone(data.gigs, memory, [memory.beside, picked]) : [];
-  const groups = groupDeputyGigs(gigs, polls);
+  const groups = groupDeputyGigs(gigs, polls?.first);
   const { waiting, booked, other, closed } = groups;
   const rows = [...waiting, ...booked, ...other, ...closed];
   const ids = rows.map((g) => g.id);
   // Not chosen before the polls are read (a moment at most): they say which one, with nothing asked for otherwise.
-  const first = polls ? leadDeputyGig(gigs, polls) ?? rows[0] : undefined;
+  const first = polls ? leadDeputyGig(gigs, polls.first) ?? rows[0] : undefined;
 
   const inFront = useHubInFront();
   const pickBeside = usePickBeside();

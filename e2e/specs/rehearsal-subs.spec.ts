@@ -75,8 +75,11 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
   await app.check('sub: rehearsal card');
   await shot(app, '191-sub');
   // The poll is on the booked gig: its row, after this page on one column.
-  const back = card.getByRole('button', { name: app.t('Back'), exact: true });
-  if (await back.count()) await back.click();
+  // Its Back is on the page, or on the Duo's bar.
+  if ((await card.getAttribute('role')) === 'dialog') {
+    await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+    await expect(card).toHaveCount(0);
+  }
   await app.page.locator('[data-hub-row]').filter({ hasText: 'Nutley Wedding' }).filter({ visible: true }).click();
   await app.settle();
   const poll = app.page.getByRole('group', { name: app.t('When can you rehearse?') }).first();

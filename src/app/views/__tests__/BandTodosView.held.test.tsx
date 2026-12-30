@@ -74,4 +74,28 @@ describe('To-dos on two columns', () => {
     expect(pane()).toHaveTextContent('Book the van');
     expect(button('Mark as done')).toBeTruthy();
   });
+
+  it('the guard against a double tap is each to-do’s own', async () => {
+    show();
+    await act(async () => void fireEvent.click(button('Mark as done')!));
+    fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));
+    await act(async () => void fireEvent.click(button('Mark as done')!));
+    expect(setDone).toHaveBeenCalledTimes(2);
+  });
+
+  it('its gig called off meanwhile, it says that, not that it was removed', () => {
+    const read = show();
+    read([{ ...first, event: { ...first.event, status: 'cancelled' } }, second]);
+    expect(pane()).toHaveTextContent('Bring the in-ear mixer');
+    expect(pane()).not.toHaveTextContent('removed');
+    expect(pane()).toHaveTextContent('Canceled');
+    expect(button('Mark as done')).toBeNull();
+  });
+
+  it('its gig’s date passed meanwhile, it is not said removed', () => {
+    const read = show();
+    read([{ ...first, event: { ...first.event, date: '2020-01-05' } }, second]);
+    expect(pane()).toHaveTextContent('Bring the in-ear mixer');
+    expect(pane()).not.toHaveTextContent('removed');
+  });
 });

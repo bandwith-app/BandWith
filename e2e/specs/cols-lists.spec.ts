@@ -157,9 +157,20 @@ test('@smoke Turned to the other layout, the open to-do, the open request and a 
   await openHubPage(app, 'Sub gigs');
   await pane(app, 'deputy-pane').getByRole('textbox').click();
   await pane(app, 'deputy-pane').getByRole('textbox').fill('I can bring my own amp');
+  // Upright it is the card on top, with no page of its own over it.
+  const top = app.page.getByRole('article', { name: /Jazz Brunch/ }).filter({ visible: true });
   for (let i = 0; i < 2; i++) {
     await turn(app);
-    await expect(pane(app, 'deputy-pane').getByRole('textbox')).toHaveValue('I can bring my own amp');
+    await expect(top).toHaveCount(1);
+    await expect(top.getByRole('textbox')).toHaveValue('I can bring my own amp');
+  }
+  // Another request: its page stays open through the turns. (Nothing typed, or it asks first.)
+  await pane(app, 'deputy-pane').getByRole('textbox').fill('');
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await expect(pane(app, 'deputy-pane')).toContainText(app.t('For {gig}', { gig: 'Nutley Wedding' }));
+  for (let i = 0; i < 2; i++) {
+    await turn(app);
+    await expect(pane(app, 'deputy-pane')).toContainText(app.t('For {gig}', { gig: 'Nutley Wedding' }));
   }
   await app.page.goto('/');
   await app.settle();
