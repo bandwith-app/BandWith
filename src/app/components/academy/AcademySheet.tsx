@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { useCloseOnBack } from '@/lib/overlayBack';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { readAgain } from '@/app/nav/readAgain';
 import { useTheme } from '@/lib/ThemeContext';
 import { academyDevice, academyUrl, type AcademyDevice, type AcademyTarget } from '@/lib/academy';
 import { usePosture } from '@/lib/posture';
@@ -64,7 +65,7 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
   // with the screen it was about (12). Opened again, it starts on its topic.
   useCloseOnNavigate(true, onClose);
   // On two columns the list it was opened from is still there: a row tapped takes its place.
-  useLeavesWithList(true, onClose);
+  useLeavesWithList(true, onClose, { back: () => readAgain({ guide: target }) });
 
   // The URL keeps the device the guide opened on (a new device would reload
   // it); later changes (the Duo opened or folded) are posted to the page,

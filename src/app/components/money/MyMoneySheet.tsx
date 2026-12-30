@@ -56,6 +56,8 @@ const ALL_BANDS = 'all';
 export const MyMoneySheet: React.FC<{
   open: boolean;
   onClose: () => void;
+  /** Opens it again, as it was opened (Back after a notification). */
+  onAgain?: () => void;
   bandId: string;
   bandName?: string | null;
   /** The signed-in member. */
@@ -72,7 +74,7 @@ export const MyMoneySheet: React.FC<{
   zIndex?: number;
   /** The member's bands (187): with more than one, a band chooser with "All bands". `currency`: the band's. */
   bands?: { id: string; name: string; currency?: string | null; former?: boolean; owed?: boolean }[];
-}> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
+}> = ({ open, onClose, onAgain, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
   const laptop = useLaptopPose();
   const thisYear = Number(today.slice(0, 4));
@@ -294,7 +296,7 @@ export const MyMoneySheet: React.FC<{
   };
 
   // Back closes the page first, before the screen beneath it.
-  useLeavesWithList(open, onClose, { ownRow: true });
+  useLeavesWithList(open, onClose, { ownRow: true, back: onAgain });
   useSystemBack(open, () => {
     onClose();
     return true;

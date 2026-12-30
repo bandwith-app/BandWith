@@ -270,3 +270,24 @@ describe('a notification’s page is about to open', () => {
     expect(model).not.toHaveBeenCalled();
   });
 });
+
+describe('a page only read, closed for a notification', () => {
+  it('leaveForNotice gives what opens it again, saying what was shown; nothing when none was', () => {
+    const opened: string[] = [];
+    const Read: React.FC = () => {
+      const [doc, setDoc] = useState<string | null>('Valerie');
+      useLeavesWithList(!!doc, () => setDoc(null), { back: () => doc && opened.push(doc) });
+      return <p>{doc ?? 'closed'}</p>;
+    };
+    const view = render(<Read />);
+    let back: (() => void) | null = null;
+    act(() => {
+      back = leaveForNotice();
+    });
+    expect(screen.getByText('closed')).toBeTruthy();
+    (back as unknown as () => void)();
+    expect(opened).toEqual(['Valerie']);
+    expect(leaveForNotice()).toBeNull();
+    view.unmount();
+  });
+});
