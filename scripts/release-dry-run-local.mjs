@@ -55,7 +55,7 @@ r = await run(FINGERPRINT.replace(/^(BEGIN|ROLLBACK);$/gm, '').replace('AS one;'
 // It must be able to fail.
 const last = early.at(-1), cut = RUN.lastIndexOf(`-- ===== supabase/migrations/${last}_`), end = RUN.indexOf('-- Half way:', cut);
 r = await run(RUN.slice(0, cut) + RUN.slice(end)); ok(/FAILED[^]*nothing saved/.test(r), `without ${last} in it: ${r.slice(0, 200)}`);
-const word = read(`${REPO}/supabase/checks/release-sources.txt`).split(/^# == first half.*$/m)[1].match(/^# until then: ([^,\n]+)/m)?.[1].trim();
+const word = read(`${REPO}/supabase/checks/release-sources.txt`).split(/^# == first half.*$/m)[1].match(/^# until then: (?!col ~)([^,\n]+)/m)?.[1].trim();
 if (word) { const at = RUN.indexOf('The new app on the database of today'); r = await run(RUN.slice(0, at) + RUN.slice(at).replace(`'${word}'`, `'-'`)); ok(/FAILED before the first migration/.test(r), `"${word}" off the "until then" list: ${r.slice(0, 220)}`); }
 r = await run(HALF); ok(/STOPPED[^]*not in/.test(r), `the second file, too early: ${r.slice(0, 120)}`);
 ok(before === (await fingerprint()), 'and none of these saved anything');
