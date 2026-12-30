@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 
 // Two columns: after "Delete item" the right side stays on the deleted one. The next item never takes its
 // place, with its own "Delete item" where the finger is.
+const two = vi.hoisted(() => ({ on: true }));
 vi.mock('@/lib/deviceRegions', async (orig) => {
   const real = await orig<typeof import('@/lib/deviceRegions')>();
-  return { ...real, useRailLayout: () => ({ ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const }) };
+  return { ...real, useRailLayout: () => ({ ...real.useRailLayout(), wide: two.on, rail: false, twoPane: two.on, navDock: 'left' as const }) };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({
@@ -49,9 +50,10 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { InventoryView } from '../InventoryView';
-import { pendingDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
+import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
 
 beforeEach(() => {
+  two.on = true;
   resetDeferredDeletes();
   svc.deleteInventoryItem.mockClear();
   svc.kits = { kits: [], links: [], uses: [] };
@@ -90,5 +92,62 @@ describe('Gear on two columns · deleting the item beside the list', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Pearl snare' }));
     await screen.findByRole('region', { name: 'Pearl snare' });
     expect(screen.queryByText('Fender Twin amp deleted')).toBeNull();
+  });
+
+  const del = () => fireEvent.click(within(shown()).getByRole('button', { name: 'Delete item' }));
+  const undo = async () => act(async () => void undoDelete('gear:inv-1'));
+
+  it('offers no Undo once the delete is final', async () => {
+    await open();
+    del();
+    await screen.findByRole('button', { name: 'Undo' });
+    await act(async () => void (await flushDeletes()));
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(shown()).toHaveTextContent('Fender Twin amp deleted');
+  });
+
+  it('failing, it shows the item again, not "deleted"', async () => {
+    svc.deleteInventoryItem.mockResolvedValueOnce({ error: new Error('refused') });
+    await open();
+    del();
+    await act(async () => void (await flushDeletes()));
+    await waitFor(() => expect(within(shown()).getByRole('button', { name: 'Delete item' })).toBeTruthy());
+    expect(screen.queryByText('Fender Twin amp deleted')).toBeNull();
+  });
+
+  it('Undo from the toast on another tab only puts the row back', async () => {
+    await open();
+    del();
+    fireEvent.click(screen.getByRole('tab', { name: /^kits/i }));
+    // (The pane that was closed has finished leaving.)
+    await waitFor(() => expect(screen.queryByDisplayValue('Fender Twin amp')).toBeNull());
+    await undo();
+    expect(screen.queryByDisplayValue('Fender Twin amp')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /^items/i }));
+    expect(screen.queryByText('Fender Twin amp deleted')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Edit Fender Twin amp' })).toBeTruthy();
+  });
+
+  it('a delete failing after the device turned upright opens nothing', async () => {
+    svc.deleteInventoryItem.mockResolvedValueOnce({ error: new Error('refused') });
+    const view = render(<InventoryView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^items/i }));
+    await screen.findByRole('region', { name: 'Fender Twin amp' });
+    del();
+    two.on = false;
+    view.rerender(<InventoryView onBack={() => {}} bandId="band-1" />);
+    await act(async () => void (await flushDeletes()));
+    expect(await screen.findByRole('button', { name: 'Edit Fender Twin amp' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByDisplayValue('Fender Twin amp')).toBeNull();
+  });
+
+  it('another band does not inherit the deleted page', async () => {
+    const view = render(<InventoryView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^items/i }));
+    await screen.findByRole('region', { name: 'Fender Twin amp' });
+    del();
+    view.rerender(<InventoryView onBack={() => {}} bandId="band-2" />);
+    await waitFor(() => expect(screen.queryByText('Fender Twin amp deleted')).toBeNull());
   });
 });

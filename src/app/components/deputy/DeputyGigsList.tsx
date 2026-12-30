@@ -181,6 +181,17 @@ export const DeputyGigCard: React.FC<{
   }, [rehearsal, gig.token, gig.for_title, gig.setlist, gig.closed]);
   const forTitle = gig.for_title ?? extras?.for_title ?? null;
   const [bookedBefore] = React.useState(() => gig.status === 'available');
+  const ask = useSpotAsk('request');
+  const pollAsked = ask && ask.id === gig.id && ask.parts?.some((p) => p.startsWith('poll:')) ? ask.at : 0;
+  const [pollRead, setPollRead] = React.useState(0);
+  React.useEffect(() => {
+    if (!pollAsked) return;
+    let live = true;
+    void readSubPolls(gig.token).then(() => live && setPollRead(pollAsked));
+    return () => {
+      live = false;
+    };
+  }, [pollAsked, gig.token]);
   const songs = gig.setlist ?? extras?.songs ?? [];
   const saved = gig.reply_note ?? '';
   const [editing, setEditing] = React.useState(() => drafts?.has(gig.id) === true && gig.status !== 'pending');
@@ -433,7 +444,7 @@ export const DeputyGigCard: React.FC<{
         ? !gig.closed && songs.length > 0 && <DeputySetlist songs={songs} title={t('Songs')} />
         : confirmed && !!gig.setlist?.length && <DeputySetlist songs={gig.setlist} />}
 
-      {!rehearsal && confirmed && <SubPolls token={gig.token} quiet={lead && changed} late={headed && bookedBefore ? lateSlot : undefined} gig={deputyGigTitle(gig, t)} />}
+      {!rehearsal && confirmed && <SubPolls gig={gig} quiet={lead && changed} late={headed && bookedBefore ? lateSlot : undefined} />}
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
@@ -546,7 +557,8 @@ export const DeputyGigCard: React.FC<{
     </div>
   );
   return (
-    <article {...spot('request', gig.id)} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className="flex flex-col gap-6 min-w-0">
+    // A notification about its poll: the card isn't lit in the poll's place while that is read.
+    <article {...(pollAsked > pollRead ? {} : spot('request', gig.id))} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className="flex flex-col gap-6 min-w-0">
       {headed && (
         <div className="flex flex-wrap items-start gap-3 min-w-0">
           {gig.event_date && <div className="shrink-0"><BigDate date={gig.event_date} size={56} plain /></div>}
@@ -834,14 +846,15 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
  * you can make, send. Nothing shows when no poll is open or it can't be read.
  * A passed date is not offered; what was said of it stays in the answer.
  */
-function SubPolls({ token, quiet, late, gig }: { token: string; /** Another button of the card is the lime one. */ quiet?: boolean; /** Where one read after the card was drawn goes; undefined: under the card's buttons. */ late: HTMLElement | null | undefined; gig: string }) {
+function SubPolls({ gig, quiet, late }: { gig: DeputyGig; /** Another button of the card is the lime one. */ quiet?: boolean; /** Where one read after the card was drawn goes; undefined: under the card's buttons. */ late: HTMLElement | null | undefined }) {
   const t = useT();
+  const token = gig.token;
   const polls = useSubPolls(token) ?? [];
   const [atFirst] = React.useState(() => new Set((knownSubPolls(token) ?? []).map((p) => p.poll_id)));
   React.useEffect(() => {
     void readSubPolls(token);
   }, [token]);
-  const cards = (list: SubPoll[]) => list.map((p) => <SubPollCard key={p.poll_id} token={token} poll={p} t={t} quiet={quiet} />);
+  const cards = (list: SubPoll[]) => list.map((p) => <SubPollCard key={p.poll_id} token={token} poll={p} t={t} quiet={quiet} spotId={gig.id} />);
   const first = polls.filter((p) => atFirst.has(p.poll_id));
   const after = polls.filter((p) => !atFirst.has(p.poll_id));
   return (
@@ -853,8 +866,12 @@ function SubPolls({ token, quiet, late, gig }: { token: string; /** Another butt
         ) : (
           late &&
           createPortal(
-            <div className="flex flex-col gap-3">
-              <h3 className="bw-h3 [overflow-wrap:anywhere]">{gig}</h3>
+            <div className="flex flex-col gap-3" data-testid="late-poll">
+              {/* Under everything: it says whose it is. */}
+              <div>
+                <h3 className="bw-h3 [overflow-wrap:anywhere]">{deputyGigTitle(gig, t)}</h3>
+                <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{[deputyGigDate(gig.event_date, false), gig.band_name].filter(Boolean).join(' · ')}</p>
+              </div>
               {cards(after)}
             </div>,
             late,
@@ -864,7 +881,7 @@ function SubPolls({ token, quiet, late, gig }: { token: string; /** Another butt
   );
 }
 
-function SubPollCard({ token, poll, t, quiet }: { token: string; poll: SubPoll; t: ReturnType<typeof useT>; quiet?: boolean }) {
+function SubPollCard({ token, poll, t, quiet, spotId }: { token: string; poll: SubPoll; t: ReturnType<typeof useT>; quiet?: boolean; spotId: string }) {
   const [picked, setPicked] = React.useState<string[]>(poll.my_option_ids);
   const [sent, setSent] = React.useState(poll.answered);
   const [busy, setBusy] = React.useState(false);
@@ -901,7 +918,7 @@ function SubPollCard({ token, poll, t, quiet }: { token: string; poll: SubPoll; 
     setBusy(false);
   };
   return (
-    <section role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
+    <section {...spot('request', spotId, `poll:${poll.poll_id}`)} role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
       <h3 className="bw-label-md">{t('When can you rehearse?')}</h3>
       <div className="flex flex-col gap-2">
         {poll.options.map((o) => {

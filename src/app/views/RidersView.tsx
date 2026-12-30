@@ -143,7 +143,7 @@ const STAGE_WAIT_MS = 2000;
  * The next gig's card over the list. It is drawn once its stage is read, a moment at most, so that the plot, its key
  * under it too, never pushes what is tapped. Read later than that, the plot goes under the rows.
  */
-const NextGig: React.FC<GigStageProps & { words: React.ReactNode; label: string; rows: React.ReactNode; /** Changes when the stage was edited. */ drawn: number }> = ({ words, label, rows, drawn, ...props }) => {
+const NextGig: React.FC<GigStageProps & { /** Its title and day, over a plot that lands under the rows. */ name: string; words: React.ReactNode; label: string; rows: React.ReactNode; /** Changes when the stage was edited. */ drawn: number }> = ({ name, words, label, rows, drawn, ...props }) => {
   const { state, reading } = useGigStage({ ...props, preview: true });
   const [waited, setWaited] = useState(false);
   useEffect(() => {
@@ -169,7 +169,13 @@ const NextGig: React.FC<GigStageProps & { words: React.ReactNode; label: string;
         {!late && preview}
       </section>
       {rows}
-      {late && !reading && <div className="rounded-[24px] bg-card text-card-foreground p-5">{preview}</div>}
+      {/* Far from its card: under its name, and only when there is a plot or a reason to say. */}
+      {late && !reading && (!!state.stage?.plots?.[0]?.items.length || !!state.error) && (
+        <div className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-3" data-testid="rider-late-stage">
+          <h3 className="bw-h3 [overflow-wrap:anywhere]">{name}</h3>
+          {preview}
+        </div>
+      )}
     </>
   );
 };
@@ -367,7 +373,7 @@ export const RidersView: React.FC<{
     <>
       <SavedCopyLine savedAt={savedAt} />
       {next && !laptop && !two ? (
-        <NextGig key={next.g.id} gig={next.g} band={band} units={units} isAdmin={isAdmin} userId={userId} words={nextText} label={t('Next to do')} rows={under} drawn={drawn} />
+        <NextGig key={next.g.id} name={`${next.g.title} · ${when(next.g)}`} gig={next.g} band={band} units={units} isAdmin={isAdmin} userId={userId} words={nextText} label={t('Next to do')} rows={under} drawn={drawn} />
       ) : (
         under
       )}
@@ -415,6 +421,23 @@ export const RidersView: React.FC<{
   /** Only with nothing to show beside: the first gig is what is missing. */
   const newGig = isAdmin && onNewGig && gigs?.length === 0 ? <BottomAction words={t('New gig')} icon={<Plus />} onClick={onNewGig} /> : null;
 
+  /** No gig to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
+  const start = gigs === null
+    ? failed
+      ? { title: t('Riders & stage'), children: <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} /> }
+      : undefined
+    : gigs.length === 0
+      ? {
+          title: t('No gigs coming up'),
+          line: t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.'),
+          rows: isAdmin
+            ? [{ icon: <ScrollText />, title: t('Band rider'), line: t('The one new gigs start from'), onClick: () => setBandOpen(true) }]
+            : mine.length > 0
+              ? [{ icon: <Mic2 />, title: t('Input list'), line: toChoose ? t('Say how you plug in') : undefined, onClick: () => setListOpen(true) }]
+              : undefined,
+        }
+      : undefined;
+
   return (
     <>
       {two ? (
@@ -426,6 +449,7 @@ export const RidersView: React.FC<{
           primary={newGig ? () => newGig : undefined}
           detailOpen={!!litId}
           waiting={gigs === null && !failed}
+          start={start}
           data-testid="band-riders"
         >
           <div className="flex flex-col gap-8">{list}</div>

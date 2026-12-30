@@ -1,7 +1,7 @@
 /** Riders & stage (2.0): one thing to do now, each gig once, and what the venue answered. */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react';
 
 const laptop = vi.hoisted(() => ({ on: false }));
 const wide = vi.hoisted(() => ({ on: false }));
@@ -98,6 +98,37 @@ describe('Riders & stage', () => {
     expect(next).toHaveTextContent('You’re offline. The stage plot loads when you’re back online.');
     stage.error = null;
     stage.online = true;
+  });
+});
+
+describe('Riders & stage, the next gig’s plot read late', () => {
+  const readLate = async (error: string | null) => {
+    vi.useFakeTimers();
+    stage.settled = false;
+    h.answer = { data: [gig('g1', 'Rooftop Session', '2099-01-05')], error: null };
+    const props = { onBack: () => {}, band, isAdmin: true, userId: 'me', askWho: 'Ask Leo M.' };
+    const view = render(<RidersView {...props} />);
+    await act(async () => {});
+    await act(async () => void vi.advanceTimersByTime(2000));
+    vi.useRealTimers();
+    stage.settled = true;
+    stage.error = error;
+    view.rerender(<RidersView {...props} />);
+    stage.error = null;
+  };
+
+  it('no plot: nothing is added under the rows', async () => {
+    await readLate(null);
+    expect(screen.getByTestId('rider-next')).toBeTruthy();
+    expect(screen.queryByText('No stage plot yet.')).toBeNull();
+    expect(screen.queryByTestId('rider-late-stage')).toBeNull();
+  });
+
+  it('what it has to say is under its gig’s name', async () => {
+    stage.online = false;
+    await readLate('Could not load the rider & stage.');
+    stage.online = true;
+    expect(screen.getByTestId('rider-late-stage')).toHaveTextContent(/Rooftop Session.*You’re offline/);
   });
 });
 

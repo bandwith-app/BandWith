@@ -45,7 +45,7 @@ import { comingGearGigs, NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
-import { flushDeletes, isDeleting, scheduleDelete, undoDelete } from '@/lib/deferredDelete';
+import { flushDeletes, isDeleting, scheduleDelete, undoDelete, useDeferredDeletes } from '@/lib/deferredDelete';
 import { gearSeen, kitSeen } from '@/lib/services/deleteUses';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -175,7 +175,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   /** 12-20 feedback case 266: a row the user can't change, opened to read (where, notes). */
   const [viewing, setViewing] = useState<InventoryItem | null>(null);
   /** Deleted from beside the list: the right side stays on it until a row is picked, so no other "Delete item" lands under the finger. */
-  const [gone, setGone] = useState<{ item: InventoryItem; undo: boolean } | null>(null);
+  const [gone, setGone] = useState<InventoryItem | null>(null);
   const goneRef = useRef(gone);
   goneRef.current = gone;
   const openRef = useRef<(item: InventoryItem) => void>(() => {});
@@ -183,6 +183,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const [justAdded, setJustAdded] = useState<string | null>(null);
   /** Two columns, the items: one is always open beside them. The one that opened by itself, until it is touched. */
   const itemsBeside = beside && tab === 'items';
+  // Left behind (another tab, upright, another band), the "deleted" page is over.
+  useLayoutEffect(() => setGone(null), [itemsBeside, bandId]);
+  /** Undo is offered only while the delete still waits. */
+  const { pending: waitingDeletes } = useDeferredDeletes();
   const [byItself, setByItself] = useState<string | null>(null);
   useRestingTouch(!!byItself, () => setByItself(null));
   /** Case 268: "Delete {kit}?" naming the upcoming gigs that use it (null: they couldn't be read). */
@@ -636,13 +640,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       setListError(userMessage(error, t('Could not delete the item.')));
       return;
     }
-    if (itemsBeside && openItemId === item.id) setGone({ item, undo: false });
+    if (itemsBeside && openItemId === item.id) setGone(item);
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setEditing((cur) => (cur && (cur as InventoryItem).id === item.id ? null : cur));
   };
 
   const deleteItemWithUndo = (item: InventoryItem) => {
-    if (itemsBeside && openItemId === item.id) setGone({ item, undo: true });
+    if (itemsBeside && openItemId === item.id) setGone(item);
     // Another one open beside the list, or gear being added, stays as it is.
     setEditing((cur) => (cur && cur !== 'new' && cur.id === item.id ? null : cur));
     setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -660,8 +664,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         setItems((prev) =>
           prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),
         );
-        // Back beside the list, where it was deleted from.
-        if (goneRef.current?.item.id === item.id) {
+        // Still beside the list, where it was deleted from: shown again there. Elsewhere, only its row is back.
+        if (goneRef.current?.id === item.id) {
           setGone(null);
           setByItself(item.id);
           openRef.current(item);
@@ -846,12 +850,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     !viewing &&
     !detailInFront &&
     createPortal(
-      <div className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden" role="region" aria-label={gone.item.name} data-testid="gear-item-gone">
-        <PaneHead title={gone.item.name} />
+      <div className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden" role="region" aria-label={gone.name} data-testid="gear-item-gone">
+        <PaneHead title={gone.name} />
         <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full flex flex-col gap-4">
-          <p role="status" className="bw-body-lg [overflow-wrap:anywhere]">{t('{name} deleted', { name: gone.item.name })}</p>
-          {gone.undo && (
-            <PillButton variant="outline" fullWidth={false} className="self-start" onClick={() => undoDelete(`gear:${gone.item.id}`)}>
+          <p role="status" className="bw-body-lg [overflow-wrap:anywhere]">{t('{name} deleted', { name: gone.name })}</p>
+          {waitingDeletes.some((d) => d.key === `gear:${gone.id}`) && (
+            <PillButton variant="outline" fullWidth={false} className="self-start" onClick={() => undoDelete(`gear:${gone.id}`)}>
               {t('Undo')}
             </PillButton>
           )}

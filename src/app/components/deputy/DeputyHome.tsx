@@ -44,11 +44,11 @@ const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> =
   // A push tapped while here: this is already the screen, just refresh.
   React.useEffect(() => {
     const onNavigate = (ev: Event) => {
-      const d = (ev as CustomEvent).detail as { requestId?: string; notificationId?: string } | undefined;
+      const d = (ev as CustomEvent).detail as { requestId?: string; pollId?: string; notificationId?: string } | undefined;
       if (d?.notificationId) void markAsRead(d.notificationId);
       window.dispatchEvent(new CustomEvent('bw:refresh-deputy-gigs'));
       clearSpot();
-      if (d?.requestId) askSpot({ kind: 'request', id: d.requestId });
+      if (d?.requestId) askSpot({ kind: 'request', id: d.requestId, ...(d.pollId ? { parts: [`poll:${d.pollId}`] } : {}) });
     };
     window.addEventListener('push-navigate', onNavigate);
     return () => window.removeEventListener('push-navigate', onNavigate);

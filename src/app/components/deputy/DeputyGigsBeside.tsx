@@ -68,6 +68,15 @@ export const DeputyGigsBeside: React.FC<{
   }, [asked?.at]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const bands = data?.bands.map((b) => b.band_name) ?? [];
+  const none = t('No requests right now. When a band asks you to play, it shows up here and you get a notification.');
+  /** No request to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
+  const start = !data
+    ? error
+      ? { children: <LoadFailed message={t('Couldn’t load your sub gigs')} onRetry={onRetry} /> }
+      : undefined
+    : rows.length === 0
+      ? { line: none }
+      : undefined;
   return (
     <>
       <HubLayout
@@ -78,6 +87,7 @@ export const DeputyGigsBeside: React.FC<{
         context={bands.length > 0 ? t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') }) : undefined}
         detailOpen={!!current}
         waiting={(!data && !error) || (rows.length > 0 && !polls)}
+        start={start}
       >
         <div className="flex flex-col gap-6 empty:hidden">{notices}</div>
         {!data ? (
@@ -86,7 +96,7 @@ export const DeputyGigsBeside: React.FC<{
           <SkeletonRows lead="date" />
         ) : rows.length === 0 ? (
           <EmptyState>
-            <span data-tour="deputy-requests">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</span>
+            <span data-tour="deputy-requests">{none}</span>
           </EmptyState>
         ) : (
           <DeputyGigRows groups={groups} polls={polls} lit={current?.id} onPick={(id) => (id === current?.id ? setPicked(id) : pickBeside(() => setPicked(id)))} />

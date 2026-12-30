@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { DeputyGigsList } from '../DeputyGigsList';
 import { forgetSubPolls } from '../useOpenPolls';
 import type { DeputyGig } from '@/lib/services/deputies';
+import { notificationTarget } from '@/lib/notificationRouting';
 import { listSubPolls } from '@/lib/services/rehearsalSubs';
 import { askSpot, clearSpot } from '@/lib/spotlight';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
@@ -93,5 +94,51 @@ describe('the card on top', () => {
     const card = screen.getByRole('article');
     expect(card).toHaveAccessibleName(/Jazz Brunch/);
     expect(within(card).queryByRole('button', { name: "I'm in" })).toBeNull();
+  });
+
+  it('a late poll under the rows says which band and date, and its notification lights the poll itself', async () => {
+    vi.useFakeTimers();
+    let answer!: (v: { data: (typeof poll)[]; error: null }) => void;
+    vi.mocked(listSubPolls).mockReturnValue(new Promise((done) => (answer = done)));
+    render(<Screen start={[booked, gig('g2', 'Harbor Lights', { status: 'unavailable' })]} />);
+    await act(async () => void vi.advanceTimersByTime(2000));
+    vi.useRealTimers();
+    await act(async () => answer({ data: [poll], error: null }));
+    const said = await asked();
+    expect(said.closest('[data-testid="late-poll"]')).toHaveTextContent(/The Hudson Line/);
+    expect(said.closest('[data-testid="late-poll"]')).toHaveTextContent(/Jan 5/);
+    expect(said.closest('[data-spot="request"]')).toHaveAttribute('data-spot-id', 'g1');
+    expect(said.closest('[data-spot="request"]')).toHaveAttribute('data-spot-part', 'poll:p');
+  });
+
+  it('a notification about a poll not read yet waits for it', async () => {
+    let answer!: (v: { data: (typeof poll)[]; error: null }) => void;
+    vi.mocked(listSubPolls).mockReturnValue(new Promise((done) => (answer = done)));
+    render(<Screen start={[booked]} />);
+    await screen.findByRole('article', {}, { timeout: 3000 });
+    const data = { deputy_request_id: 'g1', kind: 'poll', poll_id: 'p' };
+    const target = notificationTarget('deputy_request', data)!;
+    await act(async () => void askSpot(target.focus!));
+    expect(target).toMatchObject({ screen: 'deputyGigs', requestId: 'g1', pollId: 'p' });
+    // Nothing to light meanwhile: not the card in its place.
+    expect(document.querySelector('[data-spot="request"]')).toBeNull();
+    await act(async () => answer({ data: [poll], error: null }));
+    await vi.waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot-part', 'poll:p'), { timeout: 4000 });
+  });
+
+  it.each([
+    ['no poll', { data: [], error: null }],
+    ['not readable', { data: [], error: new Error('offline') }],
+  ])('a row read late with %s keeps no empty line', async (_, late) => {
+    vi.useFakeTimers();
+    let answer!: (v: { data: []; error: Error | null }) => void;
+    vi.mocked(listSubPolls).mockReturnValue(new Promise((done) => (answer = done)));
+    render(<Screen start={[gig('g1', 'Jazz Brunch'), gig('g2', 'Harbor Lights', { status: 'available' })]} />);
+    await act(async () => void vi.advanceTimersByTime(2000));
+    const row = screen.getByRole('button', { name: /^Harbor Lights/ });
+    expect(row).toHaveTextContent('When can you rehearse?');
+    vi.useRealTimers();
+    await act(async () => answer(late as never));
+    await vi.waitFor(() => expect(row).not.toHaveTextContent('When can you rehearse?'));
   });
 });

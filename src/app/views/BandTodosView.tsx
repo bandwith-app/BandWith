@@ -283,6 +283,21 @@ export const BandTodosView: React.FC<{
       {t('Add to-do')}
     </PillButton>
   );
+  /** Why there is nothing, and how it starts: in the list and, with two columns, beside it. */
+  const emptyTitle = groups && groups.done.length > 0 ? t('All done') : t('Nothing to do yet');
+  const emptyLine = !canEdit
+    ? t('What the band has to do for each gig shows here. The admins write it: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })
+    : targets.length > 0
+      ? t('Write what a gig still needs, who does it and by when. Everyone sees theirs first.')
+      : t('To-dos belong to a gig or a rehearsal. Add the first one, then write what it needs.');
+  /** Nothing to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
+  const start = !groups
+    ? failed
+      ? { title: t('To-dos'), children: <LoadFailed message={t('Couldn’t load the to-dos')} onRetry={() => void reload()} /> }
+      : undefined
+    : nothing
+      ? { title: emptyTitle, line: emptyLine }
+      : undefined;
   const newEvent = <BottomAction words={t('Create')} about={t('New gig or rehearsal')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={onNewEvent} />;
   const list = (
     <>
@@ -296,13 +311,7 @@ export const BandTodosView: React.FC<{
     ) : (
       <>
         {nothing ? (
-          <EmptyState title={groups.done.length > 0 ? t('All done') : t('Nothing to do yet')}>
-            {!canEdit
-              ? t('What the band has to do for each gig shows here. The admins write it: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })
-              : targets.length > 0
-                ? t('Write what a gig still needs, who does it and by when. Everyone sees theirs first.')
-                : t('To-dos belong to a gig or a rehearsal. Add the first one, then write what it needs.')}
-          </EmptyState>
+          <EmptyState title={emptyTitle}>{emptyLine}</EmptyState>
         ) : (
           <>
             <section className="flex flex-col gap-3" aria-label={t('Yours', { context: 'todos' })}>
@@ -363,6 +372,7 @@ export const BandTodosView: React.FC<{
           primary={add && groups ? (variant) => addButton(current && beside ? 'outline' : variant) : firstEvent ? () => newEvent : undefined}
           detailOpen={!!current}
           waiting={!groups && !failed}
+          start={start}
           onCloseDetail={() => setPicked(null)}
           data-testid="band-todos"
         >
