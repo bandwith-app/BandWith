@@ -8,7 +8,7 @@ import { useBandPencil, useMyMarks } from '@/lib/songPage/myMarks';
 import { useBandMarks } from '@/lib/songPage/prefs';
 import { onStageNow } from '@/lib/onStage';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
-import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
+import { INK_OF, putOn, rowsBetween, UNDER_OF, WHOSE, whoseOf, type Whose, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
 import { songLineRefs } from '@/lib/personalNotes';
 import { SongOverScope, useOuterOver, useSongOver } from '@/app/components/ui/SongOver';
 import type { NoteBox } from '@/app/components/score/ScoreSheet';
@@ -16,7 +16,7 @@ import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { cn } from '@/app/components/ui/utils';
 import { Hand } from './Hand';
 import { Again, colorOf, FreeLine, Highlight, Ink, letterOf, type Letter } from './ink';
-import { useToolName } from './toolName';
+import { useToolName, useWhoseName } from './toolName';
 import { PencilContext, withTyped } from './usePencil';
 import '@/styles/song-reading.css';
 
@@ -118,6 +118,7 @@ interface LayerProps {
 const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS, still: held = false, bandOnly = false }) => {
   const tr = useT();
   const nameOf = useToolName();
+  const whoseName = useWhoseName();
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
   const song = React.useContext(MarksSong);
@@ -303,12 +304,14 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   const overWords = view === 'words' ? '' : undefined;
   const overInk = view === 'score' ? '' : undefined;
   const aimColor = forBand ? BLUE : PINK;
-  /** The band's highlights keep their color, with a blue line under them: told apart without the color alone. */
-  const lines = highlights.filter((d) => d.src.band && !d.src.unsent).flatMap((d) => d.shapes);
-  /** Whose ink: what the band didn't take is in neither color. */
-  const inkOf = (m: PencilMark) => (m.unsent ? 'unsent' : m.band ? 'band' : 'mine');
-  const heard = (whose: 'band' | 'unsent' | 'mine') => shown.drawn.filter((d) => inkOf(d.src) === whose);
-  const dashed = highlights.filter((d) => d.src.unsent).flatMap((d) => d.shapes);
+  const heard = (whose: Whose) => shown.drawn.filter((d) => whoseOf(d.src) === whose);
+  /** Under each of the band's marks, highlights too: its line. Under a stroke by hand it stands clear: on a flat one the two would read as one. */
+  const under = (whose: Whose) => (UNDER_OF[whose] ? drawn.filter((d) => whoseOf(d.src) === whose && d.k !== 'text').flatMap((d) => {
+    if (!d.pts?.length) return d.shapes;
+    const xs = d.pts.map((p) => p[0]);
+    const y = Math.max(...d.pts.map((p) => p[1]));
+    return [{ x: Math.min(...xs), y, w: Math.max(...xs) - Math.min(...xs), h: 6 }];
+  }) : []);
   return (
     // Live is black in light mode too.
     <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', (scope?.stage || (bandOnly && onStageNow())) && 'dark')}>
@@ -326,16 +329,15 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
           <Again letters={letters} />
         </div>
       )}
-      {(['band', 'unsent', 'mine'] as const).map((whose) => (
-        <div key={whose} aria-hidden data-band-ink={whose === 'band' ? '' : undefined} data-unsent-ink={whose === 'unsent' ? '' : undefined} className={cn('absolute inset-0', whose === 'unsent' && 'text-muted-foreground')} style={whose === 'unsent' ? undefined : { color: `var(--accent-${whose === 'band' ? 'rehearsal' : 'personal'}-ink)` }}>
-          {inks.filter((d) => inkOf(d.src) === whose).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
-          {whose === 'band' && lines.map((s, i) => <span key={`line ${i}`} data-band-line className="absolute block h-[3px] rounded-full bg-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
-          {whose === 'unsent' && dashed.map((s, i) => <span key={`line ${i}`} data-unsent-line className="absolute block border-t-[3px] border-dashed border-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
+      {WHOSE.map((whose) => (
+        <div key={whose} aria-hidden data-band-ink={whose === 'band' ? '' : undefined} data-unsent-ink={whose === 'unsent' ? '' : undefined} className="absolute inset-0" style={{ color: INK_OF[whose] }}>
+          {inks.filter((d) => whoseOf(d.src) === whose).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} whose={whose} />)}
+          {under(whose).map((s, i) => <span key={`line ${i}`} {...{ [`data-${whose}-line`]: '' }} className="absolute block border-t-[3px] border-current" style={{ left: s.x, top: s.y + s.h, width: s.w, borderTopStyle: UNDER_OF[whose]! }} />)}
           {line && whose === (forBand ? 'band' : 'mine') && <FreeLine pts={line} />}
         </div>
       ))}
-      {(['band', 'unsent', 'mine'] as const).map((whose) => heard(whose).length > 0 && (
-        <ul key={whose} className="sr-only" aria-label={whose === 'band' ? tr('The band’s marks') : whose === 'unsent' ? tr('Not sent to the band') : tr('My pencil')}>
+      {WHOSE.map((whose) => heard(whose).length > 0 && (
+        <ul key={whose} className="sr-only" aria-label={whoseName(whose)}>
           {heard(whose).map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
         </ul>
       ))}

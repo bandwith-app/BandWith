@@ -67,7 +67,7 @@ export const DUO_CLOSED_P: DuoRegions = {
   division: null,
   hinge: { status: 'closed', angle: 0 },
 };
-const DUO_CLOSED_L: DuoRegions = {
+export const DUO_CLOSED_L: DuoRegions = {
   status: { x: 594, y: 384, w: 84, h: 82, edge: 'bottom' },
   division: null,
   hinge: { status: 'closed', angle: 0 },
@@ -87,7 +87,7 @@ export const DUO_LAPTOP: DuoRegions = {
   hinge: { status: 'partial', angle: 100 },
 };
 // Open flat, upright: one tall pane, the clock block top-right.
-const DUO_OPEN: DuoRegions = {
+export const DUO_OPEN: DuoRegions = {
   status: { x: 585, y: 0, w: 84, h: 82, edge: 'right' },
   division: null,
   hinge: { status: 'open', angle: 180 },

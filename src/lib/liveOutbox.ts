@@ -20,6 +20,9 @@ export interface OrderRow {
   song_id: string;
   position: number;
   set_number: number;
+  /** The set's own name and the Spares mark (366), when the setlist has any. */
+  set_name?: string | null;
+  spare?: boolean;
 }
 
 /** A setlist as it was seen, in play order. */
@@ -164,9 +167,11 @@ const keyOf = (userId: string) => `${KEY_PREFIX}${userId}`;
 
 /**
  * The band's pencil waits apart: a page still open on the version before would send it as the person's own
- * (it doesn't know `band`), and stops at a kind it doesn't know. It never reads this key.
+ * (it doesn't know `band`), and stops at a kind it doesn't know. The name is one that page never reads and
+ * keeps through every wipe (the refused lists' prefix), also when a newer one signs out; an account
+ * deleted takes it (the id at the end).
  */
-const bandKeyOf = (userId: string) => `${KEY_PREFIX}band:${userId}`;
+const bandKeyOf = (userId: string) => `bw:live_refused:band-waiting:${userId}`;
 const forBand = (op: { kind: string }) => op.kind === 'marks' && !!(op as { band?: true }).band;
 
 const listAt = <T,>(key: string): T[] => {

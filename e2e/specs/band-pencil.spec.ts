@@ -67,7 +67,8 @@ test('each list has its own eraser and Undo; members read the bandâ€™s and canâ€
   await tool(app, 'marker');
   await tapAt(app, 1);
   await expect(marks(app, true)).toHaveCount(2);
-  await expect(songPage(app).locator('[data-band-line]')).toHaveCount(1);
+  // The circle and the highlight: each has the band's line under it, never told by the color alone.
+  await expect(songPage(app).locator('[data-band-line]')).toHaveCount(2);
   await expect(songPage(app).locator('[data-band-ink]').first()).toHaveCSS('color', /rgb\((1, 71, 255|111, 149, 255)\)/);
 
   await who(app, 'Only me').click();
