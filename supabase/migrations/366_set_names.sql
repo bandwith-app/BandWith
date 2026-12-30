@@ -11,8 +11,9 @@
 --
 -- bw_save_setlist_songs (188, 340) reads two more fields of each entry:
 --   "set_name", "spare"   written with the rest. Sent: an entry that has either key says both.
--- A list that names neither (an older app, Stage's order) keeps the marks with their set: each set as it was gives its
--- name or spares mark to the set now holding most of its songs, so a set moved, or a song added or moved, keeps them.
+-- A list that names neither (an older app) keeps a name with its set (the set now holding most of its songs), so a
+-- set moved, or a song added or moved, keeps it. The Spares are kept only where no played song went in (in doubt a
+-- song is played), and there is never more than one.
 -- "expected" entries that carry them are checked too (another admin named the set meanwhile: a conflict).
 --
 -- Subs' pages get them (298's extras, 291's rehearsal page); songs taken into another band keep them (326). The
@@ -138,6 +139,7 @@ DECLARE
   r record;
   v_old int[] := '{}';
   v_marks jsonb := '{}';
+  v_spare int;
 BEGIN
   -- The list says: as sent.
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_plan) x WHERE (x ->> 'has_marks')::boolean) THEN
@@ -152,21 +154,20 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_prev) x WHERE x ->> 'set_name' IS NOT NULL OR x ->> 'spare' = 'true') THEN
     RETURN;
   END IF;
-  -- Each set as it was goes with the set now holding most of its songs, one to one; one with none of its songs left
-  -- anywhere, with the set of the same number. Every row of a set then has its set's marks, or none.
+  -- Names follow the songs: each set of before that was not the Spares goes with the set now holding most of them,
+  -- one to one; one with none of its songs left anywhere, with the set of the same number.
   FOR r IN
     WITH was AS (
-      SELECT p.id, p.set_number, p.set_name, p.spare
+      SELECT p.id, p.set_number, p.set_name
         FROM jsonb_to_recordset(p_prev) AS p(id uuid, set_number int, set_name text, spare boolean)
+       WHERE p.spare IS NOT TRUE
     ), o AS (
-      SELECT w.set_number AS n,
-             mode() WITHIN GROUP (ORDER BY w.set_name) AS set_name,
-             CASE WHEN count(*) FILTER (WHERE w.spare) * 2 >= count(*) THEN true END AS spare
+      SELECT w.set_number AS n, mode() WITHIN GROUP (ORDER BY w.set_name) AS set_name
         FROM was w GROUP BY w.set_number
     ), now_sets AS (
       SELECT DISTINCT coalesce(ss.set_number, 1) AS n FROM public.setlist_songs ss WHERE ss.setlist_id = p_setlist_id
     ), pairs AS (
-      SELECT o.n AS old_n, s.n AS new_n, o.set_name, o.spare,
+      SELECT o.n AS old_n, s.n AS new_n, o.set_name,
              (SELECT count(*) FROM was w JOIN public.setlist_songs ss ON ss.id = w.id
                WHERE w.set_number = o.n AND ss.setlist_id = p_setlist_id AND coalesce(ss.set_number, 1) = s.n) AS shared
         FROM o CROSS JOIN now_sets s
@@ -176,14 +177,24 @@ BEGIN
   LOOP
     CONTINUE WHEN r.old_n = ANY (v_old) OR v_marks ? r.new_n::text;
     v_old := v_old || r.old_n;
-    v_marks := v_marks || jsonb_build_object(r.new_n::text, jsonb_build_object('set_name', r.set_name, 'spare', r.spare));
+    v_marks := v_marks || jsonb_build_object(r.new_n::text, r.set_name);
   END LOOP;
-  UPDATE public.setlist_songs ss
-     SET set_name = v_marks -> coalesce(ss.set_number, 1)::text ->> 'set_name',
-         spare = (v_marks -> coalesce(ss.set_number, 1)::text ->> 'spare')::boolean
+  -- In doubt a song is played (the spares are not): a set is the Spares only when it has songs that were spares and
+  -- none that was played. A mix of the two is a normal set. Never two: the one with most of them, then the last.
+  SELECT coalesce(ss.set_number, 1) INTO v_spare
+    FROM public.setlist_songs ss
+    LEFT JOIN jsonb_to_recordset(p_prev) AS p(id uuid, spare boolean) ON p.id = ss.id
    WHERE ss.setlist_id = p_setlist_id
-     AND (ss.set_name IS DISTINCT FROM v_marks -> coalesce(ss.set_number, 1)::text ->> 'set_name'
-       OR ss.spare IS DISTINCT FROM (v_marks -> coalesce(ss.set_number, 1)::text ->> 'spare')::boolean);
+   GROUP BY 1
+  HAVING count(*) FILTER (WHERE p.spare) > 0 AND count(*) FILTER (WHERE p.id IS NOT NULL AND p.spare IS NOT TRUE) = 0
+   ORDER BY count(*) FILTER (WHERE p.spare) DESC, 1 DESC
+   LIMIT 1;
+  UPDATE public.setlist_songs ss
+     SET set_name = CASE WHEN coalesce(ss.set_number, 1) IS DISTINCT FROM v_spare THEN v_marks ->> coalesce(ss.set_number, 1)::text END,
+         spare = CASE WHEN coalesce(ss.set_number, 1) = v_spare THEN true END
+   WHERE ss.setlist_id = p_setlist_id
+     AND (ss.set_name IS DISTINCT FROM CASE WHEN coalesce(ss.set_number, 1) IS DISTINCT FROM v_spare THEN v_marks ->> coalesce(ss.set_number, 1)::text END
+       OR ss.spare IS DISTINCT FROM CASE WHEN coalesce(ss.set_number, 1) = v_spare THEN true END);
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_setlist_set_marks(uuid, jsonb, jsonb) FROM PUBLIC, anon, authenticated;
