@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ClipboardTextPlugin.class);
         registerPlugin(MailPlugin.class);
         registerPlugin(QuietLivePlugin.class);
+        registerPlugin(StoreReviewPlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
         new LaunchScreen(this).handOver();

@@ -10709,6 +10709,8 @@ const dict: Dictionary = {
   "Nothing to learn, fix or sign, and no to-do due this week.": "Nichts zu lernen, zu reparieren oder zu unterschreiben, und keine Aufgabe diese Woche fällig.",
   "What this page shows": "Was diese Seite zeigt",
   "You & settings": "Du & Einstellungen",
+  "Leave a review": "Bewertung schreiben",
+  "rate, rating, stars, feedback": "bewerten, Rezension, Sterne, Feedback, Meinung",
 };
 
 export default dict;

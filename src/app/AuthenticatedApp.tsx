@@ -325,6 +325,7 @@ import { giveAnswer, givenAnswers as givenNow, givenId, sendAnswerNow, undoAnswe
 import { isOnHome, useHomeAsks, useLaunchAsk, useOffHome } from "@/lib/homeAsks";
 import { subDroppedMessage } from "@/lib/offline/subAnswers";
 import { spendAutoTurn, useAutoBlock, useAutoTurn } from "@/lib/autoOpen";
+import { useReviewAsk } from "@/app/hooks/useReviewAsk";
 import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
 import { useInboxPolls } from "@/app/hooks/useInboxPolls";
 import { toLocalDateString } from "@/lib/dates";
@@ -3190,6 +3191,15 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const appLockAsk = useAppLockAsk();
   const appLockTurn = useAutoTurn('app-lock', 'permission', appLockAsk.due, { gate: onHomeNow });
   const askAppLockOpen = useAppLockAskOpen(appLockAsk, askBlocked || !appLockTurn);
+  // The store's review card, the day after a gig or a rehearsal: the last in line (lib/reviewAsk).
+  useReviewAsk({
+    userId: user?.id,
+    accountCreatedAt: user?.created_at,
+    events,
+    ready: tourReady && !bandsLoading && lineupsRead.ids.size > 0 && !lineupsRead.failed,
+    onHome: activeTab === 'Home' && onHomeNow,
+    blocked: askBlocked || !!urgentNotification || !!launchAsk || showAdminTour || whatsNewOpen || financePending.length > 0 || analyticsAsk.due || appLockAsk.due || siteSetlistFirst.waits,
+  });
 
   // The invite and join cards: not over a page. Beside Home's next gig they still show (297), never beside a chat.
   const cardsHidden = !!nav.top.hub || (!!nav.top.detail && (!twoPane || nav.top.detail.id === 'chat')) || isCreateEventOpen;

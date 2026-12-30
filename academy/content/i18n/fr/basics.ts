@@ -1070,6 +1070,7 @@ const basics: AreaText = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Aide et assistance** (dans **Groupe**) contient **BandWith Academy** (ces guides, dans ta langue), **Revoir la visite** et **Contact et FAQ** : la page d’aide avec la connexion, rejoindre un groupe, utiliser BandWith hors ligne, tes données et comment nous écrire. Elle est incluse dans l’app, donc elle s’ouvre aussi hors ligne." },
+        { type: "p", text: "**Laisser un avis**, en dessous sur la page **Groupe**, ouvre la page de ton store pour en écrire un (sur ordinateur, tu choisis le store)." },
         { type: "p", text: "Le **?** en haut d’Accueil, de Chat et de Calendrier ouvre le guide de cet écran." },
         { type: "p", text: "Les **Conditions d’utilisation** et la **Politique de confidentialité** se trouvent dans **Confidentialité et compte**, avec un lien depuis le formulaire d’inscription." },
         { type: "p", text: "**À propos** montre le logo BandWith et la version (**Version** suivi du numéro). La page Groupe l’affiche aussi tout en bas. Donne ce numéro quand tu signales un problème." },

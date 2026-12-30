@@ -1065,6 +1065,7 @@ const basics: AreaText = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Ayuda y soporte** (en **Banda**) tiene **BandWith Academy** (estas guías, en tu idioma), **Ver el tour otra vez** y **Contacto y preguntas frecuentes**: la página de ayuda con cómo entrar, cómo unirte a una banda, cómo usar BandWith sin conexión, tus datos y cómo escribirnos. Viene con la app, así que también se abre sin conexión." },
+        { type: "p", text: "**Deja una reseña**, debajo en la página **Banda**, abre la página de tu tienda para escribirla (en el ordenador eliges la tienda)." },
         { type: "p", text: "El **?** de la parte de arriba de Inicio, Chat y Calendario abre la guía de esa pantalla." },
         { type: "p", text: "Los **Términos del servicio** y la **Política de privacidad** están en **Privacidad y cuenta**, y enlazados desde el formulario de registro." },
         { type: "p", text: "**Acerca de** muestra el logo de BandWith y la versión (**Versión** seguido del número). La página Banda también la muestra al final del todo. Indica este número cuando informes de un problema." },
