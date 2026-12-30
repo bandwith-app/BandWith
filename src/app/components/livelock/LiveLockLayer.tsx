@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { useAuth } from '@/lib/AuthContext';
 import { isAppLockedNow } from '@/lib/appLock';
 import { handleBackFromStack, setLockBack } from '@/lib/backStack';
-import { backToLive, dismissAsk, isLiveLocked, lockGate, useLiveLock } from '@/lib/liveLock';
+import { backToLive, dismissAsk, isLiveLocked, lockGate, placeGone, useLiveLock } from '@/lib/liveLock';
 import { raiseWall } from '@/lib/liveLockWall';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
 import { LockScreen } from './LockScreen';
@@ -38,21 +38,24 @@ export const LiveLockLayer: React.FC = () => {
   }, [active, screen, rep]);
 
   const reopen = React.useCallback(() => {
-    if (!lock.place || liveThere()) return;
+    if (!lock.place || !lock.current || liveThere()) return;
     window.dispatchEvent(new CustomEvent(REOPEN_LIVE_EVENT, { detail: { eventId: lock.place.eventId, date: lock.place.date } }));
-  }, [lock.place]);
+  }, [lock.place, lock.current]);
 
   // Locked with no Live on screen (the app was closed or reloaded): back to it by itself, as soon as the app can.
   const reopenRef = React.useRef(reopen);
   reopenRef.current = reopen;
-  const eventId = active && !live ? lock.place?.eventId : undefined;
+  const eventId = active && !live && lock.current ? lock.place?.eventId : undefined;
   React.useEffect(() => {
     if (!eventId) return;
     let tries = 0;
     const id = window.setInterval(() => {
       if (liveThere()) setLive(true);
       else if (tries++ < REOPEN_TRIES) reopenRef.current();
-      else window.clearInterval(id);
+      else {
+        window.clearInterval(id);
+        placeGone();
+      }
     }, REOPEN_EVERY_MS);
     return () => window.clearInterval(id);
   }, [eventId]);
@@ -107,7 +110,7 @@ export const LiveLockLayer: React.FC = () => {
       )}
       {screen && (
         <LockScreen
-          canGoBack={!!lock.place}
+          canGoBack={live || lock.current}
           onBack={() => {
             backToLive();
             reopen();

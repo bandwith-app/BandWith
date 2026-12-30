@@ -1,4 +1,4 @@
-import { test, expect, type App } from '../fixtures';
+import { test, expect, fakeDate, DB_KEY, type App } from '../fixtures';
 import { openEvent, SEED, intoLive, systemBack } from '../support/flows';
 import { stageName, exitLive, liveTransport, songOnScreen, openSetlistView, expectPlaying, PLAY } from '../support/live';
 import { liveOptions } from '../support/flows';
@@ -442,5 +442,150 @@ test.describe('the lock in Live, with its panels open', () => {
     }
     await rep(app).getByRole('searchbox').fill('zzzz');
     await expect(rep(app).getByRole('button', { name: app.t('Clear'), exact: true })).toBeVisible();
+  });
+});
+
+/** The app closed during a night and opened later: the lock stays, Live comes back only while that night is still now. */
+test.describe('the lock in Live, the app opened again later', () => {
+  test.use({ autoOpen: false });
+  const HOUR = 3_600_000;
+  const RECORD = 'bw-live-lock-v1';
+
+  /** Every load from now on lives `ll-shift` ms after the test's own moment. */
+  const canTravel = (app: App) =>
+    app.page.addInitScript(
+      `{ const by = Number(localStorage.getItem('ll-shift') || 0); if (by) { delete globalThis.__bwFakeDate; (${fakeDate.toString()})(by); } }`,
+    );
+  /** The app is closed and opened again `hours` later. `touched`: somebody was still touching it until just now. */
+  const later = async (app: App, hours: number, touched = false, changed?: 'deleted' | 'called off' | 'no longer mine') => {
+    // Changed by somebody else while the app was closed (editDb waits for Home, which the lock keeps away).
+    if (changed) {
+      const db = await app.readDb();
+      const events = db.events as Record<string, unknown>[];
+      const e = events.find((x) => x.title === TITLE)!;
+      if (changed === 'deleted') events.splice(events.indexOf(e), 1);
+      if (changed === 'called off') e.status = 'cancelled';
+      if (changed === 'no longer mine') {
+        const members = db as unknown as Record<string, Record<string, unknown>[]>;
+        members.event_members = members.event_members.filter((m) => m.event_id !== e.id);
+        for (const m of members.band_members) if (m.band_id === e.band_id && m.role === 'admin') m.role = 'member';
+      }
+      await app.page.evaluate(
+        ({ k, v }) => {
+          localStorage.setItem(k, v);
+          const write = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (key, value) { if (key !== k) write.call(this, key, value); };
+        },
+        { k: DB_KEY, v: JSON.stringify(db) },
+      );
+    }
+    await app.page.evaluate(
+      ({ ms, key, touched }) => {
+        localStorage.setItem('ll-shift', String(ms));
+        if (!touched) return;
+        const kept = JSON.parse(localStorage.getItem(key)!);
+        localStorage.setItem(key, JSON.stringify({ ...kept, at: Date.now() + ms }));
+      },
+      { ms: hours * HOUR, key: RECORD, touched },
+    );
+    await app.page.reload();
+    await expect(lockScreen(app).or(live(app)).first()).toBeAttached({ timeout: 20_000 });
+  };
+  const lockedIn = async (app: App, title: string) => {
+    await device(app);
+    await canTravel(app);
+    await app.open();
+    await openEvent(app, title);
+    await intoLive(app);
+    await expect(live(app)).toBeAttached();
+    await app.settle();
+    await idle(app);
+    await expect(sign(app)).toBeVisible();
+  };
+  const unlockAlone = async (app: App) => {
+    await expect(lockScreen(app)).toBeVisible();
+    await expect(lockScreen(app).getByRole('button', { name: app.t('Back to Live'), exact: true })).toHaveCount(0, { timeout: 25_000 });
+    await expect(app.page.locator('[data-bw-live-root]')).toHaveCount(0);
+    await say(app, 'Unlock').click();
+    await expect(lockScreen(app)).toHaveCount(0);
+    await expect(app.page.locator('[data-bw-walled], [data-live-locked], [data-bw-live-root]')).toHaveCount(0);
+    await expect(app.page.getByRole('dialog').filter({ visible: true })).toHaveCount(0);
+  };
+  const comesBack = async (app: App) => {
+    await expect(live(app)).toBeVisible({ timeout: 25_000 });
+    await expect(sign(app)).toBeVisible();
+  };
+
+  test('@smoke the same evening: Live comes back by itself, locked', async ({ app }) => {
+    test.slow();
+    await lockedIn(app, TITLE);
+    await later(app, 3);
+    await comesBack(app);
+  });
+
+  test('@smoke the next afternoon: locked, Unlock alone, then Home', async ({ app }) => {
+    test.slow();
+    await lockedIn(app, TITLE);
+    await later(app, 30);
+    await unlockAlone(app);
+  });
+
+  test('after midnight the gig is over, however recent the last touch', async ({ app }) => {
+    test.slow();
+    await lockedIn(app, TITLE);
+    await later(app, 40, true);
+    await unlockAlone(app);
+  });
+
+  test('a rehearsal over after midnight does not come back either', async ({ app }) => {
+    test.slow();
+    await lockedIn(app, SEED.rehearsalTomorrow);
+    await later(app, 68, true);
+    await unlockAlone(app);
+  });
+
+  test('untouched for many hours, even the same day', async ({ app }) => {
+    test.slow();
+    await lockedIn(app, TITLE);
+    await later(app, 7);
+    await unlockAlone(app);
+  });
+
+  for (const gone of ['deleted', 'called off', 'no longer mine'] as const) {
+    test(`a gig ${gone} meanwhile: Unlock alone once it is known`, async ({ app }) => {
+      test.slow();
+      await lockedIn(app, TITLE);
+      await later(app, 1, false, gone);
+      await unlockAlone(app);
+    });
+  }
+
+  test('a repeating rehearsal comes back on the date that was played', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await canTravel(app);
+    await app.open();
+    let id = '';
+    let second = '';
+    await app.editDb((db) => {
+      const e = (db.events as Record<string, any>[]).find((x) => x.title === SEED.rehearsalTomorrow)!;
+      Object.assign(e, { is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+      id = e.id;
+      const next = new Date(`${String(e.event_date).slice(0, 10)}T12:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 7);
+      second = next.toISOString().slice(0, 10);
+    });
+    await app.settle();
+    // The second date of the series, gone live.
+    await app.page.evaluate(({ eventId, date }) => void window.dispatchEvent(new CustomEvent('bw:reopen-live', { detail: { eventId, date } })), { eventId: id, date: second });
+    await expect(live(app)).toBeVisible({ timeout: 20_000 });
+    await app.settle();
+    const played = () => app.page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').date as string, RECORD);
+    expect(await played()).toBe(second);
+    await idle(app);
+    await later(app, 1);
+    await comesBack(app);
+    await app.settle();
+    expect(await played()).toBe(second);
   });
 });
