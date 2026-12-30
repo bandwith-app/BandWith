@@ -11,9 +11,12 @@
 import { useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { onDeviceAccountChange } from '@/lib/deviceAccount';
+import { isGigOver, runsLate } from '@/lib/gigTiming';
 import { authenticateDevice, getDeviceAuthInfo, type DeviceAuthResult } from '@/lib/appLock';
 
 export const LOCK_AFTER_MS = 60_000;
+/** Untouched this long, the night has gone: Live doesn't come back by itself. */
+export const NIGHT_GONE_AFTER_MS = 6 * 3_600_000;
 const KEY = 'bw-live-lock-v1';
 const OFFER_KEY = 'bw-live-lock-offer-v1';
 
@@ -21,6 +24,11 @@ const OFFER_KEY = 'bw-live-lock-offer-v1';
 export interface LivePlace {
   eventId: string;
   date?: string;
+  /** The night's written times, to tell later whether it is over. */
+  start?: string | null;
+  end?: string | null;
+  /** The gig's band, whose clock says when it is over. */
+  gigBandId?: string | null;
   bandId?: string | null;
   bandName?: string | null;
   userId?: string | null;
@@ -37,6 +45,8 @@ export interface LockState {
   /** The repertoire, to read, is up. */
   repertoire: boolean;
   place: LivePlace | null;
+  /** That night still belongs to now: Live may come back, by itself or by "Back to Live". */
+  current: boolean;
 }
 
 /** Development builds (the E2E suite) can stand in for the device; released builds never read it. */
@@ -88,14 +98,23 @@ let live = 0;
 /** This device has something to ask (checked when Live opens). */
 let armed = false;
 let pending: (() => void) | null = null;
+/** Asked for and not found: deleted, called off, or no longer mine. */
+let gone = false;
 let authenticating = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let state: LockState = { locked: false, asked: false, repertoire: false, place: null };
+let state: LockState = { locked: false, asked: false, repertoire: false, place: null, current: false };
 const listeners = new Set<() => void>();
+
+/** The app's own "a gig is over" (Live stays through a night running late), and the last touch. */
+const nightIsNow = (k: Kept, now = new Date()): boolean => {
+  if (now.getTime() - k.at >= NIGHT_GONE_AFTER_MS) return false;
+  const night = { date: k.date, start: k.start, end: k.end, band: k.gigBandId ?? null };
+  return !isGigOver(night, now) || runsLate(night, now);
+};
 
 const tell = () => {
   const locked = !!kept?.locked && liveLockSupported();
-  state = { locked, asked: locked && asked, repertoire: locked && repertoire, place: kept };
+  state = { locked, asked: locked && asked, repertoire: locked && repertoire, place: kept, current: !!kept && !gone && (live > 0 || nightIsNow(kept)) };
   listeners.forEach((l) => l());
   showOverLockScreen();
 };
@@ -142,11 +161,10 @@ export function lockNow(): void {
   tell();
 }
 
-/** A touch. The first one after a minute away finds the app locked. */
+/** A touch. The first one after a minute away finds the app locked. Locked, it still says the night goes on. */
 export function liveTouched(): void {
-  if (!kept || kept.locked || live === 0) return;
+  if (!kept || live === 0) return;
   lockIfIdle();
-  if (kept.locked) return;
   kept.at = Date.now();
   write();
   wait();
@@ -156,6 +174,7 @@ export function liveTouched(): void {
 export function enterLive(place: LivePlace): () => void {
   if (!liveLockSupported()) return () => {};
   live += 1;
+  gone = false;
   kept = { ...place, at: kept?.locked ? kept.at : Date.now(), locked: !!kept?.locked };
   write();
   tell();
@@ -195,6 +214,13 @@ export function lockGate(proceed?: () => void): boolean {
   return true;
 }
 
+/** Live was asked for and did not come: only the unlock is left to offer. */
+export function placeGone(): void {
+  if (gone) return;
+  gone = true;
+  tell();
+}
+
 export function openLockedRepertoire(): void {
   repertoire = true;
   tell();
@@ -232,7 +258,8 @@ export function clearLiveLock(): void {
 }
 
 const opened = () => {
-  const go = pending;
+  // Nothing to go back to and nothing asked for: Home, not what was tried behind the lock.
+  const go = pending ?? (state.current ? null : goHome);
   if (live > 0 && kept) {
     kept = { ...kept, locked: false, at: Date.now() };
     asked = false;
@@ -244,6 +271,8 @@ const opened = () => {
   } else clearLiveLock();
   go?.();
 };
+
+const goHome = () => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } }));
 
 /** The device's own unlock. 'failed' is the only answer the lock screen has something to say about. */
 export async function unlockLive(reason: string, labels: { cancel: string; title: string }): Promise<DeviceAuthResult> {
@@ -303,6 +332,7 @@ export function restoreLiveLock(): void {
   repertoire = false;
   pending = null;
   over = false;
+  gone = false;
   kept = liveLockSupported() ? read() : null;
   if (kept) {
     kept.locked = true;
@@ -332,6 +362,8 @@ if (typeof document !== 'undefined') {
     if (document.visibilityState !== 'visible') return;
     lockIfIdle();
     wait();
+    // Hours may have gone by with the lock on.
+    if (kept?.locked) tell();
   });
   restoreLiveLock();
 }

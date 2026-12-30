@@ -1759,6 +1759,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "Il blocco in Live",
+      "summary": "Dopo un minuto senza tocchi Live si blocca: la musica resta aperta, soldi, chat e il resto dell’app chiedono lo sblocco del dispositivo.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "blocco",
+        "bloccato",
+        "sblocca",
+        "BandWith è bloccato",
+        "Accesso Guidato",
+        "leggio",
+        "privacy",
+        "Tutti i brani"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live tiene lo schermo acceso, quindi un telefono o un tablet sul leggio resta aperto. Per questo BandWith blocca da solo tutto ciò che sta oltre Live."
+        },
+        {
+          "type": "list",
+          "title": "Cosa si blocca, e quando",
+          "items": [
+            "Con Live o una prova sullo schermo, dopo un minuto senza tocchi si blocca. Sullo schermo compare **Bloccato**. La musica non si ferma mai, e brano e posizione non cambiano.",
+            "Soldi, chat, gig, impostazioni e tutte le altre pagine chiedono lo sblocco. Anche le notifiche, i link, aggiungere o togliere file e **Suggerisci alla band**.",
+            "Sui telefoni e tablet con un codice, un’impronta o un volto impostati. Un dispositivo senza niente per sbloccare, un computer e la versione web non si bloccano."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Cosa resta aperto",
+          "items": [
+            "Live: Play e Stop, brano precedente e successivo, la scaletta, saltare e riordinare, la dimensione del testo e le tue note sul brano.",
+            "**Tutti i brani**, in fondo alla scaletta: il repertorio della band, da leggere e suonare. Lì non si modifica niente, e le tue note, i file e **I miei brani** non si vedono.",
+            "Quello che chi guida manda a tutti continua ad arrivare."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Sbloccare",
+          "items": [
+            "Chiedi qualcosa oltre Live, per esempio tocca **Esci da Live**. Compare **BandWith è bloccato**.",
+            "Tocca **Sblocca** e usa Face ID, Touch ID, l’impronta o il codice del dispositivo. Si apre quello che avevi chiesto.",
+            "Oppure tocca **Torna a Live**. Senza tocchi per 30 secondi ci torna da solo."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Chiudere l’app o riavviare il dispositivo non toglie il blocco. Live torna da solo finché quella serata è ancora in corso. Quando il gig o la prova sono finiti, cancellati o annullati, o nessuno ha toccato il dispositivo per sei ore, **BandWith è bloccato** offre solo **Sblocca**, e poi la Home."
+        },
+        {
+          "type": "list",
+          "title": "Tenere bloccato il resto del dispositivo",
+          "items": [
+            "**iPhone e iPad, Accesso Guidato.** Apri Impostazioni, poi Accessibilità, poi Accesso Guidato. Attivalo. Tocca Impostazioni codice e scegli un codice. Puoi aggiungere Face ID. Apri BandWith, premi tre volte il tasto laterale e tocca Avvia. Con il tasto Home, usa quello; su un tablet, il tasto in alto. Per uscire, premilo di nuovo tre volte e usa quel codice.",
+            "**Android, Blocco app su schermo.** Apri Impostazioni, cerca “Blocco app su schermo” e attivalo. Se propone di chiedere il PIN prima di sbloccare, attiva anche quello. Apri BandWith, poi le app recenti. Tocca l’icona di BandWith, poi Blocca. Per uscire, scorri in su e tieni premuto, oppure tieni premuti insieme Indietro e Recenti. Poi inserisci il codice. I nomi cambiano un po’ da un dispositivo all’altro."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith può bloccare solo le sue pagine. Non può impedire il gesto Home, le altre app o il pannello delle notifiche, e non può attivare il blocco su un’app che offre il dispositivo né sapere se è attivo. Senza quel blocco, chi ha in mano il dispositivo può uscire da BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Guida la band",
       summary: "Da admin, avvia ogni brano con Play, sposta la band su un altro brano, cambia l’ordine e salta un brano per stasera.",

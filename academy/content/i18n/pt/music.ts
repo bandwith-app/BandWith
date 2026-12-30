@@ -1759,6 +1759,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "O bloqueio no Live",
+      "summary": "Depois de um minuto sem toques o Live bloqueia: a música continua aberta; dinheiro, chats e o resto do app pedem o desbloqueio do aparelho.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "bloqueio",
+        "bloqueado",
+        "desbloquear",
+        "O BandWith está bloqueado",
+        "Acesso Guiado",
+        "estante",
+        "privacidade",
+        "Todas as músicas"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "O Live mantém a tela acesa, então um celular ou tablet na estante fica aberto. Por isso o BandWith bloqueia sozinho tudo o que vai além do Live."
+        },
+        {
+          "type": "list",
+          "title": "O que bloqueia, e quando",
+          "items": [
+            "Com o Live ou um ensaio na tela, um minuto sem toques bloqueia. Aparece **Bloqueado**. A música nunca para, e a música e o seu lugar não mudam.",
+            "Dinheiro, chats, shows, ajustes e todas as outras páginas pedem o desbloqueio. Também as notificações, os links, adicionar ou remover arquivos e **Sugerir à banda**.",
+            "Em celulares e tablets com código, digital ou rosto configurados. Um aparelho sem nada para desbloquear, um computador e a versão web não bloqueiam."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "O que continua aberto",
+          "items": [
+            "O Live: Play e Stop, a música anterior e a próxima, o setlist, pular e reordenar, o tamanho do texto e as suas notas na música.",
+            "**Todas as músicas**, no fim do setlist: o repertório da banda, para ler e tocar. Lá nada é editado, e as suas notas, arquivos e **Minhas músicas** não aparecem.",
+            "O que quem conduz envia a todos continua chegando."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Desbloquear",
+          "items": [
+            "Peça algo além do Live, por exemplo toque em **Sair do Live**. Aparece **O BandWith está bloqueado**.",
+            "Toque em **Desbloquear** e use o Face ID, o Touch ID, a digital ou o código do aparelho. Abre o que você pediu.",
+            "Ou toque em **Voltar ao Live**. Sem toques por 30 segundos ele volta sozinho."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Fechar o app ou reiniciar o aparelho não tira o bloqueio. O Live volta sozinho enquanto aquela noite ainda estiver acontecendo. Quando o show ou o ensaio acabou, foi excluído ou cancelado, ou ninguém tocou no aparelho por seis horas, **O BandWith está bloqueado** oferece só **Desbloquear**, e depois o Início."
+        },
+        {
+          "type": "list",
+          "title": "Manter bloqueado o resto do aparelho",
+          "items": [
+            "**iPhone e iPad, Acesso Guiado.** Abra Ajustes, depois Acessibilidade e Acesso Guiado. Ative. Toque em Ajustes de Código e crie um código. Você pode adicionar o Face ID. Abra o BandWith, clique três vezes no botão lateral e toque em Iniciar. Se houver botão de Início, use esse; no tablet, o botão superior. Para sair, clique três vezes de novo e use esse código.",
+            "**Android, fixar apps.** Abra as Configurações, procure “Fixar apps” e ative. Se oferecer pedir o PIN antes de liberar, ative também. Abra o BandWith e depois os apps recentes. Toque no ícone do BandWith e em Fixar. Para sair, deslize para cima e segure, ou segure Voltar e Recentes juntos. Depois digite o código. Os nomes mudam um pouco de um aparelho para outro."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "O BandWith só pode bloquear as próprias páginas. Não pode impedir o gesto de início, os outros apps nem a barra de notificações, nem ativar o bloqueio de app do próprio aparelho, nem saber se está ativo. Sem esse bloqueio, quem estiver com o aparelho pode sair do BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Conduzir a banda",
       summary: "Como admin, comece cada música com Play, leve a banda para outra música, mude a ordem e pule uma música hoje.",

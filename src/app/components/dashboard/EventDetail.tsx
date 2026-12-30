@@ -892,6 +892,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       userId: currentUserId,
       eventId: event.eventId,
       date: occurrenceDate(event.date) ?? undefined,
+      start: gigTimes.start,
+      end: gigTimes.end,
+      gigBandId: event.band_id,
       bandId: bandForRepertoire(event.band_id, bands),
       bandName: event.band_name || bands.find((b) => b.id === event.band_id)?.name,
     });

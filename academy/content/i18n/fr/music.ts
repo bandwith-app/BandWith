@@ -1759,6 +1759,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "Le verrou dans Live",
+      "summary": "Après une minute sans toucher, Live se verrouille : la musique reste ouverte ; l’argent, les chats et le reste de l’app demandent le déverrouillage de l’appareil.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "verrou",
+        "verrouillé",
+        "déverrouiller",
+        "BandWith est verrouillé",
+        "Accès guidé",
+        "pupitre",
+        "confidentialité",
+        "Tous les morceaux"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live garde l’écran allumé : un téléphone ou une tablette sur un pupitre reste donc ouvert. C’est pourquoi BandWith verrouille tout seul tout ce qui dépasse Live."
+        },
+        {
+          "type": "list",
+          "title": "Ce qui se verrouille, et quand",
+          "items": [
+            "Quand Live ou une répétition est à l’écran, une minute sans toucher le verrouille. **Verrouillé** s’affiche. La musique ne s’arrête jamais, le morceau et ta place ne changent pas.",
+            "L’argent, les chats, les concerts, les réglages et toutes les autres pages demandent le déverrouillage. Les notifications, les liens, l’ajout ou le retrait de fichiers et **Suggérer au groupe** aussi.",
+            "Sur les téléphones et tablettes avec un code, une empreinte ou un visage configurés. Un appareil sans rien pour déverrouiller, un ordinateur et la version web ne se verrouillent pas."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Ce qui reste ouvert",
+          "items": [
+            "Live : Play et Stop, le morceau précédent et suivant, la setlist, sauter et réordonner, la taille du texte et tes notes sur le morceau.",
+            "**Tous les morceaux**, en bas de la setlist : le répertoire du groupe, à lire et jouer. On n’y modifie rien, et tes notes, tes fichiers et **Mes morceaux** n’y sont pas.",
+            "Ce que la personne qui mène envoie à tous continue d’arriver."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Déverrouiller",
+          "items": [
+            "Demande autre chose que Live, par exemple touche **Quitter Live**. **BandWith est verrouillé** s’affiche.",
+            "Touche **Déverrouiller** et utilise Face ID, Touch ID, ton empreinte ou le code de l’appareil. Ce que tu avais demandé s’ouvre.",
+            "Ou touche **Retour à Live**. Sans toucher pendant 30 secondes, il y revient tout seul."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Fermer l’app ou redémarrer l’appareil ne retire pas le verrou. Live revient tout seul tant que cette soirée est en cours. Quand le concert ou la répétition est terminé, supprimé ou annulé, ou que personne n’a touché l’appareil depuis six heures, **BandWith est verrouillé** ne propose que **Déverrouiller**, puis l’Accueil."
+        },
+        {
+          "type": "list",
+          "title": "Garder le reste de l’appareil verrouillé",
+          "items": [
+            "**iPhone et iPad, Accès guidé.** Ouvre Réglages, puis Accessibilité, puis Accès guidé. Active-le. Touche Réglages du code et choisis un code. Tu peux ajouter Face ID. Ouvre BandWith, clique trois fois sur le bouton latéral et touche Démarrer. Avec un bouton principal, utilise celui-là ; sur une tablette, le bouton du haut. Pour sortir, clique de nouveau trois fois et utilise ce code.",
+            "**Android, épinglage d’application.** Ouvre les Paramètres, cherche “Épinglage d’application” et active-le. S’il propose de demander le code avant de retirer l’épingle, active-le aussi. Ouvre BandWith, puis les applis récentes. Touche l’icône de BandWith, puis Épingler. Pour sortir, balaie vers le haut et maintiens, ou maintiens Retour et Récents ensemble. Puis saisis ton code. Les noms changent un peu d’un appareil à l’autre."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith ne peut verrouiller que ses propres pages. Il ne peut pas bloquer le geste d’accueil, les autres applis ni le volet des notifications, ni activer le verrouillage d’appli de l’appareil, ni savoir s’il est actif. Sans ce verrouillage, la personne qui tient l’appareil peut sortir de BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Mener le groupe",
       summary: "En tant qu’admin, lance chaque morceau avec Play, fais passer le groupe à un autre morceau, change l’ordre et saute un morceau ce soir.",
