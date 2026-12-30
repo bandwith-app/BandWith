@@ -84,6 +84,8 @@ import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { HoldButton, NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, StopRow, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, StopButton, type BandReach, type RegiaSync } from './StageRegiaTransport';
+import { drumsToken } from '@/lib/track/plan';
+import type { CountFile } from '@/lib/countIn';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
@@ -2590,6 +2592,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           key={live.countIn.state.seq}
           state={live.countIn.state}
           offset={live.countIn.offset}
+          file={countFileOf(songs.find((s) => s.id && s.id === live.countIn!.state!.songId) ?? currentSong, regia)}
           title={songs.find((s) => s.id && s.id === live.countIn!.state!.songId)?.title ?? currentSong?.title}
           accent={accentColor}
           canStop={live.countIn.mine}
@@ -2975,6 +2978,12 @@ const MyNotesScope: React.FC<{ song: React.ComponentProps<typeof PersonalLayerSc
 const SongNotesScope: React.FC<{ song: StageSong; bandId: string; still: boolean; onBandNote?: React.ComponentProps<typeof PersonalLayerScope>['onBandNote']; children: React.ReactNode }> = ({ song, bandId, ...rest }) => {
   const mine = useMemo(() => (song.songId ? { id: song.songId, band_id: bandId, title: song.title, lyrics: normalizeLyrics(song.lyrics) } : null), [song.songId, song.title, song.lyrics, bandId]);
   return <MyNotesScope song={mine} {...rest} />;
+};
+
+/** What this phone knows of the recording a count goes over: the phone that plays has this very file, and whether it sounds. */
+const countFileOf = (song: StageSong | null | undefined, regia: StageRegia | undefined | null): CountFile => {
+  const token = song ? drumsToken(song.trackPlan, song.audio, song) : null;
+  return token && regia?.heard?.holds === token ? (regia.heard.playing ? 'playing' : 'ready') : 'none';
 };
 
 /** What it draws, and what hangs on it, knows whether this is a rehearsal (its words). */

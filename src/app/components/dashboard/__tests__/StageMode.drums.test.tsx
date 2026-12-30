@@ -58,7 +58,12 @@ function played(of: StageSong, regia: Partial<StageRegia> | null): CountInState 
 
 describe('the recording’s own drums before bar 1', () => {
   it('a phone plays the file: counted as ever, marked quiet', () => {
-    expect(played(song(), { anywhere: true })).toMatchObject({ on: true, quiet: true });
+    expect(played(song(), { anywhere: true })).toMatchObject({ on: true, quiet: true, quietFrom: 0 });
+  });
+
+  it('a fill shorter than the count: it is heard from the file’s start, the beats before click', () => {
+    const short = song({ firstDownbeatMs: 1000, trackPlan: trackPlan({ bar1: 1000, segments: [{ at: 1000, bpm: 120 }] }) });
+    expect(played(short, { anywhere: true })).toMatchObject({ quiet: true, quietFrom: 1000 });
   });
 
   it.each([
@@ -79,22 +84,71 @@ describe('a quiet count', () => {
     const s = quietCount();
     expect(parseCountInState(s)?.quiet).toBe(true);
     expect(parseCountInBle(countInBleWire(s))?.quiet).toBe(true);
+    const later = { ...s, quietFrom: 1000 };
+    expect(parseCountInState(later)?.quietFrom).toBe(1000);
+    expect(parseCountInBle(countInBleWire(later))).toMatchObject({ quiet: true, quietFrom: 1000 });
     const loud = { ...s, quiet: undefined };
     expect(parseCountInState(loud)).not.toHaveProperty('quiet');
     expect(countInBleWire(loud)).not.toHaveProperty('m');
   });
 
-  it('in Live: the numbers, no click', () => {
+  /** Live on a member's phone, a quiet count under way; `heard`: what the phone that plays has said. Returns the ticks our click lays. */
+  const ticks = (heard: StageRegia['heard'] | undefined, quietFrom = 0, of = song()) => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] });
-    const state = { ...startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() }), quiet: true as const };
-    render(<StageCountInOverlay state={state} offset={0} accent="#000" canStop={false} onStop={vi.fn()} />);
-    act(() => void vi.advanceTimersByTime(COUNTIN_LEAD_MS + 20));
-    expect(screen.getByTestId('countin-number').textContent).toBe('1');
-    expect(scheduler).not.toHaveBeenCalled();
+    const state = { ...startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() }), quiet: true as const, quietFrom };
+    const l: StageLiveControls = {
+      v2: true, index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true,
+      isLeader: false, canReorder: false, move: vi.fn(), saveState: 'idle', skipped: new Set(),
+      click: { state: null, mine: false, offset: 0, setOn: vi.fn() }, countIn: { state, mine: false, offset: 0, set: vi.fn() },
+      playhead: { state: null, mine: false, offset: 0, set: vi.fn(), clientId: 'me' },
+    };
+    const view = (h: StageRegia['heard'] | undefined) => (
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={[of]} bandId="band-1" live={l} onClose={() => {}}
+        regia={{ on: false, status: 'idle', lostTo: null, nowPlaying: null, leadAsk: null, loadedId: null, anywhere: !!h, heard: h ?? null } as unknown as StageRegia} />
+    );
+    const r = render(view(heard));
+    const due = () => (scheduler.mock.calls[scheduler.mock.calls.length - 1][0] as (from: number, to: number) => { at: number }[])(0, 1e15).map((x) => Math.round(x.at - state.startAt));
+    return { due, say: (h: StageRegia['heard'] | undefined) => r.rerender(view(h)), state };
+  };
+  const token = `${url}|4000`;
+  const all = [0, 500, 1000, 1500, 2000];
+
+  it.each([
+    ['nobody has said it holds the file (none, not downloaded, offline, an older app)', undefined],
+    ['the phone that plays is silenced, on another version or on the previous recording', { holds: null, playing: true }],
+    ['it holds another file', { holds: `${url}?old|4000`, playing: true }],
+  ])('in Live, %s: we click', (_why, heard) => {
+    expect(ticks(heard).due()).toEqual(all);
   });
 
-  it('on the song page: no click either', () => {
-    renderHook(() => useCountSound(quietCount()));
-    expect(scheduler).not.toHaveBeenCalled();
+  it('in Live, the file sounding: the numbers, no click', () => {
+    expect(ticks({ holds: token, playing: true }).due()).toEqual([]);
+    expect(screen.getByTestId('countin-number')).toBeTruthy();
+  });
+
+  it('in Live, held ready but it never starts: the beats after its moment click', () => {
+    expect(ticks({ holds: token, playing: false }).due()).toEqual([1000, 1500, 2000]);
+  });
+
+  it('in Live, a fill shorter than the count: the beats before the file click', () => {
+    expect(ticks({ holds: token, playing: true }, 1000).due()).toEqual([0, 500]);
+  });
+
+  it('in Live, the playing phone silenced in the middle of the count: the rest click', () => {
+    const t = ticks({ holds: token, playing: true });
+    expect(t.due()).toEqual([]);
+    t.say({ holds: null, playing: true });
+    expect(t.due()).toEqual(all);
+  });
+
+  it.each([
+    ['none', 'not there: we click', [0, 500, 1000, 1500, 2000]],
+    ['playing', 'sounding: no click', []],
+    ['ready', 'ready and not started: the beats after its moment click', [1000, 1500, 2000]],
+  ] as const)('on the song page, the recording %s (%s)', (file, _why, want) => {
+    const state = quietCount();
+    renderHook(() => useCountSound(state, false, file));
+    const due = scheduler.mock.calls[scheduler.mock.calls.length - 1][0] as (from: number, to: number) => { at: number }[];
+    expect(due(0, 1e15).map((x) => Math.round(x.at - state.startAt))).toEqual(want);
   });
 });

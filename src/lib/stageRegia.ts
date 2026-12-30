@@ -42,6 +42,11 @@ export interface RegiaState {
    */
   zeroAt?: number | null;
   clock?: string | null;
+  /**
+   * drumsToken of the file loaded: the right key and click version, ready to sound, the phone not silenced. Absent:
+   * not so, or an older app; the count keeps its click.
+   */
+  holds?: string;
 }
 
 const MAX_NAME = 60;
@@ -70,6 +75,7 @@ export const parseRegiaState = (payload: unknown): RegiaState | null => {
     playing: p.playing,
     positionMs: p.positionMs,
     durationMs: (p.durationMs as number | null | undefined) ?? null,
+    ...(typeof p.holds === 'string' && p.holds && p.holds.length <= 2000 ? { holds: p.holds } : {}),
     ...(finite(p.zeroAt, 0, Number.MAX_SAFE_INTEGER) && typeof p.clock === 'string' && p.clock ? { zeroAt: p.zeroAt, clock: p.clock } : {}),
   };
 };

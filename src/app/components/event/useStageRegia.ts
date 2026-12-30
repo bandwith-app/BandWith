@@ -1,3 +1,4 @@
+import { drumsToken } from '@/lib/track/plan';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nextSeq, stepOver } from '@/lib/stageLive';
@@ -745,6 +746,8 @@ export function useStageRegia({
   }, [placeNow]);
 
   // ── Sending ──────────────────────────────────────────────────────────
+  /** What the file loaded can be counted over with no click (RegiaState.holds), and whose it is. */
+  const holdsRef = useRef<{ row: string; token: string } | null>(null);
   const publish = useCallback((next: Partial<RegiaState> & { on: boolean }) => {
     const { send: sendNow, clientId: from, myName: name } = ctx.current;
     const p = bandSnap(playerRef.current?.snapshot() ?? IDLE);
@@ -760,6 +763,7 @@ export function useStageRegia({
       playing: p.status === 'playing',
       positionMs: p.positionMs,
       durationMs: p.durationMs,
+      ...(holdsRef.current && holdsRef.current.row === loaded?.id ? { holds: holdsRef.current.token } : {}),
       ...(cueRef.current && p.status === 'playing' && cueRef.current.songId === loaded?.id ? { zeroAt: cueRef.current.leaderZeroAt, clock: cueRef.current.clock } : {}),
       ...next,
     };
@@ -1855,6 +1859,18 @@ export function useStageRegia({
     const flying = swapRef.current?.op === playOp.current ? swapRef.current : null;
     if (flying ? flying.sign !== wantedSign : otherwise && (status === 'paused' || status === 'ready')) void loadAgain();
   }, [wantedSign, otherwise, made, status, loadedId, start, loadAgain]);
+  // Said to the band: the count over this file may leave its click to the file's own drums.
+  const readyToken =
+    on && held?.audio && fileRef.current === loadedId && sound?.id === loadedId && sound.sign === wantedSign && standIn?.id !== loadedId && !silenced && !opening && ['ready', 'paused', 'playing', 'ended'].includes(snap.status)
+      ? drumsToken(held.trackPlan, held.audio, held)
+      : null;
+  holdsRef.current = readyToken && loadedId ? { row: loadedId, token: readyToken } : null;
+  const saidHolds = useRef<string | null>(null);
+  useEffect(() => {
+    if (saidHolds.current === readyToken) return;
+    saidHolds.current = readyToken;
+    if (on) publish({ on: true });
+  }, [on, readyToken, publish]);
   // Removed from its song meanwhile: what sounds, or is on its way (counted in, loading), goes on; at rest, the
   // file is let go, so Play can't send it again.
   const removed = on && !!held && !held.audio && fileRef.current === loadedId;
@@ -1974,6 +1990,8 @@ export function useStageRegia({
     nowPlaying: !on && playingThere?.state.songId ? playingThere : null,
     /** A phone plays the songs' files, this one or another. */
     anywhere: on || !!otherRegia,
+    /** What the phone that plays holds ready (drumsToken), and whether it sounds. */
+    heard: on ? { holds: readyToken, playing: snap.status === 'playing' && !silenced } : otherRegia ? { holds: otherRegia.state.holds ?? null, playing: otherRegia.state.playing } : null,
   };
 }
 

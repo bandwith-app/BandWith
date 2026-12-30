@@ -793,3 +793,42 @@ describe('the track comes back alone only when it is certain', () => {
     expect(said).toMatchObject({ steady: false });
   });
 });
+
+describe('what the phone that plays says it holds, for a count with no click over the recording’s drums', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    phone = null;
+    out = MIXER;
+    saved = true;
+    kept = true;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+  });
+  afterEach(() => vi.useRealTimers());
+  const plan = { v: 1, file: 'sb://a/1.mp3', key: '', bpm: 120, segments: [{ at: 4000, bpm: 120 }], bar1: 4000, from: 'audio', ok: { grid: true, sections: true, lyrics: false }, sections: [{ name: 'Verse', bars: 8, lines: [] }], track: 1, click: 0.7, drums: true };
+  const songs = [{ ...SONGS[0], bpm: 120, firstDownbeatMs: 4000, trackPlan: plan }, SONGS[1]] as RegiaSong[];
+  const said = (s: ReturnType<typeof setup>) => (s.last() as { holds?: string }).holds;
+
+  it('said once the file is loaded, taken back while a call has the sound; nothing for a song with no drums said', async () => {
+    const s = setup({ songs });
+    act(() => s.result.current.turnOn());
+    await wait(0);
+    expect(said(s)).toBeUndefined();
+    s.rerender({ songs, cue: cueAt('r1', now() + 2_000) });
+    await wait(100);
+    expect(said(s)).toBe('sb://a/1.mp3|4000');
+    expect(s.result.current.heard).toEqual({ holds: 'sb://a/1.mp3|4000', playing: false });
+    await wait(3_000);
+    expect(s.result.current.heard?.playing).toBe(true);
+    act(() => rings(s.player));
+    await wait(100);
+    expect(said(s)).toBeUndefined();
+    expect(s.result.current.heard).toEqual({ holds: null, playing: false });
+    s.player.hangUp();
+    await ended();
+    await wait(100);
+    expect(said(s)).toBe('sb://a/1.mp3|4000');
+    s.rerender({ songs, currentId: 'r2', cue: cueAt('r2', now() + 500) });
+    await wait(1_000);
+    expect(said(s)).toBeUndefined();
+  });
+});
