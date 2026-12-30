@@ -268,11 +268,10 @@ test.describe('navigation model', () => {
   test('30: a gig that can’t open leaves me where I was @duo-book', async ({ app }) => {
     await tapItem(app, 'Chat');
     await push(app.page, { screen: 'event', eventId: 'ffffffff-0000-4000-8000-000000000001' });
-    await app.settle();
-    const ok = app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true });
-    await expect(ok).toHaveCount(1);
-    await ok.click();
-    await app.settle();
+    // Said over the page on screen (a notification's gig that is gone): no page of its own to close.
+    const words = app.t("{name} isn't on your calendar now. Ask an admin if you expected it.", { name: app.t('This gig') });
+    await expect(app.page.getByText(words, { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(app.page.locator('.bw-fold-message')).toHaveCount(0);
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Chat')));
     await expect(app.page.getByRole('heading', { name: app.t('Calendar'), exact: true })).toBeHidden();
   });

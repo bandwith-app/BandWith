@@ -3223,7 +3223,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             isOpen
             multiSelect
             withWaiting
-            zIndex={95}
+            // Over the setlist's panel, which stands at 105 where it slides over the list (tablet.css): at 95 the
+            // picker opened under it, and nothing could be picked.
+            zIndex={120}
             bandId={editorBandRef.current.id}
             bandAdmin={canEditThis}
             overline={editorPickerSet === NEW_SPARES ? t('Spares') : headShown(editorBlocks) ? setLabel(editorBlocks, editorPickerIndex, t) : editingSetlistName.trim() || t('Setlist')}

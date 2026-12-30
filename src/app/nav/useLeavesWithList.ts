@@ -21,6 +21,11 @@ interface Options {
   ownRow?: boolean;
   /** Something can be typed in it: asked about first, when the row that was tapped did not ask already. */
   typed?: boolean;
+  /**
+   * It is a page of the navigation model (a gig or a song beside its list): a notification's page takes its place
+   * by itself and Back returns to it. Closed for the notification, it was gone from Back.
+   */
+  ofTheModel?: boolean;
 }
 interface Open extends Options {
   close: () => void;
@@ -141,10 +146,10 @@ export function useLeavesForNotice(shown: boolean, close: () => void): void {
   }, [shown]);
 }
 
-export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false }: Options = {}): void {
+export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
-  useLeavesForNotice(shown, close);
+  useLeavesForNotice(shown && !ofTheModel, close);
   useEffect(() => {
     if (!shown) return;
     const page: Open = { close: () => latest.current(), ownRow, typed, place: placeOnScreen() };
