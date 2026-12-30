@@ -10,7 +10,7 @@ import { shareText } from '@/lib/shareText';
 import { useT } from '@/lib/i18n';
 
 /** Inside InviteLinkNotice's card: a band's link (349) opened by somebody who is in the app already. */
-export const BandLinkNotice: React.FC<{ look: BandLinkLook; onDone: () => void }> = ({ look: opened, onDone }) => {
+export const BandLinkNotice: React.FC<{ look: BandLinkLook; onDone: () => void; onLater: () => void }> = ({ look: opened, onDone, onLater }) => {
   const t = useT();
   const { user, profile } = useAuth();
   const { refreshBands, selectBand } = useBand();
@@ -75,7 +75,7 @@ export const BandLinkNotice: React.FC<{ look: BandLinkLook; onDone: () => void }
       <div className="flex gap-2">
         {canAsk ? (
           <>
-            <PillButton variant="outline" size="md" onClick={onDone} disabled={busy} className={outline}>{t('Not now')}</PillButton>
+            <PillButton variant="outline" size="md" onClick={onLater} disabled={busy} className={outline}>{t('Not now')}</PillButton>
             <PillButton size="md" onClick={() => void ask()} loading={busy} className="flex-[1.4]">{t('Ask to join')}</PillButton>
           </>
         ) : look.me === 'member' ? (

@@ -344,12 +344,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         return;
       }
       setIsLoading(false);
+      // Back from Google or Apple, which load the page again: they had said yes already.
+      const saidYes = isAuthenticated && keptInvite()?.token === inviteToken && !!keptInvite()?.accepted;
       if (result === 'link') {
+        if (saidYes) goToStep(1);
         setScreenMode('flow');
       } else if (result === 'ok') {
         startOnboarding('joiner');
-        // Back from Google or Apple, which load the page again: they had said yes already.
-        if (isAuthenticated && keptInvite()?.token === inviteToken && keptInvite()?.accepted) goToStep(1);
+        if (saidYes) goToStep(1);
         setScreenMode('flow');
       } else setInviteLinkProblem(result);
     });
@@ -488,14 +490,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     goToStep(2);
   }, [gone, profileData, profile?.instrument, finishApprovedJoin, onComplete, joinApproved, goToStep]);
 
-  /** Off the band's link: signed in, how to start; signed out, the first page. */
-  const leaveBandLink = useCallback(() => {
-    handleBackToWelcome();
-    if (!isAuthenticated) return;
-    startOnboarding('creator');
-    goToStep(1);
-    setScreenMode('flow');
-  }, [handleBackToWelcome, isAuthenticated, startOnboarding, goToStep]);
+  /** Off the band's link: over (dead, turned down) it is forgotten; else as an invite not answered. */
+  const leaveBandLink = useCallback((over = false) => {
+    if (over) forgetInvite(bandLink?.token);
+    leaveInvite();
+  }, [bandLink?.token, leaveInvite]);
 
   // Asked with the band's link, then a reload, another device, the app just installed: still waiting, not "How do you start?".
   useEffect(() => {

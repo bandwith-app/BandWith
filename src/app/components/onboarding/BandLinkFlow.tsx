@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { SITE_URL } from '@/lib/appUrl';
 import { InviteError, joinRequestStatus } from '@/lib/services/invitations';
 import { askByBandLink, lookBandLink, type BandLinkLook } from '@/lib/services/bandLink';
+import { markInviteAccepted } from '@/lib/pendingInvite';
 import { shareText } from '@/lib/shareText';
 import { AuthScreen, BackButton, FormError, PillButton, PINNED_FOOT, WholeTitle } from '@/app/components/bw/Form';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -22,8 +23,8 @@ export interface BandLinkFlowProps {
   look: BandLinkLook;
   /** Let in: the app opens on the band. */
   onIn: () => void;
-  /** Off this link: the first page, or how to start. */
-  onLeave: () => void;
+  /** Off this link: the first page, or how to start. `over`: there is nothing to come back to. */
+  onLeave: (over?: boolean) => void;
   /** Into the app meanwhile, with one's own songs and dates. */
   onMeanwhile: () => void;
   onForgotPassword: (email?: string) => void;
@@ -211,11 +212,11 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
         bodyClassName="pt-4 gap-4"
         footer={
           <>
-            {request?.status !== 'declined' && <PillButton variant="outline" onClick={onLeave}>{t('Continue without the band')}</PillButton>}
+            {request?.status !== 'declined' && <PillButton variant="outline" onClick={() => onLeave(true)}>{t('Continue without the band')}</PillButton>}
             {again ? (
               <BottomAction tells words={t('Ask', { context: 'for' })} about={t('To join {band}', { band })} loading={asking} onClick={() => void ask()} />
             ) : request?.status === 'declined' ? (
-              <BottomAction words={t('Continue')} about={t('Without the band')} onClick={onLeave} />
+              <BottomAction words={t('Continue')} about={t('Without the band')} onClick={() => onLeave(true)} />
             ) : (
               <BottomAction
                 words={copied ? t('Copied') : t('Ask', { context: 'for' })}
@@ -264,7 +265,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
   return (
     <AuthScreen
       className={PINNED_FOOT}
-      top={<BackButton onClick={onLeave} className="bw-lone-back" />}
+      top={<BackButton onClick={() => onLeave()} className="bw-lone-back" />}
       head={head(t("You're invited"), band)}
       bodyClassName="pt-4 gap-6"
       footer={
@@ -273,7 +274,13 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
           {isAuthenticated && known ? (
             <BottomAction tells words={t('Ask', { context: 'for' })} about={t('To join {band}', { band })} loading={asking} onClick={() => void ask()} />
           ) : (
-            <BottomAction words={t('Join')} onClick={() => goToStep(1)} />
+            <BottomAction
+              words={t('Join')}
+              onClick={() => {
+                markInviteAccepted(token);
+                goToStep(1);
+              }}
+            />
           )}
         </>
       }

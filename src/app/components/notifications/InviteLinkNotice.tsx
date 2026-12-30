@@ -161,7 +161,7 @@ export default function InviteLinkNotice({ token, opened = true, onDone, onLater
   return (
     // Tapped now: in front of the open page. Found from before: a card that takes nothing away.
     <InviteCard open={open} front={opened} cardKey="invite-link-notice" labelledBy="invite-link-title" onBack={() => { if (!asking) close(); }} onElsewhere={() => { if (!asking) close(); }}>
-          {state.kind === 'link' ? <BandLinkNotice look={state.look} onDone={onDone} /> : (<>
+          {state.kind === 'link' ? <BandLinkNotice look={state.look} onDone={onDone} onLater={onLater ?? onDone} /> : (<>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 flex flex-col gap-1">
               <p className="bw-label-xs text-sheet-foreground/70">{t('Band invite')}</p>

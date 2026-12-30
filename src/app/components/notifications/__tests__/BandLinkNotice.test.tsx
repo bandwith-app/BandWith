@@ -52,6 +52,22 @@ describe('the band’s link, with the app open', () => {
     expect(screen.queryByRole('button', { name: 'Ask to join' })).toBeNull();
   });
 
+  it('Not now keeps the link for later, it isn’t forgotten', async () => {
+    m.look.mockResolvedValue(LOOK);
+    const onLater = vi.fn();
+    render(<InviteLinkNotice token="tok" onDone={onDone} onLater={onLater} onSignOut={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+    expect(onLater).toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it.each([{ me: 'pending' }, { me: 'member', bandId: 'b1' }, { state: 'off' }, { state: 'expired' }])('found from before, %o: not a word, and forgotten', async (now) => {
+    m.look.mockResolvedValue({ ...LOOK, ...now });
+    render(<InviteLinkNotice token="tok" opened={false} onDone={onDone} onSignOut={() => {}} />);
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('an emailed invite still goes its own way', async () => {
     m.look.mockResolvedValue(null);
     m.preview.mockResolvedValue({ email: 'ana@example.com', band: { name: 'Velvet Static' } });
