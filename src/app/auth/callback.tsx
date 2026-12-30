@@ -9,6 +9,7 @@ import {
   authScreenUrl,
   callbackProblem,
   callbackProblemText,
+  CONFIRM_FLAG,
   callbackUrlError,
   type AuthCallbackProblem,
   type AuthScreenTarget,
@@ -37,6 +38,7 @@ export default function AuthCallback() {
   // Read before any await (Codex review #287 round 3): the auth library
   // removes `code` from the URL after its exchange, maybe before this renders.
   const [linkCode] = useState(() => pageLinkCode());
+  const [confirming] = useState(() => new URLSearchParams(window.location.search).get(CONFIRM_FLAG) === '1');
 
   useEffect(() => {
     let cancelled = false;
@@ -162,7 +164,7 @@ export default function AuthCallback() {
   }, []);
 
   if (problem) {
-    return <CallbackProblemScreen problem={problem} recovery={isRecovery} />;
+    return <CallbackProblemScreen problem={problem} recovery={isRecovery} confirming={confirming} />;
   }
 
   return (
@@ -176,8 +178,8 @@ export default function AuthCallback() {
 }
 
 /** The link didn't sign in: say why and offer the way forward (no auto-redirect). */
-function CallbackProblemScreen({ problem, recovery }: { problem: AuthCallbackProblem; recovery: boolean }) {
-  const { title, body } = callbackProblemText(problem, recovery);
+function CallbackProblemScreen({ problem, recovery, confirming }: { problem: AuthCallbackProblem; recovery: boolean; confirming: boolean }) {
+  const { title, body } = callbackProblemText(problem, recovery, confirming);
   const go = (screen: AuthScreenTarget) => {
     // Replace: Back must not return to this dead link.
     window.location.replace(authScreenUrl(window.location.origin, screen));

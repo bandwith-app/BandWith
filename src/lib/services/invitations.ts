@@ -24,7 +24,7 @@ const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
  * token with dashes, so they neither open nor read it. Also on the address a confirmation email comes back to.
  */
 function bandTokenIn(input: string): string | null {
-  const m = input.match(/\/(?:join|auth\/callback)\?(?:[^\s#]*&)?band=([0-9a-f]{32})(?![0-9a-f])/i);
+  const m = input.match(/\/join\?(?:[^\s#]*&)?band=([0-9a-f]{32})(?![0-9a-f])/i);
   return m ? m[1].toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-') : null;
 }
 

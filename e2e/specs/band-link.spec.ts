@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { howToStart, onHome } from '../support/arrival';
 
@@ -16,6 +17,8 @@ const shot = async (app: App, name: string) => {
 const button = (app: App, source: string, vars?: Record<string, string | number>) =>
   app.page.getByRole('button', { name: app.t(source, vars), exact: true }).filter({ visible: true }).first();
 const words = (app: App, source: string, vars?: Record<string, string | number>) => app.page.getByText(app.t(source, vars)).filter({ visible: true }).first();
+
+const createAccount = (app: App) => app.page.getByRole('button', { name: `${app.t('Create account')}: ${app.t('To join {band}', { band: BAND })}` });
 
 /** Marta's band and its link; Leo has no band, no name and no account on this device. */
 async function newcomer(app: App, link: Record<string, unknown> = {}) {
@@ -90,6 +93,8 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
   const first = await live();
   expect(text).toContain(`/join?band=${first!.replace(/-/g, '')}`);
   expect(text).toContain('Velvet Static');
+  expect(text.split('\n')[1]).toBe(app.t('Already on BandWith? Sign in with the same email.'));
+  if (process.env.POINT_SHOTS) writeFileSync(`${process.env.POINT_SHOTS}/band-link-message.txt`, text);
 
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Make a new link')}`) }).click();
   await button(app, 'New link').click();
@@ -108,7 +113,9 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
   await expect(app.page.getByRole('heading', { name: BAND })).toBeVisible({ timeout: 30_000 });
   await app.check('the link, opened');
   await shot(app, 'band-link-opened');
-  await button(app, 'Join').click();
+  await expect(words(app, 'Already on BandWith? Sign in with the same email.')).toBeVisible();
+  await expect(button(app, 'Sign in')).toBeVisible();
+  await createAccount(app).click();
   await app.page.getByPlaceholder('you@email.com').fill('ana.ruiz@example.com');
   await app.page.getByPlaceholder(app.t('Password'), { exact: true }).fill('correct horse battery');
   await button(app, 'Continue').click();
@@ -141,12 +148,12 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await newcomer(app, { ended_at: new Date().toISOString() });
   await app.page.goto(JOIN);
   await expect(app.page.getByRole('heading', { name: app.t('This link no longer works') })).toBeVisible({ timeout: 30_000 });
-  await expect(button(app, 'Join')).toBeHidden();
+  await expect(createAccount(app)).toBeHidden();
   await shot(app, 'band-link-dead');
 
   await newcomer(app);
   await app.page.goto(JOIN);
-  await button(app, 'Join').click({ timeout: 30_000 });
+  await createAccount(app).click({ timeout: 30_000 });
   await app.page.getByPlaceholder('you@email.com').fill('ana.ruiz@example.com');
   await app.page.getByPlaceholder(app.t('Password'), { exact: true }).fill('correct horse battery');
   await button(app, 'Continue').click();
@@ -157,5 +164,14 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await answer(app, 'declined');
   await app.page.goto(JOIN);
   await expect(app.page.getByRole('heading', { name: app.t('Not this time') })).toBeVisible({ timeout: 30_000 });
-  await expect(button(app, 'Join')).toBeHidden();
+  await expect(createAccount(app)).toBeHidden();
+});
+
+test('349: back from the confirmation email opened elsewhere, the band’s page says the email is confirmed', async ({ app }) => {
+  await newcomer(app);
+  await app.page.goto(`${JOIN}&code=from-the-email`);
+  await expect(words(app, 'Your email is confirmed. Go back to the page where you started, or sign in here.')).toBeVisible({ timeout: 30_000 });
+  await shot(app, 'band-link-confirmed');
+  await app.page.goto('/auth/callback?error=access_denied&error_code=otp_expired');
+  await expect(words(app, 'Sign-in didn’t complete')).toBeVisible();
 });

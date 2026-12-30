@@ -74,7 +74,7 @@ const people: AreaText = {
           items: [
             "Sur **Membres**, touche **Invite le groupe** en bas. Le lien du groupe est prêt.",
             "Touche **Partager** et choisis la discussion du groupe. Si l’appareil ne peut pas partager, le bouton est **Copier**.",
-            "Chacun ouvre le lien dans le navigateur, s’inscrit ou se connecte avec n’importe quelle adresse e-mail, dit son nom et ce qu’il joue, et demande à rejoindre. L’app peut venir après.",
+            "Chacun ouvre le lien dans le navigateur, s’inscrit avec n’importe quelle adresse e-mail, dit son nom et ce qu’il joue, et demande à rejoindre. Qui est déjà sur BandWith touche **Se connecter** avec le même e-mail : le groupe apparaît aussi dans son app dès qu’un admin dit oui. L’app peut venir après.",
             "Tu reçois une notification et une carte **Demande pour rejoindre**. Touche **Accepter** et la personne est là, comme membre. Les demandes attendent aussi sur **Membres**, sous **Demandent à rejoindre**.",
           ],
         },
@@ -83,6 +83,7 @@ const people: AreaText = {
           title: "Bon à savoir sur le lien",
           items: [
             "Il marche pendant 30 jours, et la feuille dit jusqu’à quand. Avant le oui d’un admin, on ne voit que le nom du groupe, son logo et qui a partagé le lien.",
+            "Avec un lien, 20 personnes peuvent demander par jour. Quand il est complet, la feuille le dit et tu reçois une notification : **Créer un nouveau lien** et ça repart.",
             "**Créer un nouveau lien** et **Désactiver le lien** arrêtent celui que tu as partagé. Ceux qui l’ouvrent lisent qu’il ne marche plus ; ceux qui ont déjà demandé restent sur la liste.",
             "Quelqu’un que tu refuses ne peut pas redemander pendant 30 jours. Quelqu’un qui a déjà fait partie du groupe est signalé dans la demande.",
             "Personne ne devient admin avec le lien : pour ça, utilise **Une personne par e-mail**.",

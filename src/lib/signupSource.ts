@@ -52,7 +52,7 @@ export function cleanSource(value: string | null | undefined): string | null {
 
 function fromLanding(search: string, referrer: string, ownHost: string): { src: string; rank: number } | null {
   const p = new URLSearchParams(search);
-  if (p.has('invite')) return { src: 'invite', rank: 2 };
+  if (p.has('invite') || p.has('band')) return { src: 'invite', rank: 2 };
   if (p.has('deputy')) return { src: 'deputy', rank: 2 };
   const src = cleanSource(p.get('src'));
   if (src) return { src, rank: 1 };

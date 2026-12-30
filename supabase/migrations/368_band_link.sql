@@ -21,7 +21,7 @@
 -- by email works); 10 requests a day for a person, whatever the bands; 20 a day for a link, whatever became of them and of
 -- who made them (band_link_asks): a new link made by an admin starts the count again, so who used one up never keeps the
 -- band out; 50 open at a time for a band. Past 3 in an hour the admins get one gathered notice and no more cards: every
--- request waits in Members.
+-- request waits in Members. The link's twentieth of a day tells them a new link starts again, and the link says `full`.
 --
 -- Who was in a band: band_past_members, written when a membership ends, so that who comes back is said for what they were
 -- also when the notices are gone. A request closes by itself when its person is in by another way, and is cancelled when
@@ -224,6 +224,8 @@ BEGIN
   t := CASE p_key
     WHEN 'request.body' THEN '{"en":"With the band''s link ({email}). Approve or decline.","it":"Con il link della band ({email}). Approva o rifiuta.","es":"Con el enlace de la banda ({email}). Aprueba o rechaza.","fr":"Avec le lien du groupe ({email}). Accepte ou refuse.","de":"Mit dem Link der Band ({email}). Annehmen oder ablehnen.","pt":"Com o link da banda ({email}). Aprove ou recuse."}'
     WHEN 'declined.body' THEN '{"en":"{band} didn''t approve it. If you play with them, ask an admin to invite you by email.","it":"{band} non l''ha approvata. Se suoni con loro, chiedi a un admin di invitarti per email.","es":"{band} no la aprobó. Si tocas con ellos, pide a un admin que te invite por correo.","fr":"{band} ne l''a pas acceptée. Si tu joues avec eux, demande à un admin de t''inviter par e-mail.","de":"{band} hat sie nicht angenommen. Wenn du dort spielst, bitte einen Admin, dich per E-Mail einzuladen.","pt":"{band} não aprovou. Se você toca com eles, peça a um admin para convidar você por e-mail."}'
+    WHEN 'full.title' THEN '{"en":"The link to join {band} is full for today","it":"Il link di {band} è al completo per oggi","es":"El enlace de {band} está completo por hoy","fr":"Le lien de {band} est complet pour aujourd''hui","de":"Der Link von {band} ist für heute voll","pt":"O link de {band} lotou por hoje"}'
+    WHEN 'full.body' THEN '{"en":"A new link starts again. Open Members to approve or decline.","it":"Con un nuovo link si riparte. Apri Membri per approvare o rifiutare.","es":"Con un enlace nuevo se empieza de nuevo. Abre Miembros para aprobar o rechazar.","fr":"Un nouveau lien repart de zéro. Ouvre Membres pour accepter ou refuser.","de":"Ein neuer Link fängt neu an. Öffne Mitglieder, um anzunehmen oder abzulehnen.","pt":"Um link novo começa de novo. Abra Membros para aprovar ou recusar."}'
     WHEN 'many.title' THEN '{"en":"More people are asking to join {band}","it":"Altre persone chiedono di entrare in {band}","es":"Más personas piden unirse a {band}","fr":"D''autres personnes demandent à rejoindre {band}","de":"Weitere Personen möchten {band} beitreten","pt":"Mais pessoas querem entrar em {band}"}'
     WHEN 'many.body' THEN '{"en":"Open Members to approve or decline.","it":"Apri Membri per approvare o rifiutare.","es":"Abre Miembros para aprobar o rechazar.","fr":"Ouvre Membres pour accepter ou refuser.","de":"Öffne Mitglieder, um anzunehmen oder abzulehnen.","pt":"Abra Membros para aprovar ou recusar."}'
   END::jsonb;
@@ -272,6 +274,7 @@ BEGIN
   IF NOT FOUND THEN RETURN jsonb_build_object('state', 'none'); END IF;
   IF l.ended_at IS NOT NULL THEN RETURN jsonb_build_object('state', 'off', 'ended_at', l.ended_at); END IF;
   RETURN jsonb_build_object('state', CASE WHEN l.expires_at <= now() THEN 'expired' ELSE 'on' END,
+    'full', l.expires_at > now() AND (SELECT count(*) FROM band_link_asks a WHERE a.link_id = l.id AND a.asked_at > now() - interval '1 day') >= 20,
     'token', l.token, 'expires_at', l.expires_at, 'made_by', public.bw_band_link_inviter(p_band_id, l.created_by));
 END;
 $function$;
@@ -381,6 +384,7 @@ DECLARE
   v_admin uuid;
   v_lang text;
   v_many boolean;
+  v_full boolean;
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '28000'; END IF;
   -- One request at a time for a person, whatever the band: the limits below count what is written.
@@ -429,6 +433,8 @@ BEGIN
   INSERT INTO band_link_asks (band_id, link_id) VALUES (l.band_id, l.id);
   v_many := (SELECT count(*) FROM band_link_asks a WHERE a.band_id = l.band_id AND a.asked_at > now() - interval '1 hour') > 3;
 
+  v_full := (SELECT count(*) FROM band_link_asks a WHERE a.link_id = l.id AND a.asked_at > now() - interval '1 day') >= 20;
+
   SELECT b.name INTO v_band FROM bands b WHERE b.id = l.band_id;
   SELECT nullif(btrim(p.instrument), '') INTO v_instrument FROM profiles p WHERE p.id = v_uid;
   v_name := coalesce(nullif(btrim(public.bw_display_name(v_uid)), ''), v_email);
@@ -436,9 +442,16 @@ BEGIN
     SELECT bm.user_id FROM band_members bm WHERE bm.band_id = l.band_id AND bm.role = 'admin' AND coalesce(bm.is_active, true)
   LOOP
     v_lang := public.bw_user_lang(v_admin);
+    -- The link's day is used up: said once, with what to do about it.
+    IF v_full AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = v_admin AND n.band_id = l.band_id AND n.data ->> 'full_link' = l.id::text AND n.created_at > now() - interval '1 day') THEN
+      PERFORM public.bw_join_request_notify(v_admin, l.band_id, 'join_requests_many',
+        public.bw_band_link_text('full.title', v_lang, jsonb_build_object('band', v_band)),
+        public.bw_band_link_text('full.body', v_lang, '{}'::jsonb),
+        jsonb_build_object('band_name', v_band, 'full_link', l.id));
+    END IF;
     IF v_many THEN
       -- One for the crowd, once an hour.
-      IF NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = v_admin AND n.band_id = l.band_id AND n.data ->> 'kind' = 'join_requests_many' AND n.created_at > now() - interval '1 hour') THEN
+      IF NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = v_admin AND n.band_id = l.band_id AND n.data ->> 'kind' = 'join_requests_many' AND n.created_at > now() - interval '1 hour' AND n.data ->> 'full_link' IS NULL) THEN
         PERFORM public.bw_join_request_notify(v_admin, l.band_id, 'join_requests_many',
           public.bw_band_link_text('many.title', v_lang, jsonb_build_object('band', v_band)),
           public.bw_band_link_text('many.body', v_lang, '{}'::jsonb),

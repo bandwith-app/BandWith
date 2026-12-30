@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { SITE_URL } from '@/lib/appUrl';
 import { InviteError, joinRequestStatus } from '@/lib/services/invitations';
 import { askByBandLink, lookBandLink, type BandLinkLook } from '@/lib/services/bandLink';
-import { markInviteAccepted, markInviteLink } from '@/lib/pendingInvite';
+import { confirmReturnNoted, markInviteAccepted, markInviteLink } from '@/lib/pendingInvite';
 import { shareText } from '@/lib/shareText';
 import { AuthScreen, BackButton, FormError, PillButton, PINNED_FOOT, WholeTitle } from '@/app/components/bw/Form';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -188,6 +188,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
           <p className="bw-body-md text-muted-foreground">
             {t('As soon as they say yes, the band opens here. You can also close this page and come back later with {email}.', { email: user?.email ?? '' })}
           </p>
+          {web && <p className="bw-body-md text-muted-foreground">{t('Have BandWith on your phone? The band appears there too once an admin says yes.')}</p>}
           <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" loading={checking} icon={<RefreshCw className="w-4 h-4" />} onClick={() => void check(false)}>
             {t('Check again')}
           </PillButton>
@@ -262,6 +263,10 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
     ...(isAuthenticated && known ? [] : [t('Say your name and what you play.')]),
     who ? t('{name} lets you in.', { name: who }) : t('An admin lets you in.'),
   ];
+  const taken = () => {
+    markInviteAccepted(token);
+    markInviteLink(token);
+  };
   return (
     <AuthScreen
       className={PINNED_FOOT}
@@ -273,19 +278,45 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
           {error && <FormError>{error}</FormError>}
           {isAuthenticated && known ? (
             <BottomAction tells words={t('Ask', { context: 'for' })} about={t('To join {band}', { band })} loading={asking} onClick={() => void ask()} />
-          ) : (
+          ) : isAuthenticated ? (
             <BottomAction
               words={t('Join')}
               onClick={() => {
-                markInviteAccepted(token);
-                markInviteLink(token);
+                taken();
                 goToStep(1);
               }}
             />
+          ) : (
+            <>
+              <PillButton
+                variant="outline"
+                onClick={() => {
+                  taken();
+                  onSignIn();
+                }}
+              >
+                {t('Sign in')}
+              </PillButton>
+              <BottomAction
+                words={t('Create account')}
+                about={t('To join {band}', { band })}
+                onClick={() => {
+                  taken();
+                  goToStep(1);
+                }}
+              />
+            </>
           )}
         </>
       }
     >
+      {!isAuthenticated && (
+        <p className="bw-h3" role={confirmReturnNoted() ? 'status' : undefined}>
+          {confirmReturnNoted()
+            ? t('Your email is confirmed. Go back to the page where you started, or sign in here.')
+            : t('Already on BandWith? Sign in with the same email.')}
+        </p>
+      )}
       <p className="bw-body-lg">
         {who ? t('{name} invited you to the band on BandWith: gigs, rehearsals and setlists in one app.', { name: who }) : t('You’re invited to the band on BandWith: gigs, rehearsals and setlists in one app.')}
       </p>

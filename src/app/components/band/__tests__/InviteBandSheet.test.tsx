@@ -42,6 +42,7 @@ describe('Invite the band', () => {
     expect(text).toMatch(/any email/);
     expect(text).toMatch(/Leo lets you in/);
     expect(text).toMatch(/join\?band=tok1\n/);
+    expect(text.split('\n')[1]).toBe('Already on BandWith? Sign in with the same email.');
     expect(screen.getByText(/Works until .*January/)).toBeTruthy();
   });
 
@@ -117,5 +118,11 @@ describe('Invite the band', () => {
     expect(byEmail).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('band-link-url')).toBeTruthy();
+  });
+
+  it('the link full for today: says a new link starts again', async () => {
+    api.get.mockResolvedValue({ ...ON, full: true });
+    render(<Page />);
+    expect(await screen.findByText('No more people can ask with this link today. A new link starts again.')).toBeTruthy();
   });
 });

@@ -115,3 +115,15 @@ describe('demo: the admin who answers', () => {
     expect((await rows('band_members')).find((m) => m.user_id === 'u-back')).toMatchObject({ role: 'member', is_active: true });
   });
 });
+
+describe('demo: a link full for today', () => {
+  it('lets no more ask, tells its admins so, and a new one starts again', async () => {
+    const first = await newBandLink(IDS.band);
+    const link = (await rows('band_invite_links')).find((l) => l.token === first.token);
+    for (let i = 0; i < 20; i++) {
+      await db.from('band_join_requests').insert({ id: `full-${i}`, link_id: link.id, band_id: IDS.band, user_id: `u-${i}`, status: 'declined', created_at: new Date().toISOString() });
+    }
+    expect((await getBandLink(IDS.band))?.full).toBe(true);
+    expect((await newBandLink(IDS.band, first.token)).full).toBe(false);
+  });
+});

@@ -173,3 +173,14 @@ describe('vercel.json', () => {
     expect(all?.headers).toContainEqual({ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' });
   });
 });
+
+describe('a confirmation email opened where the account was not started', () => {
+  it('says what is true there: confirmed; go back, or sign in here', () => {
+    expect(callbackProblemText('other_browser', false, true)).toEqual({
+      title: 'Your email is confirmed',
+      body: 'Go back to the page where you started, or sign in here.',
+    });
+    expect(callbackProblemText('other_browser', false).title).toBe('Sign-in didn’t complete');
+    expect(callbackProblemText('link_expired', false, true).title).toBe('Sign-in didn’t complete');
+  });
+});
