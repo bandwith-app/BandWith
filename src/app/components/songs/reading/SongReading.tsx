@@ -20,6 +20,7 @@ import { SongBody } from '@/app/components/ui/SongViews';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { TransposeControl, TransposeProvider } from '@/app/components/ui/Transpose';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
+import { AskedLine } from './AskedLine';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { MyNotesBar, openNoteFor, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { SongOverScope } from '@/app/components/ui/SongOver';
@@ -225,7 +226,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const live = (counting && soon?.state !== 'tap') || phase === 'loading' || phase === 'playing';
   /** The score's list of parts is open. */
   const [partsUp, setPartsUp] = React.useState(false);
-  const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? {});
+  const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? (p.practise && over ? { open: true } : {}));
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -770,6 +771,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </span>
         </header>
         )}
+        <AskedLine songId={song.id} bandId={song.band_id} />
         {scoreHead && !(video && over) && <div ref={setHeadInMenu} className={cn(HEAD_ROW, 'px-4')} />}
         {(!video || !over) && frame}
       </SongMenuBar>

@@ -17,7 +17,6 @@ import { updateSong } from '@/lib/services/songs';
 import { lrcTimesFor, SONG_SAVED } from '@/lib/songEdit';
 import type { LineTiming } from '@/lib/lineTiming';
 import { closeLyrics } from '@/lib/lyrics';
-import { useAskedBy } from '@/app/components/songs/useAskedBy';
 import { openToPractise } from '@/lib/toPractisePage';
 import { ChevronDown, ChevronRight } from '@/app/components/icons';
 
@@ -50,9 +49,8 @@ export const FromRehearsalStrip: React.FC<{
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, practised } = useBandNotes(bandId, userId, on);
   const [applied, setApplied] = useState<Record<string, 'saving' | 'done' | 'error'>>({});
-  const list = songNotes(notes, songId, userId);
-  const askedBy = useAskedBy();
-  const asked = askedBy(list.find((n) => !n.eventId && n.assignees.some((a) => a.userId === userId)));
+  // Asked from the song's page, not left by a rehearsal: in the song's menu (AskedLine).
+  const list = songNotes(notes, songId, userId).filter((n) => n.eventId);
   if (!on || list.length === 0) return null;
 
   const change = (n: RehearsalNote, c: SongChange) => {
@@ -90,10 +88,10 @@ export const FromRehearsalStrip: React.FC<{
   };
 
   return (
-    <details open={!compact || startOpen || !!asked} className={cn('group', className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'))} aria-label={t('From rehearsals')}>
+    <details open={!compact || startOpen} className={cn('group', className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'))} aria-label={t('From rehearsals')}>
       {/* The app's own arrow: the browser's is a filled triangle, which reads as Play. */}
       <summary className="min-h-11 flex items-center justify-between gap-2 bw-label-sm text-muted-foreground cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
-        {asked ? t('{name} asks you to practice it', { name: asked }) : t('From rehearsals · {count}', { count: list.length })}
+        {t('From rehearsals · {count}', { count: list.length })}
         <ChevronDown aria-hidden className="w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" />
       </summary>
       <ul className="flex flex-col pt-1 [&>li]:border-border [&>li+li:not([data-note-change])]:border-t">
@@ -102,7 +100,7 @@ export const FromRehearsalStrip: React.FC<{
           const state = applied[n.id];
           return (
             <React.Fragment key={n.id}>
-              <PractiseNoteRow askerSaid={!!asked} note={n} userId={userId} onPractised={practised} lyrics={lyrics} />
+              <PractiseNoteRow note={n} userId={userId} onPractised={practised} lyrics={lyrics} />
               {c && (
                 <li data-note-change className="flex items-center gap-2 pb-2">
                   <button
