@@ -3395,9 +3395,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       editorLoadFailed
                         ? undefined
                         : editMode
-                          ? editorRows.length === 1
+                          ? // Counted as the order below it: not the Spares (366).
+                            editorTotals.count === 1
                             ? t('Setlist · {count} song', { count: 1 })
-                            : t('Setlist · {count} songs', { count: editorRows.length })
+                            : t('Setlist · {count} songs', { count: editorTotals.count })
                           : [notOpenBand, strongSet ? t('Setlist') : editorSetMeta(editorItems)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}

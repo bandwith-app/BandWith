@@ -312,8 +312,7 @@ export function SetBlocks<S extends SortableSong>({
               title={sets[menuIndex].spare ? t('Remove spares') : t('Remove set')}
               subtitle={
                 sets[menuIndex].songs.length > 0
-                  ? // Said whole: the row's line would cut it.
-                    <span className="whitespace-normal">{t('Its songs leave the setlist and stay in the library.')}</span>
+                  ? t('Its songs leave the setlist and stay in the library.')
                   : undefined
               }
               className="text-destructive"

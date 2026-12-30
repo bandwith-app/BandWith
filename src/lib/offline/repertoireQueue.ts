@@ -387,7 +387,7 @@ const asSetlist = (p: QueuedSetlist): KeptSetlist =>
     band_id: p.bandId,
     name: p.name,
     is_template: false,
-    song_count: p.songs.length,
+    song_count: inPlay(p.songs).length,
     created_at: stamp(),
     updated_at: stamp(),
     lengths: {},

@@ -17,7 +17,7 @@ export interface SetBlock<S extends BlockSong = BlockSong> extends SetMarks {
 }
 
 /** The Spares before there are any: where songs are added or moved to make them. */
-export const NEW_SPARES = 'new-spares';
+export const NEW_SPARES = 'new-spares' as const;
 
 /** A new set, before the Spares. */
 export function addBlock<B extends SetMarks>(sets: B[], block: B): B[] {

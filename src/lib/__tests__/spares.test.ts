@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { inSetCount, liveNumber, marksBySlot, stepOver } from '../stageLive';
 import { liveHeads, setlistLine } from '../setlistAware';
 import { setlistPreview } from '../setlistPreview';
+import { setlistShown } from '../setlistSeconds';
 import { practiceNeighbour, type PracticeSession } from '../practiceSession';
 
 const t = (key: string, vars?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k]));
@@ -81,3 +82,11 @@ describe('the gig page’s preview', () => {
   });
 });
 
+
+describe('the list of setlists', () => {
+  it('counts and times the setlist without its Spares, as its page does', () => {
+    const rows = night().map((s, i) => ({ id: s.id, setlist_id: 'sl', song_id: s.id, position: i + 1, set_number: s.setNumber, spare: s.spare }));
+    const songs = new Map(rows.map((r) => [r.song_id, { duration_seconds: 100 }]));
+    expect(setlistShown({ rows, lengths: {} } as never, songs)).toEqual({ count: 3, seconds: 300 });
+  });
+});

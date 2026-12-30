@@ -161,6 +161,8 @@ describe('Repertoire setlist editor: set blocks', () => {
     expect(await screen.findByText('picker for Spares')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'picker: add Empire State of Mind' }));
     expect(await screen.findByRole('button', { name: 'Spares options' })).toBeTruthy();
+    // The head counts what the total does: not the spare.
+    expect(screen.getByText('Setlist · 1 song')).toBeTruthy();
     await save();
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
     expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual([

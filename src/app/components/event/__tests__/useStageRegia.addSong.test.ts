@@ -250,7 +250,8 @@ describe('a song added from Playback and the Spares', () => {
     const songs: RegiaSong[] = [SONGS[0], SONGS[1], { ...SONGS[2], setNumber: 2, spare: true }];
     db.rows = songs.map((s, i) => ({ id: s.id!, setlist_id: 'sl', song_id: s.songId!, position: i + 1, set_number: s.setNumber! }));
     const { result } = setup(songs, songs, null);
-    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Canal Street' })));
+    act(() => result.current.turnOn());
+    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Canal Street', audio: 'sb://song-files/b/audio/d.mp3' })));
     expect(db.rows.map((r) => [r.song_id, r.set_number])).toEqual([['a', 1], ['b', 1], ['d', 1], ['c', 2]]);
   });
 });
