@@ -205,5 +205,5 @@
 370 #833 feat/song-to-band 92d78c05
 # Until 371 a member can't keep a song to practice, nor suggest it to the band: the app says it wasn't saved.
 # until then: col rehearsal_notes.only_me, col rehearsal_notes.ideas, col rehearsal_notes.idea_by
-371 #833 feat/practice-member 72429338
+371 #833 feat/practice-member 3ba1aa43
 # == second half: release day (checklist, step 5): nothing in this release
