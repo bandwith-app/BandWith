@@ -11,7 +11,6 @@ import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
-import { useOnline } from '@/lib/offline/useOnline';
 import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
@@ -177,6 +176,8 @@ interface HomeViewProps {
   isHidden: boolean;
   /** A page of the menu (Members, Repertoire…) is over Home: what it may change is counted again when it goes. */
   pageOpen?: boolean;
+  /** The Band page stands over Home: nothing here can be reached. */
+  covered?: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
   /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
@@ -405,6 +406,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   upcomingRehearsals,
   isHidden,
   pageOpen = false,
+  covered = false,
   dashboardData,
   dashboardLoading,
   datesWaiting,
@@ -482,7 +484,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
   // is out of reach (no taps, focus or screen reader), not just out of sight.
   const underDesk = useLaptopPose();
-  const coveredProps = underDesk ? ({ inert: '', 'aria-hidden': true } as Record<string, unknown>) : {};
+  const coveredProps = underDesk || covered ? ({ inert: '', 'aria-hidden': true } as Record<string, unknown>) : {};
   // Unfinished wizards: gigs saved on this device, quotes saved as DRAFT.
   const eventDrafts = useEventDrafts(isAdmin && !isSolo ? currentUserId : null, contextBand?.id ?? null);
 
@@ -987,7 +989,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const songCount = useBandSongCount(contextBand?.id, maybeNewBand, pageOpen);
   // With a date the first steps are over, but a band of one still has its band to invite: until somebody
   // joins, or the leader puts it away. An empty roster is one not read.
-  const countsOnline = useOnline();
   const [inviteAway, putInviteAway] = useInviteStepAway(currentUserId, contextBand?.id);
   const inviteAlone = !!isAdmin && !isSolo && !maybeNewBand && !eventsLoadFailed && bandMembers === 1 && !inviteAway;
   const waitingInvites = useWaitingInvites(contextBand?.id, (maybeNewBand && bandMembers <= 1) || inviteAlone, pageOpen);
@@ -1086,7 +1087,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
   // W-4: one live line per band tool, the same counts and words as the menu's band tools.
   const assetParts = assetCounts
-    ? assetStatusParts(assetCounts.status, assetCounts, countsOnline ? assetCounts.stale : ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'])
+    ? assetStatusParts(assetCounts.status, assetCounts)
     : null;
   const bandTools: BandTool[] = filteredQuickActions.map(({ label }) => {
     const base = { key: label, label: QUICK_LABELS[label] ?? label, icon: TOOL_ICONS[label] ?? Music, onOpen: () => onQuickAction?.(label) };

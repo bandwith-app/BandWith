@@ -37,8 +37,11 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
     if (!l) return ok(null);
     const r = ctx.me ? mineBy(l.band_id) : undefined;
     const me = !ctx.me ? null : inBand(l.band_id, ctx.me) ? 'member' : r && live(r) ? 'pending' : lately(r) ? 'declined' : null;
+    const state = l.ended_at ? 'off' : past(l.expires_at) ? 'expired' : 'on';
+    // Off or run out: that and no more, to whoever has nothing to do with the band.
+    if (state !== 'on' && !me) return ok({ state });
     return ok({
-      state: l.ended_at ? 'off' : past(l.expires_at) ? 'expired' : 'on',
+      state,
       band_name: band(l.band_id)?.name ?? '', band_logo_url: band(l.band_id)?.logo_url ?? null, inviter_name: inviter(l), expires_at: l.expires_at, me,
       band_id: me === 'member' ? l.band_id : null, request_id: me === 'pending' || me === 'declined' ? r!.id : null,
     });
@@ -131,12 +134,18 @@ export function demoLinkInInvitations(fn: string, args: Row, ctx: DemoLinkCtx): 
   if (fn === 'bw_preview_invitation') {
     const b = ctx.table('bands').find((x) => x.id === l.band_id);
     return ok(good && b ? [{
-      id: l.id, band_id: l.band_id, email: '', role: 'member', status: 'pending', created_at: l.created_at, expires_at: l.expires_at,
+      id: l.id, band_id: l.band_id, email: ctx.me ? 'any email' : '', role: 'member', status: 'pending', created_at: l.created_at, expires_at: l.expires_at,
       band_name: b.name, band_logo_url: b.logo_url ?? null, band_description: null, member_count: null,
       inviter_name: text(ctx.table('profiles').find((p) => p.id === l.created_by)?.full_name) || null, gigs_this_year: null,
     }] : []);
   }
-  if (fn === 'bw_accept_invitation') return good ? refuse('invite_email_mismatch', '42501') : refuse('invite_not_found', 'P0002');
+  // The older apps' Join: it asks, and no band comes back.
+  if (fn === 'bw_accept_invitation') {
+    const asked = demoBandLinkRpc('bw_band_link_ask', args, ctx);
+    if (asked.error) return asked;
+    const a = asked.data as { status: string; band_id?: string };
+    return a.status === 'member' ? ok(a.band_id) : a.status === 'pending' ? ok(null) : refuse('invite_not_found', 'P0002');
+  }
   if (fn === 'bw_request_join_with_invite') return demoBandLinkRpc('bw_band_link_ask', args, ctx);
   return null;
 }

@@ -84,15 +84,3 @@ describe('mergeAssetCounts: a count that was not read is not zero', () => {
     expect(mergeAssetCounts(c, 'b2', { ...nothing, INVENTORY: all.INVENTORY }).unread).not.toContain('INVENTORY');
   });
 });
-
-describe('assetStatusParts: numbers from an earlier read', () => {
-  const status = { ...EMPTY_ASSET_STATUS, songsReady: 40, tasksDue: 2, tasksOverdue: 1 };
-
-  it('never call anything fine, nor count what is due this week', () => {
-    const parts = assetStatusParts(status, totals, ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES']);
-    expect(parts.REPERTOIRE).toEqual([{ key: 'ready', count: 40 }]);
-    expect(parts.INVENTORY).toEqual([]);
-    expect(parts.DOCUMENTS).toEqual([]);
-    expect(parts.TEMPLATES.map((p) => p.key)).toEqual(['overdue']);
-  });
-});

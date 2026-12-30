@@ -44,7 +44,7 @@ const people: AreaText = {
             { role: "member", text: "Ve a todos y sus datos de contacto, y puede escribirles un email. Sin botón de invitar, sin cambios de rol y sin lista de sustitutos." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Miembros como admin: el tamaño de la banda, la formación y el botón Invitar a la banda." },
+        { type: "shot", id: "people-band-members", caption: "Miembros como admin: el tamaño de la banda, la formación y el botón Invita a la banda." },
         {
           type: "devices",
           rows: [

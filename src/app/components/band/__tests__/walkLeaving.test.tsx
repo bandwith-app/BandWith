@@ -62,11 +62,11 @@ const gig = {
 const api = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() });
 
 describe('H3: nobody to add is not a dead end', () => {
-  it('Invite member and Add a sub at the foot of the lineup', () => {
+  it('Invite the band and Add a sub at the foot of the lineup', () => {
     const invite = vi.fn();
     const sub = vi.fn();
     render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={api() as any} lineup={[{ userId: 'me', name: 'Leo M.', initials: 'LM', role: 'Vocals', status: 'confirmed', fee: 0 } as any]} onInvite={invite} onAddSub={sub} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Invite member' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Invite the band' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a sub' }));
     expect(invite).toHaveBeenCalled();
     expect(sub).toHaveBeenCalled();

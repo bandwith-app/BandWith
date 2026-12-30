@@ -4,6 +4,8 @@
 // With /dev/null as the migration the new-name checks fail (as live).
 import { PGlite } from '@electric-sql/pglite';
 import { pageinspect } from '@electric-sql/pglite/contrib/pageinspect';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
@@ -209,6 +211,44 @@ for (const status of ['viewed', 'declined']) {
 {
   const checks = (await q(readFileSync(`${REPO}/supabase/checks/367_quote_new_name_new_link.sql`, 'utf8').replace(/^--.*$/gm, ''))).rows;
   ok(checks.length === 3 && checks.every((r) => r.ok === true), `its check file: every row ok (${JSON.stringify(checks.map((r) => r.ok))})`);
+}
+
+// ---- the month's plan count, on the whole real schema: the same quote sent again on its new link is one send
+{
+  const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+  const full = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO);
+  await full.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT SELECT, UPDATE ON quotes TO authenticated`);
+  const [U, B, Q] = [901, 902, 903].map(id);
+  await full.query(`INSERT INTO auth.users (id, email) VALUES ($1, 'admin@example.com')`, [U]);
+  await full.query(`INSERT INTO profiles (id, full_name, email) VALUES ($1, 'Alex Rivera', 'admin@example.com') ON CONFLICT (id) DO NOTHING`, [U]);
+  await full.query(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Velvet Static', $2)`, [B, U]);
+  await full.exec(`SET session_replication_role = replica`);
+  await full.query(`DELETE FROM band_members WHERE band_id = $1`, [B]);
+  await full.query(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin')`, [B, U]);
+  await full.query(`INSERT INTO quotes (id, band_id, client_name, event_name, status, total, subtotal, base_fee, net_amount, currency, created_by, quote_number)
+    VALUES ($1, $2, 'Emma Carter', 'Rooftop wedding', 'draft', 2400, 2400, 2400, 2400, 'USD', $3, 'Q-1')`, [Q, B, U]);
+  await full.exec(`SET session_replication_role = origin`);
+  const admin = async (sql, p) => {
+    await full.exec(`BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"${U}","role":"authenticated"}', true); SET LOCAL ROLE authenticated;`);
+    const r = await full.query(sql, p);
+    await full.exec('COMMIT');
+    return r.rows;
+  };
+  const send = async () => {
+    // As the app: it holds the link's token when there is one (183).
+    const held = (await full.query(`SELECT token FROM quote_links WHERE quote_id = $1`, [Q])).rows[0]?.token ?? null;
+    const [row] = await admin(`SELECT * FROM public.bw_quote_link_publish($1, $2::jsonb, 'en', NULL, $3)`, [Q, snap(2400), held]);
+    await admin(`SELECT public.bw_quote_link_mark_sent($1, 'sent', 'email', $2)`, [Q, row.token]);
+  };
+  const count = async () => Number((await full.query(`SELECT public.bw_plan_count($1, 'client_events_month') n`, [B])).rows[0].n);
+  await send();
+  const once = await count();
+  await admin(`UPDATE quotes SET client_name = 'Jordan Lee' WHERE id = $1`, [Q]);
+  const afterName = await count();
+  await send();
+  const again = await count();
+  const retired = (await full.query(`SELECT count(*)::int n FROM quote_link_retired WHERE quote_id = $1`, [Q])).rows[0].n;
+  ok(retired === 1 && once === 1 && afterName === 1 && again === 1, `the plan counts it once: sent ${once}, new name ${afterName}, sent again ${again}`);
 }
 
 console.log(fails ? `${fails} failed` : 'all passed');
