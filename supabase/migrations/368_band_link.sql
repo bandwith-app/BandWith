@@ -18,24 +18,23 @@
 -- A link that is off or has run out says only that, except to who is in or has asked already.
 --
 -- Against abuse: one open request for a person in a band; turned down, no asking again by link for 30 days (the invitation
--- by email works); 10 requests a day for a person, whatever the bands; 20 a day for a link and 30 for a band, whatever
--- became of them and of who made them (band_link_asks); 50 open at a time for a band. Past 3 in an hour the admins get one
--- gathered notice and no more cards: every request waits in Members.
+-- by email works); 10 requests a day for a person, whatever the bands; 20 a day for a link, whatever became of them and of
+-- who made them (band_link_asks): a new link made by an admin starts the count again, so who used one up never keeps the
+-- band out; 50 open at a time for a band. Past 3 in an hour the admins get one gathered notice and no more cards: every
+-- request waits in Members.
 --
 -- Who was in a band: band_past_members, written when a membership ends, so that who comes back is said for what they were
 -- also when the notices are gone. A request closes by itself when its person is in by another way, and is cancelled when
 -- they are taken out: an old one never lets anybody back.
 --
--- Apps from before (2.0.2, 2.1.0): they open `?invite=<token>` and know invitations only. So the functions they call answer
--- for a link too. The preview gives the band's name and, to who is signed in, "any email" as the address it was for: with
--- another address than the signed-in one they offer "Ask to join". Accepting (the Join button after signing up, and 2.1.0
--- by itself) MAKES THE REQUEST and returns no band: nobody is let in. Those apps then go on to a Home with no band, so the
--- one who asked gets a notice that says the request waits for an admin. Turned down or past the day's limit, accepting
--- answers invite_not_found ("Ask your band admin for a new one").
+-- Apps from before (2.0.2, 2.1.0): they know invitations only, so the band's link is kept out of them. Its address is
+-- `/join?band=<the token without dashes>`, which neither opens nor reads: the browser does, with today's web app. One that
+-- meets the token all the same is answered as for no invitation at all; nothing is ever asked in somebody's name. Their
+-- admins answer requests with the button they have (bw_decide_join_request sends a link's request here).
 --
--- Additive: three tables, one column, ten functions, one trigger on band_members; one line put in four live bodies
--- (bw_368_lines), the rest of each as it was. Rows written only in the new tables. Idempotent. Needs 053, 113, 256, 264
--- (it raises when its lines can't go in). Run 053, 113, 256 or 264 again: run 368 again.
+-- Additive: three tables, one column, eight functions, one trigger on band_members; one line put in one live body
+-- (bw_368_lines), the rest of it as it was. Rows written only in the new tables. Idempotent. Needs 053, 113, 256, 264
+-- (it raises when its line can't go in). Run 264 again: run 368 again. Run 256 again: run 264, then 368.
 --
 -- To take it off (the requests made by link go; who was let in stays):
 -- @undo
@@ -60,8 +59,8 @@
 -- END
 -- $u$;
 -- DROP TRIGGER IF EXISTS bw_band_member_zz_link ON public.band_members;
--- DROP FUNCTION IF EXISTS public.bw_trg_band_link_members(), public.bw_band_link_accept(uuid), public.bw_368_lines(), public.bw_band_link(uuid), public.bw_band_link_new(uuid, uuid), public.bw_band_link_off(uuid),
---   public.bw_band_link_look(uuid), public.bw_band_link_preview(uuid), public.bw_band_link_ask(uuid), public.bw_band_link_decide(uuid, boolean),
+-- DROP FUNCTION IF EXISTS public.bw_trg_band_link_members(), public.bw_368_lines(), public.bw_band_link(uuid), public.bw_band_link_new(uuid, uuid), public.bw_band_link_off(uuid),
+--   public.bw_band_link_look(uuid), public.bw_band_link_ask(uuid), public.bw_band_link_decide(uuid, boolean),
 --   public.bw_band_link_inviter(uuid, uuid), public.bw_band_link_text(text, text, jsonb), public.bw_join_request_people(uuid[]), public.bw_my_join_requests();
 -- DROP TABLE IF EXISTS public.band_invite_links, public.band_link_asks, public.band_past_members;
 -- NOTIFY pgrst, 'reload schema';
@@ -225,11 +224,8 @@ BEGIN
   t := CASE p_key
     WHEN 'request.body' THEN '{"en":"With the band''s link ({email}). Approve or decline.","it":"Con il link della band ({email}). Approva o rifiuta.","es":"Con el enlace de la banda ({email}). Aprueba o rechaza.","fr":"Avec le lien du groupe ({email}). Accepte ou refuse.","de":"Mit dem Link der Band ({email}). Annehmen oder ablehnen.","pt":"Com o link da banda ({email}). Aprove ou recuse."}'
     WHEN 'declined.body' THEN '{"en":"{band} didn''t approve it. If you play with them, ask an admin to invite you by email.","it":"{band} non l''ha approvata. Se suoni con loro, chiedi a un admin di invitarti per email.","es":"{band} no la aprobó. Si tocas con ellos, pide a un admin que te invite por correo.","fr":"{band} ne l''a pas acceptée. Si tu joues avec eux, demande à un admin de t''inviter par e-mail.","de":"{band} hat sie nicht angenommen. Wenn du dort spielst, bitte einen Admin, dich per E-Mail einzuladen.","pt":"{band} não aprovou. Se você toca com eles, peça a um admin para convidar você por e-mail."}'
-    WHEN 'sent.title' THEN '{"en":"Request sent to {band}","it":"Richiesta inviata a {band}","es":"Solicitud enviada a {band}","fr":"Demande envoyée à {band}","de":"Anfrage an {band} gesendet","pt":"Pedido enviado a {band}"}'
-    WHEN 'sent.body' THEN '{"en":"You''re in when an admin approves it. You''ll get a notification.","it":"Entri quando un admin la approva. Riceverai una notifica.","es":"Entrarás cuando un admin la apruebe. Recibirás una notificación.","fr":"Tu entreras quand un admin l''aura acceptée. Tu recevras une notification.","de":"Du bist dabei, sobald ein Admin sie annimmt. Du bekommst eine Mitteilung.","pt":"Você entra quando um admin aprovar. Você receberá uma notificação."}'
     WHEN 'many.title' THEN '{"en":"More people are asking to join {band}","it":"Altre persone chiedono di entrare in {band}","es":"Más personas piden unirse a {band}","fr":"D''autres personnes demandent à rejoindre {band}","de":"Weitere Personen möchten {band} beitreten","pt":"Mais pessoas querem entrar em {band}"}'
     WHEN 'many.body' THEN '{"en":"Open Members to approve or decline.","it":"Apri Membri per approvare o rifiutare.","es":"Abre Miembros para aprobar o rechazar.","fr":"Ouvre Membres pour accepter ou refuser.","de":"Öffne Mitglieder, um anzunehmen oder abzulehnen.","pt":"Abra Membros para aprovar ou recusar."}'
-    WHEN 'any_email' THEN '{"en":"any email","it":"qualsiasi email","es":"cualquier correo","fr":"n''importe quel e-mail","de":"jede E-Mail","pt":"qualquer e-mail"}'
   END::jsonb;
   IF t IS NULL THEN RETURN NULL; END IF;
   v := coalesce(t ->> coalesce(p_lang, 'en'), t ->> 'en');
@@ -366,26 +362,6 @@ BEGIN
 END;
 $function$;
 
--- The same for the apps from before: a row of bw_preview_invitation, with nothing of the band but its name and logo.
-CREATE OR REPLACE FUNCTION public.bw_band_link_preview(p_token uuid)
-RETURNS TABLE (id uuid, band_id uuid, email text, role text, status text, created_at timestamptz, expires_at timestamptz,
-  band_name text, band_logo_url text, band_description text, member_count bigint, inviter_name text, gigs_this_year bigint)
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
-  -- Signed in, the apps from before need an address that isn't theirs to offer "Ask to join". Signed out it stays
-  -- empty: they would fill their sign-up with it and lock the field.
-  SELECT l.id, l.band_id,
-         CASE WHEN auth.uid() IS NULL THEN '' ELSE public.bw_band_link_text('any_email', public.bw_user_lang(auth.uid()), '{}'::jsonb) END,
-         'member'::text, 'pending'::text, l.created_at, l.expires_at,
-         b.name::text, b.logo_url::text, NULL::text, NULL::bigint, public.bw_band_link_inviter(l.band_id, l.created_by), NULL::bigint
-    FROM band_invite_links l
-    JOIN bands b ON b.id = l.band_id
-   WHERE l.token = p_token AND l.ended_at IS NULL AND l.expires_at > now();
-$function$;
-
 -- Asking to come in: {status: member | pending | declined, request_id, band_id}.
 CREATE OR REPLACE FUNCTION public.bw_band_link_ask(p_token uuid)
 RETURNS jsonb
@@ -442,7 +418,6 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM band_join_requests x WHERE x.user_id = v_uid AND x.link_id IS NOT NULL AND x.created_at > now() - interval '1 day') >= 10
      OR (SELECT count(*) FROM band_link_asks a WHERE a.link_id = l.id AND a.asked_at > now() - interval '1 day') >= 20
-     OR (SELECT count(*) FROM band_link_asks a WHERE a.band_id = l.band_id AND a.asked_at > now() - interval '1 day') >= 30
      OR (SELECT count(*) FROM band_join_requests x WHERE x.band_id = l.band_id AND x.link_id IS NOT NULL AND x.status = 'pending' AND x.expires_at > now()) >= 50 THEN
     RAISE EXCEPTION 'too_many_requests' USING ERRCODE = 'P0001';
   END IF;
@@ -480,42 +455,8 @@ BEGIN
 END;
 $function$;
 
--- The Join button of the apps from before (bw_accept_invitation sends it here): the request is made and no band comes
--- back, so nobody is let in. They go on with no band, and are told by a notice that an admin answers.
-CREATE OR REPLACE FUNCTION public.bw_band_link_accept(p_token uuid)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $function$
-DECLARE
-  v_uid uuid := auth.uid();
-  a jsonb;
-  v_band text;
-  v_lang text;
-BEGIN
-  BEGIN
-    a := public.bw_band_link_ask(p_token);
-  EXCEPTION WHEN OTHERS THEN
-    -- Their words for anything else is "something went wrong": "ask your band admin" is the way that works.
-    IF SQLERRM = 'too_many_requests' THEN RAISE EXCEPTION 'invite_not_found' USING ERRCODE = 'P0002'; END IF;
-    RAISE;
-  END;
-  IF a ->> 'status' = 'member' THEN RETURN (a ->> 'band_id')::uuid; END IF;
-  IF a ->> 'status' <> 'pending' THEN RAISE EXCEPTION 'invite_not_found' USING ERRCODE = 'P0002'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM notifications n WHERE n.user_id = v_uid AND n.data ->> 'kind' = 'join_request_sent' AND n.data ->> 'request_id' = a ->> 'request_id') THEN
-    SELECT b.name INTO v_band FROM bands b WHERE b.id = (a ->> 'band_id')::uuid;
-    v_lang := public.bw_user_lang(v_uid);
-    PERFORM public.bw_join_request_notify(v_uid, NULL, 'join_request_sent',
-      public.bw_band_link_text('sent.title', v_lang, jsonb_build_object('band', v_band)),
-      public.bw_band_link_text('sent.body', v_lang, '{}'::jsonb),
-      jsonb_build_object('request_id', a ->> 'request_id', 'band_name', v_band));
-  END IF;
-  RETURN NULL;
-END;
-$function$;
-
--- An admin's answer to a request made by link (bw_decide_join_request sends it here).
+-- An admin's answer to a request made by link, and to any request that closed by itself (bw_decide_join_request sends
+-- both here).
 CREATE OR REPLACE FUNCTION public.bw_band_link_decide(p_request_id uuid, p_approve boolean)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -532,10 +473,13 @@ DECLARE
 BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '28000'; END IF;
   -- Two admins at the same moment: the second waits here and reads the first one's answer.
-  SELECT * INTO r FROM band_join_requests x WHERE x.id = p_request_id AND x.link_id IS NOT NULL FOR UPDATE;
+  SELECT * INTO r FROM band_join_requests x WHERE x.id = p_request_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'join_request_not_found' USING ERRCODE = 'P0002'; END IF;
   IF NOT public.bw_is_band_admin(r.band_id, v_uid) THEN RAISE EXCEPTION 'not_band_admin' USING ERRCODE = '42501'; END IF;
-  IF r.status <> 'pending' THEN RETURN jsonb_build_object('status', r.status, 'band_id', r.band_id); END IF;
+  -- Over already. By itself (they got in another way, or were taken out): said so, nobody answered it.
+  IF r.status <> 'pending' THEN
+    RETURN jsonb_build_object('status', r.status, 'band_id', r.band_id, 'by_itself', r.decided_by IS NULL);
+  END IF;
 
   v_in := EXISTS (SELECT 1 FROM band_members bm WHERE bm.band_id = r.band_id AND bm.user_id = r.user_id AND coalesce(bm.is_active, true));
   v_status := CASE WHEN v_in THEN 'approved' WHEN r.expires_at <= now() THEN 'expired' WHEN p_approve THEN 'approved' ELSE 'declined' END;
@@ -572,7 +516,7 @@ $function$;
 -- Who asks, for the admins who answer: name, instrument, how they came, and whether they were in the band before
 -- ('removed' by an admin, 'left' otherwise), so that nobody comes back unseen. Only requests of a band of theirs.
 CREATE OR REPLACE FUNCTION public.bw_join_request_people(p_ids uuid[])
-RETURNS TABLE (request_id uuid, name text, instrument text, by_link boolean, was_here text, is_member boolean)
+RETURNS TABLE (request_id uuid, name text, instrument text, by_link boolean, was_here text, is_member boolean, closed boolean)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
@@ -583,7 +527,8 @@ AS $function$
               WHEN past.user_id IS NOT NULL
                 OR EXISTS (SELECT 1 FROM band_members bm WHERE bm.band_id = r.band_id AND bm.user_id = r.user_id AND NOT coalesce(bm.is_active, true))
                 OR EXISTS (SELECT 1 FROM band_join_requests o WHERE o.band_id = r.band_id AND o.user_id = r.user_id AND o.status = 'approved' AND o.id <> r.id) THEN 'left' END,
-         EXISTS (SELECT 1 FROM band_members bm WHERE bm.band_id = r.band_id AND bm.user_id = r.user_id AND coalesce(bm.is_active, true))
+         EXISTS (SELECT 1 FROM band_members bm WHERE bm.band_id = r.band_id AND bm.user_id = r.user_id AND coalesce(bm.is_active, true)),
+         r.status <> 'pending' AND r.decided_by IS NULL
     FROM band_join_requests r
     LEFT JOIN profiles p ON p.id = r.user_id
     LEFT JOIN band_past_members past ON past.band_id = r.band_id AND past.user_id = r.user_id
@@ -611,14 +556,14 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION public.bw_band_link(uuid), public.bw_band_link_new(uuid, uuid), public.bw_band_link_off(uuid), public.bw_band_link_look(uuid),
-  public.bw_band_link_preview(uuid), public.bw_band_link_ask(uuid), public.bw_band_link_decide(uuid, boolean), public.bw_join_request_people(uuid[]),
-  public.bw_my_join_requests(), public.bw_band_link_accept(uuid) FROM PUBLIC, anon, authenticated;
+  public.bw_band_link_ask(uuid), public.bw_band_link_decide(uuid, boolean), public.bw_join_request_people(uuid[]),
+  public.bw_my_join_requests() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bw_band_link(uuid), public.bw_band_link_new(uuid, uuid), public.bw_band_link_off(uuid),
   public.bw_band_link_ask(uuid), public.bw_join_request_people(uuid[]), public.bw_my_join_requests() TO authenticated;
 -- The page is open before signing in, as an invitation's (053).
 GRANT EXECUTE ON FUNCTION public.bw_band_link_look(uuid) TO anon, authenticated;
 
--- ── One line in four live bodies ────────────────────────────────────────────
+-- ── One line in one live body ────────────────────────────────────────────
 -- Once: the block below puts them in, the undo above takes them out.
 CREATE OR REPLACE FUNCTION public.bw_368_lines()
 RETURNS TABLE (fn text, was text, now text)
@@ -627,26 +572,9 @@ IMMUTABLE
 SET search_path TO 'public'
 AS $l$
 VALUES
-  ('public.bw_preview_invitation(uuid)',
-   $w$    AND (bi.expires_at IS NULL OR bi.expires_at > now());$w$,
-   $n$    AND (bi.expires_at IS NULL OR bi.expires_at > now())
-  UNION ALL SELECT * FROM public.bw_band_link_preview(p_token); -- 368: the band's link$n$),
-  ('public.bw_accept_invitation(uuid,uuid)',
-   $w$  SELECT * INTO v_inv
-  FROM band_invitations bi$w$,
-   $n$  -- 368: the band's link never lets in by itself: accepting it asks.
-  IF p_token IS NOT NULL AND EXISTS (SELECT 1 FROM band_invite_links l WHERE l.token = p_token) THEN
-    RETURN public.bw_band_link_accept(p_token);
-  END IF;
-  SELECT * INTO v_inv
-  FROM band_invitations bi$n$),
-  ('public.bw_request_join_with_invite(uuid)',
-   $w$  SELECT * INTO v_inv FROM band_invitations bi WHERE bi.token = p_token FOR UPDATE;$w$,
-   $n$  IF EXISTS (SELECT 1 FROM band_invite_links l WHERE l.token = p_token) THEN RETURN public.bw_band_link_ask(p_token); END IF; -- 368
-  SELECT * INTO v_inv FROM band_invitations bi WHERE bi.token = p_token FOR UPDATE;$n$),
   ('public.bw_decide_join_request(uuid,boolean)',
    $w$  SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;$w$,
-   $n$  IF EXISTS (SELECT 1 FROM band_join_requests r WHERE r.id = p_request_id AND r.link_id IS NOT NULL) THEN RETURN public.bw_band_link_decide(p_request_id, p_approve); END IF; -- 368
+   $n$  IF EXISTS (SELECT 1 FROM band_join_requests r WHERE r.id = p_request_id AND (r.link_id IS NOT NULL OR (r.status <> 'pending' AND r.decided_by IS NULL))) THEN RETURN public.bw_band_link_decide(p_request_id, p_approve); END IF; -- 368
   SELECT r.invitation_id INTO v_inv_id FROM band_join_requests r WHERE r.id = p_request_id;$n$)
 $l$;
 REVOKE ALL ON FUNCTION public.bw_368_lines() FROM PUBLIC, anon, authenticated;
@@ -660,7 +588,7 @@ BEGIN
     v_def := pg_get_functiondef(r.fn::regprocedure);
     CONTINUE WHEN strpos(v_def, r.now) > 0;
     IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
-      RAISE EXCEPTION '368: % is not as 053, 113, 256 or 264 left it', r.fn;
+      RAISE EXCEPTION '368: % is not as 264 left it (run 264, then 368)', r.fn;
     END IF;
     EXECUTE replace(v_def, r.was, r.now);
   END LOOP;
