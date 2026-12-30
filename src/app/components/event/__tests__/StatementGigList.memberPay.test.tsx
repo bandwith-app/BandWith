@@ -27,6 +27,20 @@ const row = (over: Partial<StatementRow>): StatementRow => ({
 const money = (n: number) => `$${n}`;
 
 describe('StatementGigList · member pay', () => {
+  it('a reminder and a payment of this evening carry the day of here, not the one of Greenwich', () => {
+    // The last minute of Dec 7 on this device, whatever its zone; at least one end of the day is another day in UTC.
+    const late = new Date(2026, 11, 7, 23, 59).toISOString();
+    const early = new Date(2026, 11, 7, 0, 1).toISOString();
+    for (const at of [late, early]) {
+      const { unmount } = render(
+        <StatementGigList rows={[row({ eventId: 'e2' })]} today="2026-12-15" formatMoney={money} onConfirm={() => {}} onFlag={() => {}}
+          notes={{ e2: { eventId: 'e2', userId: 'u1', paidBy: null, paidByName: null, flaggedAt: at, flagNote: null } }} />,
+      );
+      expect(screen.getByTestId('payout-flagged').textContent).toMatch(/Dec 7$/);
+      unmount();
+    }
+  });
+
   it('a sent payout names who sent it', () => {
     render(
       <StatementGigList

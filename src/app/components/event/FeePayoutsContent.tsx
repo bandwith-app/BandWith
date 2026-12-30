@@ -22,6 +22,7 @@ import { onceWords, type CountedOnce } from '@/lib/moneyFlow';
 import type { SubFee } from '@/lib/services/deputies';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
+import { toLocalDateString } from '@/lib/dates';
 
 /** Rows to read, with a line between them: a filled pill for each looked like a button. */
 const LIST = 'flex flex-col rounded-[20px] bg-card divide-y divide-foreground/10 overflow-hidden';
@@ -417,7 +418,7 @@ export const FeePayoutsContent: React.FC<{
                       {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-foreground">{t('Not received yet')}</span>}
                       {flaggedAt && (
                         <span className="bw-body-sm text-foreground break-words" data-testid="payout-flag">
-                          {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
+                          {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(toLocalDateString(new Date(flaggedAt))) })}
                           {flag?.flagNote ? ` · ${flag.flagNote}` : ''}
                         </span>
                       )}
