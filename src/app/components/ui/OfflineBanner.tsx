@@ -152,6 +152,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const settled = online && pendingCount === 0;
   const [rested, setRested] = useState(false);
   if (!settled && rested) setRested(false);
+  // Something sent since it rested: it is there again to say so.
+  const [news, setNews] = useState(sent?.at);
+  if (news !== sent?.at) {
+    setNews(sent?.at);
+    setRested(false);
+  }
   useEffect(() => {
     if (!settled) return;
     const timer = setTimeout(() => setRested(true), GONE_MS);
