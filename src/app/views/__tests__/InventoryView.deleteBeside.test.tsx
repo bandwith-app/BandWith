@@ -50,6 +50,9 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { InventoryView } from '../InventoryView';
+import { listInventory } from '@/lib/services/inventory';
+import { LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
 
 beforeEach(() => {
@@ -149,5 +152,34 @@ describe('Gear on two columns · deleting the item beside the list', () => {
     del();
     view.rerender(<InventoryView onBack={() => {}} bandId="band-2" />);
     await waitFor(() => expect(screen.queryByText('Fender Twin amp deleted')).toBeNull());
+  });
+
+  it('refused later and read again: no "deleted" beside an item that is back', async () => {
+    await open();
+    del();
+    await act(async () => void (await flushDeletes()));
+    expect(await screen.findByText('Fender Twin amp deleted')).toBeTruthy();
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { kind: 'delete', userId: deviceAccount() } }));
+      await new Promise((r) => setTimeout(r, 5));
+    });
+    await screen.findByRole('button', { name: 'Edit Fender Twin amp' });
+    await waitFor(() => expect(screen.queryByText('Fender Twin amp deleted')).toBeNull());
+  });
+
+  it('a delete failing after a band switch never adds the item to the other band', async () => {
+    let answer: (v: { error: Error }) => void = () => {};
+    svc.deleteInventoryItem.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    const view = render(<InventoryView onBack={() => {}} bandId="band-1" />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^items/i }));
+    await screen.findByRole('region', { name: 'Fender Twin amp' });
+    del();
+    const sent = flushDeletes();
+    vi.mocked(listInventory).mockResolvedValueOnce({ data: [{ ...amp, id: 'inv-9', band_id: 'band-2', name: 'Other band bass' }], error: null } as never);
+    view.rerender(<InventoryView onBack={() => {}} bandId="band-2" />);
+    await screen.findByRole('button', { name: 'Edit Other band bass' });
+    await act(async () => { answer({ error: new Error('refused') }); await sent; });
+    expect(screen.queryByText('Fender Twin amp')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit Fender Twin amp' })).toBeNull();
   });
 });

@@ -72,10 +72,10 @@ export const DeputyGigsBeside: React.FC<{
   /** No request to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
   const start = !data
     ? error
-      ? { children: <LoadFailed message={t('Couldn’t load your sub gigs')} onRetry={onRetry} /> }
+      ? { failed: { message: t('Couldn’t load your sub gigs'), onRetry } }
       : undefined
     : rows.length === 0
-      ? { line: none }
+      ? { empty: true, line: none }
       : undefined;
   return (
     <>
@@ -95,9 +95,8 @@ export const DeputyGigsBeside: React.FC<{
         ) : rows.length > 0 && !polls ? (
           <SkeletonRows lead="date" />
         ) : rows.length === 0 ? (
-          <EmptyState>
-            <span data-tour="deputy-requests">{none}</span>
-          </EmptyState>
+          // Said on the right; the place stays for the tour.
+          <div data-tour="deputy-requests" className="min-h-11" />
         ) : (
           <DeputyGigRows groups={groups} polls={polls} lit={current?.id} onPick={(id) => (id === current?.id ? setPicked(id) : pickBeside(() => setPicked(id)))} />
         )}

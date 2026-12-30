@@ -2660,10 +2660,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           }
           start={
             loadError
-              ? { line: t('Couldn\'t load documents') }
+              ? { failed: { message: t('Couldn\'t load documents'), onRetry: loadContracts } }
               : contracts.length
                 ? { line: filteredContracts.length ? t('Pick a document to see it, send it or mark it signed.') : undefined }
-                : { title: t('No documents yet'), line: t('Pick a gig and the contract fills itself in. You read it and send it.') }
+                : { empty: true, title: t('No documents yet'), line: t('Pick a gig and the contract fills itself in. You read it and send it.') }
           }
         >
           {docList}

@@ -3622,22 +3622,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ? allRows.length
         ? { line: allRows.found.length + allRows.foundSets.length === 0 ? undefined : viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.') }
         : allRows.failed
-          ? { line: t('Could not load your songs and setlists') }
-          : allRows.read ? { title: viewMode === 'songs' ? t('No songs yet') : t('No setlists yet') } : {}
+          ? { failed: { message: t('Could not load your songs and setlists'), quiet: allRows.failedBands.map((b) => t('Could not load {band}’s songs and setlists', { band: b.name })), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: () => { places!.refresh(); places!.retry(); } } }
+          : allRows.read ? { empty: true, title: viewMode === 'songs' ? t('No songs yet') : t('No setlists yet') } : {}
       : listNotRead || (mine && places.mineState === 'failed')
-      ? { line: t('Could not load your songs and setlists') }
+      ? { failed: { message: t('Could not load your songs and setlists'), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: mine && places.failed ? places.retry : () => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData()) } }
       : viewMode === 'setlists'
-        ? shownSetlists.length ? { line: filteredSetlists.length ? t('Pick a setlist to edit it here.') : undefined } : { title: t('No setlists yet'), line: t('Organize your repertoire into performance sets, weddings or gig playlists.') }
+        ? shownSetlists.length ? { line: filteredSetlists.length ? t('Pick a setlist to edit it here.') : undefined } : { empty: true, title: t('No setlists yet'), line: t('Organize your repertoire into performance sets, weddings or gig playlists.') }
         : shownSongs.length
           ? { line: filteredSongs.length ? t('Tap a song to play it, open its lyrics or edit it.') : undefined }
           : mine
             ? {
+                empty: true,
                 testId: 'my-songs-empty',
                 title: t('Songs of your own'),
                 line: t('Only you see them, and they follow you in every band. When one is ready, suggest it.'),
                 rows: places?.bands.length ? [{ icon: <Music2 />, title: t('Bring from a band'), onClick: () => setBringOpen(true) }] : [],
               }
             : {
+                empty: true,
                 title: t('No songs in library'),
                 line: t('Add your first song or import your song list.'),
                 rows: isAdmin

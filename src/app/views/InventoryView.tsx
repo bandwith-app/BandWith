@@ -54,6 +54,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -185,6 +186,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const itemsBeside = beside && tab === 'items';
   // Left behind (another tab, upright, another band), the "deleted" page is over.
   useLayoutEffect(() => setGone(null), [itemsBeside, bandId]);
+  // Back in the list by itself (refused later, the list read again): it was not deleted.
+  useLayoutEffect(() => { if (gone && items.some((i) => i.id === gone.id)) setGone(null); }, [items, gone]);
+  /** A delete that failed puts its row back only in the band it came from. */
+  const bandNow = useRef(bandId);
+  bandNow.current = bandId;
   /** Undo is offered only while the delete still waits. */
   const { pending: waitingDeletes } = useDeferredDeletes();
   const [byItself, setByItself] = useState<string | null>(null);
@@ -385,6 +391,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         return out;
       },
       restore: () => {
+        if (bandNow.current !== bandId) return;
         setKits((prev) => (prev.some((k) => k.id === kit.id) ? prev : [...prev, kit].sort((a, b) => a.name.localeCompare(b.name))));
         setLinks((prev) => [...prev.filter((l) => l.kit_id !== kit.id), ...kitLinks]);
         setUses((prev) => [...prev.filter((u) => u.kit_id !== kit.id), ...kitUses]);
@@ -661,6 +668,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         return out;
       },
       restore: () => {
+        if (bandNow.current !== bandId) return;
         setItems((prev) =>
           prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),
         );
@@ -870,6 +878,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       {t('Add gear')}
     </PillButton>
   );
+  /** The next gig's read failed with nothing to show. */
+  const nextFailed = gigsFailed && !gigs?.length;
   const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton()}</PageAction>;
   /** An empty list has nothing to search or sort, as on the phone. */
   const sorts = !showKits && !showNext && (loading || !!loadError || items.length > 0);
@@ -1171,6 +1181,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     <React.Fragment key="over">
       {gearOverlays}
       {showNext && nextGig.keep(
+        <SaidBeside.Provider value={twoUp && nextFailed ? [t('Couldn’t load your gigs')] : []}>
         <NextGigGear
           quiet={twoUp}
           bandId={bandId}
@@ -1180,7 +1191,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
           links={links}
           onKits={() => void fetchKits()}
           loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
-          failed={gigsFailed && !(gigs?.length)}
+          failed={nextFailed}
           onRetry={() => void fetchKits()}
           needsLook={items.filter((i) => !isItemReady(i.status))}
           ownerName={ownerName}
@@ -1197,7 +1208,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               pick();
             })
           }
-        />,
+        />
+        </SaidBeside.Provider>,
       )}
     </React.Fragment>
   );
@@ -1263,17 +1275,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             })
           }
           start={
-            (showKits ? kitsError : loadError)
-              ? { line: showKits ? t('Couldn’t load your kits') : t('Couldn’t load your gear') }
+            (showKits ? loadError || kitsError : !showNext && loadError)
+              ? { failed: loadError ? { message: t('Couldn’t load your gear'), onRetry: fetchItems } : { message: t('Couldn’t load your kits'), onRetry: fetchKits } }
               : showKits
-                ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
+                ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { empty: true, title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
                 : showNext
-                  ? gigsFailed && !gigs?.length
-                    ? { line: t('Couldn’t load your gigs') }
-                    : { title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
+                  ? nextFailed
+                    ? { failed: { message: t('Couldn’t load your gigs'), onRetry: () => void fetchKits() } }
+                    : { empty: true, title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
                   : items.length
                     ? { line: filteredItems.some(mayEdit) ? t('Tap an item to edit it.') : undefined }
-                    : { title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
+                    : { empty: true, title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
           }
         >
           {gearBody}

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { StartColumn } from '@/app/components/bw/StartPage';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { quoteStands } from '@/lib/possibleGig';
 import { paidInFull, type PaidGig } from '@/lib/paidAmount';
 import { motion, AnimatePresence } from 'motion/react';
@@ -418,6 +419,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onOpenResidency,
 }) => {
   const t = useT();
+  const side = useSideBySide();
   const laptopPose = useLaptopPose();
   useCurrency(); // re-render money labels when the band currency changes
   /** The viewer's own fee, on gigs of a band they don't manage (role per event's band). */
@@ -2217,7 +2219,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
-                  <StartColumn testId="search-start" title={t('Find an event')} line={t('Your result opens here.')} />
+                  <StartColumn
+                    testId="search-start"
+                    title={t('Find an event')}
+                    // Not while there is nothing to open: the list says so, or the failed read below.
+                    line={(q && results.length === 0) || (unread && loadFailed && !results.length) ? undefined : t('Your result opens here.')}
+                    children={unread && loadFailed && !loading && !results.length ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
+                  />
+                  <SaidBeside.Provider value={side && unread && loadFailed && !results.length ? [t('Couldn’t load your calendar')] : []}>
                   <NoMatch
                     read={!unread}
                     when={!!q && results.length === 0}
@@ -2227,6 +2236,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   />
                   {/* Beside what is found among the dates read apart (holds, sub gigs) too. */}
                   {!!q && unread && (loadFailed && !loading ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : <EventsSkeleton />)}
+                  </SaidBeside.Provider>
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
                   <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>

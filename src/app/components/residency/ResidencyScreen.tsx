@@ -11,7 +11,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight, Clock, MapPin } from '@/app/components/icons';
-import { StartColumn } from '@/app/components/bw/StartPage';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -103,6 +104,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
   const today = todayProp ?? (data ? bandToday(data.time_zone) : todayLocal());
   const [loadFailed, setLoadFailed] = useState(false);
+  const side = useSideBySide();
   const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -369,7 +371,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         );
       })}
 
-      {upcoming.length === 0 && !showPast && <EmptyState>{t('No upcoming nights.')}</EmptyState>}
+      <SaidBeside.Provider value={side && resting && !front && !upcoming.length ? [t('No upcoming nights.')] : []}>
+        {upcoming.length === 0 && !showPast && <EmptyState>{t('No upcoming nights.')}</EmptyState>}
+      </SaidBeside.Provider>
 
       {sheet === 'edit' && (
         <EditUpcomingSheet

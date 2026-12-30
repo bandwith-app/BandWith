@@ -46,4 +46,19 @@ describe('the right side of Past events', () => {
     expect(right().getByText('Every past gig is paid.')).toBeTruthy();
     expect(right().queryByText('No completed gigs or rehearsals recorded yet.')).toBeNull();
   });
+
+  it('no past date: said on the right only', () => {
+    show([]);
+    expect(right().getByText('No past events found')).toBeTruthy();
+    expect(screen.getAllByText('No past events found')).toHaveLength(1);
+  });
+
+  it('not loaded: the right column stays, with the one message and Try again', () => {
+    const onRetry = vi.fn();
+    render(<PastEventsView onClose={() => {}} allEvents={[]} onEventClick={() => {}} isAdmin resting loadFailed onRetry={onRetry} />);
+    fireEvent.click(right().getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+    expect(screen.getAllByText('Couldn’t load your dates')).toHaveLength(1);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
 });

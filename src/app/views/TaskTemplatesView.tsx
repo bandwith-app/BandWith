@@ -56,6 +56,7 @@ import { useSaveAction } from '@/lib/saveAction';
 import { newUuid } from '@/lib/uuid';
 import { PageAction } from '@/app/components/bw/PageAction';
 import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
@@ -485,6 +486,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
         <SavedCopyLine savedAt={savedAt} />
 
         <NoMatch read={!loading && !loadError} when={!!find && filteredTemplates.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+        <SaidBeside.Provider value={side && resting && loadError ? [t("Couldn't load the to-do lists")] : []}>
         {loading ? (
           <SkeletonRows look="cards" withAction={canEdit} />
         ) : loadError ? (
@@ -550,18 +552,20 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
             })}
           </ul>
         )}
+        </SaidBeside.Provider>
         {/* As on Gear and Band members: the way to add one is the lime button at the bottom, with an empty list too. */}
         {resting && !loading && (
           <StartColumn
             testId="templates-start"
             title={loadError ? t('To-do lists') : none ? t('No to-do lists yet') : canEdit ? t('Start from a list') : t('Your to-do lists')}
             line={
-              loadError
-                ? t("Couldn't load the to-do lists")
+              loadError || (find && !filteredTemplates.length && !none)
+                ? canEdit && !loadError ? t('Write once what every gig needs, then add it to a gig in one tap.') : undefined
                 : canEdit
                   ? t('Write once what every gig needs, then add it to a gig in one tap.')
                   : none ? t('Your band’s checklists show here once an admin adds them.') : t('Tap a list to see what is on it.')
             }
+            children={loadError ? <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} /> : undefined}
             rows={canEdit && none ? [{ icon: <Sparkles />, title: t('Add starter lists'), onClick: seeding ? undefined : () => void handleAddStarters() }] : undefined}
             action={adds ? (
               <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
