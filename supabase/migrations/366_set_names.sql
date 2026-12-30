@@ -12,8 +12,10 @@
 -- bw_save_setlist_songs (188, 340) reads two more fields of each entry:
 --   "set_name", "spare"   written with the rest. Sent: an entry that has either key says both.
 -- A list that names neither (an older app) keeps a name with its set (the set now holding most of its songs), so a
--- set moved, or a song added or moved, keeps it. The Spares are kept only where no played song went in (in doubt a
--- song is played), and there is never more than one.
+-- set moved, or a song added or moved, keeps it. The Spares are one with every other set exactly as it was and
+-- their own number still last (whatever songs were swapped in them); else they are kept only where no played song
+-- went in (in doubt a song is played). There is never more than one.
+-- A list that names no row (an older app) keeps each song's row in its own set before another copy's.
 -- "expected" entries that carry them are checked too (another admin named the set meanwhile: a conflict).
 --
 -- Subs' pages get them (298's extras, 291's rehearsal page); songs taken into another band keep them (326). The
@@ -58,7 +60,28 @@
 --     ('public.bw_deputy_request_rehearsal(text)',
 --        $o$'set', coalesce(ss.set_number, 1))$o$, $n$'set', coalesce(ss.set_number, 1), 'set_name', ss.set_name, 'spare', ss.spare)$n$),
 --     ('public.bw_bring_songs(uuid, uuid[], uuid)',
---        $o$('set_number', 'notes', 'arrangement', 'key')$o$, $n$('set_number', 'notes', 'arrangement', 'key', 'set_name', 'spare')$n$)
+--        $o$('set_number', 'notes', 'arrangement', 'key')$o$, $n$('set_number', 'notes', 'arrangement', 'key', 'set_name', 'spare')$n$),
+--     ('public.bw_save_setlist_songs(uuid, jsonb, text, jsonb)',
+--        $o$  ), by_id AS (
+--     SELECT DISTINCT ON (p.id) n.pos, p.id
+--       FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id
+--      ORDER BY p.id, n.pos
+-- $o$,
+--        $n$  ), named AS (
+--     SELECT DISTINCT ON (p.id) n.pos, p.id
+--       FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id
+--      ORDER BY p.id, n.pos
+--   ), by_id AS (
+--     -- An entry naming no row keeps the one of its song in its own set, before any other copy of that song.
+--     SELECT pos, id FROM named
+--     UNION ALL
+--     SELECT a.pos, b.id
+--       FROM (SELECT n.pos, n.song_id, n.set_number, row_number() OVER (PARTITION BY n.song_id, n.set_number ORDER BY n.pos) AS occ
+--               FROM n WHERE NOT EXISTS (SELECT 1 FROM named x WHERE x.pos = n.pos)) a
+--       JOIN (SELECT p.id, p.song_id, p.set_number, row_number() OVER (PARTITION BY p.song_id, p.set_number ORDER BY p.position, p.id) AS occ
+--               FROM prev p WHERE NOT EXISTS (SELECT 1 FROM named x WHERE x.id = p.id)) b
+--         ON b.song_id = a.song_id AND b.set_number = a.set_number AND b.occ = a.occ
+-- $n$)
 --   ) v(fn, old, new) LOOP
 --     v_def := pg_get_functiondef(to_regprocedure(r.fn));
 --     CONTINUE WHEN strpos(v_def, r.new) = 0;
@@ -179,6 +202,21 @@ BEGIN
     v_old := v_old || r.old_n;
     v_marks := v_marks || jsonb_build_object(r.new_n::text, r.set_name);
   END LOOP;
+  -- The same block: every other one exactly as it was, and the last keeps the Spares' own number. It stays the
+  -- Spares, whatever songs were swapped in it.
+  SELECT p.set_number INTO v_spare
+    FROM jsonb_to_recordset(p_prev) AS p(set_number int, spare boolean)
+   WHERE p.spare
+     AND p.set_number = (SELECT max(coalesce(ss.set_number, 1)) FROM public.setlist_songs ss WHERE ss.setlist_id = p_setlist_id)
+     AND (SELECT jsonb_agg(jsonb_build_array(coalesce(ss.set_number, 1), ss.id) ORDER BY ss.set_number, ss.position)
+            FROM public.setlist_songs ss
+           WHERE ss.setlist_id = p_setlist_id AND coalesce(ss.set_number, 1) <> p.set_number)
+         IS NOT DISTINCT FROM
+         (SELECT jsonb_agg(jsonb_build_array(o.set_number, o.id) ORDER BY o.set_number, o.position)
+            FROM jsonb_to_recordset(p_prev) AS o(id uuid, set_number int, position int)
+           WHERE o.set_number <> p.set_number)
+   LIMIT 1;
+  IF v_spare IS NULL THEN
   -- In doubt a song is played (the spares are not): a set is the Spares only when it has songs that were spares and
   -- none that was played. A mix of the two is a normal set. Never two: the one with most of them, then the last.
   SELECT coalesce(ss.set_number, 1) INTO v_spare
@@ -189,6 +227,7 @@ BEGIN
   HAVING count(*) FILTER (WHERE p.spare) > 0 AND count(*) FILTER (WHERE p.id IS NOT NULL AND p.spare IS NOT TRUE) = 0
    ORDER BY count(*) FILTER (WHERE p.spare) DESC, 1 DESC
    LIMIT 1;
+  END IF;
   UPDATE public.setlist_songs ss
      SET set_name = CASE WHEN coalesce(ss.set_number, 1) IS DISTINCT FROM v_spare THEN v_marks ->> coalesce(ss.set_number, 1)::text END,
          spare = CASE WHEN coalesce(ss.set_number, 1) = v_spare THEN true END
@@ -233,7 +272,28 @@ BEGIN
     (7, 'public.bw_deputy_request_rehearsal(text)',
        $o$'set', coalesce(ss.set_number, 1))$o$, $n$'set', coalesce(ss.set_number, 1), 'set_name', ss.set_name, 'spare', ss.spare)$n$),
     (8, 'public.bw_bring_songs(uuid, uuid[], uuid)',
-       $o$('set_number', 'notes', 'arrangement', 'key')$o$, $n$('set_number', 'notes', 'arrangement', 'key', 'set_name', 'spare')$n$)
+       $o$('set_number', 'notes', 'arrangement', 'key')$o$, $n$('set_number', 'notes', 'arrangement', 'key', 'set_name', 'spare')$n$),
+    (9, 'public.bw_save_setlist_songs(uuid, jsonb, text, jsonb)',
+       $o$  ), by_id AS (
+    SELECT DISTINCT ON (p.id) n.pos, p.id
+      FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id
+     ORDER BY p.id, n.pos
+$o$,
+       $n$  ), named AS (
+    SELECT DISTINCT ON (p.id) n.pos, p.id
+      FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id
+     ORDER BY p.id, n.pos
+  ), by_id AS (
+    -- An entry naming no row keeps the one of its song in its own set, before any other copy of that song.
+    SELECT pos, id FROM named
+    UNION ALL
+    SELECT a.pos, b.id
+      FROM (SELECT n.pos, n.song_id, n.set_number, row_number() OVER (PARTITION BY n.song_id, n.set_number ORDER BY n.pos) AS occ
+              FROM n WHERE NOT EXISTS (SELECT 1 FROM named x WHERE x.pos = n.pos)) a
+      JOIN (SELECT p.id, p.song_id, p.set_number, row_number() OVER (PARTITION BY p.song_id, p.set_number ORDER BY p.position, p.id) AS occ
+              FROM prev p WHERE NOT EXISTS (SELECT 1 FROM named x WHERE x.id = p.id)) b
+        ON b.song_id = a.song_id AND b.set_number = a.set_number AND b.occ = a.occ
+$n$)
   ) v(n, fn, old, new) ORDER BY n LOOP
     v_def := pg_get_functiondef(to_regprocedure(r.fn));
     CONTINUE WHEN strpos(v_def, r.new) > 0;

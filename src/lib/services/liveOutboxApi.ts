@@ -305,16 +305,27 @@ export async function applyMyOrder(
     .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position)
     .filter((r) => there.has(r.id));
   const taken = new Set(mine.map((r) => r.id));
-  // My order says each set's name and Spares (366): a song added since takes its set's.
-  const marked = mine.some((r) => r.spare !== undefined);
-  const marks = new Map(mine.map((r) => [r.set_number ?? 1, { set_name: r.set_name ?? null, spare: !!r.spare }]));
-  const added = now.filter((r) => !taken.has(r.id)).map((r) => {
-    const set_number = r.set_number ?? 1;
-    return { id: r.id, song_id: r.song_id, set_number, ...(marked ? marks.get(set_number) ?? { set_name: r.set_name ?? null, spare: !!r.spare } : {}) };
-  });
-  const merged = [...mine.map((r) => ({ ...orderEntry({ ...r, set_number: r.set_number ?? 1 }) })), ...added].sort((a, b) => a.set_number - b.set_number);
-  const rows: OrderRow[] = merged.map((r, i) => ({ ...r, setlist_id: op.setlistId, position: i + 1 }));
-  const before = now.map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
+  // A plain order change writes over no set name or Spares (366): each set's are what the setlist has now.
+  const marked = now.some((r) => r.set_name || r.spare);
+  const marksOf = (list: { set_number?: number | null; set_name?: string | null; spare?: boolean | null }[]) =>
+    new Map(list.map((r) => [r.set_number ?? 1, { set_name: r.set_name ?? null, spare: !!r.spare }]));
+  const theirs = marksOf(now);
+  const own = marksOf(mine);
+  const none = { set_name: null, spare: false };
+  const added = now.filter((r) => !taken.has(r.id)).map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 }));
+  const merged = [...mine.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 })), ...added].sort((a, b) => a.set_number - b.set_number);
+  const rows: OrderRow[] = merged.map((r, i) => ({
+    ...r,
+    ...(marked ? theirs.get(r.set_number) ?? own.get(r.set_number) ?? none : {}),
+    setlist_id: op.setlistId,
+    position: i + 1,
+  }));
+  const before = now.map((r) => ({
+    id: r.id,
+    songId: r.song_id,
+    setNumber: r.set_number ?? 1,
+    ...(marked ? { setName: r.set_name ?? undefined, spare: !!r.spare } : {}),
+  }));
   if (!queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before })) {
     return { error: new Error('not kept on this device') };
   }

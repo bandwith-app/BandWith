@@ -48,10 +48,12 @@ async function turnAndBack(app: App, between: () => Promise<void>) {
     await app.settle();
   };
   const open = size.width === 669;
+  // Back to the pose it was in (a laptop stays a laptop), not to any pose of that size.
+  const was = duo ? await app.page.evaluate(() => (window as unknown as { __bwRegions: DuoRegions }).__bwRegions) : undefined;
   if (duo) await to(open ? 466 : 669, open ? 678 : 951, open ? DUO_CLOSED_P : DUO_OPEN);
   else await to(size.height, size.width);
   await between();
-  if (duo) await to(size.width, size.height, open ? DUO_OPEN : DUO_CLOSED_P);
+  if (duo) await to(size.width, size.height, was);
   else await to(size.width, size.height);
 }
 

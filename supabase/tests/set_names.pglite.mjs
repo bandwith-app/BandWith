@@ -99,7 +99,15 @@ ok((await look()) === '1:3:Warm-up 1:2:Warm-up 1:1:Warm-up 1:4:Warm-up 2:5', `se
 await seed();
 await save(ANA, marked());
 await save(ANA, [e(S1, 1), e(S2, 1), e(S3, 2), e(S5, 3)]);
-ok((await look()) === '1:1:Warm-up 1:2:Warm-up 2:3 3:5', `every spare replaced by a new song: in doubt it is played (${await look()})`);
+ok((await look()) === '1:1:Warm-up 1:2:Warm-up 2:3 3:5:spare', `every other set as it was, the last one keeps its number: the same block, still the Spares (${await look()})`);
+await seed();
+await save(ANA, marked());
+await save(ANA, [e(S1, 1), e(S2, 1), e(S5, 3)]);
+ok((await look()) === '1:1:Warm-up 1:2:Warm-up 3:5', `another set changed too: in doubt it is played (${await look()})`);
+await seed();
+await save(ANA, marked());
+await save(ANA, [e(S2, 1), e(S1, 1), e(S3, 2), e(S5, 3)]);
+ok((await look()) === '1:2:Warm-up 1:1:Warm-up 2:3 3:5', `a set only reordered is changed too (${await look()})`);
 await seed();
 await save(ANA, marked());
 await save(ANA, [e(S1, 1), e(S2, 1), e(S3, 2)]);
@@ -141,6 +149,11 @@ await start([S1], [S2, S3, S4]);
 await old([e(S1, 1), e(S2, 2), e(S3, 3), e(S4, 3)], '1:1 2:2 3:3:spare 3:4:spare', 'the Spares split in two: only one of the two is Spares');
 await start([S1], [S2, S3]);
 await old([e(S1, 1), e(S2, 2), e(S3, 3)], '1:1 2:2 3:3:spare', 'split evenly: the last one');
+
+await start([S1, S2], [S3, S1]);
+await old([e(S2, 1), e(S3, 2), e(S1, 2)], '1:2 2:3:spare 2:1:spare', 'the played copy of a song taken out: the spare copy keeps its own row');
+await start([S1, S2], [S3, S1]);
+await old([e(S1, 1), e(S2, 1), e(S3, 2)], '1:1 1:2 2:3:spare', 'the spare copy taken out: the played one keeps its row');
 
 // ── conflicts ──
 await seed();

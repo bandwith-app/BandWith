@@ -110,4 +110,18 @@ describe('useStageLive: a live order names the sets it is cut in (366)', () => {
       { id: 'row-1', set_number: 2, set_name: null, spare: true },
     ]);
   });
+
+  it('and the order says what it was made on, names and Spares too', async () => {
+    const songs = [
+      { id: 'row-1', songId: 'song-1', setNumber: 1, setName: 'Warm-up' },
+      { id: 'row-2', songId: 'song-2', setNumber: 2, spare: true },
+    ];
+    const live = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs, open: true, isLeader: true }));
+    act(() => live.result.current.move(0, 1));
+    await waitFor(() => expect(readRefusedLiveOps('u-admin')).toHaveLength(1), { timeout: 3000 });
+    expect((readRefusedLiveOps('u-admin')[0] as { before: unknown }).before).toMatchObject([
+      { id: 'row-1', setName: 'Warm-up', spare: false },
+      { id: 'row-2', spare: true },
+    ]);
+  });
 });

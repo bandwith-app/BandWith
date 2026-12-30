@@ -149,7 +149,8 @@ test('@smoke @desktop sets: name, clear, add Spares, move in and out, save, read
 
   // A copy keeps names and Spares.
   const had = await marks(app);
-  await panel.getByRole('button', { name: new RegExp(app.t('Options'), 'i') }).filter({ visible: true }).last().click();
+  // On the page, not in the pane: a Duo held as a laptop or closed sideways has it in the dock at the foot.
+  await page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
   await app.settle();
   await dialog(app).getByRole('button', { name: new RegExp(`^${app.t('Duplicate setlist')}`) }).click();
   await app.settle();

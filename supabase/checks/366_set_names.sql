@@ -14,6 +14,7 @@ SELECT 'signed-in users read and write them',
 UNION ALL
 SELECT 'the save writes them, and keeps them for a list that has none',
        strpos(pg_get_functiondef('public.bw_save_setlist_songs(uuid, jsonb, text, jsonb)'::regprocedure), 'bw_setlist_set_marks(p_setlist_id') > 0
+       AND strpos(pg_get_functiondef('public.bw_save_setlist_songs(uuid, jsonb, text, jsonb)'::regprocedure), 'its song in its own set') > 0
        AND NOT has_function_privilege('authenticated', 'public.bw_setlist_set_marks(uuid, jsonb, jsonb)', 'EXECUTE')
 UNION ALL
 SELECT 'subs'' pages and songs taken into another band get them',
