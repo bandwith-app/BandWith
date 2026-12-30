@@ -10,6 +10,10 @@ vi.mock('@/lib/liveAudio', async (orig) => {
   const real = await orig<typeof import('@/lib/liveAudio')>();
   return { ...real, startAudioScheduler: vi.fn(real.startAudioScheduler) };
 });
+vi.mock('@/lib/track/countRight', async (orig) => {
+  const real = await orig<typeof import('@/lib/track/countRight')>();
+  return { ...real, countRight: vi.fn(() => () => {}), readyCount: vi.fn() };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => {
   const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'me', instrument: 'Guitar' }] }, isAdmin: true });
@@ -185,6 +189,7 @@ import { startCountIn } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
 import { stopMusicForGood } from '@/lib/musicPlace';
 import { startAudioScheduler } from '@/lib/liveAudio';
+import { countRight } from '@/lib/track/countRight';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -310,6 +315,28 @@ describe('a recording with its own drums before bar 1', () => {
     press();
     await act(async () => void (await vi.advanceTimersByTimeAsync(2600)));
     expect(ticks()).toEqual([0, 500, 1000, 1500, 2000]);
+  });
+});
+
+describe('the click on the right over a track with its own drums', () => {
+  const url = 'sb://song-files/b/drums.wav';
+  // Two bars counted (4 s), the file heard from 3 s before bar 1: ours up to there, then its drums.
+  const plan = { v: 1, file: url, key: '', bpm: 120, segments: [{ at: 3000, bpm: 120 }], bar1: 3000, from: 'ear', track: 1, click: 1, sections: [{ name: 'Verse', bars: 8, lines: [] }], ok: { grid: true, sections: true, lyrics: true }, drums: true };
+  const drummed = { ...song, audio_url: url, backing_track: true, track_plan: plan, first_downbeat_ms: 3000, count_in_bars: 2 } as unknown as Song;
+  afterEach(() => localStorage.removeItem('bw-track-output'));
+  it('it follows what the file is doing: none of ours is left once it sounds', async () => {
+    localStorage.setItem('bw-track-output', 'split');
+    vi.mocked(countRight).mockClear();
+    show({ song: drummed });
+    press();
+    await flush();
+    expect(state()).toBe('counting');
+    const laid = () => vi.mocked(countRight).mock.calls[vi.mocked(countRight).mock.calls.length - 1][0];
+    // The file is only ready: should it not start, the later beats are ours.
+    expect(laid().length).toBeGreaterThan(1);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2800)));
+    expect(audio.get().status).toBe('playing');
+    expect(laid()).toEqual([]);
   });
 });
 
