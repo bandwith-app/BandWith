@@ -116,7 +116,9 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       heights.set(el, heightOf(el));
     }
     // Another one is another page to read: the offline bar comes and goes with it. (On two columns the list stays where it is.)
-    publishPages(
+    // (A date picker hides them from a screen reader while it is open: they are still the same pages.)
+    const hidden = Array.from(root.querySelectorAll(PAGE)).some((el) => el.closest('[data-aria-hidden]'));
+    if (!hidden) publishPages(
       (document.documentElement.hasAttribute('data-bw-two-pane') ? [] : list)
         .map((el) => numbers.get(el) ?? (numbers.set(el, ++seen), seen))
         .join(' '),

@@ -45,6 +45,7 @@ import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSong';
+import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -912,7 +913,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // The offline bar pushes the page down: in Live it neither comes nor goes, and where it isn't the top line says it.
   useShowsStageSong(`${lyricsRow ?? ''}|${showLyrics}|${songOnly}`);
-  const barUp = useHeldInLive(appOffline);
+  const saysOffline = !useOnlineToSay(!appOffline);
+  const barUp = useHeldInLive(saysOffline);
   const packTag = useHeldForSong(!!offlineFrom && !appOffline);
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
@@ -1752,7 +1754,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             <span className="flex items-center gap-2 bw-label-sm text-white min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
               <span className={cn('min-w-0', compactHead && !sideways && 'truncate')}>
-              {appOffline && !barUp
+              {saysOffline && !barUp
                 ? `${t('Offline')} · ${dateLabel}`
                 : !rehearsal && setUnderWay && showTime && !bigHead
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })

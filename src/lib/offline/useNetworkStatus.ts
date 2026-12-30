@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, syncPassDone, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
+import { justBack } from './onlineToSay';
 import { SYNC_NOW_EVENT, type SyncNowRequest } from './syncNow';
 import { SERVER_BACK, getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
@@ -190,10 +191,11 @@ export const useNetworkStatus = (
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       void probeServer();
     }, SERVER_PROBE_MS);
-    // In front again: at once.
+    // In front again, or lost just then (a request hung while the app was away): at once.
     const seen = () => {
       if (document.visibilityState !== 'hidden' && navigator.onLine !== false) void probeServer();
     };
+    if (justBack()) seen();
     document.addEventListener('visibilitychange', seen);
     return () => {
       clearInterval(id);

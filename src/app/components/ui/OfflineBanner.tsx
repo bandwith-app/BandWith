@@ -9,6 +9,7 @@ import { useOwedCount } from '@/app/components/money/useMarkPaid';
 import { settleOwed } from '@/lib/services/gigPayment';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
+import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { publishOfflineMark } from '@/lib/offlineMark';
 import { retryingLater } from '@/lib/liveOutbox';
 import { oneWent, useSending, whileSending } from '@/lib/sendingNow';
@@ -42,44 +43,6 @@ const NOT_LEAVING_MS = 30_000;
 const STARTS_MS = 1_500;
 /** A tap on Send now is seen, even when the answer comes at once. */
 const TAPPED_MS = 600;
-
-/** Back in front of the app, for this long "no signal" isn't believed yet. */
-const JUST_BACK_MS = 3000;
-
-/**
- * Whether to say there is no signal. A phone cuts an app's network while it is behind others, and gives it back a
- * moment after it is in front again: that is no news (Antonio's Samsung, 12-29: "Back online" each time, the phone
- * never off). Lost while the app was away, or just as it came back: said only if it is still so a little later.
- */
-function useOnlineToSay(isOnline: boolean): boolean {
-  const back = useRef(-Infinity);
-  const [was, setWas] = useState(isOnline);
-  const [unsure, setUnsure] = useState(false);
-  let doubt = unsure;
-  if (was !== isOnline) {
-    setWas(isOnline);
-    setUnsure((doubt = !isOnline && (document.visibilityState === 'hidden' || performance.now() - back.current < JUST_BACK_MS)));
-  }
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const look = () => {
-      clearTimeout(timer);
-      if (document.visibilityState === 'hidden') return;
-      timer = setTimeout(() => setUnsure(false), JUST_BACK_MS);
-    };
-    const seen = () => {
-      if (document.visibilityState !== 'hidden') back.current = performance.now();
-      if (unsure) look();
-    };
-    if (unsure) look();
-    document.addEventListener('visibilitychange', seen);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', seen);
-    };
-  }, [unsure]);
-  return isOnline || doubt;
-}
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   isOnline,

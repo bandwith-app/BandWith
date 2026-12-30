@@ -526,6 +526,19 @@ describe('what waits for the next page', () => {
     view.rerender(<App value song={false} />);
     await waitFor(() => expect(screen.getByText('bar')).toBeInTheDocument());
   });
+  it('a date picker over a form: the same page, open and closed', async () => {
+    const view = render(<App value song />);
+    await waitFor(() => expect(screen.getByText('Valerie').closest('[role="dialog"]')).not.toBeNull());
+    const shown = screen.getByText(/bar$/).textContent;
+    view.rerender(<App value={false} song />);
+    view.container.setAttribute('aria-hidden', 'true');
+    view.container.setAttribute('data-aria-hidden', 'true');
+    const picker = document.body.appendChild(document.createElement('div'));
+    picker.className = 'bw-pane-detail';
+    await act(async () => void (await new Promise((r) => setTimeout(r, 120))));
+    expect(screen.getByText(/bar$/).textContent).toBe(shown);
+    picker.remove();
+  });
   it('beside its list (tablet, computer): the list stays where it is', async () => {
     document.documentElement.setAttribute('data-bw-two-pane', '');
     const view = render(<App value song={false} />);
