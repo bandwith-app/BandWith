@@ -24,6 +24,7 @@ const svc = vi.hoisted(() => ({
 
 vi.mock('@/lib/services/chats', () => ({
   getMessages: svc.getMessages,
+  getQuotedNow: vi.fn(async () => null),
   getChat: svc.getChat,
   getChatParticipants: svc.getChatParticipants,
   sendMessage: svc.sendMessage,

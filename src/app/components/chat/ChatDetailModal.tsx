@@ -41,7 +41,7 @@ import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
 import { chatsGone, onChatsGone } from '@/lib/chatsGone';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
+import { getMessages, getQuotedNow, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
@@ -489,6 +489,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     }
     if (returnedRef.current?.replyToId === id) returnedRef.current = { ...returnedRef.current, replyGone: true };
   };
+  /** The reply in the composer, asked of the server: deleted further back than a page, no refresh says so. */
+  const checkReply = async (chatId: string, id: string) => {
+    const now = await getQuotedNow(chatId, id);
+    if (!now || chatIdRef.current !== chatId) return;
+    if (now === 'gone') dropGoneReply(id);
+    else setReplyingTo((r) => (r && r.id === id ? { ...r, content: now.content } : r));
+  };
   // Deleted while the connection was down: the refresh brings its tombstone,
   // and the reply in the composer goes with it (final re-audit 12-18 #5).
   const replyingToId = replyingTo?.id;
@@ -597,7 +604,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setLoadError(false);
     setNewMessage(restored);
     if (!restored) clearFormDraft(replyKeyOf(id));
-    setReplyingTo(readFormDraft<Message>(replyKeyOf(id))?.value ?? null);
+    // Its words wait for the server: the message may be deleted for everyone by now.
+    const keptReply = readFormDraft<Message>(replyKeyOf(id))?.value;
+    setReplyingTo(keptReply ? { ...keptReply, content: '' } : null);
+    if (keptReply) {
+      replyingToRef.current = { ...keptReply, content: '' };
+      void checkReply(id, keptReply.id);
+    }
     setShowMentionSuggestions(false);
     setMentionQuery('');
     setSendError('');
@@ -905,6 +918,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       // The server answered: bubbles that waited for the network go now
       // (the 'online' event alone misses a connection that came back quietly).
       if (data) void flushRef.current();
+      if (data && replyingToRef.current) void checkReply(id, replyingToRef.current.id);
     };
     const sync = createChatSync(refreshLatest);
     let joinedOnce = false;
@@ -1363,7 +1377,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const flushRef = useRef(flushQueued);
   flushRef.current = flushQueued;
   useEffect(() => {
-    const onOnline = () => void flushRef.current();
+    const onOnline = () => {
+      void flushRef.current();
+      if (replyingToRef.current) void checkReply(chatIdRef.current, replyingToRef.current.id);
+    };
     const onResult = (e: Event) => {
       const r = (e as CustomEvent<ChatOutboxResult>).detail;
       if (!r || r.userId !== user?.id) return;
@@ -2236,7 +2253,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       <span className="text-[13px] leading-[1.3] font-semibold text-foreground truncate">
                         {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
-                      <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
+                      {replyingTo.content && <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>}
                     </div>
                     <IconButton label={t('Cancel reply')} variant="ghost" size="sm" icon={<X />} onClick={() => setReplyingTo(null)} className="-mr-2 text-muted-foreground" />
                   </div>

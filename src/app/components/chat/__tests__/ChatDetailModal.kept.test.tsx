@@ -4,7 +4,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
-const svc = vi.hoisted(() => ({ getMessages: vi.fn(), getChat: vi.fn(), getChatParticipants: vi.fn() }));
+const svc = vi.hoisted(() => ({ getMessages: vi.fn(), getChat: vi.fn(), getChatParticipants: vi.fn(), getQuotedNow: vi.fn() }));
 vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
 const live = vi.hoisted(() => ({ tell: (_m: unknown) => {}, sizes: [] as { el: Element; fire: () => void }[] }));
 const answer = vi.hoisted(() => ({ event: { data: null, error: null } as { data: unknown; error: unknown } }));
@@ -35,6 +35,7 @@ globalThis.ResizeObserver = class {
 import { ChatDetailModal } from '../ChatDetailModal';
 import { keptStore } from '@/lib/offline/__tests__/keptStore';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { formDraftKey, writeFormDraft, readFormDraft } from '@/lib/formDraft';
 
 const chat = { id: 'c1', type: 'band' as const, name: 'Hudson Line', initials: 'HL', unread: 0 };
 const msg = (id: string, content: string, at: string) => ({ id, chat_id: 'c1', sender_id: 'u2', content, message_type: 'text', edited: false, deleted: false, created_at: at, sender: { id: 'u2', full_name: 'Marta Reyes' } });
@@ -50,6 +51,7 @@ beforeEach(() => {
   svc.getMessages.mockReset().mockResolvedValue({ data: [msg('m1', 'Load-in is at 5 by the back door', '2026-12-24T14:00:00Z')], error: null });
   svc.getChatParticipants.mockReset().mockResolvedValue({ data: [] });
   svc.getChat.mockReset().mockResolvedValue(NO_SIGNAL);
+  svc.getQuotedNow.mockReset().mockResolvedValue(null);
 });
 afterEach(() => { cleanup(); __resetDeviceAccount(); });
 
@@ -163,5 +165,44 @@ describe('a search result tapped with no signal', () => {
     await settle();
     expect(screen.queryByText('Couldn’t open that message')).toBeNull();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+});
+
+describe('a half-written reply kept on the device, its message older than a page', () => {
+  const OLD = 'Bring the red amp';
+  const keep = () => {
+    writeFormDraft(formDraftKey('chat', 'me', 'c1'), 'Sure, I will');
+    writeFormDraft(formDraftKey('chat-reply', 'me', 'c1'), msg('old', OLD, '2026-12-01T10:00:00Z'));
+  };
+  const replying = () => screen.queryByText('Replying to Marta Reyes');
+
+  it('deleted for everyone meanwhile: the typed words stay, the quote and its words are gone', async () => {
+    keep();
+    svc.getQuotedNow.mockResolvedValue('gone');
+    open();
+    await settle();
+    expect(screen.queryByText(OLD)).toBeNull();
+    await waitFor(() => expect(replying()).toBeNull());
+    expect(screen.getByDisplayValue('Sure, I will')).toBeTruthy();
+    expect(readFormDraft(formDraftKey('chat-reply', 'me', 'c1'))).toBeNull();
+  });
+
+  it('still there, as the server says: shown with its words as they are now', async () => {
+    keep();
+    svc.getQuotedNow.mockResolvedValue({ content: 'Bring the blue amp' });
+    open();
+    await screen.findByText('Bring the blue amp');
+    expect(screen.queryByText(OLD)).toBeNull();
+  });
+
+  it('no signal: it still says who it answers, never words that may be gone; checked when the signal is back', async () => {
+    keep();
+    open();
+    await settle();
+    expect(replying()).toBeTruthy();
+    expect(screen.queryByText(OLD)).toBeNull();
+    svc.getQuotedNow.mockResolvedValue({ content: OLD });
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await screen.findByText(OLD);
   });
 });
