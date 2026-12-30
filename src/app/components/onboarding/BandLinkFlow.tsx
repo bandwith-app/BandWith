@@ -208,7 +208,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
       <AuthScreen
         className={PINNED_FOOT}
         top={NO_BACK}
-        head={head(band, words.title)}
+        head={band ? head(band, words.title) : head(t('Band invite'), words.title, false)}
         bodyClassName="pt-4 gap-4"
         footer={
           <>

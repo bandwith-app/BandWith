@@ -148,11 +148,18 @@ describe('the band’s link, opened', () => {
     open();
     const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
     ask();
-    expect(await screen.findByText('Too many requests for now. Try again tomorrow.')).toBeTruthy();
+    expect(await screen.findByText('Too many requests for now. Try again tomorrow, or ask an admin to invite you by email.')).toBeTruthy();
     ask();
-    await waitFor(() => expect(screen.queryByText('Too many requests for now. Try again tomorrow.')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Too many requests for now. Try again tomorrow, or ask an admin to invite you by email.')).toBeNull());
     expect(await screen.findByRole('alert')).toBeTruthy();
     ask();
     expect(await screen.findByRole('heading', { name: 'This link no longer works' })).toBeTruthy();
+  });
+
+  it('a link that is off, to a stranger: names nobody and says whom to ask', () => {
+    open({ state: 'off', bandName: '', inviterName: null });
+    expect(screen.getByRole('heading', { name: 'This link no longer works' })).toBeTruthy();
+    expect(screen.getByText('Ask the person who sent it for a new one.')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Hudson');
   });
 });
