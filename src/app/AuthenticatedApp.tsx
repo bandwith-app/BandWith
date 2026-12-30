@@ -31,6 +31,7 @@ import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import { useAfterClose } from '@/app/hooks/useAfterClose';
 import { uuidToNumericId } from '@/lib/numericId';
 import { useCurrentKey } from '@/lib/useCurrentKey';
@@ -3825,8 +3826,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const fromBand = (page: typeof besideBand, half: BandHalf | null, open: () => void) => {
     if (page && page === besideBand) return;
     runGuarded(() => {
+      // Drawn before the page opens: what is written down as the tab to come back to (useLeftOpen) is this one.
+      if (half) flushSync(() => setBandHalf(half));
       closeBesideBand();
-      if (half) setBandHalf(half);
       open();
     });
   };
