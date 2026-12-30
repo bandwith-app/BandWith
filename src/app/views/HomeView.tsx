@@ -183,6 +183,8 @@ interface HomeViewProps {
   /** The polls are still being read: what Home asks isn't all there yet. */
   pollsWaiting?: boolean;
   onQuickAction?: (action: string) => void;
+  /** "New song" under Band tools (a member suggests one). */
+  onNewSong?: () => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
@@ -407,6 +409,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   datesWaiting,
   pollsWaiting,
   onQuickAction,
+  onNewSong,
   onViewChange,
   onFilterEvents,
   onSelectEvent: onSelectOwn,
@@ -1417,6 +1420,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           progress={setUpProgress}
           onSeeAll={onOpenAllAssets}
           compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
+          // Not twice: while "Get started" asks for the first songs, that is the way.
+          newSong={onNewSong && !(getStartedSteps && !songCount) ? { label: isAdmin ? t('New song') : t('Suggest a song'), onClick: onNewSong } : undefined}
         />
       </motion.div>
     );

@@ -234,6 +234,7 @@ import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
 import { guardLayer } from '@/app/components/ui/LayerBoundary';
 const BandMembersView = lazyLayer(() => import("@/app/views/BandMembersView").then(m => ({ default: m.BandMembersView })), 'hub');
+const NewSong = lazyLayer(() => import("@/app/components/songs/NewSong").then(m => ({ default: m.NewSong })), 'hub');
 const SetlistManagerView = lazyLayer(() => import("@/app/views/SetlistManagerView").then(m => ({ default: m.SetlistManagerView })), 'hub');
 const SettingsView = lazyLayer(() => import("@/app/views/SettingsView").then(m => ({ default: m.SettingsView })), 'hub');
 const AnalyticsView = lazyLayer(() => import("@/app/views/AnalyticsView").then(m => ({ default: m.AnalyticsView })), 'hub');
@@ -398,6 +399,9 @@ import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { localToday, prefetchSetlistIds } from "@/lib/audioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useMySongsOn } from '@/lib/mySongs/flag';
+import { getMySpace } from '@/lib/services/mySongs';
+import { keptMySpace } from '@/lib/mySongs/kept';
+import type { NewSongTarget } from '@/app/components/songs/NewSong';
 import { useMySpaceId } from '@/lib/mySongs/kept';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { startSongPrefs } from '@/lib/songPage/prefs';
@@ -4136,7 +4140,40 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   /** Days I can't make: a time away to pick, or days just marked (walk C2, C7). */
   const [awayAsk, setAwayAsk] = useState<AwayAsk | null>(null);
+  /** "New song" from the + menu or Home, over the page the person is on (`was`: the last one, while it closes). */
+  const newSongWas = useRef<NewSongTarget | null>(null);
+  const [newSong, setNewSong] = useState<(NewSongTarget & { at: string }) | null>(null);
+  const openNewSong = async () => {
+    // With no band it is a song of my own: its place is made with the first one.
+    const mine = isSolo || !realBand?.id;
+    let bandId = realBand?.id;
+    if (mine) {
+      const { data, error } = await getMySpace(true);
+      bandId = data?.id ?? (error && user?.id ? (await keptMySpace(user.id)) ?? undefined : undefined);
+      if (!bandId) {
+        showAppToast(t('My songs didn’t open. Try again when the connection is back.'), 'error');
+        return;
+      }
+    }
+    // A form open beside (the Duo's book, two columns) asks about its changes and closes, as for every other "+".
+    runGuarded(() => {
+      setIsCreateEventOpen(false);
+      setActiveEventDraft(null);
+      const target = { bandId: bandId!, mine, isAdmin: isAdmin || mine, at: placeKey(topOf(nav.now())) };
+      newSongWas.current = target;
+      setNewSong(target);
+    });
+  };
+  // Somewhere else (a tab, a row beside it, a notification), or another band: it goes with its page.
+  const newSongPlace = newSong ? placeKey(topOf(nav.now())) : '';
+  useEffect(() => {
+    if (newSong && (newSongPlace !== newSong.at || (!newSong.mine && newSong.bandId !== realBand?.id))) setNewSong(null);
+  }, [newSong, newSongPlace, realBand?.id]);
   const handleCreateEvent = (type: CreateEventType) => {
+    if (type === 'song') {
+      void openNewSong();
+      return;
+    }
     if (type === 'away') {
       setAwayAsk({ away: null });
       return;
@@ -7624,6 +7661,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
             onAddDate={() => setIsPlusMenuOpen(true)}
+            onNewSong={isSolo ? undefined : () => handleCreateEvent('song')}
             onCreateRehearsal={isSolo ? undefined : () => { setCreateEventInitialDate(null); setEditingEventData(null); handleCreateEvent('rehearsal'); }}
             onCreateQuote={isAdmin && !isSolo ? () => { setCreateEventInitialDate(null); setEditingEventData(null); setCreateEventType('quote'); setIsCreateEventOpen(true); } : undefined}
             onOpenEventDraft={openEventDraft}
@@ -8868,6 +8906,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}
       <BandFilesPage />
       <SuggestSongChangeSheet />
+      {(newSong ?? newSongWas.current) && (
+        <React.Suspense fallback={null}>
+          <NewSong target={(newSong ?? newSongWas.current)!} open={!!newSong} onClose={() => setNewSong(null)} />
+        </React.Suspense>
+      )}
       <ChordEditor />
       <PersonalLayerSheets />
       {/* A MusicXML chord chart opened with the app: attach it to a song. */}
