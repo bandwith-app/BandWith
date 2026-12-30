@@ -12,6 +12,7 @@ import { userMessage } from '@/lib/userError';
 import { getSetlists, getSongs, type Setlist, type Song } from '@/lib/services/songs';
 import { bringSongs, type SongLink } from '@/lib/services/mySongs';
 import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
+import { tickWords } from '@/lib/tickWords';
 
 /** Songs, or a whole setlist, from a band I play in to My songs. */
 export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: SongLink[]; onBrought: (r: { added: number; there: number; setlistId: string | null }) => void }> = ({ open, onClose, links, onBrought }) => {
@@ -70,7 +71,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         <span aria-hidden className={cn('w-6 h-6 shrink-0 border-2 flex items-center justify-center', kind === 'radio' ? 'rounded-full' : 'rounded-[8px]', on ? 'bg-foreground border-foreground text-background' : 'border-foreground/40')}>
           {on && <Check className="w-4 h-4" />}
         </span>
-        <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <span className={cn('flex-1 min-w-0 flex flex-col gap-1.5', kind === 'checkbox' && tickWords(on || had))}>
           <span className={SONG_TITLE}>{title}</span>
           {typeof detail === 'string' ? <span className="bw-label-xs text-muted-foreground">{detail}</span> : detail}
         </span>

@@ -39,6 +39,7 @@ import { userMessage } from '@/lib/userError';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { InPageAction } from '@/app/components/bw/PageAction';
 import { BottomAction } from '@/app/components/bw/BottomAction';
+import { tickWords } from '@/lib/tickWords';
 
 export const GigKitSection: React.FC<{
   eventId: string;
@@ -266,7 +267,7 @@ export const GigKitSection: React.FC<{
                   onClick={() => toggle(kit.id)}
                   className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
                 >
-                  <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
+                  <span className={cn('grow basis-[9rem] min-w-0 flex flex-col gap-1', tickWords(on))}>
                     <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
                     <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
                   </span>
