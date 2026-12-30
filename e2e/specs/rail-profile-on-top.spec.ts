@@ -1,10 +1,11 @@
 import type { Locator } from '@playwright/test';
+import { showHalf } from '../support/hub';
 import { lastTabName } from '../support/tabs';
 import { SEED } from '../support/flows';
 import { test, expect, type App } from '../fixtures';
 
 /**
- * iPhone Duo: the rail's "Open profile" shows the Account hub on top of
+ * iPhone Duo: the rail's "Open Band" shows the Account hub on top of
  * whatever was open, in every posture that has the rail.
  *
  * Seen on the EV Duo simulator (1.0.6 gate, Laptop): from the inbox (the
@@ -14,7 +15,7 @@ import { test, expect, type App } from '../fixtures';
  */
 
 const railProfile = (app: App): Locator =>
-  app.page.locator('.bw-duo-rail').getByRole('button', { name: new RegExp(`(^|, )${app.t('Open profile')}$`) });
+  app.page.locator('.bw-duo-rail').getByRole('button', { name: new RegExp(`(^|, )${app.t('Open Band')}$`) });
 
 const whoYouAre = (app: App): Locator =>
   app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).filter({ visible: true }).first();
@@ -44,7 +45,7 @@ async function openInbox(app: App) {
   await app.settle();
 }
 
-test.describe('Duo rail: Open profile puts the Account hub on top', () => {
+test.describe('Duo rail: Open Band puts the Account hub on top', () => {
   test.beforeEach(async ({ duo }) => {
     test.skip(!duo, 'the rail is on the iPhone Duo only');
   });
@@ -109,6 +110,7 @@ test.describe('Settings tab puts the Account hub on top', () => {
     await tab.first().click();
     await app.settle();
     await expect(search).toBeHidden();
+    await showHalf(app, 'you');
     const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('App settings')}`, 'i') }).first();
     await row.scrollIntoViewIfNeeded();
     await expectOnTop(row, '"Settings & account"');

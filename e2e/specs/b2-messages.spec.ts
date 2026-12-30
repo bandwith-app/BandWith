@@ -31,7 +31,7 @@ test('@smoke 113: a new rehearsal says "Rehearsal created" with Open, and Open s
 test.describe('band details save refused', () => {
   const editBand = async (app: App) => {
     await openHub(app);
-    const band = app.page.getByRole('region', { name: app.t('Current band') });
+    const band = app.page.getByRole('region', { name: app.t('Admins only') });
     await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
     const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
     await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();

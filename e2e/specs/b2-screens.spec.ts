@@ -289,7 +289,8 @@ test('@smoke 215: New sub, the X asks before what was typed is lost', async ({ a
 
 test('@smoke 215: New band, the arrow asks before what was typed is lost', async ({ app }) => {
   await openHub(app);
-  const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
+  await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+  const entry = app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true }).getByRole('button', { name: app.t('New band') });
   await show(app, entry);
   await entry.click();
   const name = app.page.getByLabel(app.t('Band name')).filter({ visible: true }).last();
