@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "L’ouvrir et le remplir",
           items: [
-            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
+            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi et réglages** sur la page **Groupe**.",
             "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
@@ -1728,7 +1728,7 @@ const music: AreaText = {
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "Sur la page de la répétition suivante, les notes ouvertes des répétitions précédentes sont juste sous leur morceau. Les admins touchent **Fait** quand le groupe l’a, et la note se ferme pour tout le monde. À la répétition, un badge sur le morceau ouvre les mêmes notes, sous **De la dernière fois**.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes : un toucher chacun pour les ajouter. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
-            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Notifications**, la coupe.",
+            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Toi et réglages** › **Notifications**, la coupe.",
           ],
         },
         {
@@ -2304,7 +2304,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre **Groupe**, touche **Réglages**, puis **Hors ligne et synchro**.",
+            "Ouvre **Groupe** › **Toi et réglages**, touche **Réglages**, puis **Hors ligne et synchro**.",
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
@@ -2320,7 +2320,7 @@ const music: AreaText = {
             "Les admins peuvent modifier un morceau ou une setlist sans réseau : la modification reste sur l’appareil et arrive au groupe quand le réseau revient.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Groupe › Réglages › Hors ligne et synchro : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
+        { type: "shot", id: "settings-offline-live", caption: "Groupe › Toi et réglages › Réglages › Hors ligne et synchro : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
       ],
     },
     {
@@ -2404,7 +2404,7 @@ const music: AreaText = {
             "Dès que le réseau revient, quand tu rouvres l’app, et toutes les 30 secondes tant que quelque chose attend.",
             "Fermer l’app garde ce qui attend. Ça part la prochaine fois que tu ouvres l’app avec du réseau.",
             "Si tu te déconnectes alors que quelque chose attend encore, l’app demande d’abord : **Envoyer maintenant** l’envoie. Voir [[sign-out]].",
-            "Une note de répétition que le serveur refuse n’est pas jetée. L’écran indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Groupe › Réglages › Hors ligne et synchro, avec **Copier** et **Retirer**.",
+            "Une note de répétition que le serveur refuse n’est pas jetée. L’écran indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Groupe › Toi et réglages › Réglages › Hors ligne et synchro, avec **Copier** et **Retirer**.",
           ],
         },
         {
@@ -2475,7 +2475,7 @@ const music: AreaText = {
     },
     {
       q: "Mon téléphone télécharge-t-il les setlists sans demander ?",
-      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Groupe › Réglages › Hors ligne et synchro.",
+      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Groupe › Toi et réglages › Réglages › Hors ligne et synchro.",
     },
     {
       q: "Les setlists sur mon téléphone contiennent-elles les cachets ou les contrats ?",

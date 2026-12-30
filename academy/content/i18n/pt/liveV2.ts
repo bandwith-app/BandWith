@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações enquanto toca**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga quando você toca e desliga depois: ligações e outros apps ficam mudos. No Android 10 a 14, um app que você deixa passar no Não perturbe ainda toca. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam. Depois de três horas sem um toque, sem música nova e sem nada tocando, as ligações voltam a tocar até o próximo toque ou música.",
           "No iPhone e no iPad, um app não pode silenciar as ligações. Toque em **Como** ao lado de **Silencie as ligações enquanto toca**: com esses passos você cria uma vez um Foco só para o BandWith, que liga sozinho enquanto o BandWith está aberto. Deixe as Notificações Relevantes desativadas: com elas ativadas, lembretes e entregas ainda tocam. O seu Não Perturbe fica como está.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
-          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Notificações**.",
+          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Você e ajustes** › **Notificações**.",
         ],
       },
       {

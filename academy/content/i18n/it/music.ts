@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprirlo e riempirlo",
           items: [
-            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Solo tu** nella pagina **Band**.",
+            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Tu e impostazioni** nella pagina **Band**.",
             "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
@@ -1728,7 +1728,7 @@ const music: AreaText = {
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "Nella pagina della prova successiva, le note aperte delle prove precedenti sono subito sotto il loro brano. Gli admin toccano **Fatto** quando la band ci è arrivata, e la nota si chiude per tutti. Nella schermata del brano, un badge sul brano apre le stesse note, sotto **Dall’ultima volta**.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte: un tocco ciascuno per aggiungerli. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
-            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Notifiche**, la spegne.",
+            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Tu e impostazioni** › **Notifiche**, la spegne.",
           ],
         },
         {
@@ -2308,7 +2308,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **Offline e sincronia**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **Offline e sincronia**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
@@ -2324,7 +2324,7 @@ const music: AreaText = {
             "Gli admin possono modificare un brano o una scaletta senza segnale: resta sul dispositivo e va alla band quando torna il segnale.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Band › Impostazioni › Offline e sincronia: Download automatico, Solo con Wi-Fi e Spazio occupato." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Tu e impostazioni › Impostazioni › Offline e sincronia: Download automatico, Solo con Wi-Fi e Spazio occupato." },
       ],
     },
     {
@@ -2408,7 +2408,7 @@ const music: AreaText = {
             "Appena torna il campo, quando riapri l’app, e ogni 30 secondi finché c’è qualcosa in attesa.",
             "Chiudere l’app non perde ciò che è in attesa. Parte la prossima volta che apri l’app con il campo.",
             "Se esci dall’account mentre qualcosa è ancora in attesa, l’app chiede prima: **Invia ora** lo invia. Vedi [[sign-out]].",
-            "Una nota di prova che il server rifiuta non viene buttata via. La schermata del brano dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Impostazioni › Offline e sincronia, con **Copia** e **Rimuovi**.",
+            "Una nota di prova che il server rifiuta non viene buttata via. La schermata del brano dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Tu e impostazioni › Impostazioni › Offline e sincronia, con **Copia** e **Rimuovi**.",
           ],
         },
         {
@@ -2479,7 +2479,7 @@ const music: AreaText = {
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
-      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e sincronia.",
+      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Tu e impostazioni › Impostazioni › Offline e sincronia.",
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",

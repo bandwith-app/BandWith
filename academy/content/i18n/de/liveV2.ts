@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen beim Spielen stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören beim Spielen an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Unter Android 10 bis 14 klingelt eine App, die du bei Nicht stören zulässt, trotzdem. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem. Nach drei Stunden ohne Berührung, ohne neuen Song und ohne dass etwas spielt, klingeln Anrufe wieder, bis zur nächsten Berührung oder zum nächsten Song.",
           "Auf iPhone und iPad kann eine App keine Anrufe stummschalten. Tippe auf **So geht’s** neben **Anrufe beim Spielen stummschalten**: Mit diesen Schritten richtest du einmal einen Fokus nur für BandWith ein, der von selbst angeht, solange BandWith offen ist. Lass Dringliche Mitteilungen darin aus: Sind sie an, melden sich Erinnerungen und Lieferungen trotzdem. Dein eigenes Nicht stören bleibt, wie es ist.",
           "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
-          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Mitteilungen**.",
+          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Du & Einstellungen** › **Mitteilungen**.",
         ],
       },
       {

@@ -992,7 +992,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'A new band starts with the currency picked when it was created. Every money label in the app follows the band currency. Each quote keeps the currency it was created with.' },
-        { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: **Band › App settings › Units**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
+        { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: **Band › You & settings › App settings › Units**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
       ],
     },
     {
@@ -1039,7 +1039,7 @@ const business: AreaModule = {
           title: 'Open it',
           items: [
             'On Home, members tap **Coming up** or **Played {year}**.',
-            'Or, on the **Band** page, tap **My money** under **Only you**: that is the way for admins too.',
+            'Or, on the **Band** page, tap **My money** under **You & settings**: that is the way for admins too.',
             "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },

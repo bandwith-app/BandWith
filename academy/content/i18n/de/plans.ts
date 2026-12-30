@@ -61,7 +61,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Den Tarif deiner Band ansehen",
-    summary: "Die Tarifkarte auf der Seite Band zeigt Admins den Tarif der Band; tippe darauf, um zu sehen, was die Band nutzt und was du als Nächstes tun kannst. Mitglieder sehen ihn als eine Zeile.",
+    summary: "Die Zeile **Tarif** auf der Seite Band zeigt Admins den Tarif der Band; tippe darauf, um zu sehen, was die Band nutzt und was du als Nächstes tun kannst. Mitglieder sehen ihn als eine Zeile.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["tarif", "plan", "einstellungen", "nutzung", "anzeige", "speicher belegt", "kundenevents", "admins", "abo"],
@@ -70,7 +70,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Band** (den letzten Tab). Admins sehen die dunkle Karte **Der Tarif deiner Band** nach ihren eigenen Sachen, mit dem Tarif der Band, in der sie sind. Mitglieder sehen stattdessen eine Zeile nach ihren eigenen Sachen: den Tarif der Band und dass der Admin ihn verwaltet.",
+          "Öffne **Band** (den letzten Tab). Admins sehen die Zeile **Tarif** unter **Die Band** › **Nur die Admins**, mit dem Tarif der Band, in der sie sind. Mitglieder sehen dort eine Zeile: den Tarif der Band und dass der Admin ihn verwaltet.",
           "Tippe auf die Karte. Für einen Admin einer Free-Band zeigt sie **Zu Pro wechseln**.",
         ],
       },
@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Den Namen des Tarifs und „Deine Band ist im Tarif … Den Tarif verwaltet der Admin: Du zahlst nie für die Band.“ Keine Anzeigen, Preise oder Buttons. Ein Mitglied, das für die Band zahlt, liest „Von dir bezahlt.“ und bekommt **Zahlung verwalten** oder **Abo verwalten**." },
         ],
       },
-      { type: "p", text: "Dieselbe Karte ist auf der Seite **Band**. Bevor die Tarife starten, sehen Admins außerdem auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um den Tarif zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
+      { type: "p", text: "Auch die Seite **Band** hat die Zeile **Tarif**. Bevor die Tarife starten, sehen Admins außerdem auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um den Tarif zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
     ],
   },
   {
@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Band** (den letzten Tab) und tippe auf die Karte **Der Tarif deiner Band**.",
+          "Öffne **Band** (den letzten Tab) und tippe unter **Nur die Admins** auf **Tarif**.",
           "Tippe unter **Pro … Tage kostenlos testen** auf **Pro testen**. Die Band ist sofort auf Pro.",
         ],
       },
@@ -173,7 +173,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne in der Band, die den Tarif braucht, **Band** (den letzten Tab) und tippe auf die Karte **Der Tarif deiner Band** (**Zu Pro wechseln** auf Free).",
+          "Öffne in der Band, die den Tarif braucht, **Band** (den letzten Tab) und tippe unter **Nur die Admins** auf **Tarif** (bei Free steht dort **Zu Pro wechseln**).",
           "Tippe unter **Pro für diese Band wählen** (oder **Bandleader wählen**) auf den Monats- oder den Jahres-Button. Jeder zeigt seinen Preis; im Web sagt der Jahres-Button auch, wie viel du sparst. Eventuelle Steuern siehst du vor dem Bezahlen. Solange der Preis lädt, steht auf den Buttons **Monatlich** und **Jährlich**.",
           "Bezahle in dem Fenster, das sich öffnet. Der Preis und eventuelle Steuern stehen dort, bevor du zahlst.",
           "Zurück in der App steht dort **Zahlung erhalten, dein Tarif wird aktiviert**, bis der Tarif da ist, meist nach wenigen Augenblicken. In der Zwischenzeit gibt es nichts zu kaufen, und du kannst die Seite verlassen.",

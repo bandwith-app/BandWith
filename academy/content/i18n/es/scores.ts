@@ -22,7 +22,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Mientras tocas, cuando se sigue la canción (consulta [[follow-the-tempo]]), el compás que suena se ilumina en tu parte. En un silencio largo ves la cuenta de compases.",
         "Si los compases de la partitura no son los que sigue la canción, la partitura no se mueve.",
         "Sin señal: con **Descarga automática** activada, las apps de móvil y tablet guardan las partituras de las setlists de tu banda. Prepara el concierto mientras tienes internet y tu parte se abre en la sala. Con **Solo con Wi-Fi** activado esperan al Wi-Fi. En la web, abre la partitura una vez con conexión.",
-        "**Banda** › **Ajustes** › **Sin conexión y sincronía** muestra el espacio que ocupan las partituras en este dispositivo.",
+        "**Banda** › **Tú y ajustes** › **Ajustes** › **Sin conexión y sincronía** muestra el espacio que ocupan las partituras en este dispositivo.",
       ] },
     ],
   },

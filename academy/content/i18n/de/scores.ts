@@ -22,7 +22,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Beim Spielen leuchtet, während dem Song gefolgt wird (siehe [[follow-the-tempo]]), der gespielte Takt in deiner Stimme auf. In einer langen Pause siehst du die Takte mitgezählt.",
         "Sind die Takte der Noten nicht die, denen der Song folgt, bleiben die Noten stehen.",
         "Ohne Empfang: Mit **Automatischer Download** an behalten die Apps für Handy und Tablet die Noten der Setlists deiner Band. Bereite den Gig mit Internet vor, dann öffnet sich deine Stimme in der Location. Ist **Nur über WLAN** an, warten sie auf WLAN. Im Web öffne die Noten einmal mit Verbindung.",
-        "**Band** › **Einstellungen** › **Offline & Sync** zeigt, wie viel Platz die Noten auf diesem Gerät brauchen.",
+        "**Band** › **Du & Einstellungen** › **Einstellungen** › **Offline & Sync** zeigt, wie viel Platz die Noten auf diesem Gerät brauchen.",
       ] },
     ],
   },

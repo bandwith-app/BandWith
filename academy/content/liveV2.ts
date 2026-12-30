@@ -60,7 +60,7 @@ export const liveV2Articles: Article[] = [
           "On Android, tap **Allow** beside **Silence calls and notifications while you play**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on when you play and off after: calls and other apps stay silent. On Android 10 to 14, an app you let through Do Not Disturb still rings. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring. After three hours with no touch, no new song and nothing playing, calls ring again until the next touch or song.",
           "On iPhone and iPad an app can’t silence calls. Tap **How** beside **Silence calls while you play**: the steps make a Focus just for BandWith, once, and it turns on by itself while BandWith is open. Keep Time Sensitive Notifications off in it: with them on, reminders and deliveries still sound. Your own Do Not Disturb stays as it is.",
           "On a computer, turn on Do Not Disturb yourself: a web page can’t silence other programs.",
-          "The row shows before the first song, never over one that has started. Once closed, find it in **Band** › **Notifications**.",
+          "The row shows before the first song, never over one that has started. Once closed, find it in **Band** › **You & settings** › **Notifications**.",
         ],
       },
       {

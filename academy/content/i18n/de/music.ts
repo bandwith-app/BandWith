@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Öffnen und füllen",
           items: [
-            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Auf einem Tablet im Querformat und am Computer tippst du zuerst oben auf den Namen, dann auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
+            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Auf einem Tablet im Querformat und am Computer tippst du zuerst oben auf den Namen, dann auf **Meine Songs**. Es steht auch unter **Du & Einstellungen** auf der Seite **Band**.",
             "Tippe auf **Song hinzufügen**, um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
             "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",
@@ -1728,7 +1728,7 @@ const music: AreaText = {
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Auf der Seite der nächsten Probe stehen die offenen Notizen aus früheren Proben direkt unter ihrem Song. Admins tippen **Erledigt**, wenn die Band es kann, und die Notiz ist für alle geschlossen. In der Probe öffnet ein Abzeichen am Song dieselben Notizen, unter **Vom letzten Mal**.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen an: ein Tipp pro Song fügt ihn hinzu. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
-            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Mitteilungen** schaltet das aus.",
+            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Du & Einstellungen** › **Mitteilungen** schaltet das aus.",
           ],
         },
         {
@@ -2285,7 +2285,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne **Band**, tippe auf **Einstellungen** und dann auf **Offline & Sync**.",
+            "Öffne **Band** › **Du & Einstellungen**, tippe auf **Einstellungen** und dann auf **Offline & Sync**.",
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
@@ -2301,7 +2301,7 @@ const music: AreaText = {
             "Admins können einen Song oder eine Setlist ohne Empfang ändern: Die Änderung bleibt auf dem Gerät und geht an die Band, sobald der Empfang zurück ist.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Band › Einstellungen › Offline & Sync: Automatischer Download, Nur über WLAN und Belegter Speicher." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Du & Einstellungen › Einstellungen › Offline & Sync: Automatischer Download, Nur über WLAN und Belegter Speicher." },
       ],
     },
     {
@@ -2382,7 +2382,7 @@ const music: AreaText = {
             "Sobald der Empfang zurück ist, wenn du die App wieder öffnest und alle 30 Sekunden, solange etwas wartet.",
             "Schließen der App behält, was wartet. Es geht raus, wenn du die App das nächste Mal mit Empfang öffnest.",
             "Meldest du dich ab, während noch etwas wartet, fragt die App vorher: **Jetzt senden** sendet es. Siehe [[sign-out]].",
-            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Der Bildschirm meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Band › Einstellungen › Offline & Sync, mit **Kopieren** und **Entfernen**.",
+            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Der Bildschirm meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Band › Du & Einstellungen › Einstellungen › Offline & Sync, mit **Kopieren** und **Entfernen**.",
           ],
         },
         { type: "note", tone: "tip", text: "Mitglieder in der Nähe sehen die neue Reihenfolge des Leaders sofort per Bluetooth, noch bevor sie gespeichert ist." },
@@ -2449,7 +2449,7 @@ const music: AreaText = {
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",
-      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Herunterladen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Einstellungen › Offline & Sync ändern.",
+      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Herunterladen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Du & Einstellungen › Einstellungen › Offline & Sync ändern.",
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",

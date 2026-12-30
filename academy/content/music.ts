@@ -300,7 +300,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open it and fill it",
           items: [
-            "In the Repertoire, tap **My songs** beside the band's name at the top. On a tablet on its side and on a computer, tap the name at the top first, then **My songs**. It is also under **Only you** on the **Band** page.",
+            "In the Repertoire, tap **My songs** beside the band's name at the top. On a tablet on its side and on a computer, tap the name at the top first, then **My songs**. It is also under **You & settings** on the **Band** page.",
             "Tap **Add song** to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
             "From a band's song, tap **Options**, then **Make my version**.",
@@ -1731,7 +1731,7 @@ const music: AreaModule = {
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "On the next rehearsal's page, the open notes from earlier rehearsals are right under their song. Admins tap **Done** when the band has it, and the note closes for everyone. On the song screen, a badge on the song opens the same notes, under **From last time**.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
-            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
+            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **You & settings** › **Notifications**, turns it off.",
           ],
         },
         {
@@ -2309,7 +2309,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open **Band**, tap **App settings**, then **Offline & sync**.",
+            "Open **Band** › **You & settings**, tap **App settings**, then **Offline & sync**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
@@ -2325,7 +2325,7 @@ const music: AreaModule = {
             "Admins can change a song or a setlist with no signal: it is kept on the device and goes to the band when the signal is back.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Band › App settings › Offline & sync: Automatic download, Wi-Fi only and Space used." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › You & settings › App settings › Offline & sync: Automatic download, Wi-Fi only and Space used." },
       ],
     },
     {
@@ -2409,7 +2409,7 @@ const music: AreaModule = {
             "As soon as the signal is back, when you open the app again, and every 30 seconds while something is waiting.",
             "Closing the app keeps what is waiting. It goes the next time you open the app with signal.",
             "If you sign out while something is still waiting, the app asks first: **Send now** sends it. See [[sign-out]].",
-            "A rehearsal note the server refuses is not thrown away. The song screen says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Band › App settings › Offline & sync, with **Copy** and **Remove**.",
+            "A rehearsal note the server refuses is not thrown away. The song screen says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Band › You & settings › App settings › Offline & sync, with **Copy** and **Remove**.",
           ],
         },
         {
@@ -2480,7 +2480,7 @@ const music: AreaModule = {
     },
     {
       q: "Does my phone download the setlists without asking?",
-      a: "No. The first time, a sheet asks. Choose Download and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & sync.",
+      a: "No. The first time, a sheet asks. Choose Download and the next setlists come down by themselves. You can change it anytime in Band › You & settings › App settings › Offline & sync.",
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
@@ -2657,7 +2657,7 @@ const music: AreaModule = {
     },
     {
       id: "settings-offline-live",
-      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then Band › App settings › Offline & sync, and turn Automatic download on.",
+      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then Band › You & settings › App settings › Offline & sync, and turn Automatic download on.",
       role: "member",
       viewport: "phone",
     },
