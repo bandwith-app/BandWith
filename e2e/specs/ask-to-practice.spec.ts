@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, openSongOptions, songPage } from '../support/songs';
+import { cutText, largeText } from '../support/largeText';
 
 /** "Ask to practice" (370, 371): an admin asks some of the band for a song; it is in their To practice, and one line in the song's menu. A member keeps it for themselves, or suggests it. */
 const SONG = 'Last Train to Bay Ridge';
@@ -14,7 +15,7 @@ async function openAsk(app: App) {
 }
 const asks = async (app: App) => {
   const db = (await app.readDb()) as unknown as Rows;
-  return (db.rehearsal_notes ?? []).filter((n) => !n.event_id).map((n) => ({ ...n, people: db.rehearsal_note_assignees.filter((a) => a.note_id === n.id) }));
+  return (db.rehearsal_notes ?? []).filter((n) => !n.event_id).map((n) => ({ ...n, people: (db.rehearsal_note_assignees ?? []).filter((a) => a.note_id === n.id) }));
 };
 /** Marta asks me. */
 const askedByMarta = (app: App) =>
@@ -196,6 +197,53 @@ test('@smoke @desktop Not now: nobody is asked, and Back from the sheet leaves i
   await expect(list).toBeVisible();
   expect((await ideas(app)).map((g) => g.status)).toEqual(['rejected']);
   expect(await asks(app)).toHaveLength(0);
+});
+
+test('@smoke @desktop a member with no signal: both wait on the device, and go when it is back', async ({ app }) => {
+  await app.setRole('member');
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await openFor(app);
+  await app.page.context().setOffline(true);
+  await forSheet(app).getByLabel(app.t('A few words (optional)')).fill(WORDS);
+  await forSheet(app).getByRole('button', { name: app.t('Add'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  // Kept here, and already mine to practice.
+  await expect(asked(app)).toContainText(WORDS);
+  expect(await asks(app)).toHaveLength(0);
+  await openFor(app);
+  await forSheet(app).getByRole('radio', { name: new RegExp(`^${app.t('The band')}`) }).click();
+  await forSheet(app).getByRole('button', { name: app.t('Send'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  expect(await ideas(app)).toHaveLength(0);
+  await app.page.context().setOffline(false);
+  await expect.poll(async () => (await asks(app)).map((n) => [(n as Record<string, unknown>).only_me, n.people.length]), { timeout: 20_000 }).toEqual([[true, 1]]);
+  await expect.poll(async () => (await ideas(app)).map((g) => g.status), { timeout: 20_000 }).toEqual(['pending']);
+});
+
+test.describe('in German, with the phone’s largest text', () => {
+  test.use({ lang: 'de' });
+  test('@smoke @desktop nothing is cut: who it is for, the idea in the list, and the sheet that answers it', async ({ app }) => {
+    await suggestedBy(app, /Sam/, 2, WORDS);
+    await suggestedBy(app, /Marta/, 1, null);
+    const list = await openSuggestions(app);
+    await largeText(app);
+    expect(await cutText(list)).toEqual([]);
+    await list.getByRole('button', { name: new RegExp(SONG) }).click();
+    await expect(askSheet(app).locator('[data-idea]')).toBeVisible();
+    await app.settle();
+    expect(await cutText(askSheet(app))).toEqual([]);
+    await expect(askSheet(app).getByRole('button', { name: app.t('Not now'), exact: true })).toBeInViewport();
+    await app.setRole('member');
+    await openRepertoire(app);
+    await openSong(app, SONG);
+    await openFor(app);
+    await largeText(app);
+    expect(await cutText(forSheet(app))).toEqual([]);
+    await forSheet(app).getByRole('radio', { name: new RegExp(`^${app.t('The band')}`) }).click();
+    expect(await cutText(forSheet(app))).toEqual([]);
+    await expect(forSheet(app).getByRole('button', { name: app.t('Send'), exact: true })).toBeInViewport();
+  });
 });
 
 test('@smoke @desktop its notification opens the song with what was asked', async ({ app }) => {
