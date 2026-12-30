@@ -35,6 +35,9 @@ test('@smoke a quote, Prepare contract, Save for later, Back: the quote again', 
 test('@smoke a quote, Open gig, Back: the quote again', async ({ app }) => {
   await openWedding(app);
   await openGig(app).click();
+  // The gig is up, over the quote.
+  await expect(openGig(app)).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: /LOAD-IN/i }).filter({ visible: true }).first()).toBeVisible();
   await app.settle();
   await back(app);
   await expect(openGig(app)).toBeVisible();
