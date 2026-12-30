@@ -123,12 +123,14 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
   React.useEffect(() => leave, [file]);
   /** The times it has are needed to make or check the plan. */
   const toMake = state === 'new' || state === 'otherFile' || state === 'otherLyrics';
+  // Words alone changed: the plan keeps its tempo and nothing is measured, so the song's times aren't waited for (offline).
+  const measures = toMake && state !== 'otherLyrics';
   const enter = async (tapped = false) => {
     if (stop.current) return;
     // The file and what the song has of its times are both read first.
     if ((file && !sound) || !clock.ready) return setAsked(true);
     // Not read is not the same as no times: nothing is measured over what the song may have.
-    if (file && toMake && clock.unread) {
+    if (file && measures && clock.unread) {
       setAsked(tapped);
       if (tapped) clock.reread();
       return;
@@ -174,7 +176,7 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
     if (listening) return t('Listening for the beat, {n}%', { n: Math.round(part * 100) });
     if (file && sound === null && (there || plan)) return t('This device can’t read the file');
     if (asked) return t('Reading the file…');
-    if (file && toMake && clock.unread) return t('The song’s tempo didn’t load. Tap to try again.');
+    if (file && measures && clock.unread) return t('The song’s tempo didn’t load. Tap to try again.');
     if (state === 'new') return file ? t('3 short checks, by ear') : t('Optional. Needs no file.');
     if (state === 'otherFile') return t('Another file: check the tempo');
     if (state === 'otherLyrics') return t('The lyrics changed: check them');
