@@ -782,7 +782,8 @@ marker(m, f, txt) AS (VALUES
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text'),
   -- 366: set names and Spares. The helper (the lines in the live bodies are read in redefined_functions.sql).
-  ('366', 'bw_setlist_set_marks', 'In doubt a song is played')
+  ('366', 'bw_setlist_set_marks', 'The same block: every other one'),
+  ('366', 'bw_save_setlist_songs', 'its song in its own set')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
