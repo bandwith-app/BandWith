@@ -81,6 +81,8 @@ await as(ANA, `INSERT INTO song_band_pencil_marks (id, song_id, written_by, mark
 ok((await writer(M3)) === ANA, 'nobody writes in another\'s name');
 await as(ANA, `UPDATE song_band_pencil_marks SET written_by = NULL WHERE id = $1`, [M3]);
 ok((await writer(M3)) === ANA, 'nor takes a name off');
+await q(`UPDATE song_band_pencil_marks SET written_by = NULL WHERE id = $1`, [M3]);
+ok((await writer(M3)) === ANA, 'nor does the database, while the account is there');
 ok((await save(ANA, breath, M3)).n === 1 && (await writer(M3)) === ANA, 'sent again: the same row, the same writer');
 await as(ANA, `DELETE FROM song_band_pencil_marks WHERE id = $1`, [M3]);
 ok((await read(LEO)).length === 1, 'a member reads it');

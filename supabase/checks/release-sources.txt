@@ -190,7 +190,7 @@
 # Until 364 what a kind of gig goes without stays on each device.
 # until then: col bands.gig_not_needed
 364 #825 fix/people-walk 9641aabc
-# Until 365 the pencil has no "For the band": what an admin writes for everyone stays on their device, refused.
+# Until 365 the band has no pencil marks: what an admin writes "For the band" waits on their device, unsent, and goes then.
 # until then: col ~song_band_pencil_marks.id
 365 #0 feat/md-pencil 7fd96f05
 # == second half: release day (checklist, step 5): nothing in this release

@@ -94,7 +94,13 @@ SET search_path TO 'public'
 AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
-    IF NEW.written_by IS NOT NULL OR current_user = 'authenticated' THEN NEW.written_by := OLD.written_by; END IF;
+    -- Emptied only by the account being deleted: its profile is gone by then.
+    IF NEW.written_by IS NOT NULL OR current_user = 'authenticated' THEN
+      NEW.written_by := OLD.written_by;
+    -- Asked apart: the app may not read profiles.
+    ELSIF EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.written_by) THEN
+      NEW.written_by := OLD.written_by;
+    END IF;
     NEW.song_id := OLD.song_id;
     NEW.created_at := OLD.created_at;
     NEW.updated_at := now();
