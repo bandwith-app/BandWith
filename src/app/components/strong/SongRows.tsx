@@ -106,8 +106,8 @@ export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string |
 };
 
 /** A song's words in any list: its title, then SongFactsRow's lines. `children`: a line only some rows have. */
-export const SongWords: React.FC<React.ComponentProps<typeof SongFactsRow> & { title: string; children?: React.ReactNode }> = ({ title, children, ...facts }) => (
-  <span data-song-lines className="flex-1 min-w-0 flex flex-col gap-1.5">
+export const SongWords: React.FC<React.ComponentProps<typeof SongFactsRow> & { title: string; children?: React.ReactNode; className?: string }> = ({ title, children, className, ...facts }) => (
+  <span data-song-lines className={cn('flex-1 min-w-0 flex flex-col gap-1.5', className)}>
     <span className={ROW_TITLE}>{title}</span>
     <SongFactsRow {...facts} />
     {children}

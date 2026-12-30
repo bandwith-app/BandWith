@@ -7,6 +7,7 @@ import { dateName, t } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
+import { tickWords } from '@/lib/tickWords';
 
 /**
  * New rehearsal: the gig it prepares, and that gig's subs (block 4-5 H1,
@@ -170,8 +171,8 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
                       <span className="w-7 h-7 rounded-full bg-field border border-foreground/20 text-foreground bw-label-xs flex items-center justify-center shrink-0">
                         {personInitials({ full_name: s.name })}
                       </span>
-                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <span className={cn(PERSON_NAME, !on && 'text-muted-foreground')}>{s.name}</span>
+                      <span className={cn('flex-1 min-w-0 flex flex-col gap-0.5', tickWords(on))}>
+                        <span className={PERSON_NAME}>{s.name}</span>
                         <span className="bw-body-sm text-muted-foreground truncate">
                           {s.role ? t('{role} · booked for the gig', { role: instrumentText(s.role) }) : t('Booked for the gig')}
                         </span>

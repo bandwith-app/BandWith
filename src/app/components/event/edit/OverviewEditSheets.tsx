@@ -57,6 +57,7 @@ import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { windowMinutes } from '@/lib/gigDuration';
 import { forBandRow, forBandValues } from '@/lib/forBand';
 import { AREA, ForBandFields, PICKER_FIELD } from '@/app/components/event/ForBand';
+import { tickWords } from '@/lib/tickWords';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -1068,8 +1069,8 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                   inactiveColor="var(--dot-mid)"
                 />
                 <Avatar initials={p.initials} />
-                <span className="min-w-0 flex flex-col">
-                  <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
+                <span className={cn('min-w-0 flex flex-col', tickWords(on))}>
+                  <span className={cn(PERSON_NAME, 'text-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
                     {cant ? (member && hasLeft(member) ? leftWord(t) : answerWord(answer)) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>

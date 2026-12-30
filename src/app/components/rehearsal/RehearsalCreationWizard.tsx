@@ -90,6 +90,7 @@ import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { SongWords } from '@/app/components/strong/SongRows';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
+import { tickWords } from '@/lib/tickWords';
 
 /** The gig's booked subs, when the picker had not read them yet; none if they can't be read now. */
 const bookedSubIds = async (gigId: string): Promise<string[]> => {
@@ -1296,8 +1297,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         >
           <DotCheck checked={isSelected} className={isSelected ? 'text-foreground' : 'text-muted-foreground'} />
           <Initials initials={member.initials} title={member.name} />
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className={cn('bw-label-md truncate', !isSelected && 'text-muted-foreground')}>
+          <span className={cn('flex-1 min-w-0 flex flex-col gap-0.5', tickWords(isSelected))}>
+            <span className="bw-label-md truncate">
               {member.id === currentUserId ? t('You') : member.name}
             </span>
             <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(member.role) || t('Member')}</span>
@@ -2152,7 +2153,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                     }
                   >
                     <DotCheck checked={checked} className={checked ? 'text-foreground' : 'text-muted-foreground'} />
-                    <span className={cn('bw-body-sm truncate', !checked && 'text-muted-foreground')}>{builtinText(item)}</span>
+                    <span className={cn('bw-body-sm truncate', tickWords(checked))}>{builtinText(item)}</span>
                   </button>
                 );
               })}

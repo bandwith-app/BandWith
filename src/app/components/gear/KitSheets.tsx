@@ -14,6 +14,7 @@ import { asTyped, parseGearLine, type GearLine } from '@/lib/gearGuess';
 import { useT } from '@/lib/i18n';
 import { useAddGearError } from './useAddGear';
 import { GearRowText, PILL_WRAPS, gearCategoryLabel, kitGigDate } from './KitParts';
+import { tickWords } from '@/lib/tickWords';
 
 /* ───────────────────────────── Create / edit ──────────────────────────── */
 
@@ -346,7 +347,7 @@ export const KitEditorSheet: React.FC<{
                       <li key={item.id}>
                         <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); if (item === match) setAgain(null); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
                           <DotCheckbox checked={on} />
-                          <GearRowText status={item.status}>
+                          <GearRowText status={item.status} className={tickWords(on)}>
                             <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
                               {item.name}
                               {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
@@ -447,7 +448,7 @@ export const UseKitSheet: React.FC<{
                     onClick={() => onToggle(gig)}
                     className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
                   >
-                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-0.5">
+                    <span className={cn('grow basis-[9rem] min-w-0 flex flex-col gap-0.5', tickWords(on))}>
                       <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{gig.title}</span>
                       <span className="bw-label-xs opacity-60">{kitGigDate(gig.date) || t('Date to be set')}</span>
                     </span>

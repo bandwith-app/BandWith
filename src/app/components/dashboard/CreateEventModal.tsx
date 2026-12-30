@@ -112,6 +112,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
 import { placeOf } from '@/lib/bandTab';
+import { tickWords } from '@/lib/tickWords';
 
 export interface BandMember {
   id: string;
@@ -1868,8 +1869,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               {/* Part U · U1.4: a picked member is the inverse surface (DotCheckbox's default), not lime. */}
               <DotCheckbox checked={isSelected} inactiveColor="var(--dot-mid)" />
               <MemberAvatar initials={member.initials} />
-              <div className="min-w-0 flex flex-col">
-                <span className={cn(PERSON_NAME, isSelected ? 'text-foreground' : 'text-muted-foreground')}>
+              <div className={cn('min-w-0 flex flex-col', tickWords(isSelected))}>
+                <span className={cn(PERSON_NAME, 'text-foreground')}>
                   {member.name}
                 </span>
                 <span className="bw-body-sm text-muted-foreground truncate">

@@ -17,6 +17,7 @@ import { channelsOf, EXTRAS, extrasIn, leftBehind, notOnList, partPrefix, rewrit
 import { playersOf } from '@/lib/stagePlot';
 import type { PlugIns } from './usePlugIns';
 import { listWords } from '@/lib/services/plugIns';
+import { tickWords } from '@/lib/tickWords';
 
 type T = ReturnType<typeof useT>;
 const instrumentName = (key: string, t: T) => {
@@ -133,8 +134,8 @@ const Person: React.FC<{
                           }}
                           className={cn('min-h-12 px-4 py-2 rounded-[24px] flex items-center gap-3 text-left bw-body-md cursor-pointer border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground', on ? 'bg-foreground text-background border-foreground' : 'border-foreground/25')}
                         >
-                          <span className="flex-1 min-w-0">{t(o.label)}</span>
-                          <span className={cn('bw-label-sm shrink-0', !on && 'text-muted-foreground')}>{t('{count} CH', { count: o.channels.length })}</span>
+                          <span className={cn('flex-1 min-w-0', p.many && tickWords(on))}>{t(o.label)}</span>
+                          <span className={cn('bw-label-sm shrink-0', !on && 'text-muted-foreground', p.many && tickWords(on))}>{t('{count} CH', { count: o.channels.length })}</span>
                           <Check className={cn('w-4 h-4 shrink-0', !on && 'invisible')} aria-hidden />
                         </button>
                       );

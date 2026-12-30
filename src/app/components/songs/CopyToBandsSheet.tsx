@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { showAppToast } from '@/lib/appToast';
 import { bandsWithSong, copySongToBands, type CopyIds, type CopySource } from '@/lib/services/copySong';
+import { tickWords } from '@/lib/tickWords';
 
 /**
  * Song options › "Copy to my bands" (Dec 20 feedback, case 55): the other
@@ -127,7 +128,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
                   >
                     {(on || done) && <Check className="w-4 h-4" />}
                   </span>
-                  <span className="flex-1 min-w-0 flex flex-col">
+                  <span className={cn('flex-1 min-w-0 flex flex-col', tickWords(on || already || done))}>
                     <span className={LIST_TITLE}>{b.name}</span>{' '}
                     <span className="bw-body-sm text-muted-foreground">
                       {done ? t('Copied') : already ? t('Already has this song') : t('Admin')}
