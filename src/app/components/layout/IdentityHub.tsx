@@ -37,6 +37,7 @@ import {
   ScrollText,
   Search,
   UserPlus,
+  Star,
 } from '@/app/components/icons';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
@@ -47,6 +48,7 @@ import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { appLockSupported } from '@/lib/appLock';
 import { analyticsAvailable } from '@/lib/appAnalytics';
 import { hubWords } from '@/app/components/band/hub/hubWords';
+import { useLeaveReview } from '@/app/components/band/hub/useLeaveReview';
 import { useRailCover } from '@/lib/railActions';
 import { longestWord } from '@/lib/textScale';
 import { PillButton, PillField } from '@/app/components/bw/Form';
@@ -883,6 +885,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const openTool = (id: string) => onEntityDetailClick?.(id);
   const openFiles = () => activeBandDetails?.id && onOpenBandFiles(activeBandDetails.id);
   const openSettings = (section: string) => onOpenSettings?.(section);
+  const review = useLeaveReview();
 
   // Everything on this page, and what is inside each: found by its name (2.0).
   const [query, setQuery] = useState('');
@@ -935,6 +938,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           { id: 'offline', words: w.offline, title: t('Offline & sync'), open: () => openSettings('offline') },
           { id: 'duo', title: t('Laptop pose'), open: () => openSettings('duo') },
           { id: 'help', words: w.help, title: t('Help & support'), inside: [t('BandWith Academy'), t('Show the tour again'), t('Contact & FAQ')], open: () => openSettings('help') },
+          { id: 'review', words: w.review, title: t('Leave a review'), open: review.open },
           { id: 'about', words: w.about, title: t('About'), open: () => openSettings('about') },
         ]
       : []),
@@ -1107,6 +1111,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           onClick={() => openSettings('help')}
         />
       )}
+      <HubRow icon={<Star />} title={t('Leave a review')} line={review.line} onClick={review.open} />
       <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} onClick={() => void handleExport()} />
     </HubGroup>
   );
@@ -1149,6 +1154,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     <>
     {bandDetailsPage}
     {bandGuard.sheet}
+    {review.sheet}
     <AnimatePresence>
       {isOpen && (
         <motion.div

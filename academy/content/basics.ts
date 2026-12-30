@@ -1078,6 +1078,7 @@ const basics: AreaModule = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Help & support** (in **Band**) has **BandWith Academy** (these guides, in your language), **Show the tour again** and **Contact & FAQ**: the help page with signing in, joining a band, using BandWith offline, your data and how to write to us. It ships with the app, so it opens offline too." },
+        { type: "p", text: "**Leave a review**, under it on the **Band** page, opens your store’s own page for writing one; on a computer you choose **App Store** or **Google Play**." },
         { type: "p", text: "The **?** at the top of Home, Chat and Calendar opens the guide for that screen." },
         { type: "p", text: "**Terms of Service** and **Privacy Policy** are in **Privacy & account**, and linked from the sign-up form." },
         { type: "p", text: "**About** shows the BandWith logo and the version (**Version** followed by the number). The Band page shows it at the very bottom too. Give this number when you report a problem." },
