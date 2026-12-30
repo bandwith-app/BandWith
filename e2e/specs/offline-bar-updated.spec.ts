@@ -46,8 +46,9 @@ const places = (app: App) =>
   app.page.evaluate(() =>
     [...document.querySelectorAll('button, a, h1, h2, [data-inbox-row]')]
       .filter((e) => e.checkVisibility() && !e.closest('.bw-offline-bar, [data-bw-toast-live]'))
-      // "Back, offline": the mark is in the name, the button is where it was.
-      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').split(',')[0].slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
+      // "Back, offline": the mark is in the name, the button is where it was. A tile's line under its name
+      // ("To-dos: 1 due this week") is read again with the signal: the row is what must not move.
+      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').split(/[,:]/)[0].slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
   );
 
 test('@smoke the signal goes and comes back: no row moves on the page that is open', async ({ app, context }) => {
@@ -71,12 +72,13 @@ test('@smoke the signal goes and comes back: no row moves on the page that is op
   await context.setOffline(false);
   await expect(bar).toContainText(app.t('Back online · up to date'), { ignoreCase: true });
   expect(await places(app), 'the Inbox, back online').toEqual(inbox);
-  await app.page.waitForTimeout(4500);
+  // Everything sent: the bar goes by itself, and its room stays until the page changes.
+  await expect(bar).toBeHidden({ timeout: 8000 });
   expect(await places(app), 'the Inbox, later').toEqual(inbox);
 });
 
 // Antonio's Samsung, 12-29: "Back online" stayed from a song to its setlist and to the list, until Home.
-test('@smoke back online, a section’s own pages are pages: the bar goes with the next one', async ({ app, context }) => {
+test('@smoke back online, the bar goes by itself; its room goes with the section’s next page', async ({ app, context }) => {
   // (On the Duo it is on the rail.)
   const back = async () => {
     await app.page.locator('.bw-pane-detail').or(app.page.getByRole('toolbar', { name: app.t('Screen actions, search and profile') })).getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})`) }).filter({ visible: true }).last().click();
@@ -92,8 +94,7 @@ test('@smoke back online, a section’s own pages are pages: the bar goes with t
   await expect(bar).toBeVisible();
   await context.setOffline(false);
   await expect(bar).toContainText(app.t('Back online · up to date'), { ignoreCase: true });
-  await app.page.waitForTimeout(4000);
-  await expect(bar).toBeVisible();
+  await expect(bar).toBeHidden({ timeout: 8000 });
   await back();
   await expect(bar).toHaveCount(0);
 });
