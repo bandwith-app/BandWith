@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor , within} from '@testing-library/react';
 
 const now = vi.hoisted(() => ({ shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
 vi.mock('@/lib/BandContext', () => {
@@ -324,7 +324,8 @@ it('Repertoire asked for with a song in its editor: the song is beside the list,
   await shows('Valerie words');
   fireEvent.click(screen.getAllByText('Superstition')[0]);
   await shows('Superstition words');
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit song', hidden: true }));
+  fireEvent.click(await within(screen.getByTestId('song-page')).findByRole('button', { name: 'Options', hidden: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Edit song/, hidden: true }));
   await screen.findByTestId('song-editor');
   act(() => void window.dispatchEvent(new Event(REPERTOIRE_LIST)));
   await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());

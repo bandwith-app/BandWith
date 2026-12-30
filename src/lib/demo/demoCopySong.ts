@@ -89,7 +89,7 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     ...(src.start_cue !== undefined ? { start_cue: cue } : {}),
   });
   // The band's pencil marks go with the copy (365).
-  for (const m of ctx.table('song_band_pencil_marks').filter((x) => x.song_id === args.p_song_id)) ctx.table('song_band_pencil_marks').push({ ...m, id: ctx.uuid(), song_id: id });
+  for (const m of (ctx.table('song_band_pencil_marks') ?? []).filter((x) => x.song_id === args.p_song_id)) ctx.table('song_band_pencil_marks').push({ ...m, id: ctx.uuid(), song_id: id });
   ctx.persist();
   return { data: id, error: null };
 }

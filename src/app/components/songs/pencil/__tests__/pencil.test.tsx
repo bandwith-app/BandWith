@@ -236,12 +236,14 @@ describe('my pencil in hand', () => {
     expect(page().querySelector('[data-pencil-bar]')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
-  it('an admin has it first in Options: the pencil at the top edits the band’s song; the keyboard goes to the page, which stays where it was', async () => {
+  it('an admin has the same pencil at the top, with Edit song under it in Options; the keyboard goes to the page, which stays where it was', async () => {
     show({ isAdmin: true });
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
-    expect(within(page()).queryByRole('button', { name: 'My pencil' })).toBeNull();
+    expect(within(page()).queryByRole('button', { name: 'Edit song' })).toBeNull();
     fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-    fireEvent.click(screen.getByText('Write on the song. Only you see it'));
+    expect([...document.querySelectorAll<HTMLElement>('[data-action]')].slice(0, 2).map((x) => x.dataset.action)).toEqual(['pencil', 'edit']);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(within(page()).getByRole('button', { name: 'My pencil' }), { detail: 1 });
     expect(bar()).toBeTruthy();
     await waitFor(() => expect(hand()).toHaveFocus());
   });
@@ -251,7 +253,7 @@ describe('my pencil in hand', () => {
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
     const offered = () => {
       fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-      const is = !!screen.queryByText('Write on the song. Only you see it');
+      const is = !!screen.queryByText('For the band, or only for you');
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
       return is;
     };
