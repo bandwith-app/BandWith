@@ -625,6 +625,7 @@ marker(m, f, txt) AS (VALUES
   ('325', 'bw_guard_personal_bands', 'CONTINUE WHEN r.now_mode IS NOT DISTINCT FROM r.mode || ''\000'';'),
   ('334', 'bw_trg_personal_mark', 'RAISE EXCEPTION ''too_many_marks'' USING ERRCODE = ''check_violation'';'),
   ('365', 'bw_trg_band_pencil_mark', 'IF current_user = ''authenticated'' THEN NEW.written_by := auth.uid(); END IF;'),
+  ('365', 'bw_trg_band_pencil_mark', 'ELSIF EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.written_by) THEN'),
   ('336', 'bw_trg_song_pages_left', 'UPDATE song_pages SET chart_ref = NEW.chart_url'),
   ('326', 'bw_bring_songs', 'INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, recording)'),
   ('327', 'bw_tidy_voice_lines', 'IF length(v_line) > 2000 OR public.bw_is_lyric_heading(v_line) THEN'),
