@@ -238,6 +238,21 @@ describe('the size and the color of the pages', () => {
 });
 
 describe('whose a mark on a page is, as on the words', () => {
+  it('words the phone’s text size made bigger keep the page’s size, and their line is never shorter than them', async () => {
+    const proto = SVGElement.prototype as unknown as { getComputedTextLength?: () => number };
+    proto.getComputedTextLength = () => 500;
+    try {
+      writeMarks('song-1', [{ a: 'p|1|0.2,0.3', k: 'text', f: '1f-ferry.pdf', t: 'soft' }], true);
+      await show();
+      const words = page().querySelector('[data-paper-page] [data-mark="text"]')!;
+      const line = page().querySelector('[data-paper-page] [data-band-line]')!;
+      const k = Number(words.getAttribute('transform')?.match(/scale\(([\d.]+)\)/)?.[1] ?? 1);
+      expect(k).toBeLessThan(1);
+      expect(Number(line.getAttribute('x2')) - Number(line.getAttribute('x1'))).toBeGreaterThanOrEqual(500 * k - 0.01);
+    } finally {
+      delete proto.getComputedTextLength;
+    }
+  });
   it('the band’s has a whole line under it, one it didn’t take a broken one, grey, and is never read out as the band’s', async () => {
     const on = (x: number, k: 'breath' | 'text', t?: string) => ({ a: `p|1|${x},0.3`, k, f: '1f-ferry.pdf', ...(t ? { t } : {}) });
     writeMarks('song-1', [on(0.2, 'breath'), { a: 'p|1|0.1,0.6', k: 'draw', f: '1f-ferry.pdf', d: '0.1,0.6 0.3,0.6' }], true);

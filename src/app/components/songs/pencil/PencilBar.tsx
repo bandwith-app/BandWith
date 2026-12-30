@@ -108,6 +108,8 @@ export const PencilBar: React.FC<{
       label={t('Who sees it')}
       value={p.who}
       onChange={p.setWho}
+      // On a phone on its side the two share a row with other things: each is as wide as its words, never cut.
+      className={short ? '[&>button]:flex-auto [&>button]:shrink-0' : undefined}
       tabs={[
         { value: 'band', label: <>{dot('rehearsal', p.who === 'band')}{t('For the band')}</> },
         { value: 'me', label: <>{dot('personal', p.who === 'me')}{t('Only me')}</> },

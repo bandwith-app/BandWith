@@ -2,6 +2,7 @@ import React from 'react';
 import type { Box, Page } from '@/lib/pages/paper';
 import type { Mark } from './anchors';
 import { widthOf } from './inkWidth';
+import { useTextScale } from '@/lib/textScale';
 import { INK_OF, UNDER_OF, WHOSE, whoseOf, type Whose } from './pencil';
 
 /**
@@ -231,6 +232,27 @@ const LIGHT = { '--accent-personal-ink': '#C2004E', '--accent-rehearsal-ink': '#
 const DARK = { '--accent-personal-ink': '#FF4D8F', '--accent-rehearsal-ink': '#6F95FF', '--accent-unsent-ink': '#ADADAD', '--marker-y': '#6b5a00', '--marker-b': '#0d4f78', '--marker-v': '#5a3a8c' };
 export const inkOn = (dark: boolean) => (dark ? DARK : LIGHT) as React.CSSProperties;
 
+/**
+ * Words written on the paper are as big as the page has them: the phone's text size reaches into a drawing too,
+ * so they are measured as drawn and brought back. Their line is as long as the words, whatever the device does.
+ */
+const PaperWords: React.FC<{ b: Rect; text?: string; line?: React.SVGProps<SVGLineElement> }> = ({ b, text, line }) => {
+  const ref = React.useRef<SVGTextElement>(null);
+  const [drawn, setDrawn] = React.useState(0);
+  // Told when the text size changes, to measure again.
+  useTextScale();
+  React.useLayoutEffect(() => setDrawn(ref.current?.getComputedTextLength?.() ?? 0));
+  const want = b.w - 6;
+  const k = drawn > want * 1.02 ? want / drawn : 1;
+  const [x, y] = [b.x, b.y + 28];
+  return (
+    <>
+      <text ref={ref} data-mark="text" x={x} y={y} fontSize={TEXT} fontWeight={600} fontStyle="italic" fill="currentColor" stroke="none" transform={k < 1 ? `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})` : undefined}>{text}</text>
+      {line && <line {...line} x1={b.x} x2={b.x + Math.max(b.w, drawn * k)} />}
+    </>
+  );
+};
+
 /** The marks of one page, laid over it whole (its cropped margins too). */
 export const PaperInk: React.FC<{ marks: (Mark & { band?: true; unsent?: true })[]; sheet: Sheet; dark?: boolean }> = ({ marks, sheet, dark = false }) => {
   // Whose they are: the color and the line under them (pencil.ts), here as on the words; highlights keep their own color.
@@ -264,16 +286,17 @@ export const PaperInk: React.FC<{ marks: (Mark & { band?: true; unsent?: true })
               return <rect key={i} data-mark="marker" x={b.x} y={b.y} width={b.w} height={b.h} rx={8} style={{ fill: `var(--marker-${['y', 'b', 'v'].includes(m.t ?? '') ? m.t : 'y'})` }} />;
             }
             const b = boxOf(m, tall, edges);
+            const at = b.y + b.h + (m.k === 'draw' ? 14 : 3);
+            const rule = under ? { [`data-${whose}-line`]: '', x1: b.x, x2: b.x + b.w, y1: at, y2: at, strokeWidth: 6, strokeLinecap: 'butt' as const, strokeDasharray: under === 'dashed' ? '12 9' : undefined } : undefined;
+            if (m.k === 'text') return <PaperWords key={i} b={b} text={m.t} line={rule} />;
             return (
               <React.Fragment key={i}>
                 {m.k === 'draw' ? (
                   <path data-mark="draw" d={curve(line(m), H)} />
-                ) : m.k === 'text' ? (
-                  <text data-mark="text" x={b.x} y={b.y + 28} fontSize={TEXT} fontWeight={600} fontStyle="italic" fill="currentColor" stroke="none">{m.t}</text>
                 ) : m.k !== 'marker' && INK[m.k] ? (
                   <path data-mark={m.k} d={fitted(INK[m.k]!, b)} />
                 ) : null}
-                {under && <line {...{ [`data-${whose}-line`]: '' }} x1={b.x} x2={b.x + b.w} y1={b.y + b.h + (m.k === 'draw' ? 14 : 3)} y2={b.y + b.h + (m.k === 'draw' ? 14 : 3)} strokeWidth={6} strokeLinecap="butt" strokeDasharray={under === 'dashed' ? '12 9' : undefined} />}
+                {rule && <line {...rule} />}
               </React.Fragment>
             );
           })}
