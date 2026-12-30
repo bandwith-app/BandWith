@@ -924,6 +924,10 @@ export const textWidth = (winAnsi: string, size: number, bold = false) => {
   return (w * size) / 1000;
 };
 
+/** A contract's signatures: the least room to sign over the line, and what stands under it. */
+const SIGN_ROOM = 34;
+const SIGN_UNDER = 17;
+
 /** Word-wraps WinAnsi text to `maxWidth`; blank lines are kept, long words are split. */
 export const wrapText = (winAnsi: string, size: number, maxWidth: number, bold = false): string[] => {
   const lines: string[] = [];
@@ -1543,21 +1547,23 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       y -= 26;
       text(toWinAnsi(tr('NOTES & TERMS')), MARGIN, 10, true, 0.35);
       y -= 22;
-      for (const line of wrapText(toWinAnsi(content), 11.5, CONTENT_W)) {
-        ensure(16);
+      const lines = wrapText(toWinAnsi(content.trimEnd()), 11.5, CONTENT_W);
+      // The last words go over with the signatures: two lines to sign alone on a page belong to nothing.
+      const withSignatures = Math.max(lines.lastIndexOf('') + 1, lines.length - 6);
+      lines.forEach((line, i) => {
+        ensure(i === withSignatures ? (lines.length - i) * 16 + SIGN_UNDER + SIGN_ROOM : 16);
         if (line) text(line, MARGIN, 11.5);
         y -= 16;
-      }
+      });
     }
   }
 
   // Signature block for contracts.
   if (!rider) {
-    // Room to sign, and less of it on a full page: two lines alone on the next page belong to nothing.
-    const under = 17;
-    const room = Math.min(64, y - (MARGIN + 18) - under);
-    if (room < 34) newPage();
-    y -= room < 34 ? 40 : room;
+    // Room to sign, and less of it on a full page.
+    const room = Math.min(64, y - (MARGIN + 18) - SIGN_UNDER);
+    if (room < SIGN_ROOM) newPage();
+    y -= room < SIGN_ROOM ? 40 : room;
     const half = (CONTENT_W - 32) / 2;
     ops.push(`0.6 G 0.75 w ${n(MARGIN)} ${n(y)} m ${n(MARGIN + half)} ${n(y)} l S`);
     ops.push(`0.6 G 0.75 w ${n(MARGIN + half + 32)} ${n(y)} m ${n(PAGE_W - MARGIN)} ${n(y)} l S`);
