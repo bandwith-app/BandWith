@@ -21,6 +21,8 @@ import { forgetPollSongs, keepPollSongs, retryPollSongs, usePollSongsWaiting } f
 import { clearUnsavedPartsForTests, putUnsavedPart, retryUnsavedParts, unsavedParts, useUnsavedParts } from '../unsavedEventParts';
 import { homeAsks, publishHomeAsks } from '../homeAsks';
 import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
+import { knownSubPolls, readSubPolls } from '@/app/components/deputy/useOpenPolls';
+import { supabase } from '../supabase';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 // Audit Dec 22, H1: account A's session ends by itself (expired, or another tab),
@@ -258,6 +260,14 @@ it('what came silently during Live for A is not counted for B', () => {
   expect(takeArrived().count).toBe(0);
   noteArrived({ message_id: 'm2', chat_id: 'c1' });
   expect(takeArrived().count).toBe(1);
+});
+
+it('the rehearsal dates A was asked about as a sub are not kept for B', async () => {
+  vi.mocked(supabase.rpc).mockResolvedValue({ data: [], error: null } as never);
+  await readSubPolls('token-a');
+  expect(knownSubPolls('token-a')).toEqual([]);
+  setDeviceAccount('B');
+  expect(knownSubPolls('token-a')).toBeUndefined();
 });
 
 it('a store read by a screen closes with its account, or is listed as holding nothing of the person', () => {

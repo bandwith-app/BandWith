@@ -7,6 +7,7 @@ import { listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
 import { waitingAction } from '@/lib/offline/keptActions';
 import { isPollDatePassed } from '@/lib/pollDates';
 import { todayLocal } from '@/lib/dates';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import type { DeputyGig } from '@/lib/services/deputies';
 
 /** Dates sent (or kept to be sent) from a card: the list's mark goes. `detail`: "token:poll". */
@@ -72,6 +73,8 @@ export function forgetSubPolls() {
   read.clear();
   reading.clear();
 }
+// What one person was asked goes with their account.
+onDeviceAccountLeaves(forgetSubPolls);
 // A push tapped, or what was kept just went: the next look reads anew. What is on screen stays meanwhile.
 if (typeof window !== 'undefined')
   window.addEventListener('bw:refresh-deputy-gigs', () => {
