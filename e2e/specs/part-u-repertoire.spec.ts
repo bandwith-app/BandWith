@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { hubRow, openHub } from '../support/hub';
+import { hubRow, openHub, showHalf } from '../support/hub';
 import { isWide } from '../support/flows';
 
 /**
@@ -124,9 +124,11 @@ test('@smoke turning the iPad with a hub open: the hub keeps its detail column',
   await expect(app.page.locator('.bw-pane-detail').filter({ visible: true })).toHaveCount(1);
   await expect(app.page.getByTestId('song-page').filter({ visible: true })).toBeVisible();
   await app.check('Repertoire after turning the iPad');
-  // Back in Settings, the profile editor is beside "Who you are" again.
+  // Back on the Band page (2.0, "The band"): its own column is beside it again; your profile is on "You & settings".
   await shell(app).getByRole('button', { name: app.t('Back'), exact: true }).first().click();
   await app.settle();
   await expect(shell(app)).toHaveCount(0);
+  await expect(app.page.getByTestId('band-start')).toBeVisible();
+  await showHalf(app, 'you');
   await expect(app.page.locator('.bw-identity-detail').filter({ visible: true })).toHaveCount(1);
 });

@@ -29,6 +29,23 @@ const state = (app: App, half: BandHalf) =>
     };
   }, half);
 
+/** No page of the app: on a phone the store opens; on a computer a sheet with both, which one Back closes. */
+async function leaveReview(app: App, row: Locator, say: (what: string) => void) {
+  const store = app.page.context().waitForEvent('page', { timeout: 4000 }).catch(() => null);
+  await row.click();
+  await app.settle();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Leave a review'), exact: true });
+  if (await sheet.count()) {
+    await systemBack(app);
+    await expect(sheet).toHaveCount(0);
+    await app.settle();
+    return;
+  }
+  const page = await store;
+  if (page) await page.close();
+  else say('neither the store nor the sheet opened');
+}
+
 async function walk(app: App, half: BandHalf, problems: string[]) {
   await openHub(app, half);
   await app.settle();
@@ -38,11 +55,17 @@ async function walk(app: App, half: BandHalf, problems: string[]) {
     const row = rows(app, half).nth(i);
     const name = ((await row.getAttribute('aria-label')) ?? (await row.innerText())).split('\n')[0];
     const say = (what: string) => problems.push(`${half} / ${name}: ${what}`);
-    await row.scrollIntoViewIfNeeded();
+    // Clear of the head that stays on top: a row half under it would be scrolled by the click itself (a short screen).
+    await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     // Where the click would put it: the pointer over the row first.
     await row.hover();
     await app.settle();
     const before = (await state(app, half))!;
+    if (name.includes(app.t('Leave a review'))) {
+      await leaveReview(app, row, say);
+      expect(await state(app, half), 'Leave a review: the list as it was').toEqual(before);
+      continue;
+    }
     await row.click();
     await app.settle();
     const open = await state(app, half);

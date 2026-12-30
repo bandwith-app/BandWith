@@ -55,7 +55,8 @@ test.describe('navigation model', () => {
   test('3: Settings stays lit on its pages, the plan included, and one tap goes back to it @duo-book', async ({ app }) => {
     await app.tab('Chat').catch(() => tapItem(app, 'Chat'));
     await openHub(app);
-    await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
+    // The Band page (2.0): the plan is the "Plan" row of "The band".
+    await hubRow(app, 'Plan').click();
     await app.settle();
     // The Settings item (on the iPhone Duo's rail, the profile that opens it).
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}|${app.t('Close Band')}|${app.t('Open Band')}`));
