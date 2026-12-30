@@ -1511,7 +1511,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             <StartColumn
               testId="quotes-start"
               title={none ? t('No quotes yet') : t('Your quotes')}
-              line={none ? t('Create your first quote to get started.') : loadFailed && !realQuotes ? t('Couldn’t load your quotes') : t('Tap a quote to read it here.')}
+              line={none ? t('Create your first quote to get started.') : loadFailed && !realQuotes ? t('Couldn’t load your quotes') : shownQuotes.length && !(loading && !realQuotes) ? t('Tap a quote to read it here.') : undefined}
               action={
                 <PillButton variant={limeRow ? 'outline' : 'primary'} icon={<Plus className="w-5 h-5" />} onClick={startNewQuote}>
                   {t('New quote')}

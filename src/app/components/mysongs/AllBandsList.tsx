@@ -68,23 +68,36 @@ const OnlyYou: React.FC = () => {
   );
 };
 
+/** What "All" holds: for the list, and for what is said beside it (SetlistManagerView). */
+export function useAllBandsRows(places: RepertoirePlace | null | undefined, view: string, query = '') {
+  const bands = places?.bands;
+  const lists = places?.lists;
+  const mineId = places?.mineId;
+  const placeIds = React.useMemo(() => [...(bands ?? []).map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
+  const saves = useWaitingSaves(placeIds);
+  const songs = view === 'songs' ? places?.one ?? [] : [];
+  const setlists = view === 'setlists' && places ? withoutSongs(setlistsWithSaves(allSetlists(places.lists, places.bands, mineId ?? null), saves), places.gone) : [];
+  const failed = (bands ?? []).filter((b) => lists?.[b.id] === 'failed');
+  /** Every place was read: only then nothing is in none of them. */
+  const read = !(bands ?? []).some((b) => !lists?.[b.id]) && !failed.length && places?.mineState === 'read';
+  const q = query.trim().toLowerCase();
+  const has = (...texts: (string | null | undefined)[]) => !q || texts.some((x) => x?.toLowerCase().includes(q));
+  const found = songs.filter((r) => versionsOf(r).some((x) => has(x.title, x.artist)));
+  const foundSets = setlists.filter((x) => has(x.name));
+  return { found, foundSets, placeIds, length: songs.length + setlists.length, failed: failed.length > 0 || places?.mineState === 'failed', failedBands: failed, read };
+}
+
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
 export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
   const { bands, lists, one, mineId, openBand, nameOf, refresh, retry, mineState, gone } = places;
   const q = query.trim().toLowerCase();
-  const has = (...texts: (string | null | undefined)[]) => !q || texts.some((x) => x?.toLowerCase().includes(q));
-  const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
-  const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
-  const saves = useWaitingSaves(placeIds);
-  const setlists = view === 'setlists' ? withoutSongs(setlistsWithSaves(allSetlists(lists, bands, mineId), saves), gone).filter((s) => has(s.name)) : [];
+  const rows = useAllBandsRows(places, view, query);
+  const { placeIds, read, failedBands: failed } = rows;
+  const { found: songs, foundSets: setlists } = rows;
   /** The songs beside them, as they are now: a setlist is counted from them (setlistSeconds.ts). */
   const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
-  const waiting = bands.some((b) => !lists[b.id]);
-  const failed = bands.filter((b) => lists[b.id] === 'failed');
-  /** Every place was read: only then nothing is in none of them. */
-  const read = !waiting && !failed.length && mineState === 'read';
   const none = !songs.length && !setlists.length;
   return (
     <>
@@ -128,7 +141,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
           ))}
         </ul>
       )}
-      {(waiting || mineState === 'loading') && (
+      {(bands.some((b) => !lists[b.id]) || mineState === 'loading') && (
         <div className="flex items-center justify-center py-10" role="status" aria-label={t('Loading…')}>
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>

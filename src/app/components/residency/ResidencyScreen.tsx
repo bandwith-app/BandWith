@@ -277,7 +277,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 ],
                 action: onOpenNight ? <PillButton size="main" onClick={() => onOpenNight(next.id)}>{t('Open', { context: 'action' })}</PillButton> : undefined,
               }
-            : { title: t('No upcoming nights.') })}
+            // Nights still listed, all called off: the list says it, nothing is added here.
+            : upcoming.length ? { title: s.title } : { title: t('No upcoming nights.') })}
         />
       )}
 

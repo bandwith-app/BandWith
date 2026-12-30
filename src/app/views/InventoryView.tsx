@@ -1264,9 +1264,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               : showKits
                 ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
                 : showNext
-                  ? { title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
+                  ? gigsFailed && !gigs?.length
+                    ? { line: t('Couldn’t load your gigs') }
+                    : { title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
                   : items.length
-                    ? { line: t('Tap an item to edit it.') }
+                    ? { line: filteredItems.some(mayEdit) ? t('Tap an item to edit it.') : undefined }
                     : { title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
           }
         >
