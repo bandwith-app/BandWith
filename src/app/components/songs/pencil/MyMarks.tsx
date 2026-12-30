@@ -306,7 +306,7 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   const aimColor = forBand ? BLUE : PINK;
   const heard = (whose: Whose) => shown.drawn.filter((d) => whoseOf(d.src) === whose);
   /** Under each of the band's marks, highlights too: its line. Under a stroke by hand it stands clear: on a flat one the two would read as one. */
-  const under = (whose: Whose) => (UNDER_OF[whose] ? drawn.filter((d) => whoseOf(d.src) === whose).flatMap((d) => {
+  const under = (whose: Whose) => (UNDER_OF[whose] ? drawn.filter((d) => whoseOf(d.src) === whose && d.k !== 'text').flatMap((d) => {
     if (!d.pts?.length) return d.shapes;
     const xs = d.pts.map((p) => p[0]);
     const y = Math.max(...d.pts.map((p) => p[1]));
@@ -331,7 +331,7 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
       )}
       {WHOSE.map((whose) => (
         <div key={whose} aria-hidden data-band-ink={whose === 'band' ? '' : undefined} data-unsent-ink={whose === 'unsent' ? '' : undefined} className="absolute inset-0" style={{ color: INK_OF[whose] }}>
-          {inks.filter((d) => whoseOf(d.src) === whose).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
+          {inks.filter((d) => whoseOf(d.src) === whose).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} whose={whose} />)}
           {under(whose).map((s, i) => <span key={`line ${i}`} {...{ [`data-${whose}-line`]: '' }} className="absolute block border-t-[3px] border-current" style={{ left: s.x, top: s.y + s.h, width: s.w, borderTopStyle: UNDER_OF[whose]! }} />)}
           {line && whose === (forBand ? 'band' : 'mine') && <FreeLine pts={line} />}
         </div>

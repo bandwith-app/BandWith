@@ -406,7 +406,9 @@ describe('the band’s pencil, and who I am by the time it is written', () => {
     render(as(true));
     const lines = (which: string) => [...page().querySelectorAll<HTMLElement>(`[data-song-body] [data-${which}-line]`)];
     await waitFor(() => expect(lines('band')).toHaveLength(3));
-    expect(lines('band')[0].style.borderTopStyle).toBe('solid');
+    for (const l of lines('band')) expect(l.style.borderTopStyle || l.style.borderBottomStyle).toBe('solid');
+    // Under written words the line is theirs: it follows them at any size of text.
+    expect(lines('band').filter((l) => l.textContent)).toHaveLength(1);
     expect(lines('unsent')).toHaveLength(1);
     expect(lines('unsent')[0].style.borderTopStyle).toBe('dashed');
     expect(lines('mine')).toHaveLength(0);
