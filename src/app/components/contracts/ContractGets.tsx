@@ -111,6 +111,13 @@ export const changeWords = (c: GigChange, t: T = translateNow as T): string => {
 export const moneyWords = (what: 'fee' | 'deposit', value: string, t: T = translateNow as T): string =>
   `${what === 'fee' ? t('Fee') : t('Deposit')}: ${t('{value} in the quote, not in the text', { value })}`;
 
+/** The text is behind: paid since, or another gig's fee or date. On one already sent, only what is so. */
+export const textStaleWords = (what: 'paid' | 'otherFee' | 'otherDate', value: string, sent: boolean, t: T = translateNow as T): string => {
+  if (what === 'paid') return sent ? t('The client has paid it all. The text still says money is due.') : t('The client has paid it all. The text still says money is due. Change it before you send.');
+  if (what === 'otherFee') return sent ? t('The text still has the fee of the other gig, {fee}.', { fee: value }) : t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: value });
+  return sent ? t('The text still says {date}, not the gig’s date.', { date: value }) : t('The text still says {date}, not the gig’s date. Change it before you send.', { date: value });
+};
+
 /** The gig (or its quote) says something else than the text: what, and what can be done about it. */
 export const ChangedCard: React.FC<{ title: string; lines: string[]; note?: string; light: boolean; children?: React.ReactNode }> = ({ title, lines, note, light, children }) => (
   <section role="status" data-testid="gig-changed" className={cn('flex flex-col gap-3 p-4 rounded-[20px] min-w-0', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}>
