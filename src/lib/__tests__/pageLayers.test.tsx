@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { usePageLayers } from '../pageLayers';
 import { useFocusTrap } from '../focusTrap';
 import { anyLayerOpen } from '@/app/hooks/useLayerOpen';
+import { useHeldForPage } from '../stageSong';
 
 // jsdom has no layout: a page is as wide as its data-w says, else the window.
 const size = (name: 'offsetWidth' | 'offsetHeight', of: (el: HTMLElement) => number) =>
@@ -497,4 +498,41 @@ describe('back on a page that is scrolled, as the one in front closes', () => {
         delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView;
       }
     });
+});
+
+// The offline bar comes and goes with the next page: a section's own pages (a setlist's, a song's) are pages too.
+describe('what waits for the next page', () => {
+  const App: React.FC<{ value: boolean; song: boolean; w?: string }> = ({ value, song, w }) => {
+    usePageLayers();
+    const { shown } = useHeldForPage(value, 'Band|repertoire');
+    return (
+      <>
+        <p>{shown ? 'bar' : 'no bar'}</p>
+        <div className="bw-pane-hub"><h2>Repertoire</h2></div>
+        {song && <div className="bw-pane-detail" data-w={w}><h2>Valerie</h2></div>}
+      </>
+    );
+  };
+  // An iPad upright shows a strip of the list, dimmed, under it.
+  it.each([['a phone', undefined], ['an iPad upright', '700']])('%s: a song opened over its list, and the way back', async (_, w) => {
+    const view = render(<App value song={false} w={w} />);
+    await waitFor(() => expect(screen.getByText('Repertoire').closest('[role="dialog"]')).not.toBeNull());
+    view.rerender(<App value={false} song={false} />);
+    expect(screen.getByText('bar')).toBeInTheDocument();
+    view.rerender(<App value={false} song w={w} />);
+    await waitFor(() => expect(screen.getByText('no bar')).toBeInTheDocument());
+    view.rerender(<App value song w={w} />);
+    expect(screen.getByText('no bar')).toBeInTheDocument();
+    view.rerender(<App value song={false} />);
+    await waitFor(() => expect(screen.getByText('bar')).toBeInTheDocument());
+  });
+  it('beside its list (tablet, computer): the list stays where it is', async () => {
+    document.documentElement.setAttribute('data-bw-two-pane', '');
+    const view = render(<App value song={false} />);
+    await waitFor(() => expect(screen.getByText('Repertoire').closest('[role="dialog"]')).not.toBeNull());
+    view.rerender(<App value={false} song w="400" />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 120))));
+    expect(screen.getByText('bar')).toBeInTheDocument();
+    document.documentElement.removeAttribute('data-bw-two-pane');
+  });
 });

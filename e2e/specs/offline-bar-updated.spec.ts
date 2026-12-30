@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openHub } from '../support/hub';
+import { openSetlist } from '../support/practice';
 
 async function openInbox(app: App) {
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
@@ -72,4 +73,27 @@ test('@smoke the signal goes and comes back: no row moves on the page that is op
   expect(await places(app), 'the Inbox, back online').toEqual(inbox);
   await app.page.waitForTimeout(4500);
   expect(await places(app), 'the Inbox, later').toEqual(inbox);
+});
+
+// Antonio's Samsung, 12-29: "Back online" stayed from a song to its setlist and to the list, until Home.
+test('@smoke back online, a section’s own pages are pages: the bar goes with the next one', async ({ app, context }) => {
+  // (On the Duo it is on the rail.)
+  const back = async () => {
+    await app.page.locator('.bw-pane-detail').or(app.page.getByRole('toolbar', { name: app.t('Screen actions, search and profile') })).getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})`) }).filter({ visible: true }).last().click();
+    await app.settle();
+  };
+  await openSetlist(app, 'Rooftop set');
+  test.skip(await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane')), 'two columns: the list on the left stays where it is');
+  await back();
+  await context.setOffline(true);
+  await app.page.getByRole('button').filter({ hasText: 'Rooftop set', visible: true }).first().click();
+  await app.settle();
+  const bar = app.page.locator('.bw-offline-bar');
+  await expect(bar).toBeVisible();
+  await context.setOffline(false);
+  await expect(bar).toContainText(app.t('Back online · up to date'), { ignoreCase: true });
+  await app.page.waitForTimeout(4000);
+  await expect(bar).toBeVisible();
+  await back();
+  await expect(bar).toHaveCount(0);
 });

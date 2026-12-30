@@ -43,6 +43,19 @@ export function useHeldForSong<V extends boolean | string>(value: V): V {
 /** The value as it was when Live opened, until it closes: the app's offline bar neither comes nor goes in between. */
 export const useHeldInLive = (value: boolean): boolean => useHeldForPage(value).shown;
 
+/** The full pages on screen, as pageLayers finds them: a section's own (a setlist's, a song's) too, which the app's places don't name. */
+let pages = '';
+const pagesHeard = new Set<() => void>();
+export const publishPages = (key: string) => {
+  if (key === pages) return;
+  pages = key;
+  pagesHeard.forEach((cb) => cb());
+};
+const onPages = (cb: () => void) => {
+  pagesHeard.add(cb);
+  return () => void pagesHeard.delete(cb);
+};
+
 /** Counts the times the app came back to the front: nobody has a finger on it then. */
 function useTimesInFront(): number {
   const [times, setTimes] = useState(0);
@@ -63,8 +76,9 @@ function useTimesInFront(): number {
 export function useHeldForPage(value: boolean, page?: string): { shown: boolean; inLive: boolean } {
   const song = useSyncExternalStore(subscribe, () => showing, () => null);
   const times = useTimesInFront();
+  const over = useSyncExternalStore(onPages, () => pages, () => '');
   const inLive = song !== null;
-  const key = inLive ? 'live' : page === undefined ? null : `page ${times} ${page}`;
+  const key = inLive ? 'live' : page === undefined ? null : `page ${times} ${page} ${over}`;
   const [held, setHeld] = useState({ key, value });
   if (held.key !== key || (key === null && held.value !== value)) {
     setHeld({ key, value });

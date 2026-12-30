@@ -190,7 +190,15 @@ export const useNetworkStatus = (
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       void probeServer();
     }, SERVER_PROBE_MS);
-    return () => clearInterval(id);
+    // In front again: at once.
+    const seen = () => {
+      if (document.visibilityState !== 'hidden' && navigator.onLine !== false) void probeServer();
+    };
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', seen);
+    };
   }, [isOnline]);
 
   return {

@@ -510,10 +510,11 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const end = () => setRun((r) => (r === run ? null : r));
     const arm = () => {
       if (run.fileAt == null) return;
+      const at = run.fileAt - (lead ?? 0);
       a = window.setTimeout(() => {
         go();
-        if (nowMs() >= run.startAt) end();
-      }, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
+        if (at >= run.startAt) end();
+      }, Math.max(0, at - nowMs()));
     };
     if (run.fileAt != null && startsLate()) {
       void startLead(run.fileAt - nowMs()).then((ms) => {

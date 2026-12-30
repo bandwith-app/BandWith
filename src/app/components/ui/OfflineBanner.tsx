@@ -43,6 +43,44 @@ const STARTS_MS = 1_500;
 /** A tap on Send now is seen, even when the answer comes at once. */
 const TAPPED_MS = 600;
 
+/** Back in front of the app, for this long "no signal" isn't believed yet. */
+const JUST_BACK_MS = 3000;
+
+/**
+ * Whether to say there is no signal. A phone cuts an app's network while it is behind others, and gives it back a
+ * moment after it is in front again: that is no news (Antonio's Samsung, 12-29: "Back online" each time, the phone
+ * never off). Lost while the app was away, or just as it came back: said only if it is still so a little later.
+ */
+function useOnlineToSay(isOnline: boolean): boolean {
+  const back = useRef(-Infinity);
+  const [was, setWas] = useState(isOnline);
+  const [unsure, setUnsure] = useState(false);
+  let doubt = unsure;
+  if (was !== isOnline) {
+    setWas(isOnline);
+    setUnsure((doubt = !isOnline && (document.visibilityState === 'hidden' || performance.now() - back.current < JUST_BACK_MS)));
+  }
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === 'hidden') return;
+      timer = setTimeout(() => setUnsure(false), JUST_BACK_MS);
+    };
+    const seen = () => {
+      if (document.visibilityState !== 'hidden') back.current = performance.now();
+      if (unsure) look();
+    };
+    if (unsure) look();
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [unsure]);
+  return isOnline || doubt;
+}
+
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   isOnline,
   wasOffline,
@@ -58,15 +96,20 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const t = useT();
   const [showReconnected, setShowReconnected] = useState(false);
 
+  const online = useOnlineToSay(isOnline);
+  // Back is news only to who was told it had gone.
+  const toldGone = useRef(!online);
   useEffect(() => {
-    if (isOnline && wasOffline) {
+    if (!online) toldGone.current = true;
+    else if (wasOffline && toldGone.current) {
+      toldGone.current = false;
       setShowReconnected(true);
       const timer = setTimeout(() => {
         setShowReconnected(false);
       }, 3500);
       return () => clearTimeout(timer);
     }
-  }, [isOnline, wasOffline]);
+  }, [online, wasOffline]);
 
   // What the queue just sent is this bar's news, in place of "up to date" (walk 3-T: it said both, the
   // second in a message over the answers).
@@ -129,15 +172,15 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
 
   // It comes and goes with the next page (in Live, once it closes): nothing moves under a finger
   // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
-  const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
+  const { shown: visible, inLive } = useHeldForPage(!online || notLeaving || (showReconnected && page === undefined), page);
   // Its words over the page are gone after a few seconds: a still mark stays (offlineMark.ts).
-  const markIt = !isOnline && !visible && !inLive;
+  const markIt = !online && !visible && !inLive;
   useEffect(() => {
     publishOfflineMark(markIt);
     return () => publishOfflineMark(false);
   }, [markIt]);
   const bannerRef = useRef<HTMLDivElement>(null);
-  const waits = !isOnline || waiting;
+  const waits = !online || waiting;
 
   // The black bar runs under the phone's clock, over whatever page is open: light icons on it.
   // On the iPhone Duo's two pages it covers only one, so the page keeps the icons.
@@ -204,7 +247,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
         : (sent?.words ?? t('Back online · up to date'));
 
   // The bar waits for the next page: its words are said now, over this one (Live says them itself).
-  const state = !isOnline ? 'offline' : notLeaving ? 'stuck' : showReconnected ? 'online' : null;
+  const state = !online ? 'offline' : notLeaving ? 'stuck' : showReconnected ? 'online' : null;
   const words = state === 'offline' ? offlineWords : state === 'stuck' ? t('Not sent yet: {changes}', { changes }) : onlineWords;
   const say = useRef<(over: boolean) => void>(() => {});
   say.current = (over) => onSay?.(over ? words : null);
@@ -242,7 +285,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           )}
           style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)', boxSizing: 'content-box' }}
         >
-          {!isOnline ? (
+          {!online ? (
             <>
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
               {pendingCount > 0 && onOpenWaiting ? (
