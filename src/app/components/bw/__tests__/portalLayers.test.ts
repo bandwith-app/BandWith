@@ -187,7 +187,6 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/ui/lazyLayer.tsx': 'the spinner while a page downloads (touches go through) and, instead of a page whose file never came, its error screen',
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
-  '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
   '/src/app/components/ui/LayerBoundary.tsx': 'error page in place of the page that did not draw',
   '/src/app/components/dashboard/RegiaMixNotice.tsx': 'inline words beside Play (role status or alert), not a floating layer',
