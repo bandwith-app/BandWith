@@ -166,7 +166,7 @@ export const DeputyGigsScreen: React.FC<{
       {pending && !result && failed && (
         <p className="bw-body-md text-muted-foreground" role="alert">
           {t('Couldn’t link your account to the band. Check your connection.')}{' '}
-          <button type="button" className="underline underline-offset-2 text-foreground min-h-[32px]" onClick={retry}>
+          <button type="button" className="underline underline-offset-2 text-foreground min-h-11" onClick={retry}>
             {t('Try again')}
           </button>
         </p>
@@ -182,7 +182,7 @@ export const DeputyGigsScreen: React.FC<{
         >
           <p className="bw-h2 [overflow-wrap:anywhere]">{message.title}</p>
           <p className="bw-body-md opacity-90">{message.body}</p>
-          <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start" onClick={dismiss}>
+          <button type="button" className="bw-label-sm underline underline-offset-2 min-h-11 self-start" onClick={dismiss}>
             {t('Close')}
           </button>
         </section>

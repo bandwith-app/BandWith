@@ -471,7 +471,7 @@ export const DeputyGigCard: React.FC<{
           {calendarGig && !gig.repeats && (
             <PillButton
               size="sm"
-              variant="ghost"
+              variant="outline"
               fullWidth={false}
               onClick={() => void openExternal(googleCalendarUrl(calendarGig, GIG_LABELS[getLocale()] ?? GIG_LABELS.en))}
             >
@@ -479,7 +479,7 @@ export const DeputyGigCard: React.FC<{
             </PillButton>
           )}
           {subscription && (
-            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
               {t('Subscribe to my gigs')}
             </PillButton>
           )}
@@ -488,14 +488,14 @@ export const DeputyGigCard: React.FC<{
     </>
   );
   const cancel = editing && (
-    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start" onClick={dropNote}>
+    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-11 self-start" onClick={dropNote}>
       {t('Cancel')}
     </button>
   );
   const change = !gig.closed && (
     <button
       type="button"
-      className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start"
+      className="bw-label-sm underline underline-offset-2 min-h-11 self-start"
       onClick={() => {
         setNote(gig.reply_note ?? '');
         setEditing(true);
