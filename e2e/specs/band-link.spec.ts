@@ -18,7 +18,7 @@ const button = (app: App, source: string, vars?: Record<string, string | number>
   app.page.getByRole('button', { name: app.t(source, vars), exact: true }).filter({ visible: true }).first();
 const words = (app: App, source: string, vars?: Record<string, string | number>) => app.page.getByText(app.t(source, vars)).filter({ visible: true }).first();
 
-const createAccount = (app: App) => app.page.getByRole('button', { name: `${app.t('Create account')}: ${app.t('To join {band}', { band: BAND })}` });
+const createAccount = (app: App) => button(app, 'Create account');
 
 /** Marta's band and its link; Leo has no band, no name and no account on this device. */
 async function newcomer(app: App, link: Record<string, unknown> = {}) {
@@ -169,7 +169,9 @@ test('349: turned down it says so and never asks again; a link turned off says w
 
 test('349: back from the confirmation email opened elsewhere, the band’s page says the email is confirmed', async ({ app }) => {
   await newcomer(app);
-  await app.page.goto(`${JOIN}&code=from-the-email`);
+  // The demo signs in with any code: what the app notes on arrival (pendingInvite.test) is set by hand.
+  await app.page.addInitScript(() => sessionStorage.setItem('bw_email_confirmed', '1'));
+  await app.page.goto(JOIN);
   await expect(words(app, 'Your email is confirmed. Go back to the page where you started, or sign in here.')).toBeVisible({ timeout: 30_000 });
   await shot(app, 'band-link-confirmed');
   await app.page.goto('/auth/callback?error=access_denied&error_code=otp_expired');

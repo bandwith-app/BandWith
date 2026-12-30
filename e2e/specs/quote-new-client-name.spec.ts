@@ -29,7 +29,7 @@ async function renameClient(app: App, name: string, said = false) {
   await expect(note(app)).toHaveCount(said ? 1 : 0);
   if (said) {
     // The old client's address is still in the form: named, never cleared.
-    await expect(note(app)).toContainText(app.t('The email is still {email}. Check it’s the new client’s.', { email: 'ops@northwind.example' }));
+    await expect(wizard(app).getByTestId('quote-new-link-note')).toContainText(app.t('The email is still {email}. Check it’s the new client’s.', { email: 'ops@northwind.example' }));
     await note(app).scrollIntoViewIfNeeded();
     await shot(app, 'quote-new-link-said');
   }
@@ -51,10 +51,15 @@ test('@smoke another client name on a sent quote: a new link, still to send', as
   expect(db.quotes.find((q) => q.id === GALA)!.status).toBe('draft');
 
   // Send: where it goes is on the screen before it goes, with a way to change it.
-  await quotePage(app).getByRole('button', { name: app.t('Send to {name}', { name: 'Harbor Events' }) }).click();
+  await app.page
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Send'))}|${escapeRe(app.t('Send to {name}', { name: 'Harbor Events' }))})$`) })
+    .filter({ visible: true })
+    .last()
+    .click();
   const to = app.page.getByTestId('quote-send-to');
   await expect(to).toContainText(app.t('To {address}', { address: 'ops@northwind.example' }));
   await app.settle();
+  if (process.env.POINT_SHOTS) await expect(app.page.getByText(app.t('New client, new link: the old one no longer works. Send the quote to the new client.')).filter({ visible: true })).toHaveCount(0, { timeout: 20_000 });
   await shot(app, 'quote-send-to');
   await to.getByRole('button', { name: app.t('Change') }).click();
   await expect(wizard(app)).toBeVisible();
