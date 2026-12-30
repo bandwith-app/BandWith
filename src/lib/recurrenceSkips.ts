@@ -210,3 +210,14 @@ export function openDateFor(
   if (date) return date;
   return editing && editing.eventId === eventId ? editing.date : null;
 }
+
+/**
+ * Is this page the night a notice opens? By its date when the notice says one; with none (the offline
+ * setlist's push), the date the gig opens on by itself: a page of another night already open is not it.
+ */
+export function isNightAsked(event: Repeating, date: string | null | undefined, today: string): boolean {
+  const shown = dayOf(event.date);
+  if (date) return shown === date;
+  const series = { ...event, date: event.seriesDate ?? event.date };
+  return dayOf(occurrenceOn(series, null, today)?.date ?? event.date) === shown;
+}

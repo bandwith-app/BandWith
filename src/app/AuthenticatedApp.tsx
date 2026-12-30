@@ -216,7 +216,7 @@ import { saveRowAsking, settleFirst } from "@/lib/changedMeanwhile";
 import { editPageRow } from "@/lib/editPageRow";
 import { ChangedMeanwhileSheet } from "@/app/components/event/edit/ChangedMeanwhileSheet";
 import { extendedSeriesEnd, withSeriesEnd } from "@/lib/seriesEnds";
-import { isSkippedOccurrence, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
+import { isNightAsked, isSkippedOccurrence, occurrenceOn, openDateFor } from "@/lib/recurrenceSkips";
 import type { EditableEvent } from "@/lib/eventOverviewEdit";
 import { newOfflineId, newUuid } from "@/lib/uuid";
 import { sendPageMoney, type QueuedEventExtras } from "@/lib/offline/eventExtras";
@@ -2419,7 +2419,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [livePackOnOpen, setLivePackOnOpen] = useState<string | null>(null);
   const [livePackDate, setLivePackDate] = useState<string | null>(null);
   const livePackIsFor = (e: { eventId?: string; date?: string } | null) =>
-    !!livePackOnOpen && e?.eventId === livePackOnOpen && (!livePackDate || occurrenceDate(e.date) === livePackDate);
+    !!livePackOnOpen && e?.eventId === livePackOnOpen && isNightAsked(e, livePackDate, todayLocal());
 
   // "Review payouts" (Home's payouts due): open the gig on its Fee & payouts sheet.
   const [feeOnOpen, setFeeOnOpen] = useState<string | null>(null);

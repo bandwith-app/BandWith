@@ -15,6 +15,9 @@ vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: {} }));
 vi.mock('@/lib/posture', () => ({ useKeepAwake: () => {}, usePosture: () => ({ posture: 'flat', fold: null }) }));
 vi.mock('@/app/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
 
+const held = vi.hoisted(() => ({ busy: () => false as boolean }));
+vi.mock('@/lib/liveLock', async (orig) => ({ ...(await orig<object>()), holdRepertoire: (busy: () => boolean) => ((held.busy = busy), () => {}) }));
+
 import { LockedRepertoire } from '@/app/components/livelock/LockedRepertoire';
 
 afterEach(cleanup);
@@ -30,5 +33,23 @@ describe('the locked repertoire’s setlists', () => {
     const said = [...page.querySelectorAll('[data-set-head], [data-locked-song]')].map((e) => (e.hasAttribute('data-set-head') ? e.textContent : e.getAttribute('data-locked-song')));
     expect(said).toEqual(['Dinner', 'a', 'b', 'Dancing', 'c', 'Spares', 'd']);
     expect(within(page).getByText('3 songs')).toBeTruthy();
+  });
+});
+
+describe('the locked repertoire, in somebody’s hands', () => {
+  it('is a person’s touch here: not a scroll, and nothing under the wall', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    render(<LockedRepertoire place={{ eventId: 'e1', bandId: 'b1', userId: 'u1' }} />);
+    const here = await screen.findByRole('tab', { name: /Setlists/ });
+    vi.setSystemTime(Date.now() + 6_000);
+    expect(held.busy()).toBe(false);
+    const under = document.body.appendChild(document.createElement('div'));
+    for (const at of [fireEvent.scroll, fireEvent.pointerDown, fireEvent.wheel, fireEvent.keyDown]) at(under);
+    fireEvent.scroll(here);
+    expect(held.busy()).toBe(false);
+    fireEvent.pointerDown(here);
+    expect(held.busy()).toBe(true);
+    under.remove();
+    vi.useRealTimers();
   });
 });

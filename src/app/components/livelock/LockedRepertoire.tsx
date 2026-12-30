@@ -85,10 +85,11 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   const { playing: bandPlays, songNow } = useLiveLock();
   const touched = React.useRef(Date.now());
   React.useEffect(() => {
-    const at = () => {
-      touched.current = Date.now();
+    // A person's, and here: not Live scrolling under the wall, nor the page scrolling itself.
+    const at = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest('[data-bw-lock-rep]')) touched.current = Date.now();
     };
-    const kinds = ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'scroll', 'keydown'];
+    const kinds = ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'keydown'];
     kinds.forEach((k) => document.addEventListener(k, at, { capture: true, passive: true }));
     const off = holdRepertoire(() => Date.now() - touched.current < HANDS_ON_MS || !!document.activeElement?.matches('[data-bw-lock-rep] input'));
     return () => {

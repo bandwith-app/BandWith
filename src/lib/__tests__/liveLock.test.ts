@@ -56,6 +56,19 @@ describe('lock in Live', () => {
     expect(m.lockGate()).toBe(true);
   });
 
+  it('the song said before Live has said it is there is kept', async () => {
+    const m = await import('../liveLock');
+    const { renderHook } = await import('@testing-library/react');
+    // The screen's effect runs before its page's.
+    m.bandNow(false, 's1');
+    const close = m.enterLive(PLACE);
+    const state = renderHook(() => m.useLiveLock());
+    expect(state.result.current.songNow).toBe('s1');
+    close();
+    expect(renderHook(() => m.useLiveLock()).result.current.songNow).toBeNull();
+    state.unmount();
+  });
+
   it('a device with nothing to ask is never locked', async () => {
     device.canCheck = false;
     const { m } = await open();
