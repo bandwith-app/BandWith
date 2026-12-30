@@ -4905,6 +4905,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
+            // Half folded, the page doesn't scroll as one: each half does, and keeps its own place.
+            {...(tabletop ? leftScroll('event', `gig top ${gigTab}`) : undefined)}
             className="bw-ed-hero @container w-full shrink-0"
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
@@ -5014,7 +5016,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <AboveButtonHome>
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
-          <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
+          <div {...(tabletop ? leftScroll('event', `gig deck ${gigTab}`) : undefined)} className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
             {/* With large text the question (or what the next step is about) is the first thing under the date, its buttons alone at the bottom. */}
             {(showAnswerBar || (primary && primaryText)) && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
