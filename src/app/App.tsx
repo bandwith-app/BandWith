@@ -251,9 +251,7 @@ function AppPages() {
         if (token && takeLaunchInvite(launch.url)) openInvite(token);
       })
       .catch(() => {});
-    const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
-      // Locked in Live: what the link opens waits behind the lock.
-      lockGate();
+    const openUrl = (url: string): void => {
       if (isOpenedFileUrl(url)) {
         void receiveChartFile(url);
         return;
@@ -265,6 +263,10 @@ function AppPages() {
       }
       const deputyToken = deputyTokenFromUrl(url);
       if (deputyToken) savePendingDeputyToken(deputyToken);
+    };
+    const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      // Locked in Live: nothing of the link is read until the device's own unlock.
+      if (!lockGate(() => openUrl(url))) openUrl(url);
     });
     return () => {
       handle.then((h) => h.remove()).catch(() => {});
