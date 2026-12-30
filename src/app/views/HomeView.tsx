@@ -28,6 +28,7 @@ import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo'
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
+import { isAsk } from '@/lib/rehearsalNotes';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
@@ -891,8 +892,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         plugAsks,
         owing,
         practise: practiseGroups.map((g) => {
-          const by = askedBy(g.notes[0]);
-          return by ? { ...g, asked: { by, words: g.notes[0].body || t('Practice this song') } } : g;
+          return isAsk(g.notes[0]) ? { ...g, asked: { by: askedBy(g.notes[0]) ?? t('An admin'), words: g.notes[0].body || t('Practice this song') } } : g;
         }),
         todos: myTodos,
         accepted: dueReminders

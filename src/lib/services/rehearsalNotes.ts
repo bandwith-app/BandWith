@@ -31,16 +31,18 @@ export async function fetchOccurrenceNotes(eventId: string, date: string | null)
   return error ? null : parse(data);
 }
 
+const MOST = 300;
+
 /** A band's notes that are not OK yet (To practice, From last time). */
 export async function fetchOpenBandNotes(bandId: string): Promise<RehearsalNote[] | null> {
-  const { data, error } = await supabase
-    .from('rehearsal_notes')
-    .select(SELECT)
-    .eq('band_id', bandId)
-    .neq('status', 'ok')
-    .order('created_at', { ascending: false })
-    .limit(300);
-  return error ? null : parse(data);
+  const open = () => supabase.from('rehearsal_notes').select(SELECT).eq('band_id', bandId).neq('status', 'ok');
+  const { data, error } = await open().order('created_at', { ascending: false }).limit(MOST);
+  if (error) return null;
+  if ((data?.length ?? 0) < MOST) return parse(data);
+  // Asks to practice (370) are never closed: many of them must not push a rehearsal's open notes out.
+  const own = await open().not('event_id', 'is', null).order('created_at', { ascending: false }).limit(MOST);
+  if (own.error) return null;
+  return [...new Map([...parse(data), ...parse(own.data)].map((n) => [n.id, n])).values()];
 }
 
 /** A write's error and its HTTP status (the outbox keeps a note on a 503, audit 06 #5). */

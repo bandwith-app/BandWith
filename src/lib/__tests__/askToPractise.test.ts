@@ -12,6 +12,9 @@ describe('a song asked for from its own page (370)', () => {
   it('goes out with no rehearsal and comes back as an ask; a rehearsal note keeps its own', () => {
     const row = toNoteRow(ask('a', '2026-12-30T10:00:00Z', [['me', false]]));
     expect(row.event_id).toBeNull();
+    // When it was asked, however late it is sent; a rehearsal note has no such time.
+    expect(row.asked_at).toBe('2026-12-30T10:00:00Z');
+    expect('asked_at' in toNoteRow(ask('r', '2026-12-30T10:00:00Z', [], { eventId: 'e' }))).toBe(false);
     const back = fromNoteRow({ ...row, created_by: 'admin', created_at: '2026-12-30T10:00:00Z', rehearsal_note_assignees: [{ user_id: 'me', practised_at: null }] });
     expect(back && isAsk(back)).toBe(true);
     // The song deleted: nothing to practice. A row with neither is no note.

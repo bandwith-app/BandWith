@@ -7,13 +7,15 @@
 --     band. The same two tables: event_id is empty, scope 'members', the people in rehearsal_note_assignees,
 --     who mark it practiced as they do today. Only an admin writes one, and never of a song that is only suggested.
 --     A rehearsal's note keeps its rehearsal, and an ask never gets one.
---  2. One ask a song for each person: a newer one takes the place of the one before.
+--  2. One ask a song for each person: a newer one takes the place of the one before, by when it was asked (asked_at,
+--     never later than now): one that waited on a device with no signal, or is sent a second time, never comes
+--     back over a newer one, and tells nobody.
 --  3. They are told at once, one notice each, in their language, that opens the song. It is a 'song_updated' row,
 --     so the apps already out open the song too. Asked of a song just added, "New song" is not told to them as well (337).
 --  4. The song deleted: its asks go with it.
 --
 -- The apps already out leave out a note with no event: nothing changes in them, but the notice.
--- Additive: no row changed, no grant given. Idempotent. Needs 132, 167, 298, 337.
+-- Additive: no row changed; one new column, written by the app and not read (created_at of an ask is that time). Idempotent. Needs 132, 167, 298, 337.
 -- Run 132 or 298 again: run 370 again.
 --
 -- To take it off (what was asked goes; the rehearsals' notes stay):
@@ -25,6 +27,7 @@
 -- DROP TRIGGER IF EXISTS rehearsal_notes_song_gone ON public.rehearsal_notes;
 -- DROP FUNCTION IF EXISTS public.bw_trg_practice_asked(), public.bw_trg_note_kind_stays(), public.bw_trg_ask_song_gone(), public.bw_practice_text(text, text, jsonb);
 -- DELETE FROM public.rehearsal_notes WHERE event_id IS NULL;
+-- ALTER TABLE public.rehearsal_notes DROP COLUMN IF EXISTS asked_at;
 -- ALTER TABLE public.rehearsal_notes DROP CONSTRAINT IF EXISTS rehearsal_notes_ask_to_people;
 -- ALTER TABLE public.rehearsal_notes ALTER COLUMN event_id SET NOT NULL;
 -- DROP POLICY IF EXISTS rehearsal_notes_insert ON public.rehearsal_notes;
@@ -53,6 +56,9 @@ $guard$;
 ALTER TABLE public.rehearsal_notes ALTER COLUMN event_id DROP NOT NULL;
 ALTER TABLE public.rehearsal_notes DROP CONSTRAINT IF EXISTS rehearsal_notes_ask_to_people;
 ALTER TABLE public.rehearsal_notes ADD CONSTRAINT rehearsal_notes_ask_to_people CHECK (event_id IS NOT NULL OR (scope = 'members' AND session_id IS NULL AND status <> 'marked'));
+ALTER TABLE public.rehearsal_notes ADD COLUMN IF NOT EXISTS asked_at timestamptz;
+GRANT INSERT (asked_at) ON public.rehearsal_notes TO authenticated;
+COMMENT ON COLUMN public.rehearsal_notes.asked_at IS 'An ask to practice (370): when it was asked, on the device.';
 COMMENT ON COLUMN public.rehearsal_notes.event_id IS 'The rehearsal. Empty: an admin asked for the song from its own page (370).';
 
 -- ── Who writes one ──────────────────────────────────────────────────────────
@@ -82,11 +88,16 @@ CREATE POLICY rehearsal_notes_update ON public.rehearsal_notes
     )
   );
 
--- After 132's guard (by name): what a note is never changes.
+-- After 132's guard (by name): what a note is never changes; an ask is of when it was asked.
 CREATE OR REPLACE FUNCTION public.bw_trg_note_kind_stays()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public'
 AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    NEW.asked_at := CASE WHEN NEW.event_id IS NULL THEN least(coalesce(NEW.asked_at, now()), now()) END;
+    NEW.created_at := coalesce(NEW.asked_at, NEW.created_at);
+    RETURN NEW;
+  END IF;
   IF (OLD.event_id IS NULL) <> (NEW.event_id IS NULL) THEN
     RAISE EXCEPTION 'A note keeps its rehearsal' USING ERRCODE = '42501';
   END IF;
@@ -94,7 +105,7 @@ BEGIN
 END;
 $$;
 DROP TRIGGER IF EXISTS rehearsal_notes_kind_stays ON public.rehearsal_notes;
-CREATE TRIGGER rehearsal_notes_kind_stays BEFORE UPDATE ON public.rehearsal_notes
+CREATE TRIGGER rehearsal_notes_kind_stays BEFORE INSERT OR UPDATE ON public.rehearsal_notes
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_note_kind_stays();
 
 -- The song deleted (its id is emptied, 132): there is nothing left to practice.
@@ -145,7 +156,14 @@ DECLARE
 BEGIN
   SELECT * INTO n FROM rehearsal_notes WHERE id = NEW.note_id;
   IF n.id IS NULL OR n.event_id IS NOT NULL OR n.song_id IS NULL THEN RETURN NULL; END IF;
-  -- One ask a song for each person: this one. A note left with nobody goes.
+  -- One ask a song for each person, the newest: a newer one already there stays, and this one goes.
+  IF EXISTS (SELECT 1 FROM rehearsal_note_assignees a JOIN rehearsal_notes o ON o.id = a.note_id
+              WHERE a.user_id = NEW.user_id AND o.event_id IS NULL AND o.song_id = n.song_id AND o.id <> n.id AND o.created_at > n.created_at) THEN
+    DELETE FROM rehearsal_note_assignees WHERE note_id = n.id AND user_id = NEW.user_id;
+    DELETE FROM rehearsal_notes o WHERE o.id = n.id AND NOT EXISTS (SELECT 1 FROM rehearsal_note_assignees x WHERE x.note_id = o.id);
+    RETURN NULL;
+  END IF;
+  -- Else this one takes its place. A note left with nobody goes.
   WITH gone AS (
     DELETE FROM rehearsal_note_assignees a USING rehearsal_notes o
      WHERE o.id = a.note_id AND o.event_id IS NULL AND o.song_id = n.song_id AND o.id <> n.id AND a.user_id = NEW.user_id

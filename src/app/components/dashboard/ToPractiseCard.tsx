@@ -4,7 +4,7 @@ import { haptic } from '@/lib/haptics';
 import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { cn } from '@/app/components/ui/utils';
-import { myNoteState, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { isAsk, myNoteState, type RehearsalNote } from '@/lib/rehearsalNotes';
 import type { PractiseGroup } from '@/lib/toPractise';
 import { NoteText } from '@/app/components/ui/Accidentals';
 import { noteHeadline } from './RehearsalNotes';
@@ -41,7 +41,7 @@ export const PractiseNoteRow: React.FC<{
         <span className="bw-body-md min-w-0 break-words"><NoteText text={headline} /></span>
         <span className="bw-body-sm text-muted-foreground">
           {note.body && note.preset && <><NoteText text={note.body} />{' · '}</>}
-          {[author ?? (!askerSaid && asker && t('From {name}', { name: asker })), shortDay(note.date)].filter(Boolean).join(' · ')}
+          {[author ?? (!askerSaid && isAsk(note) && (asker ? t('From {name}', { name: asker }) : t('An admin asks you to practice it'))), shortDay(note.date)].filter(Boolean).join(' · ')}
         </span>
       </span>
       {mine && onPractised && (

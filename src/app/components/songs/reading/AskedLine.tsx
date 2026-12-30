@@ -30,8 +30,8 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
   const done = myNoteState(note, userId) === 'practised';
   const who = askedBy(note);
   return (
-    <div data-asked className="px-4 pb-2 flex items-center gap-3">
-      <p className="flex-1 min-w-0 max-h-24 overflow-y-auto bw-body-sm break-words">
+    <div data-asked className="px-4 pb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+      <p className="flex-[1_1_10em] min-w-0 max-h-24 overflow-y-auto bw-body-sm break-words">
         {who && <span className="font-semibold">{who}: </span>}
         {note.body || t('Practice this song')}
       </p>

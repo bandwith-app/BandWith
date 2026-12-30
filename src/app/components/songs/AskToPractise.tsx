@@ -12,8 +12,8 @@ import { instrumentText } from '@/lib/instruments';
 import { personName } from '@/lib/personName';
 import { showAppToast } from '@/lib/appToast';
 import { getBandMembersForChat } from '@/lib/services/bands';
-import { saveNote } from '@/lib/services/rehearsalNotes';
-import { BAND_NOTES_CHANGED, useBandNotes } from '@/app/components/event/useBandNotes';
+import { deleteNote, saveNote } from '@/lib/services/rehearsalNotes';
+import { bandNotesChanged, useBandNotes } from '@/app/components/event/useBandNotes';
 import { isAsk, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useBandFlag } from '@/lib/flags';
@@ -54,6 +54,11 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   const [words, setWords] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  /** Null: couldn't be read. */
+  const read = React.useCallback(
+    () => getBandMembersForChat(song.band_id).then(({ data, error }) => (error || !data ? null : (data as Person[])), () => null),
+    [song.band_id],
+  );
   React.useEffect(() => {
     if (!open) return;
     setPicked(new Set());
@@ -62,13 +67,13 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     // No signal: the band as this device has it.
     const kept = (): Person[] =>
       (known.current?.id === song.band_id ? known.current?.members ?? [] : []).flatMap((m) => (m.user_id && m.user_id !== userId ? [{ ...m.profile, id: m.user_id, instrument: m.instrument }] : []));
-    void getBandMembersForChat(song.band_id)
-      .then(({ data, error }) => (error || !data ? kept() : (data as Person[])), kept)
-      .then((all) => alive && setPeople(all));
+    // Who practiced since this page was opened.
+    bandNotesChanged(song.band_id);
+    void read().then((all) => alive && setPeople(all ?? kept()));
     return () => {
       alive = false;
     };
-  }, [open, song.band_id, userId]);
+  }, [open, song.band_id, userId, read]);
 
   const mine = notes.filter((n) => isAsk(n) && n.songId === song.id);
   const list = people ?? [];
@@ -100,7 +105,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     setBusy(false);
     const to = chosen.length === 1 ? personName(chosen[0], '') : null;
     if (!error) {
-      window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED));
+      bandNotesChanged(song.band_id);
       showAppToast(to ? t('Sent to {name}.', { name: to }) : t('Sent to {count} people.', { count: chosen.length }), 'success');
       onClose();
       return;
@@ -112,6 +117,13 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       return;
     }
     showAppToast(userMessage(error, t('Not sent. Try again.')), 'error');
+    // Refused: maybe somebody picked is no longer in the band. Nothing half sent stays, and the people are read again.
+    void deleteNote(note.id).catch(() => undefined);
+    void read().then((now) => {
+      if (!now) return;
+      setPeople(now);
+      setPicked((was) => new Set([...was].filter((id) => now.some((p) => p.id === id))));
+    });
   };
 
   return (
@@ -171,12 +183,15 @@ export function useAskToPractise(song: Asked | null | undefined, on: boolean): {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
   const [open, setOpen] = React.useState(false);
+  const band = useOptionalBand()?.selectedBand as { id?: string; members?: Array<{ user_id?: string }> } | null | undefined;
   const flag = useBandFlag(song?.band_id ?? null, 'rehearsal_notes');
-  // Only suggested yet: the band hasn't taken it.
-  const can = on && flag && !!song && song.status !== 'suggested';
+  // Only suggested yet, or put away: the band doesn't play it.
+  const can = on && flag && !!song && song.status !== 'suggested' && song.status !== 'archived';
   const { notes } = useBandNotes(song?.band_id, userId, can);
   if (!song || !can) return { row: [], sheet: null };
-  const asked = notes.filter((n) => isAsk(n) && n.songId === song.id).flatMap((n) => n.assignees);
+  // Who left the band since isn't counted.
+  const here = band?.id === song.band_id && band?.members?.length ? new Set(band.members.map((m) => m.user_id)) : null;
+  const asked = notes.filter((n) => isAsk(n) && n.songId === song.id).flatMap((n) => n.assignees).filter((a) => !here || here.has(a.userId));
   const done = asked.filter((a) => a.practisedAt).length;
   return {
     row: [{

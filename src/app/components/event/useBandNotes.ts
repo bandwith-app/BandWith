@@ -46,6 +46,11 @@ function writeHiddenCopy(userId: string, ids: Set<string>, at = 0) {
 
 /** Window event after notes changed here (Practised, OK): band-wide lists read again. */
 export const BAND_NOTES_CHANGED = 'bw:band-notes-changed';
+/** Something new for this band (an ask that just arrived): every screen reads its notes again, one opened right after too. */
+export const bandNotesChanged = (bandId: string | null | undefined) => {
+  if (bandId) cache.delete(bandId);
+  window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
+};
 
 export interface BandNotes {
   /** The band's notes that weren't OK when read, with this device's waiting changes (an OK just given stays, to take back). */
@@ -145,10 +150,16 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       setSavedHidden(readHiddenCopy(userId));
     };
     sync();
+    // Back to the app: what came meanwhile (read at most once a minute).
+    const back = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', back);
     window.addEventListener(BAND_NOTES_CHANGED, reread);
     window.addEventListener(OUTBOX_EVENT, sync);
     return () => {
       run.current = 0;
+      document.removeEventListener('visibilitychange', back);
       window.removeEventListener(BAND_NOTES_CHANGED, reread);
       window.removeEventListener(OUTBOX_EVENT, sync);
     };
@@ -166,10 +177,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const queue = useCallback(
     (op: NoteOp): Kept => {
       if (!on) return Promise.resolve(false);
-      const again = () => {
-        cache.delete(bandId!);
-        window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
-      };
+      const again = () => bandNotesChanged(bandId);
       if (!queueNoteOp(userId!, op)) {
         // The device had no room: sent now, or said as not saved (final audit M7).
         return sendUnkept(userId!, op, api).then((sent) => {

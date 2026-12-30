@@ -1,0 +1,26 @@
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+
+const read = vi.fn();
+vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), fetchOpenBandNotes: (...a: unknown[]) => read(...a), fetchMyHiddenNotes: async () => new Set() }));
+
+import { bandNotesChanged, useBandNotes } from '../useBandNotes';
+
+const ask = (id: string) => ({ id, bandId: 'b', eventId: '', date: '2026-12-30', sessionId: null, songId: 's1', songTitle: 'Paper Boats', preset: null, section: null, body: 'The ending', scope: 'members', status: 'open', markedAtS: null, createdBy: 'a', okBy: null, okAt: null, createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'me', practisedAt: null }] });
+afterEach(cleanup);
+
+it('an ask that just arrived is there at once, on the screens open and on the one opened by its notice (review of 370)', async () => {
+  read.mockResolvedValue([]);
+  const home = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(home.result.current.loaded).toBe(true));
+  read.mockResolvedValue([ask('n1')]);
+  // Read less than a minute ago: a page opened now shows that copy...
+  const before = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(before.result.current.loaded).toBe(true));
+  expect(before.result.current.notes).toEqual([]);
+  // ...unless something new came.
+  act(() => bandNotesChanged('b'));
+  const song = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(song.result.current.notes.map((n) => n.id)).toEqual(['n1']));
+  await waitFor(() => expect(home.result.current.notes.map((n) => n.id)).toEqual(['n1']));
+});

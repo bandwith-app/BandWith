@@ -13,12 +13,14 @@ const s = vi.hoisted(() => ({
 const saveNote = vi.fn();
 const add = vi.fn((_n: unknown) => s.kept);
 const toast = vi.fn();
-vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), saveNote: (...a: unknown[]) => saveNote(...a) }));
-vi.mock('@/app/components/event/useBandNotes', () => ({ BAND_NOTES_CHANGED: 'bw:band-notes', useBandNotes: () => ({ notes: s.notes, add }) }));
+const changed = vi.fn();
+const deleteNote = vi.fn(async () => ({ error: null }));
+vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), saveNote: (...a: unknown[]) => saveNote(...a), deleteNote: (...a: unknown[]) => deleteNote(...(a as [])) }));
+vi.mock('@/app/components/event/useBandNotes', () => ({ bandNotesChanged: (b: string) => changed(b), useBandNotes: () => ({ notes: s.notes, add }) }));
 vi.mock('@/lib/services/bands', async (real) => ({ ...(await real<object>()), getBandMembersForChat: async () => s.people }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
 vi.mock('@/lib/BandContext', () => ({
-  useOptionalBand: () => ({ isAdmin: true, selectedBand: { id: 'b', members: [{ user_id: 'u-me', profile: { full_name: 'Me' } }, { user_id: 'u-lena', profile: { full_name: 'Lena Park' } }] } }),
+  useOptionalBand: () => ({ isAdmin: true, selectedBand: { id: 'b', members: [{ user_id: 'u-me', profile: { full_name: 'Me' } }, { user_id: 'u-lena', profile: { full_name: 'Lena Park' } }, { user_id: 'u-marta' }, { user_id: 'u-sam' }] } }),
 }));
 vi.mock('@/lib/flags', () => ({ useBandFlag: () => true }));
 vi.mock('@/lib/liveLock', () => ({ lockGate: (go?: () => unknown) => ((s.proceed = go ?? null), s.locked) }));
@@ -85,11 +87,24 @@ describe('Ask to practice', () => {
     expect(screen.getByRole('checkbox', { name: /Sam/ })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('somebody left the band meanwhile: nothing half sent stays, the list is read again, the others are still picked', async () => {
+    saveNote.mockResolvedValue({ error: { code: '42501', message: 'not a member' }, status: 403 });
+    render(<Page />);
+    open();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'The whole band' }));
+    s.people = { data: [{ id: 'u-sam', full_name: 'Sam Ortiz' }], error: null };
+    send();
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Marta/ })).toBeNull());
+    expect(deleteNote).toHaveBeenCalledWith((saveNote.mock.calls[0][0] as RehearsalNote).id);
+    expect(screen.getByRole('checkbox', { name: /Sam/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
   it('who practiced and who hasn’t yet, whoever asked', async () => {
-    s.notes = [{ id: 'n', bandId: 'b', eventId: '', songId: 's1', createdBy: 'another-admin', createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'u-marta', practisedAt: 'x' }, { userId: 'u-sam', practisedAt: null }] }];
+    s.notes = [{ id: 'n', bandId: 'b', eventId: '', songId: 's1', createdBy: 'another-admin', createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'u-marta', practisedAt: 'x' }, { userId: 'u-sam', practisedAt: null }, { userId: 'u-gone', practisedAt: null }] }];
     render(<Page />);
     expect(screen.getByRole('button', { name: 'Ask to practice: 1 of 2 practiced it' })).toBeTruthy();
     open();
+    expect(changed).toHaveBeenCalledWith('b');
     expect(await screen.findByRole('checkbox', { name: /Marta.*Practiced/ })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: /Sam.*Not yet/ })).toBeTruthy();
   });
@@ -104,8 +119,8 @@ describe('Ask to practice', () => {
     expect(await screen.findByRole('checkbox', { name: /Sam/ })).toBeTruthy();
   });
 
-  it('not for a member, nor for a song only suggested', () => {
-    render(<><Page on={false} /><Page song={{ ...SONG, status: 'suggested' }} /></>);
+  it('not for a member, nor for a song only suggested or put away', () => {
+    render(<><Page on={false} /><Page song={{ ...SONG, status: 'archived' }} /><Page song={{ ...SONG, status: 'suggested' }} /></>);
     expect(screen.queryByRole('button', { name: /^Ask to practice/ })).toBeNull();
   });
 });

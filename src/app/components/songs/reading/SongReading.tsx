@@ -758,7 +758,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             {listBeside ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} /> : p.onClose && <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
-            {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
+            {/* The page's heading, also with the menu over the song: the one below is hidden then. */}
+            {over && away ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{nameFacts}</span>
           </div>
           {!empty && (

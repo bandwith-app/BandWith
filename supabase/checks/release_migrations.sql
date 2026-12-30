@@ -745,7 +745,7 @@ marker(m, f, txt) AS (VALUES
   -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
   ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
   -- 370: a song asked for from its own page
-  ('370', 'bw_trg_practice_asked', 'WHERE o.id = a.note_id AND o.event_id IS NULL AND o.song_id = n.song_id AND o.id <> n.id AND a.user_id = NEW.user_id'),
+  ('370', 'bw_trg_practice_asked', 'o.song_id = n.song_id AND o.id <> n.id AND o.created_at > n.created_at'),
   ('370', 'bw_trg_note_kind_stays', '(OLD.event_id IS NULL) <> (NEW.event_id IS NULL)'),
   -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),

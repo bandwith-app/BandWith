@@ -93,3 +93,18 @@ test('a member has no way to ask', async ({ app }) => {
   await openSongOptions(app);
   await expect(app.page.getByRole('dialog').filter({ visible: true }).last().getByText(app.t('Ask to practice'), { exact: true })).toHaveCount(0);
 });
+
+test('@smoke @desktop its notification opens the song with what was asked', async ({ app }) => {
+  await askedByMarta(app);
+  await app.editDb((raw, { me }) => {
+    const db = raw as unknown as Rows;
+    const song = db.songs.find((s) => s.title === SONG)!;
+    const at = new Date().toISOString();
+    db.notifications.unshift({ id: '00000000-0000-4000-8000-0000000a5c02', user_id: me, band_id: song.band_id, type: 'song_updated', title: `To practice · ${SONG}`, body: `Marta C.: ${WORDS}`, data: { server: true, kind: 'summary', practise: true, song_id: song.id, song_title: SONG }, read: false, created_at: at });
+  });
+  await app.page.getByRole('button', { name: /^Notifications|, \d+ unread$/ }).filter({ visible: true }).first().click();
+  await app.settle();
+  await app.page.getByText(`Marta C.: ${WORDS}`).filter({ visible: true }).first().click();
+  await expect(asked(app)).toContainText(WORDS);
+  await expect(songPage(app).getByRole('heading', { level: 1, name: SONG })).toBeVisible();
+});

@@ -213,6 +213,8 @@ export interface NoteRow {
   marked_at_s: number | null;
   /** Left out when there's none, so saving works before migration 167; null clears it. */
   line?: string | null;
+  /** An ask (370): when it was asked, however late it is sent. */
+  asked_at?: string;
 }
 
 /** What the app writes (created_by, ok_by, ok_at and times are set by the database). */
@@ -230,6 +232,7 @@ export const toNoteRow = (n: RehearsalNote): NoteRow => ({
   scope: n.scope,
   status: n.status,
   marked_at_s: n.markedAtS,
+  ...(n.eventId ? {} : { asked_at: n.createdAt }),
   // '' = the line was taken off an edited note: clear it (null); null/undefined = no line, not sent.
   ...(n.line?.trim() ? { line: n.line.trim().slice(0, MAX_LINE) } : n.line === '' ? { line: null } : {}),
 });

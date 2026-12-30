@@ -5722,6 +5722,8 @@ const dict: Dictionary = {
   "From {name}": "De {name}",
   "Songs an admin asks you to practice, and notes from rehearsals, show here.": "Aqui ficam as músicas que um admin pede para você praticar e as notas dos ensaios.",
   "{name} asks you to practice it": "{name} pede para você praticar",
+  "An admin asks you to practice it": "Um admin pede para você praticar",
+  "An admin": "Um admin",
   "To practice": "Para praticar",
   "To practice · {title}": "Para praticar · {title}",
   "{bpm} BPM": "{bpm} BPM",
