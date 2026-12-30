@@ -110,7 +110,7 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         : op.kind === 'noteDelete'
           ? t('A note deleted')
           : op.kind === 'marks'
-            ? t('Your pencil on a song')
+            ? (op.band ? t('The band’s pencil on a song') : t('Your pencil on a song'))
           : op.kind === 'suggestion'
             ? t('A suggestion to the band')
           : op.kind === 'setKey'

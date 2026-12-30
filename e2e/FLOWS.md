@@ -152,6 +152,7 @@ check (`app.check`) on each screen it reaches.
 | Flow | Spec | Profiles |
 | --- | --- | --- |
 | Song → Options → Edit song: one editor, Details / Lyrics / Chart, nothing out of it; closed without saving, the change is back at the next opening; Save | `song-editor-one` | all (the draft: `phone-portrait`) |
+| Admin: the pencil at the top writes For the band or Only me; Edit song under it in Options; each side its own eraser and Undo; members read the band's; open, Done, Esc, a word half typed, a turn; larger text and German | `band-pencil` | all, `desktop` |
 | Add song: a title is enough; a song the band has is said while typing | `song-editor-one` | `phone-portrait` |
 | Lyrics: words written with every chord on its word | `song-editor-one` | `phone-portrait` |
 | Chart: one bar corrected, the others stay; opened and closed, nothing to save | `song-editor-one` | `phone-portrait` |

@@ -5,7 +5,7 @@ import { openRepertoire, openSong, openSongEditor, openSongMenus, openSongOption
 /**
  * Part U · U2.4 the song page, as Repertoire 2.0 draws it: tapping a song opens its page on the music,
  * with the title and the band's note over it. What surrounded it is one tap away: the views, the quick
- * settings and Play at the bottom, Edit song (admins), My setup and Options at the top. On a phone it
+ * settings and Play at the bottom, My pencil, My setup and Options at the top. On a phone it
  * fills the screen; on a tablet or the Duo book it opens beside the list.
  *
  * "Practice opens the song full screen" is gone with the reader: the page is where the song is played
@@ -25,7 +25,7 @@ test('@smoke @duo-book a song opens its page: the words, one Play, My setup and 
   await openSongMenus(app);
   const views = page.getByRole('tablist', { name: app.t('Song view') });
   await expect(views.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: app.t('Edit song'), exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: app.t('My pencil'), exact: true })).toBeVisible();
   // One Play, the primary; nothing else on the page is in its color.
   const play = pagePlay(app);
   await expect(play).toHaveCount(1);

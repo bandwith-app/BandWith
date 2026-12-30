@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["détails du morceau", "bpm", "tonalité", "durée", "genre", "enregistrement", "grille", "youtube", "notes", "paroles"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Dans la page du morceau, touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**. **Modifier** s’ouvre sur le dernier onglet utilisé sur cet appareil, et sur **Détails** la première fois. Un bouton pour une chose précise, comme **Ajouter les paroles**, ouvre l’endroit où elle se trouve." },
+        { type: "p", text: "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**. **Modifier** s’ouvre sur le dernier onglet utilisé sur cet appareil, et sur **Détails** la première fois. Un bouton pour une chose précise, comme **Ajouter les paroles**, ouvre l’endroit où elle se trouve." },
         {
           type: "table",
           head: ["Champ", "Où", "Ce qu’il fait"],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Ouvrir le menu",
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
-            "En haut : **Retour**, **Modifier** (admins) ou **Mon crayon** (membres), **Mes réglages** et **Options** (•••).",
+            "En haut : **Retour**, **Mon crayon**, **Mes réglages** et **Options** (•••).",
             "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Jouer**.",
             "Touche **Jouer** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
@@ -193,6 +193,7 @@ const music: AreaText = {
           head: ["Dans Options", "Ce que ça fait", "Qui"],
           rows: [
             ["Le statut, avec **Changer**", "Choisis **À l’étude** ou **Prêt**. Sur un morceau suggéré, en choisir un l’approuve pour le groupe.", "Admins"],
+            ["**Mon crayon**", "Écrit sur le morceau, comme le crayon en haut : voir [[my-pencil]].", "Tous"],
             ["**Modifier**", "Ouvre l’éditeur, pour tout le groupe : voir [[edit-or-delete-a-song]].", "Admins"],
             ["**Suggérer une modification**", "Envoie aux admins une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note : voir [[suggest-a-change-to-a-song]].", "Membres"],
             ["**Créer ma version**", "Ta propre version, toi seul la vois. Quand tu l’as, la ligne dit **Ouvrir ma version** (voir [[my-songs]]).", "Tout le monde"],
@@ -225,7 +226,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modifier un morceau",
           items: [
-            "Dans la page du morceau, ouvre le menu et touche **Modifier**. En haut, il est écrit **Modification pour le groupe**, ou **Toi seulement** dans **Mes morceaux**.",
+            "Dans la page du morceau, ouvre le menu, puis **Options** (•••), et touche **Modifier**. En haut, il est écrit **Modification pour le groupe**, ou **Toi seulement** dans **Mes morceaux**.",
             "Choisis un onglet : **Détails** a le titre, la tonalité, le BPM et les fichiers ; **Paroles et accords** a les paroles avec leurs accords ; **Grille** a le morceau par mesures. [[song-fields]] liste tous les champs.",
             "Change ce qu’il faut. Passer d’un onglet à l’autre ne perd rien, et dans **Paroles et accords** et **Grille** la flèche du haut annule la dernière étape.",
             "Touche **Enregistrer**, toujours en haut. Tu reviens au morceau, avec « Enregistré pour le groupe ».",
@@ -547,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transposer pour tout le groupe",
           items: [
-            "Dans la page du morceau, touche **Modifier**. Sur téléphone, ouvre **Plus d’outils** à la fin de **Détails**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Sur téléphone, ouvre **Plus d’outils** à la fin de **Détails**.",
             "Sous **Transposer**, descends ou monte d’un demi-ton à la fois. La tonalité et les accords bougent ensemble.",
             "Touche **Enregistrer**. Le groupe est prévenu que la tonalité et les accords ont changé.",
           ],
@@ -576,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sur les paroles",
           items: [
-            "Dans la page du morceau, touche **Modifier**, puis **Paroles et accords**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Paroles et accords**.",
             "Touche un mot, puis **Accord**. Choisis un des accords du morceau ou écris-en un nouveau. Touche un autre mot pour continuer, et **OK** pour revenir aux paroles.",
             "Pour changer ou retirer un accord, touche-le. Pour le déplacer, fais-le glisser sur un autre mot.",
             "Mêmes accords au couplet suivant ? Si une section n’en a pas encore, **Copier des accords** les prend dans une autre.",
@@ -698,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans la page du morceau, touche **Modifier**, puis **Paroles et accords**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Paroles et accords**.",
             "Sélectionne les mots d’une voix. Pour une ligne entière sur téléphone, touche la ligne puis **Marquer**, au-dessus du clavier ; depuis le nom d’une section, **Marquer** prend toute la section.",
             "Touche la voix. Les mots prennent tout de suite son aspect. **Lead** enlève une marque.",
             "Touche **Enregistrer**.",
@@ -1074,20 +1075,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Écrire sur un morceau avec mon crayon",
-      summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : toi seul le vois.",
+      summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : pour toi ou, si tu es admin, pour tout le groupe.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["crayon", "écrire sur le morceau", "surligner", "surligneur", "respiration", "dessiner", "annotations", "mes repères", "gomme"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Ce que tu écris n’est que pour toi : personne d’autre dans le groupe ne le voit, admins compris. Le morceau du groupe ne change pas." },
+        { type: "note", tone: "privacy", text: "Ce que tu écris pour toi reste à toi : personne d’autre dans le groupe ne le voit, admins compris. Un admin peut aussi écrire **Pour le groupe** : ces marques, tout le groupe les voit, en bleu, et seuls les admins les changent." },
         {
           type: "steps",
           items: [
-            "Sur la page du morceau, touche **Mon crayon** en haut. Les admins, qui ont **Modifier** à cet endroit, le trouvent dans **Options**. Si le morceau joue, il s’arrête.",
+            "Sur la page du morceau, touche **Mon crayon** en haut. Si le morceau joue, il s’arrête.",
             "Choisis un outil en bas de l’écran, puis touche un mot ou une mesure. Avec **Surligner**, **Cercle**, **Plus fort** et **Moins fort**, tu peux aussi glisser sur plusieurs.",
             "**Texte** écrit un mot ou deux là où tu touches ; fais-les glisser pour les déplacer. **Dessin** dessine avec un doigt, et deux doigts déplacent la page.",
             "**Gomme** efface : touche une marque, ou glisse sur plusieurs. **Annuler** revient d’une étape.",
+            "Admins : sous la ligne d’aide, choisis **Pour le groupe** (bleu) ou **Moi seul** (rose). Il s’ouvre sur **Pour le groupe**. **Gomme** et **Annuler** ne touchent que les marques choisies.",
             "Touche **OK** pour ranger le crayon.",
           ],
         },
@@ -1098,6 +1100,7 @@ const music: AreaText = {
             "Le surligneur est **Jaune**, **Bleu** ou **Violet**. **Souffle** est là si tu chantes ; les autres ont **Stop** à la place.",
             "Quand un admin corrige les paroles, tes marques restent sur leurs mots. Si un mot ou une mesure n’existe plus, le crayon dit combien de marques s’y trouvaient, avec **Effacer**.",
             "Tes marques sont dans ton compte : tu les retrouves sur tes autres appareils, même sans réseau. Pendant que tu joues, tu les lis ; si tu coupes **Mes notes**, elles se cachent.",
+            "Ce que le groupe a écrit s’affiche en bleu, avec un trait bleu sous le surlignage. Tu écris le tien par-dessus, sans pouvoir le déplacer ni l’effacer. **Repères du groupe** dans **Mes réglages** le masque.",
             "Plus à dire ? Un texte plus long continue dans une note : voir [[my-notes-and-files]].",
             "Le crayon écrit aussi sur les pages d’un PDF ou de photos : touche d’abord **Partition**. Une marque reste sur sa page, même si un admin change l’ordre. Si la page est retirée, le crayon dit combien de marques s’y trouvaient.",
           ],
@@ -1117,7 +1120,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ajouter les pages",
           items: [
-            "Sur la page du morceau, touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
+            "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
             "**Ajouter des pages**, au bout de la rangée, en ajoute d’autres : jusqu’à 40 par morceau.",
             "Touche une page pour **Tourner à droite**, **Déplacer avant**, **Déplacer après** ou **Retirer la page**. Une photo a aussi **Papier plus blanc**, qui enlève les ombres ; **Photo d’origine** revient en arrière.",
             "Pour changer l’ordre, maintiens une page et fais-la glisser à sa nouvelle place.",
@@ -1890,7 +1893,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur la page du morceau, touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
+            "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
             "Sur scène, vous jouez par-dessus un fichier ? Sous **Piste**, touche **Ajouter une bande** : elle est à côté de l’enregistrement, qui reste pour travailler. Avec **Jouer par-dessus** activé, **Lecture** lance la bande. Ou touche **Jouer par-dessus l’enregistrement**.",
             "Touche **Faire suivre les paroles** : **Piste** s’ouvre, où tu vérifies le tempo et la mesure 1, les sections et l’entrée de chaque ligne. Un morceau sans fichier a ses mesures à son tempo.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**, ou **Déjà dans la bande** quand la bande compte seule. Deux mesures conviennent aux morceaux lents : la première compte à mi-tempo.",

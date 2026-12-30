@@ -20,8 +20,8 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, Square, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
-import { MyMarks } from '@/app/components/songs/pencil/MyMarks';
-import { useMyMarks } from '@/lib/songPage/myMarks';
+import { BandPlays, MyMarks } from '@/app/components/songs/pencil/MyMarks';
+import { useBandPencil, useMyMarks } from '@/lib/songPage/myMarks';
 import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
@@ -1638,6 +1638,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const statusLeft = ((sideways && skipOffered && views.length > 1) || deckList) && !!leaderStatus;
 
   return (
+    <BandPlays.Provider value={follow.running}>
     <ScoreWordsContext.Provider value={openWords}>
     <motion.div
       ref={stageRef}
@@ -2886,6 +2887,7 @@ const StageScreen: React.FC<StageModeProps> = ({
       )}
     </motion.div>
     </ScoreWordsContext.Provider>
+    </BandPlays.Provider>
   );
 };
 
@@ -2979,11 +2981,13 @@ function useShortScreen(): boolean {
  * Live and on the stage manager's screen. A song I never drew on has no layer over it; while the band plays nothing comes in or goes.
  */
 const MyNotesScope: React.FC<{ song: React.ComponentProps<typeof PersonalLayerScope>['song']; still: boolean; onBandNote?: React.ComponentProps<typeof PersonalLayerScope>['onBandNote']; children: React.ReactNode }> = ({ song, still, onBandNote, children }) => {
-  const marked = useMyMarks(song?.id).length > 0;
+  const bandMarked = useBandPencil(song?.id).length > 0;
+  const marked = useMyMarks(song?.id).length > 0 || bandMarked;
   const was = useRef({ song: song?.id, marked });
   if (!still || was.current.song !== song?.id) was.current = { song: song?.id, marked };
   const has = was.current.marked;
-  const marks = useMemo(() => (has ? <MyMarks still={still} /> : undefined), [has, still]);
+  // None while the band plays: nothing comes in under the words being read (null holds off the band's too).
+  const marks = useMemo(() => (has ? <MyMarks still={still} /> : still ? null : undefined), [has, still]);
   return (
     <PersonalLayerScope song={song} stage onBandNote={onBandNote}>
       <SongOverScope over={marks}>{children}</SongOverScope>

@@ -145,7 +145,7 @@ const music: AreaModule = {
       keywords: ["song details", "bpm", "key", "duration", "genre", "recording", "chart", "youtube", "notes", "lyrics"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "On the song's page, tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**. **Edit song** opens on the tab you used last on this device, and on **Details** the first time. A button for one thing, such as **Add lyrics**, opens where that thing is." },
+        { type: "p", text: "On the song's page, open **Options** (•••) and tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**. **Edit song** opens on the tab you used last on this device, and on **Details** the first time. A button for one thing, such as **Add lyrics**, opens where that thing is." },
         {
           type: "table",
           head: ["Field", "Where", "What it does"],
@@ -183,7 +183,7 @@ const music: AreaModule = {
           title: "Open the menu",
           items: [
             "Tap the page, or the arrow at the bottom right (**Show the menu**). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.",
-            "At the top: **Back**, **Edit song** (admins) or **My pencil** (members), **My setup** and **Options** (•••).",
+            "At the top: **Back**, **My pencil**, **My setup** and **Options** (•••).",
             "At the bottom: **My key**, **Size** and **Count-in**, then **Lyrics**, **Chart** and **Score** (only the ones the song has), **Chords** to show or hide the chords over the words, and **Play**.",
             "Tap **Play**: a count-in, then the song follows its recording or its BPM (see [[play-a-song-recording]]). The menu goes while it plays; the button at the bottom right is **Pause**.",
           ],
@@ -203,6 +203,7 @@ const music: AreaModule = {
           head: ["In Options", "What it does", "Who"],
           rows: [
             ["The status, with **Change**", "Pick **Learning** or **Ready**. On a suggested song, picking one approves it for the band.", "Admins"],
+            ["**My pencil**", "Writes on the song, as the pencil at the top does: see [[my-pencil]].", "Everyone"],
             ["**Edit song**", "Opens the editor, for the whole band: see [[edit-or-delete-a-song]].", "Admins"],
             ["**Suggest a change**", "Sends the admins a correction, a new key, tempo or length, or a note: see [[suggest-a-change-to-a-song]].", "Members"],
             ["**Make my version**", "Your own version, only you see it. Once you have it, the row reads **Open my version** (see [[my-songs]]).", "Everyone"],
@@ -235,7 +236,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Edit a song",
           items: [
-            "On the song's page, open the menu and tap **Edit song**. At the top it says **Editing for the band**, or **Only you** in **My songs**.",
+            "On the song's page, open the menu, then **Options** (•••), and tap **Edit song**. At the top it says **Editing for the band**, or **Only you** in **My songs**.",
             "Pick a tab: **Details** has the title, the key, the BPM and the files; **Lyrics & chords** has the words with their chords; **Chart** has the song by bars. [[song-fields]] lists every field.",
             "Change what you need. Moving between tabs loses nothing, and in **Lyrics & chords** and **Chart** the arrow at the top undoes the last step.",
             "Tap **Save**, always at the top. You are back on the song, with “Saved for the band”.",
@@ -557,7 +558,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Transpose for the whole band",
           items: [
-            "On the song's page, tap **Edit song**. On a phone, open **More tools** at the end of **Details**.",
+            "On the song's page, open **Options** (•••) and tap **Edit song**. On a phone, open **More tools** at the end of **Details**.",
             "Under **Transpose**, go down or up one semitone at a time. The key and the chords move together.",
             "Tap **Save**. The band is told that the key and the chords changed.",
           ],
@@ -586,7 +587,7 @@ const music: AreaModule = {
           type: "steps",
           title: "On the words",
           items: [
-            "On the song's page, tap **Edit song**, then **Lyrics & chords**.",
+            "On the song's page, open **Options** (•••) and tap **Edit song**, then **Lyrics & chords**.",
             "Tap a word, then **Chord**. Pick one of the song's chords or type a new one. Tap another word to go on, and **Done** to go back to the words.",
             "To change or remove a chord, tap it. To move it, drag it onto another word.",
             "Same chords in the next verse? If a section has none yet, **Copy chords** takes them from another one.",
@@ -708,7 +709,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the song's page, tap **Edit song**, then **Lyrics & chords**.",
+            "On the song's page, open **Options** (•••) and tap **Edit song**, then **Lyrics & chords**.",
             "Select the words of one voice. For a whole line on a phone, tap in it and then **Mark**, over the keys; from a section's name, **Mark** takes the whole section.",
             "Tap the voice. The words take its look at once. **Lead** takes a mark away.",
             "Tap **Save**.",
@@ -1079,20 +1080,21 @@ const music: AreaModule = {
     {
       id: "my-pencil",
       title: "Write on a song with my pencil",
-      summary: "Mark a breath, a hold, a word to remember, or draw by hand on the words or the chart: only you see it.",
+      summary: "Mark a breath, a hold, a word to remember, or draw by hand on the words or the chart: for yourself, or, if you are an admin, for the whole band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pencil", "write on the song", "highlight", "marker", "breath mark", "draw", "annotations", "my marks", "eraser"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "What you write is only for you: nobody else in the band sees it, admins included. The band's song doesn't change." },
+        { type: "note", tone: "privacy", text: "What you write for yourself is only yours: nobody else in the band sees it, admins included. An admin can also write **For the band**: everyone in it sees those marks, in blue, and only admins change them." },
         {
           type: "steps",
           items: [
-            "On the song's page, tap **My pencil** at the top. Admins, who have **Edit song** there, find it in **Options**. If the song is playing, it stops.",
+            "On the song's page, tap **My pencil** at the top. If the song is playing, it stops.",
             "Pick a tool at the bottom of the screen, then tap a word or a bar. With **Marker**, **Circle**, **Louder** and **Softer** you can also pull over several.",
             "**Text** writes a word or two where you tap; pull them to move them. **Draw** draws with one finger, and two fingers move the page.",
             "**Eraser** rubs out: tap a mark, or pull over several. **Undo** takes back the last step.",
+            "Admins: choose **For the band** (blue) or **Only me** (pink) under the line of help. It opens on **For the band**. **Eraser** and **Undo** touch only the chosen ones.",
             "Tap **Done** to put the pencil away.",
           ],
         },
@@ -1103,6 +1105,7 @@ const music: AreaModule = {
             "The marker is **Yellow**, **Blue** or **Violet**. **Breath** is there if you sing; everyone else has **Stop** in its place.",
             "When an admin corrects the words, your marks stay on theirs. If a word or a bar is gone, the pencil says how many marks were on it, with **Rub out**.",
             "Your marks are in your account: you find them on your other devices, and with no signal. While you play you read them; turning **My notes** off hides them.",
+            "What the band wrote shows in blue, with a blue line under its highlighter. You write your own over it, and can't move or erase it. **Band marks** in **My setup** hides it.",
             "More to say? A longer text goes on in a note: see [[my-notes-and-files]].",
             "The pages of a PDF or photos take the pencil too: tap **Score** first. A mark stays on its page, also when an admin changes the order. If the page is taken away, the pencil says how many marks were on it.",
           ],
@@ -1122,7 +1125,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Add the pages",
           items: [
-            "On the song's page, tap **Edit song**, then **Details**. Under **Files**, tap **Score** and pick a PDF or photos, up to 20 MB each.",
+            "On the song's page, open **Options** (•••) and tap **Edit song**, then **Details**. Under **Files**, tap **Score** and pick a PDF or photos, up to 20 MB each.",
             "**Add pages**, at the end of the row, adds more: up to 40 in a song.",
             "Tap a page for **Turn right**, **Move before**, **Move after** or **Remove page**. A photo also has **Whiter paper**, which takes the shadows away; **Photo as taken** goes back.",
             "To change the order, hold a page and drag it to its new place.",
@@ -1897,7 +1900,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the song's page, tap **Edit song**. In **Details**, set the **BPM** (**Tap** takes it from you) and the **Time**: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.",
+            "On the song's page, open **Options** (•••) and tap **Edit song**. In **Details**, set the **BPM** (**Tap** takes it from you) and the **Time**: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.",
             "Playing over a file on stage? Under **Track**, tap **Add a backing track**: it sits beside the song's recording, which stays for practice. With **Play over it** on, **Play** starts the track. Or tap **Play over the recording**.",
             "Tap **Make the words follow**: **Track** opens, where you check the tempo and bar 1, the sections and where each line comes in. A song with no file gets its bars at its tempo.",
             "Under **Count-in**, pick **1 bar** or **2 bars**, or **Already in the track** when the backing track counts in by itself. Two bars suit slow songs: the first bar counts in half time.",

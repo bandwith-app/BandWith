@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["Songdetails", "BPM", "Tonart", "Dauer", "Genre", "Aufnahme", "Chart", "YouTube", "Notizen", "Songtext"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Tippe auf der Seite des Songs auf **Song ändern**. Der Editor hat drei Tabs: **Details**, **Text & Akkorde** und **Chart**. Ein einziges **Speichern** speichert alles. Auf dem Handy liegen die selteneren Werkzeuge unter **Weitere Werkzeuge**, am Ende von **Details**. **Song ändern** öffnet den Tab, den du zuletzt auf diesem Gerät benutzt hast, beim ersten Mal **Details**. Eine Taste für eine bestimmte Sache, etwa **Songtext hinzufügen**, öffnet die Stelle, wo diese Sache steht." },
+        { type: "p", text: "Tippe auf der Seite des Songs auf **Optionen** (•••) und dort auf **Song ändern**. Der Editor hat drei Tabs: **Details**, **Text & Akkorde** und **Chart**. Ein einziges **Speichern** speichert alles. Auf dem Handy liegen die selteneren Werkzeuge unter **Weitere Werkzeuge**, am Ende von **Details**. **Song ändern** öffnet den Tab, den du zuletzt auf diesem Gerät benutzt hast, beim ersten Mal **Details**. Eine Taste für eine bestimmte Sache, etwa **Songtext hinzufügen**, öffnet die Stelle, wo diese Sache steht." },
         {
           type: "table",
           head: ["Feld", "Wo", "Was es macht"],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Das Menü öffnen",
           items: [
             "Tippe auf die Seite oder auf den Pfeil unten rechts (**Menü anzeigen**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
-            "Oben: **Zurück**, **Song ändern** (Admins) oder **Mein Stift** (Mitglieder), **Meine Ansicht** und **Optionen** (•••).",
+            "Oben: **Zurück**, **Mein Stift**, **Meine Ansicht** und **Optionen** (•••).",
             "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Spielen**.",
             "Tippe auf **Spielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
           ],
@@ -193,6 +193,7 @@ const music: AreaText = {
           head: ["In Options", "Was es macht", "Wer"],
           rows: [
             ["Der Status, mit **Ändern**", "Wähle **Wird geübt** oder **Bereit**. Bei einem vorgeschlagenen Song nimmt die Wahl ihn für die Band an.", "Admins"],
+            ["**Mein Stift**", "Schreibt auf den Song, wie der Stift oben: siehe [[my-pencil]].", "Alle"],
             ["**Song ändern**", "Öffnet den Editor, für die ganze Band: siehe [[edit-or-delete-a-song]].", "Admins"],
             ["**Änderung vorschlagen**", "Schickt den Admins eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz: siehe [[suggest-a-change-to-a-song]].", "Mitglieder"],
             ["**Meine Version erstellen**", "Deine eigene Version, nur du siehst sie. Hast du sie schon, steht dort **Meine Version öffnen** (siehe [[my-songs]]).", "Alle"],
@@ -225,7 +226,7 @@ const music: AreaText = {
           type: "steps",
           title: "Einen Song bearbeiten",
           items: [
-            "Öffne auf der Seite des Songs das Menü und tippe auf **Song ändern**. Oben steht **Bearbeitung für die Band**, oder **Nur du** in **Meine Songs**.",
+            "Öffne auf der Seite des Songs das Menü und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Oben steht **Bearbeitung für die Band**, oder **Nur du** in **Meine Songs**.",
             "Wähle einen Tab: **Details** hat Titel, Tonart, BPM und Dateien; **Text & Akkorde** hat den Text mit seinen Akkorden; **Chart** hat den Song nach Takten. [[song-fields]] listet alle Felder auf.",
             "Ändere, was nötig ist. Beim Wechsel zwischen den Tabs geht nichts verloren, und in **Text & Akkorde** und **Chart** macht der Pfeil oben den letzten Schritt rückgängig.",
             "Tippe auf **Speichern**, immer oben. Du bist wieder beim Song, mit „Für die Band gespeichert“.",
@@ -547,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Für die ganze Band transponieren",
           items: [
-            "Tippe auf der Seite des Songs auf **Song ändern**. Auf dem Handy öffnest du **Weitere Werkzeuge** am Ende von **Details**.",
+            "Tippe auf der Seite des Songs auf **Optionen** (•••) und dort auf **Song ändern**. Auf dem Handy öffnest du **Weitere Werkzeuge** am Ende von **Details**.",
             "Unter **Transponieren** gehst du je einen Halbton tiefer oder höher. Tonart und Akkorde wandern zusammen.",
             "Tippe auf **Speichern**. Die Band erfährt, dass sich Tonart und Akkorde geändert haben.",
           ],
@@ -576,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Über dem Text",
           items: [
-            "Tippe auf der Seite des Songs auf **Song ändern**, dann auf **Text & Akkorde**.",
+            "Tippe auf der Seite des Songs auf **Optionen** (•••) und dort auf **Song ändern**, dann auf **Text & Akkorde**.",
             "Tippe auf ein Wort, dann auf **Akkord**. Wähle einen Akkord des Songs oder schreib einen neuen. Tippe auf ein weiteres Wort, um weiterzumachen, und auf **Fertig**, um zum Text zurückzukehren.",
             "Um einen Akkord zu ändern oder zu entfernen, tippe ihn an. Zum Verschieben ziehst du ihn auf ein anderes Wort.",
             "Dieselben Akkorde in der nächsten Strophe? Hat ein Abschnitt noch keine, holt **Akkorde kopieren** sie aus einem anderen.",
@@ -698,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf der Seite des Songs auf **Song ändern**, dann auf **Text & Akkorde**.",
+            "Tippe auf der Seite des Songs auf **Optionen** (•••) und dort auf **Song ändern**, dann auf **Text & Akkorde**.",
             "Markiere die Wörter einer Stimme. Für eine ganze Zeile auf dem Handy tippst du in die Zeile und dann auf **Markieren** über der Tastatur; beim Namen eines Abschnitts nimmt **Markieren** den ganzen Abschnitt.",
             "Tippe auf die Stimme. Die Wörter sehen sofort so aus. **Lead** nimmt eine Markierung weg.",
             "Tippe auf **Speichern**.",
@@ -1074,20 +1075,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Mit meinem Stift auf einen Song schreiben",
-      summary: "Markiere einen Atem, einen gehaltenen Ton, ein wichtiges Wort oder zeichne von Hand auf den Text oder den Chart: Nur du siehst es.",
+      summary: "Markiere einen Atem, einen gehaltenen Ton, ein wichtiges Wort oder zeichne von Hand auf den Text oder den Chart: für dich oder, als Admin, für die ganze Band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Stift", "auf den Song schreiben", "markieren", "Marker", "Atemzeichen", "zeichnen", "Anmerkungen", "meine Markierungen", "Radierer"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Was du schreibst, ist nur für dich: Niemand sonst in der Band sieht es, auch Admins nicht. Der Song der Band ändert sich nicht." },
+        { type: "note", tone: "privacy", text: "Was du für dich schreibst, bleibt deins: Niemand sonst in der Band sieht es, auch Admins nicht. Ein Admin kann auch **Für die Band** schreiben: Diese Markierungen sehen alle in Blau, und nur Admins ändern sie." },
         {
           type: "steps",
           items: [
-            "Tippe auf der Songseite oben auf **Mein Stift**. Admins haben dort **Song ändern** und finden den Stift in den **Optionen**. Läuft der Song gerade, hält er an.",
+            "Tippe auf der Songseite oben auf **Mein Stift**. Läuft der Song gerade, hält er an.",
             "Wähle unten auf dem Bildschirm ein Werkzeug und tippe auf ein Wort oder einen Takt. Mit **Marker**, **Kreis**, **Lauter** und **Leiser** kannst du auch über mehrere ziehen.",
             "**Text** schreibt ein, zwei Wörter dorthin, wo du tippst; zieh sie, um sie zu verschieben. **Zeichnen** zeichnet mit einem Finger, zwei Finger bewegen die Seite.",
             "**Radierer** radiert: Tippe auf eine Markierung oder zieh über mehrere. **Rückgängig** nimmt den letzten Schritt zurück.",
+            "Admins: Wähle unter der Hilfezeile **Für die Band** (blau) oder **Nur ich** (pink). Er öffnet mit **Für die Band**. **Radierer** und **Rückgängig** treffen nur die gewählten.",
             "Tippe auf **Fertig**, um den Stift wegzulegen.",
           ],
         },
@@ -1098,6 +1100,7 @@ const music: AreaText = {
             "Der Marker ist **Gelb**, **Blau** oder **Violett**. **Atem** gibt es, wenn du singst; alle anderen haben dort **Stopp**.",
             "Korrigiert ein Admin den Text, bleiben deine Markierungen an ihren Wörtern. Ist ein Wort oder ein Takt weg, sagt der Stift, wie viele Markierungen dort waren, mit **Wegradieren**.",
             "Deine Markierungen sind in deinem Konto: Du findest sie auf deinen anderen Geräten, auch ohne Empfang. Beim Spielen liest du sie; schaltest du **Meine Notizen** aus, sind sie verborgen.",
+            "Was die Band geschrieben hat, erscheint blau, mit einer blauen Linie unter dem Marker. Du schreibst deines darüber und kannst ihres weder verschieben noch radieren. **Zeichen der Band** in **Meine Ansicht** blendet es aus.",
             "Mehr zu sagen? Ein längerer Text geht in einer Notiz weiter: siehe [[my-notes-and-files]].",
             "Der Stift schreibt auch auf die Seiten eines PDFs oder von Fotos: Tippe zuerst auf **Noten**. Eine Markierung bleibt auf ihrer Seite, auch wenn ein Admin die Reihenfolge ändert. Wird die Seite entfernt, sagt der Stift, wie viele Markierungen darauf waren.",
           ],
@@ -1117,7 +1120,7 @@ const music: AreaText = {
           type: "steps",
           title: "Seiten hinzufügen",
           items: [
-            "Tippe auf der Songseite auf **Song ändern**, dann auf **Details**. Tippe unter **Dateien** auf **Noten** und wähle ein PDF oder Fotos, je bis 20 MB.",
+            "Tippe auf der Songseite auf **Optionen** (•••) und dort auf **Song ändern**, dann auf **Details**. Tippe unter **Dateien** auf **Noten** und wähle ein PDF oder Fotos, je bis 20 MB.",
             "**Seiten hinzufügen** am Ende der Reihe fügt weitere hinzu: bis zu 40 pro Song.",
             "Tippe auf eine Seite für **Nach rechts drehen**, **Nach vorne schieben**, **Nach hinten schieben** oder **Seite entfernen**. Ein Foto hat außerdem **Weißeres Papier**, das die Schatten wegnimmt; **Foto wie aufgenommen** macht es rückgängig.",
             "Um die Reihenfolge zu ändern, halte eine Seite gedrückt und zieh sie an ihren neuen Platz.",
@@ -1890,7 +1893,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Auf der Seite des Songs tippe auf **Song ändern**. Unter **Details** stell **BPM** ein (**Tap** nimmt es von dir) und die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
+            "Auf der Seite des Songs tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details** stell **BPM** ein (**Tap** nimmt es von dir) und die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
             "Spielt ihr auf der Bühne zu einer Datei? Bei **Track** tippe auf **Playback hinzufügen**: es liegt neben der Aufnahme, die zum Üben bleibt. Mit **Dazu spielen** an startet **Abspielen** das Playback. Oder tippe auf **Zur Aufnahme spielen**.",
             "Tippe auf **Text mitlaufen lassen**: **Track** öffnet sich, dort prüfst du Tempo und Takt 1, die Teile und wo jede Zeile einsetzt. Ein Song ohne Datei hat seine Takte in seinem Tempo.",
             "Unter **Einzählen** wähle **1 Takt** oder **2 Takte**, oder **Schon im Playback**, wenn das Playback selbst einzählt. Zwei Takte passen zu langsamen Songs: der erste zählt halbe Zeit.",

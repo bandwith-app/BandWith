@@ -324,7 +324,8 @@ it('Repertoire asked for with a song in its editor: the song is beside the list,
   await shows('Valerie words');
   fireEvent.click(screen.getAllByText('Superstition')[0]);
   await shows('Superstition words');
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit song', hidden: true }));
+  fireEvent.click(await within(screen.getByTestId('song-page')).findByRole('button', { name: 'Options', hidden: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Edit song/, hidden: true }));
   await screen.findByTestId('song-editor');
   act(() => void window.dispatchEvent(new Event(REPERTOIRE_LIST)));
   await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());

@@ -33,9 +33,11 @@ describe('My songs in the demo', () => {
   it('brings what I wrote on it for me, and nobody else’s', () => {
     db.song_personal_marks = [{ id: 'k1', song_id: 'h', user_id: 'leo', mark: { a: 'one|0|0', k: 'breath' } }, { id: 'k2', song_id: 'h', user_id: 'priya', mark: { a: 'one|0|0', k: 'circle' } }];
     db.song_personal_notes = [{ id: 'n1', song_id: 'h', user_id: 'leo', anchor: { type: 'song' }, body: 'Softly' }];
+    db.song_band_pencil_marks = [{ id: 'b1', song_id: 'h', mark: { a: 'x|0|0', k: 'circle' } }];
     rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
     const mine = linkOf('h').song_id;
-    expect(db.song_personal_marks.filter((x) => x.song_id === mine).map((x) => [x.user_id, x.mark.k])).toEqual([['leo', 'breath']]);
+    // Mine, and the band's pencil marks as mine (365); nobody else's.
+    expect(db.song_personal_marks.filter((x) => x.song_id === mine).map((x) => [x.user_id, (x.mark as { k: string }).k])).toEqual([['leo', 'breath'], ['leo', 'circle']]);
     expect(db.song_personal_notes.filter((x) => x.song_id === mine).map((x) => x.body)).toEqual(['Softly']);
   });
 

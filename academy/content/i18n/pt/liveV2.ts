@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Encontrar o andamento",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**. Na primeira vez o app ouve o arquivo no seu dispositivo: leva alguns segundos, mais numa música longa.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**. Na primeira vez o app ouve o arquivo no seu dispositivo: leva alguns segundos, mais numa música longa.",
           "**Faixa** abre em **Andamento**, com a música desenhada nos compassos. Toque em **Tocar** com **Clique** ligado. O app pode errar: o clique agudo cai no primeiro tempo de cada compasso? Então toque em **No tempo**. Se não, **Fora do tempo** leva você ao 1.",
           "O próprio andamento está errado, rápido demais ou lento demais? Abra a linha do andamento e toque em **Metade** ou **Dobro**, ou bata o tempo em **Tap**. **Procurar de novo** ouve o arquivo outra vez.",
           "Quando o arquivo pode ser contado de mais de um jeito, você escolhe: **Usar** pega um, **Manter** deixa o que há, e cada um tem seu botão para ouvir. Quando a música diz um BPM diferente do arquivo, o app pergunta qual é o certo: **Andamento do playback** ou **Andamento da música**.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir a letra",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**.",
           "Toque em **Letra**. O título pergunta **A letra acompanha?** Um ponto numa aba significa que ali ainda há algo a conferir.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Fazer as seções baterem",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**, depois **Seções**.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**, depois **Seções**.",
           "Cada seção tem seus compassos: − e + a encurtam ou alongam. Toque numa seção para renomear, ou tirar com a lixeira quando o arquivo a pula.",
           "Para cortar uma em duas, toque a música ou toque no desenho naquele compasso, depois no botão que começa uma seção ali.",
           "Ou toque em **Marque enquanto toca**: o arquivo toca, e você toca em **Tap** quando cada seção começa. **Voltar uma** desfaz, **Pronto** mantém o que você marcou.",

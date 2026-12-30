@@ -9,7 +9,7 @@ import { shapesOf, type NoteSpot, type Rect, type Shape } from './noteShapes';
  */
 export type Kind = 'marker' | 'breath' | 'stop' | 'circle' | 'hold' | 'louder' | 'softer' | 'text' | 'draw';
 /** `w`, `l`, `o`: the word it is on, its line's number and the lines that read alike, so it is found again when the words are corrected (hooks.ts). */
-export interface PencilMark extends Mark { id?: string; w?: string; l?: number; o?: string[] }
+export interface PencilMark extends Mark { id?: string; /** One of the band's (365): said by where it is kept, never stored in the mark. */ band?: true; w?: string; l?: number; o?: string[] }
 
 /** A few words on the page; longer ones are a note, whole, under their line. */
 export const TEXT_MAX = 28;

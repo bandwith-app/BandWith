@@ -100,7 +100,8 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
   };
   const textOn = (i: number) => shown.drawn.find((d) => d.k === 'text' && !d.src.d && d.on === kindOf && d.from === i)?.src;
   const writeAt = (e: React.MouseEvent) => {
-    const id = noteAt(e);
+    // My notes are mine: not reached while I write for the band.
+    const id = p.forBand ? undefined : noteAt(e);
     if (id && scope) return openMyNote(scope, id, moved);
     const [x, y] = at(e);
     const was = textAt(shown.drawn, x, y);
@@ -116,7 +117,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
   const rubAt = (x: number, y: number, e: React.PointerEvent) => {
     const gone = under(shown.drawn, page, x, y, true);
     if (gone.length) return done(without(gone));
-    const id = noteAt(e);
+    const id = p.forBand ? undefined : noteAt(e);
     if (id && scope) rubMyNote(scope, id);
   };
 
@@ -259,7 +260,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
         data-pencil-hand
         role="application"
         tabIndex={0}
-        aria-label={t('The page, with my pencil. Arrows move, Enter writes.')}
+        aria-label={p.forBand ? t('The page, with the pencil for the band. Arrows move, Enter writes.') : t('The page, with my pencil. Arrows move, Enter writes.')}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

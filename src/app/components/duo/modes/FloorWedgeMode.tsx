@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { BandPlays } from '@/app/components/songs/pencil/MyMarks';
 import { stepOver } from '@/lib/stageLive';
 import { ChevronLeft, ChevronRight, LayoutTemplate, Minimize, Minus, Plus, ScrollText, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -754,7 +755,9 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       {/* Both halves read the song's transpose and My notes (as in Stage mode). */}
       <PersonalLayerScope song={showLyrics && !songOnly ? mine : null} stage>
         <TransposeProvider semitones={semitones} songKey={songKey}>
-          <FoldSplit zIndex={zIndex} variant="stage" displayLabel={t('Now playing')} deckLabel={t('Song controls')} display={display} deck={deck} />
+          <BandPlays.Provider value={tempo.running}>
+            <FoldSplit zIndex={zIndex} variant="stage" displayLabel={t('Now playing')} deckLabel={t('Song controls')} display={display} deck={deck} />
+          </BandPlays.Provider>
         </TransposeProvider>
       </PersonalLayerScope>
       <ConfirmSheet

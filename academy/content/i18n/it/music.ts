@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["dettagli brano", "bpm", "tonalità", "durata", "genere", "registrazione", "spartito", "youtube", "note", "testo"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**. **Modifica** si apre sull’ultima scheda che hai usato su questo dispositivo, e su **Dettagli** la prima volta. Un pulsante per una cosa precisa, come **Aggiungi il testo**, apre il punto in cui sta quella cosa." },
+        { type: "p", text: "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**. **Modifica** si apre sull’ultima scheda che hai usato su questo dispositivo, e su **Dettagli** la prima volta. Un pulsante per una cosa precisa, come **Aggiungi il testo**, apre il punto in cui sta quella cosa." },
         {
           type: "table",
           head: ["Campo", "Dove", "Cosa fa"],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Aprire il menu",
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
-            "In alto: **Indietro**, **Modifica** (admin) o **La mia matita** (membri), **Le mie impostazioni** e **Opzioni** (•••).",
+            "In alto: **Indietro**, **La mia matita**, **Le mie impostazioni** e **Opzioni** (•••).",
             "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Suona**.",
             "Tocca **Suona**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
@@ -193,6 +193,7 @@ const music: AreaText = {
           head: ["In Options", "Cosa fa", "Chi"],
           rows: [
             ["Lo stato, con **Cambia**", "Scegli **In studio** o **Pronto**. Su un brano suggerito, sceglierne uno lo approva per la band.", "Admin"],
+            ["**La mia matita**", "Scrive sul brano, come la matita in alto: vedi [[my-pencil]].", "Tutti"],
             ["**Modifica**", "Apre l’editor, per tutta la band: vedi [[edit-or-delete-a-song]].", "Admin"],
             ["**Suggerisci una modifica**", "Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi [[suggest-a-change-to-a-song]].", "Membri"],
             ["**Crea la mia versione**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri la mia versione** (vedi [[my-songs]]).", "Tutti"],
@@ -225,7 +226,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modifica un brano",
           items: [
-            "Nella pagina del brano, apri il menu e tocca **Modifica**. In alto dice **Modifichi per tutta la band**, oppure **Solo tu** in **I miei brani**.",
+            "Nella pagina del brano, apri il menu, poi **Opzioni** (•••), e tocca **Modifica**. In alto dice **Modifichi per tutta la band**, oppure **Solo tu** in **I miei brani**.",
             "Scegli una scheda: **Dettagli** ha titolo, tonalità, BPM e file; **Testo e accordi** ha le parole con i loro accordi; **Griglia** ha il brano per battute. [[song-fields]] elenca tutti i campi.",
             "Cambia quello che serve. Passando da una scheda all’altra non si perde nulla, e in **Testo e accordi** e **Griglia** la freccia in alto annulla l’ultimo passo.",
             "Tocca **Salva**, sempre in alto. Torni sul brano, con “Salvato per la band”.",
@@ -547,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Trasporta per tutta la band",
           items: [
-            "Nella pagina del brano, tocca **Modifica**. Sul telefono, apri **Altri strumenti** in fondo a **Dettagli**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. Sul telefono, apri **Altri strumenti** in fondo a **Dettagli**.",
             "In **Trasponi**, scendi o sali di un semitono alla volta. Tonalità e accordi si spostano insieme.",
             "Tocca **Salva**. La band viene avvisata che tonalità e accordi sono cambiati.",
           ],
@@ -576,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sulle parole",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Testo e accordi**.",
             "Tocca una parola, poi **Accordo**. Scegli uno degli accordi del brano o scrivine uno nuovo. Tocca un’altra parola per continuare, e **Fatto** per tornare alle parole.",
             "Per cambiare o togliere un accordo, toccalo. Per spostarlo, trascinalo su un’altra parola.",
             "Stessi accordi nella strofa dopo? Se una sezione non ne ha ancora, **Copia accordi** li prende da un’altra.",
@@ -698,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Testo e accordi**.",
             "Seleziona le parole di una voce. Per una riga intera sul telefono, tocca la riga e poi **Segna**, sopra la tastiera; dal nome di una sezione, **Segna** prende tutta la sezione.",
             "Tocca la voce. Le parole prendono subito il suo aspetto. **Lead** toglie un segno.",
             "Tocca **Salva**.",
@@ -1074,20 +1075,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Scrivere su un brano con la mia matita",
-      summary: "Segna un respiro, una nota tenuta, una parola da ricordare o disegna a mano sulle parole o sulla griglia: lo vedi solo tu.",
+      summary: "Segna un respiro, una nota tenuta, una parola da ricordare o disegna a mano sulle parole o sulla griglia: per te, oppure, se sei admin, per tutta la band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["matita", "scrivere sul brano", "evidenziare", "evidenziatore", "respiro", "disegnare", "annotazioni", "i miei segni", "gomma"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Quello che scrivi è solo per te: nessun altro nella band lo vede, admin compresi. Il brano della band non cambia." },
+        { type: "note", tone: "privacy", text: "Quello che scrivi per te resta tuo: nessun altro nella band lo vede, admin compresi. Un admin può anche scrivere **Per la band**: quei segni li vedono tutti, in blu, e li cambiano solo gli admin." },
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **La mia matita** in alto. Gli admin, che lì hanno **Modifica**, la trovano in **Opzioni**. Se il brano sta suonando, si ferma.",
+            "Nella pagina del brano, tocca **La mia matita** in alto. Se il brano sta suonando, si ferma.",
             "Scegli uno strumento in fondo allo schermo, poi tocca una parola o una battuta. Con **Evid.**, **Cerchio**, **Cresce** e **Cala** puoi anche trascinare su più parole o battute.",
             "**Testo** scrive una o due parole dove tocchi; trascinale per spostarle. **Disegna** disegna con un dito, e due dita muovono la pagina.",
             "**Gomma** cancella: tocca un segno, o trascina su più segni. **Annulla** torna indietro di un passo.",
+            "Admin: sotto la riga di aiuto scegli **Per la band** (blu) o **Solo per me** (rosa). Si apre su **Per la band**. **Gomma** e **Annulla** toccano solo i segni scelti.",
             "Tocca **Fatto** per posare la matita.",
           ],
         },
@@ -1098,6 +1100,7 @@ const music: AreaText = {
             "L’evidenziatore è **Giallo**, **Blu** o **Viola**. **Respiro** c’è se canti; tutti gli altri hanno **Stop** al suo posto.",
             "Quando un admin corregge le parole, i tuoi segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con **Cancella**.",
             "I tuoi segni sono nel tuo account: li ritrovi sugli altri tuoi dispositivi, anche senza segnale. Mentre suoni li leggi; spegnendo **Le mie note** si nascondono.",
+            "Quello che ha scritto la band è in blu, con una riga blu sotto l’evidenziatore. Ci scrivi sopra i tuoi, e non puoi spostarlo né cancellarlo. **Segni della band** in **Le mie impostazioni** lo nasconde.",
             "Hai altro da dire? Un testo più lungo continua in una nota: vedi [[my-notes-and-files]].",
             "La matita scrive anche sulle pagine di un PDF o di foto: prima tocca **Spartito**. Un segno resta sulla sua pagina, anche se un admin cambia l’ordine. Se la pagina viene tolta, la matita dice quanti segni c’erano.",
           ],
@@ -1117,7 +1120,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aggiungere le pagine",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Dettagli**. Sotto **File**, tocca **Spartito** e scegli un PDF o delle foto, fino a 20 MB ciascuno.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Dettagli**. Sotto **File**, tocca **Spartito** e scegli un PDF o delle foto, fino a 20 MB ciascuno.",
             "**Aggiungi pagine**, in fondo alla riga, ne aggiunge altre: fino a 40 per brano.",
             "Tocca una pagina per **Ruota a destra**, **Sposta prima**, **Sposta dopo** o **Togli pagina**. Una foto ha anche **Carta più bianca**, che toglie le ombre; **Foto com’era** torna indietro.",
             "Per cambiare l’ordine, tieni premuta una pagina e trascinala al suo posto nuovo.",
@@ -1894,7 +1897,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **Modifica**. In **Dettagli**, imposta il **BPM** (**Tap** lo prende da te) e il **Metro**: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, imposta il **BPM** (**Tap** lo prende da te) e il **Metro**: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "Sul palco suonate sopra un file? Sotto **Traccia**, tocca **Aggiungi una base**: sta accanto alla registrazione del brano, che resta per studiare. Con **Suonaci sopra** attivo, **Riproduci** fa partire la base. Oppure tocca **Suona sopra la registrazione**.",
             "Tocca **Fai seguire il testo**: si apre **Traccia**, dove controlli il tempo e la battuta 1, le sezioni e dove entra ogni riga. Un brano senza file ha le battute al suo tempo.",
             "Sotto **Conteggio**, scegli **1 battuta** o **2 battute**, oppure **Già nella base** quando la base conta da sola. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",

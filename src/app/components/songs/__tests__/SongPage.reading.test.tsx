@@ -222,7 +222,7 @@ describe('the song opens on the music', () => {
       tap(words);
       expect(away()).toBe(false);
       expect(within(page()).getByRole('button', { name: 'Play' })).toBeTruthy();
-      expect(within(page()).getByRole('button', { name: 'Edit song' })).toBeTruthy();
+      expect(within(page()).getByRole('button', { name: 'My pencil' })).toBeTruthy();
       tap(within(music()).getByRole('tabpanel'));
       expect(away()).toBe(true);
     }
@@ -235,7 +235,11 @@ describe('the song opens on the music', () => {
     const both = { ...song, chord_chart: chart } as unknown as Song;
     render(<SongPage {...props({ song: both })} />);
     const editor = () => screen.getByTestId('song-editor');
-    const open = () => fireEvent.click(within(page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    // Edit song is in Options, under the pencil (365).
+    const open = () => {
+      tap(within(page()).getByRole('button', { name: 'Options', hidden: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Edit song/, hidden: true }));
+    };
     const shut = () => fireEvent.click(within(editor()).getByRole('button', { name: 'Close the editor' }));
     // Whatever is being read, the first time ever is Details.
     open();

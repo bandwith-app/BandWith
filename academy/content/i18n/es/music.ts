@@ -130,7 +130,7 @@ const music: AreaText = {
       keywords: ["detalles de la canción", "bpm", "tono", "duración", "género", "grabación", "cifrado", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**. **Editar tema** se abre en la última pestaña que usaste en este dispositivo, y en **Detalles** la primera vez. Un botón para algo concreto, como **Añadir la letra**, abre el sitio donde está eso." },
+        { type: "p", text: "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**. **Editar tema** se abre en la última pestaña que usaste en este dispositivo, y en **Detalles** la primera vez. Un botón para algo concreto, como **Añadir la letra**, abre el sitio donde está eso." },
         {
           type: "table",
           head: ["Campo", "Dónde", "Qué hace"],
@@ -168,7 +168,7 @@ const music: AreaText = {
           title: "Abrir el menú",
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
-            "Arriba: **Atrás**, **Editar tema** (admins) o **Mi lápiz** (miembros), **Mis ajustes** y **Opciones** (•••).",
+            "Arriba: **Atrás**, **Mi lápiz**, **Mis ajustes** y **Opciones** (•••).",
             "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Tocar**.",
             "Toca **Tocar**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
@@ -188,6 +188,7 @@ const music: AreaText = {
           head: ["En Options", "Qué hace", "Quién"],
           rows: [
             ["El estado, con **Cambiar**", "Elige **Aprendiendo** o **Lista**. En una canción sugerida, elegir uno la aprueba para la banda.", "Admins"],
+            ["**Mi lápiz**", "Escribe en la canción, como el lápiz de arriba: consulta [[my-pencil]].", "Todos"],
             ["**Editar tema**", "Abre el editor, para toda la banda: consulta [[edit-or-delete-a-song]].", "Admins"],
             ["**Sugerir un cambio**", "Envía a los admins una corrección, una tonalidad, un tempo o una duración nuevos, o una nota: consulta [[suggest-a-change-to-a-song]].", "Miembros"],
             ["**Crear mi versión**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir mi versión** (consulta [[my-songs]]).", "Todos"],
@@ -220,7 +221,7 @@ const music: AreaText = {
           type: "steps",
           title: "Edita una canción",
           items: [
-            "En la página de la canción, abre el menú y toca **Editar tema**. Arriba dice **Editas para la banda**, o **Solo tú** en **Mis canciones**.",
+            "En la página de la canción, abre el menú, luego **Opciones** (•••), y toca **Editar tema**. Arriba dice **Editas para la banda**, o **Solo tú** en **Mis canciones**.",
             "Elige una pestaña: **Detalles** tiene el título, el tono, los BPM y los archivos; **Letra y acordes** tiene la letra con sus acordes; **Cuadro** tiene la canción por compases. [[song-fields]] lista todos los campos.",
             "Cambia lo que haga falta. Al pasar de una pestaña a otra no se pierde nada, y en **Letra y acordes** y **Cuadro** la flecha de arriba deshace el último paso.",
             "Toca **Guardar**, siempre arriba. Vuelves a la canción, con «Guardado para la banda».",
@@ -535,7 +536,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transporta para toda la banda",
           items: [
-            "En la página de la canción, toca **Editar tema**. En el teléfono, abre **Más herramientas** al final de **Detalles**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En el teléfono, abre **Más herramientas** al final de **Detalles**.",
             "En **Transponer**, baja o sube un semitono cada vez. El tono y los acordes se mueven juntos.",
             "Toca **Guardar**. Se avisa a la banda de que el tono y los acordes han cambiado.",
           ],
@@ -564,7 +565,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sobre la letra",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Letra y acordes**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Letra y acordes**.",
             "Toca una palabra y luego **Acorde**. Elige uno de los acordes de la canción o escribe uno nuevo. Toca otra palabra para seguir, y **Listo** para volver a la letra.",
             "Para cambiar o quitar un acorde, tócalo. Para moverlo, arrástralo a otra palabra.",
             "¿Los mismos acordes en la siguiente estrofa? Si una sección aún no tiene, **Copiar acordes** los toma de otra.",
@@ -686,7 +687,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Letra y acordes**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Letra y acordes**.",
             "Selecciona las palabras de una voz. Para una línea entera en el teléfono, toca la línea y luego **Marcar**, encima del teclado; desde el nombre de una sección, **Marcar** toma toda la sección.",
             "Toca la voz. Las palabras toman su aspecto enseguida. **Principal** quita una marca.",
             "Toca **Guardar**.",
@@ -1048,20 +1049,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Escribir en una canción con mi lápiz",
-      summary: "Marca una respiración, una nota tenida, una palabra que recordar o dibuja a mano sobre la letra o el cuadro: solo lo ves tú.",
+      summary: "Marca una respiración, una nota tenida, una palabra que recordar o dibuja a mano sobre la letra o el cuadro: para ti o, si eres admin, para toda la banda.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["lápiz", "escribir en la canción", "resaltar", "marcador", "respiración", "dibujar", "anotaciones", "mis marcas", "goma"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Lo que escribes es solo para ti: nadie más de la banda lo ve, tampoco los admins. La canción de la banda no cambia." },
+        { type: "note", tone: "privacy", text: "Lo que escribes para ti es solo tuyo: nadie más de la banda lo ve, tampoco los admins. Un admin también puede escribir **Para la banda**: esas marcas las ve toda la banda, en azul, y solo las cambian los admins." },
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Mi lápiz** arriba. Los admins, que ahí tienen **Editar tema**, lo encuentran en **Opciones**. Si la canción está sonando, se para.",
+            "En la página de la canción, toca **Mi lápiz** arriba. Si la canción está sonando, se para.",
             "Elige una herramienta en la parte de abajo y toca una palabra o un compás. Con **Marca**, **Círculo**, **Más** y **Menos** también puedes arrastrar sobre varios.",
             "**Texto** escribe una o dos palabras donde tocas; arrástralas para moverlas. **Dibujar** dibuja con un dedo, y dos dedos mueven la página.",
             "**Goma** borra: toca una marca o arrastra sobre varias. **Deshacer** quita el último paso.",
+            "Admins: debajo de la línea de ayuda elige **Para la banda** (azul) o **Solo yo** (rosa). Se abre en **Para la banda**. **Goma** y **Deshacer** tocan solo las elegidas.",
             "Toca **Listo** para dejar el lápiz.",
           ],
         },
@@ -1072,6 +1074,7 @@ const music: AreaText = {
             "El marcador es **Amarillo**, **Azul** o **Violeta**. **Respirar** aparece si cantas; los demás tienen **Stop** en su lugar.",
             "Cuando un admin corrige la letra, tus marcas siguen en sus palabras. Si una palabra o un compás ya no está, el lápiz dice cuántas marcas tenía, con **Borrar**.",
             "Tus marcas están en tu cuenta: las encuentras en tus otros dispositivos, también sin señal. Mientras tocas las lees; si apagas **Mis notas**, se esconden.",
+            "Lo que escribió la banda sale en azul, con una línea azul bajo el marcador. Puedes escribir lo tuyo encima, y no moverlo ni borrarlo. **Marcas de la banda** en **Mis ajustes** lo oculta.",
             "¿Más que decir? Un texto más largo sigue en una nota: consulta [[my-notes-and-files]].",
             "El lápiz también escribe en las páginas de un PDF o de fotos: toca antes **Partitura**. Una marca se queda en su página, aunque un admin cambie el orden. Si la página se quita, el lápiz dice cuántas marcas tenía.",
           ],
@@ -1091,7 +1094,7 @@ const music: AreaText = {
           type: "steps",
           title: "Añadir las páginas",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Detalles**. En **Archivos**, toca **Partitura** y elige un PDF o fotos, hasta 20 MB cada uno.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Detalles**. En **Archivos**, toca **Partitura** y elige un PDF o fotos, hasta 20 MB cada uno.",
             "**Añadir páginas**, al final de la fila, añade más: hasta 40 por canción.",
             "Toca una página para **Girar a la derecha**, **Mover antes**, **Mover después** o **Quitar página**. Una foto tiene además **Papel más blanco**, que quita las sombras; **Foto como se tomó** vuelve atrás.",
             "Para cambiar el orden, mantén pulsada una página y arrástrala a su nuevo sitio.",
@@ -1829,7 +1832,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Editar tema**. En **Detalles**, pon el **BPM** (**Tap** lo toma de ti) y el **Compás**: 4/4, 3/4, 6/8 o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, pon el **BPM** (**Tap** lo toma de ti) y el **Compás**: 4/4, 3/4, 6/8 o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
             "¿En el escenario tocáis sobre un archivo? En **Pista**, toca **Añadir una pista**: queda junto a la grabación de la canción, que sigue para estudiar. Con **Tocar encima** activado, **Reproducir** arranca la pista. O toca **Tocar sobre la grabación**.",
             "Toca **Haz que la letra siga**: se abre **Pista**, donde revisas el tempo y el compás 1, las secciones y dónde entra cada línea. Una canción sin archivo tiene sus compases a su tempo.",
             "En **Cuenta**, elige **1 compás** o **2 compases**, o **Ya en la pista** cuando la pista cuenta sola. Dos compases van bien en las canciones lentas: el primero cuenta a medio tempo.",

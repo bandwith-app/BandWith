@@ -8,15 +8,17 @@ import { newLocalId } from '../sessionUser';
 import type { PencilMark } from './pencil';
 
 /**
- * My pencil on the songs (334, block 10): one row a mark, only mine.
+ * The pencil on the songs, one row a mark: mine (334, only mine) and the band's (365, written by its
+ * admins, read by whoever reads the song). Two stores that work the same way.
  *
  * What the account has is on this device whole, for a song never opened here and no signal. A change is
  * always kept on the device first (liveOutbox.ts, one change a song) and sent a moment later: with no
- * signal it waits there with the rest, counted and asked about before signing out. Two devices each send
- * their own marks by id, so what both wrote stays.
+ * signal it waits there with the rest, counted and asked about before signing out. Two devices, or two
+ * admins, each send their own marks by id, so what both wrote stays.
  *
- * One the server doesn't take (more than five hundred on a song, no longer in the band) is not sent again
- * and again, and never goes from the page: it stays on this device, drawn as the others, and the pencil says so.
+ * One the server doesn't take (more than five hundred on a song, no longer in the band, no longer an
+ * admin) is not sent again and again, and never goes from the page: it stays on this device, drawn as
+ * the others, and the pencil says so.
  */
 export interface MarkRow {
   id: string;
@@ -27,49 +29,71 @@ export interface MarkRow {
 export type MarksOp = Extract<LiveOp, { kind: 'marks' }>;
 export type KeptMark = PencilMark & { id: string };
 
-const TABLE = 'song_personal_marks';
 const COLUMNS = 'id, song_id, mark, created_at';
-const COPY = 'marks';
 /** Strokes come one after the other: sent together. */
 const SEND_MS = 700;
 const BATCH = 100;
 
-/** By song, as the server has them. */
-let server = new Map<string, MarkRow[]>();
-/** All of them were read; until then only what was saved from here is known. */
-let whole = false;
-let readAt = 0;
-/** What waits here, by song. */
-let waiting = new Map<string, MarksOp['set']>();
-/** Not taken by the server: only on this device, by song. */
-let onlyHere = new Map<string, MarksOp['set']>();
-/** Saves done: a read asked before one of them may not have it. */
-let saves = 0;
-/** Mine were copied on the server onto another song: not read since. */
-let behind = false;
-let shown = new Map<string, KeptMark[]>();
 const listeners = new Set<() => void>();
 const NONE: KeptMark[] = [];
 
+interface Store {
+  band: boolean;
+  table: 'song_personal_marks' | 'song_band_pencil_marks';
+  /** The name of the copy kept on this device. */
+  copy: string;
+  /** By song, as the server has them. */
+  server: Map<string, MarkRow[]>;
+  /** All of them were read; until then only what was saved from here is known. */
+  whole: boolean;
+  readAt: number;
+  /** What waits here, by song. */
+  waiting: Map<string, MarksOp['set']>;
+  /** Not taken by the server: only on this device, by song. */
+  onlyHere: Map<string, MarksOp['set']>;
+  /** Saves done: a read asked before one of them may not have it. */
+  saves: number;
+  shown: Map<string, KeptMark[]>;
+  reading: Promise<void> | null;
+}
+const store = (band: boolean): Store => ({ band, table: band ? 'song_band_pencil_marks' : 'song_personal_marks', copy: band ? 'band-marks' : 'marks', server: new Map(), whole: false, readAt: 0, waiting: new Map(), onlyHere: new Map(), saves: 0, shown: new Map(), reading: null });
+const MINE = store(false);
+const BAND = store(true);
+const BOTH = [MINE, BAND];
+const storeOf = (band: boolean | undefined) => (band ? BAND : MINE);
+/** Mine were copied on the server onto another song: not read since. */
+let behind = false;
+
 const changed = () => {
-  shown = new Map();
+  BOTH.forEach((s) => (s.shown = new Map()));
   listeners.forEach((l) => l());
 };
 type RefusedMarks = RefusedLiveOp & MarksOp;
-const refusedMarks = (userId: string | null): RefusedMarks[] => readRefusedLiveOps(userId).filter((o): o is RefusedMarks => o.kind === 'marks');
+const refusedMarks = (userId: string | null, band: boolean): RefusedMarks[] => readRefusedLiveOps(userId).filter((o): o is RefusedMarks => o.kind === 'marks' && !!o.band === band);
 const bySongSet = (ops: MarksOp[]) => {
   const out = new Map<string, MarksOp['set']>();
   for (const o of ops) out.set(o.songId, { ...out.get(o.songId), ...o.set });
   return out;
 };
+/** Of what the server didn't take: a band mark it still has, rubbed out only here, is not hidden. */
+const refusedSets = (userId: string | null, band: boolean) => {
+  const out = bySongSet(refusedMarks(userId, band));
+  if (band) out.forEach((set, song) => out.set(song, Object.fromEntries(Object.entries(set).filter(([, m]) => m))));
+  return out;
+};
 const readWaiting = () => {
   const me = deviceAccount();
   const ops = readLiveOutbox(me).filter((o): o is MarksOp => o.kind === 'marks');
-  const refused = refusedMarks(me ?? null);
-  if (!ops.length && !waiting.size && !refused.length && !onlyHere.size) return;
-  waiting = bySongSet(ops);
-  onlyHere = bySongSet(refused);
-  changed();
+  let any = false;
+  for (const s of BOTH) {
+    const mine = ops.filter((o) => !!o.band === s.band);
+    const refused = refusedSets(me ?? null, s.band);
+    if (!mine.length && !s.waiting.size && !refused.size && !s.onlyHere.size) continue;
+    s.waiting = bySongSet(mine);
+    s.onlyHere = refused;
+    any = true;
+  }
+  if (any) changed();
 };
 if (typeof window !== 'undefined') {
   window.addEventListener(LIVE_OUTBOX_EVENT, readWaiting);
@@ -83,13 +107,8 @@ onDeviceAccountChange(() => {
 });
 
 const forget = () => {
-  server = new Map();
-  whole = false;
+  for (const s of BOTH) Object.assign(s, store(s.band));
   behind = false;
-  readAt = 0;
-  waiting = new Map();
-  onlyHere = new Map();
-  reading = null;
   changed();
 };
 
@@ -104,87 +123,101 @@ const bySong = (rows: MarkRow[]) => {
   return out;
 };
 
-/** My marks on a song as they are for me now: what waits to be sent is in them. */
-export function marksOf(songId: string | null | undefined): KeptMark[] {
+/** A song's marks as they are for me now: what waits to be sent is in them. The band's say they are. */
+function inStore(s: Store, songId: string | null | undefined): KeptMark[] {
   if (!songId) return NONE;
-  const was = shown.get(songId);
+  const was = s.shown.get(songId);
   if (was) return was;
-  const set: MarksOp['set'] = { ...onlyHere.get(songId), ...waiting.get(songId) };
-  const rows = server.get(songId) ?? [];
+  const set: MarksOp['set'] = { ...s.onlyHere.get(songId), ...s.waiting.get(songId) };
+  const rows = s.server.get(songId) ?? [];
   const known = new Set(rows.map((r) => r.id));
+  const as = (m: Omit<PencilMark, 'id'>, id: string): KeptMark => (s.band ? { ...m, id, band: true } : { ...m, id });
   const out = [
-    ...rows.flatMap((r) => (set[r.id] === null ? [] : [{ ...(set[r.id] ?? r.mark), id: r.id }])),
-    ...Object.entries(set).flatMap(([id, m]) => (m && !known.has(id) ? [{ ...m, id }] : [])),
+    ...rows.flatMap((r) => (set[r.id] === null ? [] : [as(set[r.id] ?? r.mark, r.id)])),
+    ...Object.entries(set).flatMap(([id, m]) => (m && !known.has(id) ? [as(m, id)] : [])),
   ];
   const now = out.length ? out : NONE;
-  shown.set(songId, now);
+  s.shown.set(songId, now);
   return now;
 }
+/** Mine. */
+export const marksOf = (songId: string | null | undefined): KeptMark[] => inStore(MINE, songId);
+/** The band's. */
+export const bandMarksOf = (songId: string | null | undefined): KeptMark[] => inStore(BAND, songId);
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => void listeners.delete(l);
 };
 export const useMyMarks = (songId: string | null | undefined): KeptMark[] => useSyncExternalStore(subscribe, () => marksOf(songId), () => NONE);
+export const useBandPencil = (songId: string | null | undefined): KeptMark[] => useSyncExternalStore(subscribe, () => bandMarksOf(songId), () => NONE);
 
 /** How many of them are only on this device: the server didn't take them. */
-export const useOnlyHere = (songId: string | null | undefined): number =>
-  useSyncExternalStore(
-    subscribe,
-    () => (songId ? Object.entries(onlyHere.get(songId) ?? {}).filter(([id, m]) => m && !(id in (waiting.get(songId) ?? {}))).length : 0),
-    () => 0,
-  );
+const countOnlyHere = (s: Store, songId: string) => Object.entries(s.onlyHere.get(songId) ?? {}).filter(([id, m]) => m && !(id in (s.waiting.get(songId) ?? {}))).length;
+export const useOnlyHere = (songId: string | null | undefined, band = false): number => useSyncExternalStore(subscribe, () => (songId ? countOnlyHere(storeOf(band), songId) : 0), () => 0);
 /** Asked again by hand. */
-export function sendAgain(songId: string): void {
+export function sendAgain(songId: string, band = false): void {
   const me = deviceAccount();
-  const set = onlyHere.get(songId);
-  if (!me || !set || !queueLiveOp(me, { kind: 'marks', songId, set: { ...set, ...waiting.get(songId) } })) return;
-  refusedMarks(me).filter((o) => o.songId === songId).forEach((o) => removeRefusedLiveOp(me, refusedId(o)));
+  if (!me) return;
+  const refused = refusedMarks(me, band).filter((o) => o.songId === songId);
+  if (!refused.length) return;
+  // What was rubbed out goes again too.
+  const set: MarksOp['set'] = Object.assign({}, ...refused.map((o) => o.set), storeOf(band).waiting.get(songId));
+  if (!queueLiveOp(me, { kind: 'marks', songId, set, ...(band ? { band: true as const } : {}) })) return;
+  refused.forEach((o) => removeRefusedLiveOp(me, refusedId(o)));
   void sendMarks();
 }
 
-const keepAll = () => {
-  if (whole) void keepCopy(COPY, null, [...server.values()].flat());
+const keepAll = (s: Store) => {
+  if (s.whole) void keepCopy(s.copy, null, [...s.server.values()].flat());
 };
 
-let reading: Promise<void> | null = null;
-/** All of the account's: when the app opens, the signal is back, it comes to the front, a song opens. `within`: not again this soon (ms). */
-export function readMyMarks(within = 0): Promise<void> {
-  if (reading) return reading;
-  if (within && readAt && Date.now() - readAt < within) return Promise.resolve();
+/** All of them: when the app opens, the signal is back, it comes to the front, a song opens. `within`: not again this soon (ms). */
+function read(s: Store, within = 0): Promise<void> {
+  if (s.reading) return s.reading;
+  if (within && s.readAt && Date.now() - s.readAt < within) return Promise.resolve();
   const epoch = accountEpoch();
   const run = async () => {
     for (let time = 0; time < 3; time++) {
-      const before = saves;
+      const before = s.saves;
       const res = await keptRead<{ data: MarkRow[]; error: unknown }>(
-        COPY,
+        s.copy,
         null,
-        () => readAllPages<MarkRow>((from, to) => supabase.from(TABLE).select(COLUMNS).eq('user_id', deviceAccount() ?? '').order('id').range(from, to)),
-        () => whole,
+        // The band's: row security gives the songs I can read.
+        () => readAllPages<MarkRow>((from, to) => (s.band ? supabase.from(s.table).select(COLUMNS) : supabase.from(s.table).select(COLUMNS).eq('user_id', deviceAccount() ?? '')).order('id').range(from, to)),
+        () => s.whole,
       ).catch(() => null);
       if (epoch !== accountEpoch()) return;
       // Not readable now: what is on screen stays.
       if (!res || res.error) return;
-      if (before !== saves) continue;
-      server = bySong(res.data ?? []);
-      whole = true;
+      if (before !== s.saves) continue;
+      s.server = bySong(res.data ?? []);
+      s.whole = true;
       if (!('savedAt' in res)) {
-        readAt = Date.now();
-        behind = false;
+        s.readAt = Date.now();
+        if (!s.band) behind = false;
       }
       changed();
       return;
     }
   };
   const mine = run().finally(() => {
-    if (reading === mine) reading = null;
+    if (s.reading === mine) s.reading = null;
   });
-  reading = mine;
+  s.reading = mine;
   return mine;
+}
+export const readMyMarks = (within = 0): Promise<void> => read(MINE, within);
+export const readBandMarks = (within = 0): Promise<void> => read(BAND, within);
+/** Somebody in one of my bands wrote or rubbed out (realtime). A deletion says only which row, and reaches everyone: read for mine alone. */
+export function bandMarkChanged(change: { eventType?: string; old?: unknown }): boolean {
+  if (change.eventType !== 'DELETE') return true;
+  const id = (change.old as { id?: string } | null)?.id;
+  return [...BAND.server.values()].some((rows) => rows.some((r) => r.id === id));
 }
 /** A song was taken to My songs, and the server copied my marks onto it (326, 334): a read asked before doesn't have them. */
 export function marksCopied(): Promise<void> {
-  saves++;
+  MINE.saves++;
   behind = true;
   return readMyMarks();
 }
@@ -196,7 +229,7 @@ export async function copiedMarksHere(): Promise<void> {
 }
 
 const same = (a: Omit<PencilMark, 'id'>, b: Omit<PencilMark, 'id'>) => {
-  const text = (m: Omit<PencilMark, 'id'>) => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && v !== undefined).sort(([x], [y]) => x.localeCompare(y)));
+  const text = (m: PencilMark) => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && k !== 'band' && v !== undefined).sort(([x], [y]) => x.localeCompare(y)));
   return text(a) === text(b);
 };
 
@@ -205,27 +238,28 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 export async function sendMarks(): Promise<void> {
   clearTimeout(timer);
   const me = deviceAccount();
-  if (!me || !waiting.size || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+  if (!me || !(MINE.waiting.size || BAND.waiting.size) || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
   const { liveOutboxApi } = await import('../services/liveOutboxApi');
   await flushLiveOutbox(me, liveOutboxApi).catch(() => undefined);
 }
 
 /**
- * The song's marks are these now. False: this device can't keep the change (it is full) and it is not made.
- * What comes back has every mark's id.
+ * The song's marks, mine or the band's, are these now. False: this device can't keep the change (it is full)
+ * and it is not made. What comes back has every mark's id.
  */
-export function writeMarks(songId: string, next: PencilMark[]): KeptMark[] | false {
+export function writeMarks(songId: string, next: PencilMark[], band = false): KeptMark[] | false {
   const me = deviceAccount();
   if (!me) return false;
-  const was = new Map(marksOf(songId).map((m) => [m.id, m]));
-  const now = next.map((m): KeptMark => ({ ...m, id: m.id ?? newLocalId() }));
-  const set: MarksOp['set'] = { ...waiting.get(songId) };
+  const s = storeOf(band);
+  const was = new Map(inStore(s, songId).map((m) => [m.id, m]));
+  const now = next.map((m): KeptMark => ({ ...m, id: m.id ?? newLocalId(), ...(band ? { band: true as const } : {}) }));
+  const set: MarksOp['set'] = { ...s.waiting.get(songId) };
   let any = false;
   for (const m of now) {
     const old = was.get(m.id);
     was.delete(m.id);
     if (old && same(old, m)) continue;
-    const { id, ...mark } = m;
+    const { id, band: _band, ...mark } = m;
     set[id] = mark;
     any = true;
   }
@@ -235,9 +269,9 @@ export function writeMarks(songId: string, next: PencilMark[]): KeptMark[] | fal
   }
   if (!any) return now;
   const before = readLiveOutbox(me);
-  if (!queueLiveOp(me, { kind: 'marks', songId, set })) {
+  if (!queueLiveOp(me, { kind: 'marks', songId, set, ...(band ? { band: true as const } : {}) })) {
     // Not on the device: nothing of it is shown as written.
-    waiting = bySongSet(before.filter((o): o is MarksOp => o.kind === 'marks'));
+    s.waiting = bySongSet(before.filter((o): o is MarksOp => o.kind === 'marks' && !!o.band === band));
     changed();
     return false;
   }
@@ -248,16 +282,30 @@ export function writeMarks(songId: string, next: PencilMark[]): KeptMark[] | fal
 
 /** One song's change on the server (liveOutboxApi). Sent twice it is the same: marks are written and taken off by id. */
 export async function saveMarks(op: MarksOp, userId: string): Promise<{ error: unknown }> {
+  const band = !!op.band;
+  const s = storeOf(band);
   const gone = Object.keys(op.set).filter((id) => op.set[id] === null);
-  const written = Object.entries(op.set).flatMap(([id, mark]) => (mark ? [{ id, song_id: op.songId, user_id: userId, mark }] : []));
+  // Who wrote a band mark is the database's to say (365).
+  const written = Object.entries(op.set).flatMap(([id, mark]) => (mark ? [{ id, song_id: op.songId, ...(band ? {} : { user_id: userId }), mark }] : []));
   // First what goes: it makes room (five hundred on a song).
   for (let i = 0; i < gone.length; i += BATCH) {
-    const { error } = await supabase.from(TABLE).delete().eq('user_id', userId).in('id', gone.slice(i, i + BATCH));
+    const ids = gone.slice(i, i + BATCH);
+    if (!band) {
+      const { error } = await supabase.from(s.table).delete().eq('user_id', userId).in('id', ids);
+      if (error) return { error };
+      continue;
+    }
+    const { data, error } = await supabase.from(s.table).delete().in('id', ids).select('id');
     if (error) return { error };
+    if ((data?.length ?? 0) === ids.length) continue;
+    // Row security says nothing to a delete it doesn't allow: still there, it was refused (no longer an admin).
+    const left = await supabase.from(s.table).select('id').in('id', ids);
+    if (left.error) return { error: left.error };
+    if (left.data?.length) return { error: { code: '42501', message: 'Only an admin writes for the band' } };
   }
   let refused: unknown = null;
   const no: MarksOp['set'] = {};
-  const upsert = (rows: typeof written) => supabase.from(TABLE).upsert(rows, { onConflict: 'id' });
+  const upsert = (rows: typeof written) => supabase.from(s.table).upsert(rows, { onConflict: 'id' });
   for (let i = 0; i < written.length; i += BATCH) {
     const rows = written.slice(i, i + BATCH);
     const { error } = await upsert(rows);
@@ -272,24 +320,24 @@ export async function saveMarks(op: MarksOp, userId: string): Promise<{ error: u
       no[row.id] = row.mark;
     }
   }
-  saves++;
+  s.saves++;
   // What was refused once and is settled now is no longer in that list; what is refused now is, and nothing else.
-  const was = refusedMarks(userId).filter((o) => o.songId === op.songId);
+  const was = refusedMarks(userId, band).filter((o) => o.songId === op.songId);
   if (refused || was.length) {
     const left = Object.fromEntries(Object.entries({ ...Object.assign({}, ...was.map((o) => o.set)), ...op.set, ...no } as MarksOp['set']).filter(([id, m]) => m && (id in no || !(id in op.set))));
     if (Object.keys(left).length) {
-      if (JSON.stringify(left) !== JSON.stringify(was[0]?.set) && !keepRefused(userId, { kind: 'marks', songId: op.songId, set: left }, 'refused')) return { error: refused };
+      if (JSON.stringify(left) !== JSON.stringify(was[0]?.set) && !keepRefused(userId, { kind: 'marks', songId: op.songId, set: left, ...(band ? { band: true as const } : {}) }, 'refused')) return { error: refused };
       was.forEach((o) => JSON.stringify(left) !== JSON.stringify(o.set) && removeRefusedLiveOp(userId, refusedId(o)));
     } else was.forEach((o) => removeRefusedLiveOp(userId, refusedId(o)));
   }
   if (deviceAccount() === userId) {
-    const rows = new Map((server.get(op.songId) ?? []).map((r) => [r.id, r]));
+    const rows = new Map((s.server.get(op.songId) ?? []).map((r) => [r.id, r]));
     const at = new Date().toISOString();
     gone.forEach((id) => rows.delete(id));
     written.filter((w) => !(w.id in no)).forEach((w) => rows.set(w.id, { id: w.id, song_id: op.songId, mark: w.mark, created_at: rows.get(w.id)?.created_at ?? at }));
-    server.set(op.songId, [...rows.values()]);
+    s.server.set(op.songId, [...rows.values()]);
     changed();
-    keepAll();
+    keepAll(s);
   }
   return { error: null };
 }
@@ -299,6 +347,5 @@ readWaiting();
 /** Test helper. */
 export const __resetMyMarks = () => {
   clearTimeout(timer);
-  saves = 0;
   forget();
 };

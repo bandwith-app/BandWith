@@ -75,7 +75,8 @@ const editMine = async () => {
   );
   fireEvent.click(await screen.findByRole('button', { name: /^Ferry Lights/ }));
   const page = await screen.findByRole('dialog', { name: 'Ferry Lights' });
-  fireEvent.click(await within(page).findByRole('button', { name: 'Edit song', hidden: true }));
+  fireEvent.click(within(page).getByRole('button', { name: 'Options', hidden: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Edit song/, hidden: true }));
   await screen.findByTestId('song-editor');
   if (!screen.queryByLabelText('BPM')) fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
   fireEvent.change(screen.getByLabelText('BPM'), { target: { value: '104' } });

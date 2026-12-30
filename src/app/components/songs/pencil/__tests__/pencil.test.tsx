@@ -38,7 +38,7 @@ import type { Song } from '@/lib/services/songs';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { handleBackFromStack } from '@/lib/backStack';
-import { __resetMyMarks, marksOf, writeMarks } from '@/lib/songPage/myMarks';
+import { __resetMyMarks, bandMarksOf, marksOf, writeMarks } from '@/lib/songPage/myMarks';
 import { MARKS_MAX, type PencilMark } from '@/lib/songPage/pencil';
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'G', bpm: 88, status: 'ready', priority: 'normal', lyrics: 'Harbor lights are low\nEvery boat is home' } as unknown as Song;
@@ -236,12 +236,14 @@ describe('my pencil in hand', () => {
     expect(page().querySelector('[data-pencil-bar]')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
-  it('an admin has it first in Options: the pencil at the top edits the band’s song; the keyboard goes to the page, which stays where it was', async () => {
+  it('an admin has the same pencil at the top, with Edit song under it in Options; the keyboard goes to the page, which stays where it was', async () => {
     show({ isAdmin: true });
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
-    expect(within(page()).queryByRole('button', { name: 'My pencil' })).toBeNull();
+    expect(within(page()).queryByRole('button', { name: 'Edit song' })).toBeNull();
     fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-    fireEvent.click(screen.getByText('Write on the song. Only you see it'));
+    expect([...document.querySelectorAll<HTMLElement>('[data-action]')].slice(0, 2).map((x) => x.dataset.action)).toEqual(['pencil', 'edit']);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(within(page()).getByRole('button', { name: 'My pencil' }), { detail: 1 });
     expect(bar()).toBeTruthy();
     await waitFor(() => expect(hand()).toHaveFocus());
   });
@@ -251,7 +253,7 @@ describe('my pencil in hand', () => {
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
     const offered = () => {
       fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-      const is = !!screen.queryByText('Write on the song. Only you see it');
+      const is = !!screen.queryByText('For the band, or only for you');
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
       return is;
     };
@@ -263,6 +265,30 @@ describe('my pencil in hand', () => {
 });
 
 describe('nothing is lost, and what went wrong is said', () => {
+  it('made an admin with the pencil already in hand: what I am writing stays mine, the band’s list only from the next time', () => {
+    const page_ = (isAdmin: boolean) => <><SongPage {...({ song, isAdmin, pane: false, onClose: vi.fn(), onPlay: vi.fn(), onOpenChart: vi.fn(), onEdit: vi.fn(), onSuggestChange: vi.fn(), onSetStatus: vi.fn(), onDelete: vi.fn(), onOpenExternal: vi.fn() } as SongPageProps)} /><PersonalLayerSheets /></>;
+    const view = render(page_(false));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.rerender(page_(true));
+    expect(within(bar()).queryByRole('tab', { name: 'For the band' })).toBeNull();
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Done' }));
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('the page goes away under a word half typed (the editor, another song): the word is kept', () => {
+    const view = show();
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.unmount();
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+  });
+
   it('no room on the device: said, and what was typed is still there to keep', () => {
     show();
     take();
