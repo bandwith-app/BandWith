@@ -3475,7 +3475,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
     <>
-      {plays[0] && <DetailTile testId="tile-play" label={t('You play')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
+      {plays[0] && <DetailTile testId="tile-play" label={t('On stage')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
       {!dayView && <DetailTile testId="tile-money" label={t('Your fee')} value={feeTile} warn={myFeeNotRead} spot={payoutToConfirm ? undefined : spot('fee')} onOpen={() => setActiveSheet('fee')} />}
       {!dayView && <GettingThereTile trip={trip} onOpen={() => setTripOpen(true)} />}
       {dress && <DetailTile testId="tile-dress" label={t('Dress code')} value={dress} />}

@@ -55,7 +55,7 @@ describe('the rest', () => {
   });
   it('the page shows only what somebody wrote, the sub the same', () => {
     expect(forBandRows({}, t)).toEqual([]);
-    expect(forBandRows({ dressCode: 'suits', guests: 120, setCount: 2, performanceMinutes: 90 }, t).map((r) => `${r.label}: ${r.value}`)).toEqual(['You play: 2 sets · 45 min each', 'Dress code: Suits', 'Guests: 120']);
+    expect(forBandRows({ dressCode: 'suits', guests: 120, setCount: 2, performanceMinutes: 90 }, t).map((r) => `${r.label}: ${r.value}`)).toEqual(['On stage: 2 sets · 45 min each', 'Dress code: Suits', 'Guests: 120']);
     expect(subForBandRows(null, t)).toEqual([]);
     expect(subForBandRows({ meal_included: true, meal_time: '18:30:00', arrival_notes: 'Side door' }, t).map((r) => r.value)).toEqual(['6:30 PM', 'Side door']);
   });
@@ -82,4 +82,9 @@ it("a sub's page says the app's words", () => {
   for (const [lang, words] of Object.entries(BAND_WORDS)) for (const [key, word] of Object.entries(words)) expect(dicts[lang][key], `${lang} ${key}`).toBe(word);
   expect(subForBandRows({ set_count: 2, performance_minutes: 90, on_site: ['keyboard'] }, bandWords('it')).map((r) => r.value)).toEqual(['2 set · 45 min ciascuno', 'Tastiera']);
   expect(bandWords('en')('{m} min', { m: 5 })).toBe('5 min');
+});
+
+// Walk 12-30, C6: on a sub's page "You play" named their instrument and, under "For the band", the sets.
+it('the sets have a name of their own: "You play" is the instrument’s', () => {
+  expect(forBandRows({ setCount: 3 }, (s: string, v?: Record<string, unknown>) => s.replace('{count}', String(v?.count)))[0].label).toBe('On stage');
 });
