@@ -24,6 +24,7 @@ import { PagesView } from '@/app/components/pages/PagesView';
 import type { Song } from '@/lib/services/songs';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { __resetMyMarks, marksOf, writeMarks } from '@/lib/songPage/myMarks';
+import { keepRefused } from '@/lib/liveOutbox';
 import { __resetPageLook } from '@/lib/songPage/pageLook';
 
 const score = 'sb://song-files/band-1/chart/1f-ferry.pdf';
@@ -233,5 +234,26 @@ describe('the size and the color of the pages', () => {
     await show();
     expect(page().querySelector('[data-dark-pages]')).toBeTruthy();
     expect(page().querySelector<HTMLElement>('[data-page-box]')!.parentElement!.style.width).toBe('100%');
+  });
+});
+
+describe('whose a mark on a page is, as on the words', () => {
+  it('the band’s has a whole line under it, one it didn’t take a broken one, grey, and is never read out as the band’s', async () => {
+    const on = (x: number, k: 'breath' | 'text', t?: string) => ({ a: `p|1|${x},0.3`, k, f: '1f-ferry.pdf', ...(t ? { t } : {}) });
+    writeMarks('song-1', [on(0.2, 'breath')], true);
+    writeMarks('song-1', [{ a: 'p|1|0.8,0.3', k: 'stop', f: '1f-ferry.pdf' }]);
+    keepRefused('me', { kind: 'marks', songId: 'song-1', band: true, set: { x: on(0.5, 'text', 'soft') } }, 'refused');
+    await show();
+    const paper = (sel: string) => [...page().querySelectorAll<SVGElement>(`[data-paper-page] ${sel}`)];
+    expect(paper('[data-band-line]')).toHaveLength(1);
+    expect(paper('[data-band-line]')[0]).not.toHaveAttribute('stroke-dasharray');
+    expect(paper('[data-unsent-line]')).toHaveLength(1);
+    expect(paper('[data-unsent-line]')[0]).toHaveAttribute('stroke-dasharray');
+    expect(paper('[data-unsent-ink]')[0]).toHaveTextContent('soft');
+    expect(paper('[data-unsent-ink]')[0].getAttribute('style')).toContain('--accent-unsent-ink');
+    expect(paper('[data-band-ink]')[0]).not.toHaveTextContent('soft');
+    const list = (name: string) => within(page()).getByRole('list', { name });
+    expect(list('Not sent to the band')).toHaveTextContent('soft');
+    expect(list('The band’s marks')).not.toHaveTextContent('soft');
   });
 });

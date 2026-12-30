@@ -2,6 +2,7 @@ import React from 'react';
 import type { Box, Page } from '@/lib/pages/paper';
 import type { Mark } from './anchors';
 import { widthOf } from './inkWidth';
+import { INK_OF, UNDER_OF, WHOSE, whoseOf, type Whose } from './pencil';
 
 /**
  * My pencil on a PDF's page or a photo. Everything is measured on the page (1000 wide), so it grows and shrinks with it.
@@ -226,28 +227,30 @@ const TURN: Record<Quarter, (H: number) => string | undefined> = {
   3: () => `matrix(0 -1 1 0 0 ${U})`,
 };
 /** Printed paper is white in any theme, or black when asked ("Dark pages"): the pencil's colors follow the paper. */
-const LIGHT = { '--accent-personal-ink': '#C2004E', '--accent-rehearsal-ink': '#0147FF' };
-const DARK = { '--accent-personal-ink': '#FF4D8F', '--accent-rehearsal-ink': '#6F95FF', '--marker-y': '#6b5a00', '--marker-b': '#0d4f78', '--marker-v': '#5a3a8c' };
+const LIGHT = { '--accent-personal-ink': '#C2004E', '--accent-rehearsal-ink': '#0147FF', '--accent-unsent-ink': '#5A5958' };
+const DARK = { '--accent-personal-ink': '#FF4D8F', '--accent-rehearsal-ink': '#6F95FF', '--accent-unsent-ink': '#ADADAD', '--marker-y': '#6b5a00', '--marker-b': '#0d4f78', '--marker-v': '#5a3a8c' };
 export const inkOn = (dark: boolean) => (dark ? DARK : LIGHT) as React.CSSProperties;
 
 /** The marks of one page, laid over it whole (its cropped margins too). */
-export const PaperInk: React.FC<{ marks: (Mark & { band?: true })[]; sheet: Sheet; dark?: boolean }> = ({ marks, sheet, dark = false }) => {
-  // The band's are blue, mine pink; its highlights keep their color, with a blue line under them.
-  const layer = (d: Quarter, high: boolean, band: boolean) => {
-    const mine = marks.filter((m) => turnsTo(m, sheet) === d && !!m.band === band && (high ? m.k === 'marker' : m.k !== 'marker' || band));
+export const PaperInk: React.FC<{ marks: (Mark & { band?: true; unsent?: true })[]; sheet: Sheet; dark?: boolean }> = ({ marks, sheet, dark = false }) => {
+  // Whose they are: the color and the line under them (pencil.ts), here as on the words; highlights keep their own color.
+  const layer = (d: Quarter, high: boolean, whose: Whose) => {
+    const under = UNDER_OF[whose];
+    const mine = marks.filter((m) => turnsTo(m, sheet) === d && whoseOf(m) === whose && (high ? m.k === 'marker' : m.k !== 'marker' || under));
     if (!mine.length) return null;
     const tall = tallThen(sheet, d);
     const H = U * tall;
     const edges = edgesOf(sheet, d);
     return (
       <svg
-        key={`${high} ${band} ${d}`}
-        data-band-ink={band && !high ? '' : undefined}
+        key={`${high} ${whose} ${d}`}
+        data-band-ink={whose === 'band' && !high ? '' : undefined}
+        data-unsent-ink={whose === 'unsent' && !high ? '' : undefined}
         aria-hidden
         viewBox={d % 2 ? `0 0 ${H} ${U}` : `0 0 ${U} ${H}`}
         preserveAspectRatio="none"
         className="absolute inset-0 w-full h-full pointer-events-none"
-        style={high ? { mixBlendMode: dark ? 'screen' : 'multiply' } : { color: `var(--accent-${band ? 'rehearsal' : 'personal'}-ink)`, overflow: 'visible' }}
+        style={high ? { mixBlendMode: dark ? 'screen' : 'multiply' } : { color: INK_OF[whose], overflow: 'visible' }}
         fill="none"
         stroke={high ? 'none' : 'currentColor'}
         strokeWidth={5}
@@ -256,12 +259,23 @@ export const PaperInk: React.FC<{ marks: (Mark & { band?: true })[]; sheet: Shee
       >
         <g transform={TURN[d](H)}>
           {mine.map((m, i) => {
-            if (m.k === 'draw') return <path key={i} data-mark="draw" d={curve(line(m), H)} />;
+            if (high) {
+              const b = boxOf(m, tall, edges);
+              return <rect key={i} data-mark="marker" x={b.x} y={b.y} width={b.w} height={b.h} rx={8} style={{ fill: `var(--marker-${['y', 'b', 'v'].includes(m.t ?? '') ? m.t : 'y'})` }} />;
+            }
             const b = boxOf(m, tall, edges);
-            if (!high && m.k === 'marker') return <rect key={i} data-band-line x={b.x} y={b.y + b.h} width={b.w} height={6} rx={3} fill="currentColor" stroke="none" />;
-            if (high) return <rect key={i} data-mark="marker" x={b.x} y={b.y} width={b.w} height={b.h} rx={8} style={{ fill: `var(--marker-${['y', 'b', 'v'].includes(m.t ?? '') ? m.t : 'y'})` }} />;
-            if (m.k === 'text') return <text key={i} data-mark="text" x={b.x} y={b.y + 28} fontSize={TEXT} fontWeight={600} fontStyle="italic" fill="currentColor" stroke="none">{m.t}</text>;
-            return INK[m.k] ? <path key={i} data-mark={m.k} d={fitted(INK[m.k], b)} /> : null;
+            return (
+              <React.Fragment key={i}>
+                {m.k === 'draw' ? (
+                  <path data-mark="draw" d={curve(line(m), H)} />
+                ) : m.k === 'text' ? (
+                  <text data-mark="text" x={b.x} y={b.y + 28} fontSize={TEXT} fontWeight={600} fontStyle="italic" fill="currentColor" stroke="none">{m.t}</text>
+                ) : m.k !== 'marker' && INK[m.k] ? (
+                  <path data-mark={m.k} d={fitted(INK[m.k]!, b)} />
+                ) : null}
+                {under && <line {...{ [`data-${whose}-line`]: '' }} x1={b.x} x2={b.x + b.w} y1={b.y + b.h + 3} y2={b.y + b.h + 3} strokeWidth={6} strokeLinecap="butt" strokeDasharray={under === 'dashed' ? '12 9' : undefined} />}
+              </React.Fragment>
+            );
           })}
         </g>
       </svg>
@@ -270,8 +284,8 @@ export const PaperInk: React.FC<{ marks: (Mark & { band?: true })[]; sheet: Shee
   if (!marks.length) return null;
   return (
     <span className="contents" style={inkOn(dark)}>
-      {([0, 1, 2, 3] as const).flatMap((d) => [layer(d, true, true), layer(d, true, false)])}
-      {([0, 1, 2, 3] as const).flatMap((d) => [layer(d, false, true), layer(d, false, false)])}
+      {([0, 1, 2, 3] as const).flatMap((d) => WHOSE.map((w) => layer(d, true, w)))}
+      {([0, 1, 2, 3] as const).flatMap((d) => WHOSE.map((w) => layer(d, false, w)))}
     </span>
   );
 };

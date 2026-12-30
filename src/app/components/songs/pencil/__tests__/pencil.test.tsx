@@ -39,6 +39,7 @@ import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { handleBackFromStack } from '@/lib/backStack';
 import { __resetMyMarks, bandMarksOf, marksOf, sendMarks, writeMarks } from '@/lib/songPage/myMarks';
+import { keepRefused } from '@/lib/liveOutbox';
 import { MARKS_MAX, type PencilMark } from '@/lib/songPage/pencil';
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'G', bpm: 88, status: 'ready', priority: 'normal', lyrics: 'Harbor lights are low\nEvery boat is home' } as unknown as Song;
@@ -396,6 +397,19 @@ describe('the band’s pencil, and who I am by the time it is written', () => {
     expect(field()).toHaveValue('loud');
     tool('Write');
     expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['loud']);
+  });
+
+  it('every mark of the band’s has a line under it, not the color alone; what it didn’t take, a broken one; mine none', async () => {
+    writeMarks('song-1', [word, { a: 'harbor lights are low|0|0', k: 'circle' }], true);
+    writeMarks('song-1', [{ a: 'every boat is home|0|0', k: 'breath' }]);
+    keepRefused('me', { kind: 'marks', songId: 'song-1', band: true, set: { x: { a: 'every boat is home|0|2', k: 'stop' } } }, 'refused');
+    render(as(true));
+    const lines = (which: string) => [...page().querySelectorAll<HTMLElement>(`[data-song-body] [data-${which}-line]`)];
+    await waitFor(() => expect(lines('band')).toHaveLength(2));
+    expect(lines('band')[0].style.borderTopStyle).toBe('solid');
+    expect(lines('unsent')).toHaveLength(1);
+    expect(lines('unsent')[0].style.borderTopStyle).toBe('dashed');
+    expect(lines('mine')).toHaveLength(0);
   });
 
   it('a band word pulled somewhere else stays in the band’s color while it moves', () => {

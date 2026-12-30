@@ -1,5 +1,5 @@
 import { useT } from '@/lib/i18n';
-import type { Kind } from '@/lib/songPage/pencil';
+import type { Kind, Whose } from '@/lib/songPage/pencil';
 
 export const useToolName = () => {
   const tr = useT();
@@ -15,4 +15,9 @@ export const useToolName = () => {
       text: tr('Text', { context: 'pencil' }),
       draw: tr('Draw', { context: 'pencil' }),
     })[k];
+};
+/** The name of a list of marks, for who hears the page. */
+export const useWhoseName = () => {
+  const tr = useT();
+  return (w: Whose): string => ({ band: tr('The band’s marks'), unsent: tr('Not sent to the band'), mine: tr('My pencil') })[w];
 };
