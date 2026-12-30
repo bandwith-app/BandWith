@@ -718,7 +718,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "plano de escenario", "lista de canales", "canales", "backline", "enlace para el local", "quién trae qué"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí el botón de abajo lleva a los admins al próximo pendiente, con su nombre encima: **Preparar**, **Compartir enlace** o **Ver la respuesta**." },
+        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**. Para los admins, el próximo pendiente es la tarjeta de arriba, con su plano de escenario, y el botón de abajo, bajo el nombre del concierto, hace lo que toca: **Preparar**, **Compartir enlace** o **Ver la respuesta**. Los demás conciertos son filas: toca una para abrir su rider." },
         { type: "p", text: "Un concierto nuevo parte del rider de la banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para quién oye qué en el escenario, ver [[monitor-mixes]]. Un dibujo nuevo hecho con la formación pone a cada uno en su sitio habitual, con un icono y su nombre, y un monitor de suelo justo delante de cada músico, salvo de quien va con in-ears en las mezclas de monitor de la banda. Un músico que añades trae uno, y se lo lleva al quitarlo." },
         {
           type: "steps",
@@ -766,6 +766,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Rider y escenario es una pestaña propia del concierto, organizada como un tablero. En el editor se puede preparar antes de crear el concierto." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "En la página **Riders y escenario** cada concierto es una fila a la izquierda, y el que eliges está a la derecha con su plano de escenario y su botón." },
           ],
         },
         { type: "note", tone: "tip", text: "Sin señal, el rider y el plano de escenario ya abiertos se siguen leyendo, y los admins pueden cambiarlos: **Guardado en este dispositivo, se envía cuando vuelvas a tener conexión.** Si otro admin cambió el mismo escenario mientras tanto, ábrelo y elige qué conservar. Comparte el rider cuando tus cambios se hayan enviado." },
@@ -1036,7 +1037,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Prepáralo (admins)",
           items: [
-            "En la página **Banda**, toca **Riders y escenario** y luego **Rider de la banda** en **Para cada concierto**. (También está en **Precios y presupuestos** › **Viaje y sonido**: **ABRIR RIDER DE LA BANDA**.)",
+            "En la página **Banda**, toca **Riders y escenario** y luego **Rider de la banda** en **Para cada concierto**. (También está en **Precios y presupuestos** › **Viaje y sonido**: **ABRIR RIDER DE LA BANDA**.) Con dos columnas, toca **Abrir** a la derecha.",
             "Móntalo como el rider de un concierto: el plano de escenario, la lista de canales, las mezclas de monitores y quién trae qué ([[rider-and-stage]], [[monitor-mixes]]). Si aún no hay nada guardado, BandWith propone un escenario a partir de los miembros de la banda: revísalo y guárdalo.",
             "Junto a **HOSPITALIDAD Y NOTAS**, toca **EDITAR** y escribe lo que pides siempre: comidas, camerino, aparcamiento, montaje. Toca **GUARDAR**. El documento de rider nuevo de un concierto empieza con este texto.",
           ],
@@ -1399,7 +1400,7 @@ const gigs: AreaText = {
             "Toca la línea para abrir el concierto: cuándo, dónde, **Tu caché**, quién más toca y la setlist.",
             "Si ese día ya tienes algo, la app lo dice antes de que respondas.",
             "¿Te preguntan otra vez porque el concierto se ha movido? La página dice lo que había antes de que respondas (**Antes era …**).",
-            "Encima de la respuesta toca **¿A cuánto está?** y escribe desde dónde sales: desde entonces, cada concierto al que tienes que responder muestra tiempo y distancia, en coche y sin tráfico. La dirección se guarda solo en tu dispositivo y la banda no la ve; para calcular la ruta se envía a Google o a OpenStreetMap.",
+            "Debajo del lugar toca **¿A cuánto está?** y escribe desde dónde sales: desde entonces, cada concierto al que tienes que responder muestra tiempo y distancia, en coche y sin tráfico. La dirección se guarda solo en tu dispositivo y la banda no la ve; para calcular la ruta se envía a Google o a OpenStreetMap.",
             "En la barra de abajo, **¿Te apuntas?**, toca **Me apunto** o **No puedo**.",
           ],
         },
@@ -1647,8 +1648,8 @@ const gigs: AreaText = {
           items: [
             "En **Calendario**, toca **Archivo de eventos pasados** al final.",
             "Lee los indicadores de arriba: **Cobrado en {year}**, **Por cobrar** y **Tocados en {year}**.",
-            "Filtra con **Todo**, **Pagado** o **Sin pagar**.",
-            "Toca un evento para abrirlo.",
+            "Filtra con **Todo**, **Pagado por el cliente** o **Sin pagar por el cliente**. Los miembros ven en su lugar **Recibido** y **Aún no recibido**.",
+            "Toca un evento para abrirlo. Un ensayo semanal, o cualquier fecha que se repite, es una sola fila: tócala para ver sus noches.",
           ],
         },
         { type: "p", text: "Los eventos se agrupan por mes, el más reciente primero. Cada fila muestra la fecha, el título, el lugar y un estado: en los conciertos, **Pagado por el cliente** o **Sin pagar por el cliente** (admins) y **Recibido** o **Pendiente** (miembros); **Ensayo**, **Presupuesto** o **Borrador** en el resto. Los filtros de encima de la lista usan las mismas palabras; para los miembros, **Aún no recibido** reúne lo que se debe y lo que se ha enviado." },
@@ -1661,6 +1662,10 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un concierto guardado en otra moneda distinta de la de la banda nunca se suma a estas cifras: una línea debajo indica lo cobrado y lo que queda por cobrar en cada otra moneda." },
         { type: "p", text: "Un concierto pasa a ser pasado cuando acaba su día o, después de medianoche, cuando el show termina de verdad: hasta entonces está en Inicio, en la lista del Calendario y en su propia página, no aquí. Un concierto sin caché nunca dice **Sin pagar por el cliente**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "La lista se queda a la izquierda. A la derecha, al principio, está tu última fecha pasada, con **Abrir**; toca una fila para ver ese evento ahí." }],
+        },
       ],
     },
     {

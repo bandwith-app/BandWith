@@ -51,7 +51,7 @@ const people: AreaText = {
           rows: [
             { devices: ["duoLaptop"], text: "I tre contatori stanno nella metà superiore; l’elenco delle persone nella metà inferiore." },
             { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin), l’elenco e **Invita membro** in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
-            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita membro** accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita membro** accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall’inizio; tocca una riga per cambiarla." },
             { devices: ["android"], text: "Il gesto Indietro chiude prima la pagina della persona, poi Membri." },
           ],
         },
@@ -547,19 +547,20 @@ const people: AreaText = {
           title: "Ogni richiesta",
           items: [
             "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Gig finito**.",
-            "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
+            "I dati, uno per riga: **Quando** (gli orari, il carico e il soundcheck), **Dove**, **Suoni** e **Compenso offerto**. L’indirizzo compare dopo un sì. **Quanto dista?**, nella riga **Dove**, ti chiede una volta sola da dove parti, poi dice il tempo e la distanza in auto. Il tuo indirizzo resta sul dispositivo.",
             "Per rispondere: **Ci sono**, **Non so ancora** o **Non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
             "Dopo un sì: **Indicazioni**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti ai miei gig**.",
           ],
         },
-        { type: "p", text: "Le richieste aperte vengono prima; quelle chiuse sono sotto **Passate e chiuse**. Compaiono le richieste degli ultimi 30 giorni in poi. La riga in alto elenca le “Band che ti chiamano come sostituto”." },
+        { type: "p", text: "I gruppi, dall’alto: **In attesa della tua risposta**, **Prenotato**, **Altre risposte** e **Passate e chiuse**. La prima richiesta in attesa è in cima per intero, così rispondi subito. Le altre sono righe: un tocco apre la pagina della richiesta. Una riga dice anche quando la band ha bisogno di te: **Qualcosa è cambiato** o **Quando puoi provare?**. Compaiono le richieste degli ultimi 30 giorni in poi. Una riga elenca le “Band che ti chiamano come sostituto”." },
         { type: "p", text: "**Iscriviti ai miei gig** aggiunge un feed di calendario con i tuoi gig confermati con quella band. Segue ogni modifica e segna i gig annullati, così il tuo calendario resta aggiornato senza aprire BandWith." },
         { type: "shot", id: "people-deputy-gigs", caption: "Gig da sostituto: una richiesta di un’altra band in attesa di risposta." },
         {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand"], text: "Come schermata Home, la pagina del marchio BandWith sta sul primo schermo e le tue date sul secondo, come nell’accesso." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Con una band, le richieste sono righe a sinistra e una è aperta a destra, all’inizio la prima che aspetta te. Un tablet in verticale mostra una pagina alla volta, come un telefono." },
             { devices: ["duoLaptop"], text: "Come schermata Home in posizione laptop, l’intestazione resta nella metà alta e le tue richieste nella metà bassa. Mentre scrivi un messaggio, la casella resta in vista, sopra la tastiera o appena sopra la piega." },
           ],
         },
@@ -692,7 +693,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all’elenco; in verticale scorre sopra l’elenco da destra. In **Prossimo gig**, in orizzontale, lì si apre il gig con il suo kit." },
-            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco dell’attrezzatura è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. La pagina destra non è mai vuota: il kit del prossimo gig, un oggetto o un kit è aperto lì fin dall’inizio, come su un tablet in orizzontale." },
           ],
         },
       ],

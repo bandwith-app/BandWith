@@ -723,7 +723,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**: lì il pulsante in basso porta gli admin al prossimo da sistemare, con il suo nome sopra: **Prepara**, **Condividi link** o **Vedi la risposta**." },
+        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**. Per gli admin, il prossimo da sistemare è la scheda in cima, con la sua pianta del palco, e il pulsante in basso, sotto il nome del gig, fa il passo che serve: **Prepara**, **Condividi link** o **Vedi la risposta**. Gli altri gig sono righe: toccane una per aprire il suo rider." },
         { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]); un gig in solo parte invece dall’attrezzatura del suo musicista. Per chi sente cosa sul palco, vedi [[monitor-mixes]]. Un nuovo disegno fatto dalla formazione mette ognuno al suo posto abituale, con un’icona e il nome, e una spia subito davanti a ogni musicista, tranne a chi è in in-ear nei mix monitor della band. Un musicista che aggiungi ne porta una, e la toglie con sé quando lo rimuovi." },
         {
           type: "steps",
@@ -771,6 +771,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Rider e palco ha una scheda tutta sua nel gig, disposta come una bacheca. Nel composer si può preparare prima di creare il gig." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Nella pagina **Rider e palco** ogni gig è una riga a sinistra, e quello che scegli è a destra con la pianta del palco e il suo pulsante." },
           ],
         },
         { type: "note", tone: "tip", text: "Senza segnale, rider e stage plot già aperti si leggono ancora, e gli admin possono modificarli: **Salvato su questo dispositivo, viene inviato quando torni online.** Se intanto un altro admin ha cambiato lo stesso palco, aprilo e scegli cosa tenere. Condividi il rider quando le modifiche sono partite." },
@@ -1041,7 +1042,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Preparalo (admin)",
           items: [
-            "Nella pagina **Band**, tocca **Rider e palco**, poi **Rider della band** sotto **Per ogni gig**. (C’è anche in **Prezzi e preventivi** › **Viaggio e audio**: **APRI IL RIDER DELLA BAND**.)",
+            "Nella pagina **Band**, tocca **Rider e palco**, poi **Rider della band** sotto **Per ogni gig**. (C’è anche in **Prezzi e preventivi** › **Viaggio e audio**: **APRI IL RIDER DELLA BAND**.) Con due colonne, tocca **Apri** a destra.",
             "Costruiscilo come il rider di un gig: la pianta palco, l’input list, i mix monitor e chi porta cosa ([[rider-and-stage]], [[monitor-mixes]]). Se non c’è ancora niente di salvato, BandWith propone un palco a partire dai membri della band: controllalo e salvalo.",
             "Accanto a **OSPITALITÀ E NOTE**, tocca **MODIFICA** e scrivi le richieste di sempre: pasti, camerino, parcheggio, carico. Tocca **SALVA**. Il nuovo documento di rider di un gig parte da questo testo.",
           ],
@@ -1407,7 +1408,7 @@ const gigs: AreaText = {
             "Tocca la riga per aprire il gig: quando, dove, **Il tuo compenso**, chi altro suona e la scaletta.",
             "Se quel giorno hai già qualcosa, l’app lo dice prima che tu risponda.",
             "Te lo richiedono perché il gig è stato spostato? La pagina dice com’era prima che tu risponda (**Prima era …**).",
-            "Sopra la risposta tocca **Quanto dista?** e scrivi da dove parti: da quel momento ogni gig a cui devi rispondere mostra tempo e distanza, in auto e senza traffico. L’indirizzo è salvato solo sul tuo dispositivo e la band non lo vede; per calcolare il percorso va a Google o OpenStreetMap.",
+            "Sotto il luogo tocca **Quanto dista?** e scrivi da dove parti: da quel momento ogni gig a cui devi rispondere mostra tempo e distanza, in auto e senza traffico. L’indirizzo è salvato solo sul tuo dispositivo e la band non lo vede; per calcolare il percorso va a Google o OpenStreetMap.",
             "Nella barra in basso, **Ci sei?**, tocca **Ci sono** o **Non posso**.",
           ],
         },
@@ -1655,8 +1656,8 @@ const gigs: AreaText = {
           items: [
             "In **Calendario**, tocca **Archivio eventi passati** in fondo.",
             "Leggi le metriche in alto: **Incassato nel {year}**, **Ancora da incassare** e **Suonati nel {year}**.",
-            "Filtra con **Tutto**, **Pagato** o **Non pagato**.",
-            "Tocca un evento per aprirlo.",
+            "Filtra con **Tutto**, **Pagato dal cliente** o **Non pagato dal cliente**. I membri vedono invece **Ricevuto** e **Non ancora ricevuto**.",
+            "Tocca un evento per aprirlo. Una prova settimanale, o qualsiasi data che si ripete, è una riga sola: toccala per vedere le sue serate.",
           ],
         },
         { type: "p", text: "Gli eventi sono raggruppati per mese, dal più recente. Ogni riga mostra data, titolo, luogo e uno stato: per i gig **Pagato dal cliente** o **Non pagato dal cliente** (admin) e **Ricevuto** o **Da ricevere** (membri); **Prova**, **Preventivo** o **Bozza** per il resto. I filtri sopra l’elenco usano le stesse parole; per i membri, **Non ancora ricevuto** raccoglie quanto è dovuto e quanto è stato inviato." },
@@ -1669,6 +1670,10 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un gig salvato in una valuta diversa da quella della band non viene mai sommato a queste cifre: una riga sotto mostra cosa è entrato e cosa resta da incassare in ogni altra valuta." },
         { type: "p", text: "Un gig diventa passato quando il suo giorno è finito o, dopo mezzanotte, quando lo show finisce davvero: fino ad allora è nella Home, nell’elenco del Calendario e nella sua pagina, non qui. Un gig senza compenso non dice mai **Non pagato dal cliente**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "L’elenco resta a sinistra. A destra all’inizio c’è la tua ultima data passata, con **Apri**; tocca una riga per vedere lì quell’evento." }],
+        },
       ],
     },
     {

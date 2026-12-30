@@ -613,7 +613,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Le nom du groupe et la recherche restent sur la moitié du haut ; le reste défile sur celle du bas." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La page occupe toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; elle devient alors la colonne de la liste, avec ce que tu as ouvert à côté." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Ton profil (**Modifier le profil**) est ouvert à droite dès le départ. Touche une section : sa liste prend le côté gauche et ce qui est ouvert se trouve à droite." },
           ],
         },
       ],
@@ -712,7 +712,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand", "tablet"], text: "La liste reste sur la page de gauche et l’élément sélectionné, prêt à recevoir ta réponse, sur la page de droite." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "La liste reste à gauche et l’alerte que tu touches est à droite, prête à recevoir ta réponse. Tant que tu n’en as touché aucune, la droite montre celle qui attend ta réponse, sinon la plus récente, avec **Ouvrir**. La voir là ne la marque pas comme lue." },
             { devices: ["duoClosed", "duoBook", "duoLand", "duoLaptop"], text: "Le Retour du rail ferme les alertes. Tant qu’elles sont ouvertes, rien ne s’ouvre derrière : tu reviens là où tu étais." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’en-tête des alertes reste sur la moitié haute et la liste défile sur la moitié basse." },
           ],
@@ -1187,7 +1187,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Même mise en page qu’en portrait. Les écrans défilent d’un bloc quand le clavier laisse peu de place." },
             { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est fixée : une barre à gauche en paysage, en bas en portrait." },
             { devices: ["duoClosed"], text: "Le rail latéral remplace la barre d’onglets ainsi que le Retour et la Recherche de chaque écran." },
-            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; tant que tu n’as rien ouvert, la page de droite indique **Les détails s’ouvrent de ce côté.**, et sur l’accueil elle montre la prochaine date." },
+            { devices: ["duoBook"], text: "Listes sur la page de gauche, ce qui est ouvert à droite, dès le départ : le premier élément de la liste, ou comment commencer quand il n’y a rien à ouvrir. Sur l’accueil, la page de droite montre la prochaine date." },
             { devices: ["duoLaptop"], text: "Le contenu à consulter d’un coup d’œil sur le Display, toutes les commandes sur le Deck, rien à cheval sur la charnière." },
             { devices: ["duoLand"], text: "Deux pages égales sur l’écran ouvert, comme le livre." },
             { devices: ["android"], text: "Retour suit les couches de l’app ; Retour sur l’accueil affiche **Touche encore pour quitter**." },
@@ -1230,8 +1230,8 @@ const basics: AreaText = {
             "En paysage (ou en portrait sur les grandes tablettes à partir de 960 px), les listes se placent dans une colonne à gauche (320–420 px) et l’élément ouvert occupe le reste. Ta sélection reste surlignée dans la liste.",
             "Les onglets sont fixés, avec icônes et libellés : une barre le long du bord gauche en paysage, une barre en bas en portrait. Rien ne passe dessous.",
             "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage.",
-            "La page Groupe, les alertes et les autres hubs occupent toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; ils se replient alors dans la colonne de liste.",
-            "**Membres**, **Répertoire**, **Contrats & docs** et **Matériel** partagent la même mise en page. En paysage, deux colonnes : à gauche le titre, les onglets avec leur compteur, la recherche, qui reste visible quand tu fais défiler, la liste et, en bas, le bouton au simple contour pour ajouter ; à droite ce qui est ouvert, avec sa ligne marquée et son propre bouton principal en citron vert. Un élément est ouvert dès le départ. Sur un ordinateur, c’est pareil. En portrait : les onglets sont en haut, la liste prend toute la largeur et l’élément ouvert glisse par-dessus depuis la droite, la liste assombrie derrière.",
+            "Le côté droit n’est jamais vide. Quand rien n’est ouvert, il dit comment continuer : **Chat** affiche **Commence une discussion**, les alertes montrent celle à regarder d’abord et les événements passés le dernier. Une liste vide, ou qui ne s’est pas chargée, y est aussi signalée.",
+            "Toutes les sections de la page **Groupe** fonctionnent de la même façon, tout comme **Chat**, les alertes, les événements passés, les devis et les listes de tâches. En paysage, deux colonnes : à gauche le titre, la recherche, qui reste visible quand tu fais défiler, les onglets avec leur compteur, la liste et, en bas, le bouton au simple contour pour ajouter ; à droite ce qui est ouvert, avec sa ligne marquée et son propre bouton principal en citron vert. Il y a quelque chose dès le départ, et toucher une ligne ne change que le côté droit. Sur un ordinateur, c’est pareil. En portrait, une page à la fois : la liste prend toute la largeur et ce que tu ouvres vient par-dessus.",
             "Nouveau concert, nouvelle répétition et nouveau devis s’ouvrent sur un seul écran : les mêmes lignes que sur le téléphone, en colonnes, avec un aperçu à côté. L’enregistrement se fait exactement comme sur le téléphone.",
             "Sur un grand écran, à partir de 1400 px de large, un chat d’événement a une troisième colonne avec les détails de l’événement, à lire pendant que tu écris.",
             "Avec un clavier physique, Échap ferme la couche du dessus. Dans ces listes, les flèches haut et bas passent d’une ligne à l’autre et Entrée en ouvre une.",
@@ -1254,7 +1254,7 @@ const basics: AreaText = {
           title: "Le rail, de haut en bas",
           items: [
             "Les onglets : **Accueil**, **Calendrier**, **Créer** et **Chat**. Ils se masquent quand une page plein écran est ouverte.",
-            "Retour, puis les actions de l’écran en cours (fermer un nouveau concert, **Nouvelle discussion**, **Ouvrir Live** ou **Répéter**), puis Recherche.",
+            "Retour, puis les actions de l’écran en cours (fermer un nouveau concert, **Ouvrir Live** ou **Répéter**), puis Recherche. **Nouvelle discussion** reste écrit en toutes lettres, en haut de la page Chat.",
             "Ton profil, qui ouvre la page Groupe par-dessus n’importe quel écran (**Ouvrir le profil**).",
           ],
         },
@@ -1271,7 +1271,7 @@ const basics: AreaText = {
       keywords: ["duo", "livre", "deux pages", "double écran", "étendu"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Sur les autres écrans, tant que tu n’as rien ouvert, elle indique **Les détails s’ouvrent de ce côté.** ou, dans les discussions, **Touche une discussion pour la lire ici.**" },
+        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et ce qui est ouvert sur celle de droite, dès le premier instant. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Quand il n’y a rien à ouvrir, elle dit comment commencer : dans Chat, **Commence une discussion**." },
         {
           type: "list",
           title: "Exemples",
@@ -1281,7 +1281,7 @@ const basics: AreaText = {
             "Changer de groupe : la feuille s’ouvre sur la page de droite, à côté de l’accueil.",
             "Un nouveau concert montre le concert tel qu’il sera enregistré sur la page de gauche pendant que tu tapes ; un nouveau devis montre le devis tel que le client le lira.",
             "Inscription et accueil : la page de marque avec les étapes nommées à gauche.",
-            "**Membres**, **Contrats & docs** et **Matériel** : la page de gauche contient l’en-tête, la recherche avec le seul bouton principal à côté, les onglets, les filtres et la liste. La page de droite montre l’élément ouvert, ou une courte légende tant que rien n’est ouvert.",
+            "Toutes les sections de la page **Groupe** : la page de gauche contient l’en-tête, la recherche avec le seul bouton principal à côté, les onglets, les filtres et la liste. Sur la page de droite, un élément est ouvert dès le départ ; toucher une ligne ne change que cette page.",
           ],
         },
         { type: "p", text: "Le rail latéral reste dans la colonne système, comme en position fermée." },

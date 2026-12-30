@@ -613,7 +613,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Der Name der Band und die Suche bleiben auf der oberen Hälfte, der Rest scrollt auf der unteren." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Die Seite nimmt das ganze Fenster ein, bis du etwas öffnest; dann wird sie zur Listenspalte und das Geöffnete steht daneben." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Dein Profil (**Profil bearbeiten**) ist rechts von Anfang an offen. Tippe auf einen Bereich: Seine Liste nimmt die linke Seite ein, und rechts steht, was offen ist." },
           ],
         },
       ],
@@ -712,7 +712,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand", "tablet"], text: "Die Liste bleibt auf der linken Seite, der ausgewählte Eintrag steht zum Beantworten auf der rechten." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Die Liste bleibt links, und was du antippst, steht rechts, bereit für deine Antwort. Bis du etwas antippst, zeigt die rechte Seite die Mitteilung, die auf deine Antwort wartet, sonst die neueste, mit **Öffnen**. Dort gesehen gilt sie noch nicht als gelesen." },
             { devices: ["duoClosed", "duoBook", "duoLand", "duoLaptop"], text: "Zurück in der Leiste schließt den Posteingang. Solange er offen ist, öffnet sich nichts dahinter, du landest also wieder dort, wo du warst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung bleibt die Kopfzeile des Posteingangs in der oberen Hälfte, die Liste scrollt in der unteren." },
           ],
@@ -1187,7 +1187,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Dasselbe Layout wie im Hochformat. Lässt die Tastatur wenig Platz, scrollt der Bildschirm als Ganzes." },
             { devices: ["tablet"], text: "Liste und Detail nebeneinander; Fenster werden zu zentrierten Karten; die Navigation ist angedockt: eine Leiste links im Querformat, unten im Hochformat." },
             { devices: ["duoClosed"], text: "Die seitliche Leiste ersetzt die Tab-Leiste sowie Zurück und Suche auf jedem Bildschirm." },
-            { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; bis du etwas öffnest, zeigt die rechte Seite **Details öffnen sich auf dieser Seite.**, auf Start den nächsten Termin." },
+            { devices: ["duoBook"], text: "Listen auf der linken Seite, was offen ist, rechts, von Anfang an: der erste Eintrag der Liste oder, wenn es nichts zu öffnen gibt, wie du anfängst. Auf Start zeigt die rechte Seite den nächsten Termin." },
             { devices: ["duoLaptop"], text: "Inhalte zum schnellen Ablesen auf dem Display, alle Bedienelemente auf dem Deck, nichts über dem Falz." },
             { devices: ["duoLand"], text: "Zwei gleich große Seiten über das ganze aufgeklappte Display, wie bei Buch." },
             { devices: ["android"], text: "Zurück folgt den Ebenen der App; Zurück auf Start fragt **Zum Beenden erneut tippen**." },
@@ -1230,8 +1230,8 @@ const basics: AreaText = {
             "Im Querformat (oder im Hochformat auf großen Tablets ab 960 px) stehen Listen in einer Spalte links (320–420 px), und was du öffnest, füllt den Rest. Deine Auswahl bleibt in der Liste hervorgehoben.",
             "Die Tabs sind angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter.",
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
-            "Die Seite Band, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
-            "**Mitglieder**, **Repertoire**, **Verträge & Docs** und **Equipment** haben dasselbe Layout. Im Querformat zwei Spalten: links der Titel, die Tabs mit ihren Zählern, die Suche, die beim Scrollen stehen bleibt, die Liste und am Fuß der Button nur mit Rahmen zum Hinzufügen; rechts das, was offen ist, mit markierter Zeile und eigenem Hauptbutton in Limettengrün. Etwas ist von Anfang an offen. Am Computer ist es genauso. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt.",
+            "Die rechte Seite ist nie leer. Ist nichts offen, sagt sie, wie es weitergeht: Im **Chat** steht **Starte eine Unterhaltung**, der Posteingang zeigt die Mitteilung, die du zuerst ansehen solltest, und die vergangenen Termine den letzten. Auch eine leere oder nicht geladene Liste wird dort gemeldet.",
+            "Alle Bereiche der Seite **Band** funktionieren gleich, ebenso **Chat**, der Posteingang, vergangene Termine, Angebote und To-do-Listen. Im Querformat zwei Spalten: links der Titel, die Suche, die beim Scrollen stehen bleibt, die Tabs mit ihren Zählern, die Liste und am Fuß der Button nur mit Rahmen zum Hinzufügen; rechts das, was offen ist, mit markierter Zeile und eigenem Hauptbutton in Limettengrün. Dort steht von Anfang an etwas, und ein Tippen ändert nur die rechte Seite. Am Computer ist es genauso. Im Hochformat eine Seite nach der anderen: Die Liste nimmt die ganze Breite ein, und was du öffnest, legt sich darüber.",
             "Neuer Gig, neue Probe und neues Angebot öffnen sich auf einem Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Vorschau. Gespeichert wird genau wie auf dem Handy.",
             "Auf einem großen Bildschirm, ab 1400 px Breite, hat ein Event-Chat eine dritte Spalte mit den Details des Termins, zum Lesen beim Schreiben.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene. In diesen Listen springen die Pfeiltasten hoch und runter von Zeile zu Zeile, und Enter öffnet eine.",
@@ -1254,7 +1254,7 @@ const basics: AreaText = {
           title: "Die Leiste von oben nach unten",
           items: [
             "Die Tabs: **Start**, **Kalender**, **Erstellen** und **Chat**. Sie verschwinden, solange eine Vollbildseite offen ist.",
-            "Zurück, dann die eigenen Aktionen des aktuellen Bildschirms (Schließen eines neuen Gigs, **Neuer Chat**, **Live öffnen** oder **Proben**), dann Suche.",
+            "Zurück, dann die eigenen Aktionen des aktuellen Bildschirms (Schließen eines neuen Gigs, **Live öffnen** oder **Proben**), dann Suche. **Neuer Chat** bleibt ausgeschrieben, oben auf der Seite Chat.",
             "Dein Profil, das die Seite Band über jedem Bildschirm öffnet (**Profil öffnen**).",
           ],
         },
@@ -1271,7 +1271,7 @@ const basics: AreaText = {
       keywords: ["Duo", "Buch", "zwei Seiten", "Dual-Screen", "aufgeklappt"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was du öffnest, steht rechts. Auf Start zeigt die rechte Seite den nächsten Termin und was sich geändert hat. Auf den anderen Bildschirmen zeigt sie, bis du etwas öffnest, **Details öffnen sich auf dieser Seite.** oder im Chat **Tippe auf einen Chat, um ihn hier zu lesen.**" },
+        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was offen ist, steht rechts, vom ersten Moment an. Auf Start zeigt die rechte Seite den nächsten Termin und was sich geändert hat. Gibt es nichts zu öffnen, sagt sie, wie du anfängst: im Chat **Starte eine Unterhaltung**." },
         {
           type: "list",
           title: "Beispiele",
@@ -1281,7 +1281,7 @@ const basics: AreaText = {
             "Band wechseln: Das Fenster öffnet sich auf der rechten Seite neben Start.",
             "Ein neuer Gig zeigt links den Gig so, wie er gespeichert wird, während du tippst; ein neues Angebot zeigt das Angebot so, wie der Kunde es liest.",
             "Registrierung und Einrichtung: links die Markenseite mit den benannten Schritten.",
-            "**Mitglieder**, **Verträge & Docs** und **Equipment**: Die linke Seite enthält Kopfzeile, Suche mit dem einen Hauptbutton daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt, was du öffnest, oder einen kurzen Hinweis, solange nichts geöffnet ist.",
+            "Alle Bereiche der Seite **Band**: Die linke Seite enthält Kopfzeile, Suche mit dem einen Hauptbutton daneben, die Tabs, die Filter und die Liste. Rechts ist von Anfang an ein Eintrag offen; ein Tippen auf eine Zeile ändert nur diese Seite.",
           ],
         },
         { type: "p", text: "Die seitliche Leiste bleibt in der Systemspalte, wie im zugeklappten Zustand." },

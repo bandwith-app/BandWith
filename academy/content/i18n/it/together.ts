@@ -634,20 +634,20 @@ const together: AreaText = {
           type: "list",
           items: [
             "Filtra con **TUTTO**, **DIRETTE**, **BAND** o **EVENTI**. Ogni filtro mostra il proprio numero di non letti.",
-            "Le chat con messaggi non letti vengono prima. Una riga mostra il nome (“ · Band” per la chat della band), l’orario, l’ultimo messaggio e il numero di non letti oppure le spunte del tuo ultimo messaggio.",
+            "Le chat con messaggi non letti vengono prima. Una riga mostra il nome, l’orario, l’ultimo messaggio e il numero di non letti oppure le spunte del tuo ultimo messaggio. Sotto c’è di cosa parla la chat: **Band**, oppure il tipo e il giorno dell’evento.",
             "Ogni band di cui fai parte ha la sua chat della band nell’elenco fin dall’inizio, anche prima che qualcuno scriva (“Saluta la band”): toccala per aprirla.",
             "Se fai parte di due o più band, una riga mostra anche a quale band appartiene.",
             "Un pallino verde su una chat diretta significa che quella persona è online.",
             "Scrivi almeno due lettere in **Cerca chat…** per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in **CHAT**, **PERSONE** e **MESSAGGI**. Tocca un messaggio per aprire la sua chat a quel messaggio, evidenziato, anche se è molto indietro. Tocca **Cancella ricerca** per tornare indietro. Se non c’è nessun risultato la pagina te lo dice, e **Cancella** svuota la ricerca.",
             "Scorri una chat verso sinistra e tocca **Rimuovi** per toglierla dal tuo elenco. Gli altri tengono la conversazione ([[delete-a-chat]]).",
-            "Inizia una nuova chat con il pulsante a matita (**Nuova chat**) in alto ([[start-a-chat]]).",
+            "Inizia una nuova chat con **Nuova chat** in alto ([[start-a-chat]]). Se non ci sono ancora chat, la pagina stessa è **Inizia una conversazione**.",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "L’elenco delle chat con i filtri per tipo." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "L’elenco e la conversazione aperta stanno affiancati; la chat aperta è evidenziata nell’elenco." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "L’elenco resta a sinistra e la chat che tocchi si apre a destra, con la sua riga evidenziata. Finché non ne tocchi una, a destra c’è **Inizia una conversazione**: **Un compagno di band**, **Tutta la band**, **Chi suona in un gig** e **Nuova chat**." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Su un telefono a doppio schermo il campo di ricerca si trova nella barra laterale." },
           ],
         },
@@ -670,7 +670,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Chat**, tocca il pulsante a matita (**Nuova chat**) in alto.",
+            "In **Chat**, tocca **Nuova chat** in alto. Su un tablet in orizzontale, un computer o un telefono a doppio schermo aperto, senza chat aperte, è il pulsante grande a destra.",
             "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**. Il foglio si apre su **BAND**.",
             "Cerca una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
             "Tocca la riga: la chat si apre.",
@@ -795,12 +795,12 @@ const together: AreaText = {
           type: "devices",
           rows: [
             {
-              devices: ["tablet", "duoBook", "duoLand"],
+              devices: ["tablet", "web", "duoBook", "duoLand"],
               text: "Su uno schermo grande (largo almeno 1400 px) o su un telefono a doppio schermo aperto, un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "La chat di un evento con la striscia dell’evento. Su un tablet, accanto c’è il pannello laterale." },
+        { type: "shot", id: "shot-event-chat", caption: "La chat di un evento con la striscia dell’evento. Su uno schermo largo, accanto c’è il pannello laterale." },
         {
           type: "note",
           tone: "tip",

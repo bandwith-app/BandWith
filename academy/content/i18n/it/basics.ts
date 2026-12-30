@@ -613,7 +613,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Il nome della band e la ricerca restano nella metà superiore; il resto scorre in quella inferiore." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La pagina occupa tutta la finestra finché non apri qualcosa; poi diventa la colonna dell’elenco e quello che hai aperto sta accanto." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Il tuo profilo (**Modifica profilo**) è aperto a destra fin dall’inizio. Tocca una sezione: il suo elenco prende il lato sinistro e ciò che è aperto sta a destra." },
           ],
         },
       ],
@@ -712,7 +712,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand", "tablet"], text: "L’elenco resta sulla pagina sinistra e la notifica selezionata, pronta per la risposta, è sulla pagina destra." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "L’elenco resta a sinistra e la notifica che tocchi è a destra, pronta per la risposta. Finché non ne tocchi una, a destra c’è quella che aspetta la tua risposta, altrimenti la più recente, con **Apri**. Vederla lì non la segna come letta." },
             { devices: ["duoClosed", "duoBook", "duoLand", "duoLaptop"], text: "Indietro nella barra laterale chiude le notifiche. Mentre sono aperte non si apre niente dietro, così torni dov’eri." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’intestazione delle notifiche resta nella metà alta e l’elenco scorre nella metà bassa." },
           ],
@@ -1187,7 +1187,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Stesso layout del verticale. Le schermate scorrono come un blocco unico quando la tastiera lascia poco spazio." },
             { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è ancorata: una barra a sinistra in orizzontale, in basso in verticale." },
             { devices: ["duoClosed"], text: "La barra laterale sostituisce la barra delle schede e Indietro e Cerca di ogni schermata." },
-            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; finché non apri qualcosa la pagina destra dice **I dettagli si aprono su questo lato.**, e nella Home mostra la prossima data." },
+            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, ciò che è aperto a destra, fin dall’inizio: il primo elemento dell’elenco, o come cominciare quando non c’è niente da aprire. Nella Home la pagina destra mostra la prossima data." },
             { devices: ["duoLaptop"], text: "I contenuti da guardare sul Display, tutti i comandi sul Deck, niente a cavallo della piega." },
             { devices: ["duoLand"], text: "Due pagine uguali su tutto il display aperto, come a libro." },
             { devices: ["android"], text: "Indietro segue i livelli dell’app; Indietro nella Home chiede **Tocca di nuovo per uscire**." },
@@ -1230,8 +1230,8 @@ const basics: AreaText = {
             "In orizzontale (o in verticale sui tablet grandi, da 960 px), gli elenchi stanno in una colonna a sinistra (320–420 px) e l’elemento che apri occupa il resto. La tua selezione resta evidenziata nell’elenco.",
             "Le schede sono ancorate, con icone ed etichette: una barra lungo il bordo sinistro in orizzontale, una barra in basso in verticale. Niente finisce sotto.",
             "I fogli si aprono come schede centrate, senza maniglia. **Crea** si apre come popover sopra il suo pulsante in verticale, accanto alla barra in orizzontale.",
-            "La pagina Band, le notifiche e le altre sezioni principali occupano tutta la finestra finché non apri qualcosa; poi si spostano nella colonna dell’elenco.",
-            "**Membri**, **Repertorio**, **Contratti & doc** e **Attrezzatura** hanno lo stesso layout. In orizzontale, due colonne: a sinistra il titolo, le schede con i loro conteggi, la ricerca, che resta mentre scorri, l’elenco e, in fondo, il pulsante con il solo contorno per aggiungere; a destra ciò che è aperto, con la sua riga evidenziata e il suo pulsante principale in lime. Uno è aperto fin dall’inizio. Su un computer è uguale. In verticale: le schede stanno in alto, l’elenco occupa tutta la larghezza e l’elemento che apri scorre sopra da destra, con l’elenco attenuato dietro.",
+            "Il lato destro non è mai vuoto. Se non c’è niente di aperto dice come andare avanti: **Chat** dice **Inizia una conversazione**, le notifiche mostrano quella da guardare per prima e gli eventi passati l’ultimo. Lì si legge anche se un elenco è vuoto o non si è caricato.",
+            "Tutte le sezioni della pagina **Band** funzionano allo stesso modo, e così **Chat**, le notifiche, gli eventi passati, i preventivi e le checklist. In orizzontale, due colonne: a sinistra il titolo, la ricerca, che resta mentre scorri, le schede con i loro conteggi, l’elenco e, in fondo, il pulsante con il solo contorno per aggiungere; a destra ciò che è aperto, con la sua riga evidenziata e il suo pulsante principale in lime. C’è qualcosa fin dall’inizio, e un tocco cambia solo il lato destro. Su un computer è uguale. In verticale, una pagina alla volta: l’elenco occupa tutta la larghezza e ciò che apri ci va sopra.",
             "Nuovo gig, nuova prova e nuovo preventivo si aprono in un’unica schermata: le stesse righe del telefono, in colonne, con accanto un’anteprima. Si salva esattamente come sul telefono.",
             "Su uno schermo grande, largo almeno 1400 px, la chat di un evento ha una terza colonna con i dettagli dell’evento, da leggere mentre scrivi.",
             "Con una tastiera fisica, Esc chiude il livello in cima. In quegli elenchi le frecce su e giù passano da una riga all’altra e Invio ne apre una.",
@@ -1254,7 +1254,7 @@ const basics: AreaText = {
           title: "La barra laterale, dall’alto in basso",
           items: [
             "Le schede: **Home**, **Calendario**, **Crea** e **Chat**. Si nascondono mentre è aperta una pagina a schermo intero.",
-            "Indietro, poi le azioni della schermata attuale (la chiusura di un nuovo gig, **Nuova chat**, **Apri Live** o **In prova**), poi Cerca.",
+            "Indietro, poi le azioni della schermata attuale (la chiusura di un nuovo gig, **Apri Live** o **In prova**), poi Cerca. **Nuova chat** resta scritto per intero, in alto nella pagina Chat.",
             "Il tuo profilo, che apre la pagina Band sopra qualsiasi schermata (**Apri profilo**).",
           ],
         },
@@ -1271,7 +1271,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "due pagine", "doppio schermo", "esteso"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Nelle altre schermate, finché non apri qualcosa, dice **I dettagli si aprono su questo lato.** o, in Chat, **Tocca una chat per leggerla qui.**" },
+        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e ciò che è aperto è a destra, fin dal primo momento. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Quando non c’è niente da aprire dice come cominciare: in Chat, **Inizia una conversazione**." },
         {
           type: "list",
           title: "Esempi",
@@ -1281,7 +1281,7 @@ const basics: AreaText = {
             "Cambia band: il foglio si apre sulla pagina destra accanto alla Home.",
             "Un nuovo gig mostra a sinistra il gig come verrà salvato mentre scrivi; quella del preventivo mostra il preventivo come lo leggerà il cliente.",
             "Registrazione e configurazione iniziale: la pagina del marchio con i nomi dei passaggi a sinistra.",
-            "**Membri**, **Contratti & doc** e **Attrezzatura**: la pagina sinistra contiene l’intestazione, la ricerca con l’unico pulsante principale accanto, le schede, i filtri e l’elenco. La pagina destra mostra l’elemento che apri, oppure una breve didascalia finché non apri niente.",
+            "Tutte le sezioni della pagina **Band**: la pagina sinistra contiene l’intestazione, la ricerca con l’unico pulsante principale accanto, le schede, i filtri e l’elenco. Nella pagina destra un elemento è aperto fin dall’inizio; toccare una riga cambia solo quella pagina.",
           ],
         },
         { type: "p", text: "La barra laterale resta nella colonna di sistema, come da chiuso." },

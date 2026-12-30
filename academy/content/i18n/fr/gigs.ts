@@ -723,7 +723,7 @@ const gigs: AreaText = {
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : le bouton du bas y mène les admins à la prochaine à traiter, dont le nom est au-dessus : **Préparer**, **Partager le lien** ou **Voir la réponse**." },
+        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène**. Pour les admins, la prochaine à traiter est la carte du haut, avec son plan de scène, et le bouton du bas, sous le nom du concert, fait l’étape suivante : **Préparer**, **Partager le lien** ou **Voir la réponse**. Les autres concerts sont des lignes : touche-en une pour ouvrir sa fiche." },
         { type: "p", text: "Un nouveau concert part de la fiche du groupe, quand le groupe en a une ([[band-rider]]) ; un concert solo part du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]. Un nouveau dessin fait à partir de la formation met chacun à sa place habituelle, avec une icône et son nom, et un retour juste devant chaque musicien, sauf ceux en in-ears dans les mixes retour du groupe. Un musicien ajouté en apporte un, et l’emporte quand on le retire." },
         {
           type: "steps",
@@ -771,6 +771,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Fiche technique et scène a son propre onglet dans le concert, présenté comme un tableau. Dans l’éditeur, elle peut être préparée avant la création du concert." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Dans la page **Fiches techniques et scène**, chaque concert est une ligne à gauche, et celui que tu choisis est à droite avec son plan de scène et son bouton." },
           ],
         },
         { type: "note", tone: "tip", text: "Sans réseau, la fiche technique et le plan de scène déjà ouverts restent lisibles, et les admins peuvent les modifier : **Enregistré sur cet appareil, envoyé dès que le réseau revient.** Si un autre admin a changé la même scène entre-temps, ouvre-la et choisis quoi garder. Partage la fiche technique une fois tes changements envoyés." },
@@ -1041,7 +1042,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "La préparer (admins)",
           items: [
-            "Sur la page **Groupe**, touche **Fiches techniques et scène**, puis **Fiche technique du groupe** sous **Pour chaque concert**. (Elle est aussi dans **Tarifs et devis** › **Trajet et son** : **OUVRIR LA FICHE DU GROUPE**.)",
+            "Sur la page **Groupe**, touche **Fiches techniques et scène**, puis **Fiche technique du groupe** sous **Pour chaque concert**. (Elle est aussi dans **Tarifs et devis** › **Trajet et son** : **OUVRIR LA FICHE DU GROUPE**.) Avec deux colonnes, touche **Ouvrir** à droite.",
             "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
             "À côté de **ACCUEIL & NOTES**, touche **MODIFIER** et écris tes demandes habituelles : repas, loge, parking, chargement. Touche **ENREGISTRER**. Le document de fiche technique d’un nouveau concert commence par ce texte.",
           ],
@@ -1407,7 +1408,7 @@ const gigs: AreaText = {
             "Touche la ligne pour ouvrir le concert : quand, où, **Ton cachet**, qui d’autre joue et la setlist.",
             "Si tu as déjà quelque chose ce jour-là, l’app le dit avant que tu répondes.",
             "On te redemande parce que le concert a bougé ? La page dit ce que c’était avant que tu répondes (**Avant : …**).",
-            "Au-dessus de la réponse, touche **C’est loin ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans trafic. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
+            "Sous le lieu, touche **C’est loin ?** et écris d’où tu pars : ensuite, chaque concert qui attend ta réponse affiche le temps et la distance, en voiture et sans trafic. L’adresse est enregistrée uniquement sur ton appareil et le groupe ne la voit pas ; pour calculer l’itinéraire, elle est envoyée à Google ou à OpenStreetMap.",
             "Dans la barre du bas, **Tu viens ?**, touche **Je viens** ou **Je ne peux pas**.",
           ],
         },
@@ -1655,8 +1656,8 @@ const gigs: AreaText = {
           items: [
             "Sur **Calendrier**, touche **Archives des événements** en bas.",
             "Lis les chiffres en haut : **Encaissé en {year}**, **Encore à encaisser** et **Joués en {year}**.",
-            "Filtre avec **Tout**, **Payé** ou **Non payé**.",
-            "Touche un événement pour l’ouvrir.",
+            "Filtre avec **Tout**, **Payé par le client** ou **Non payé par le client**. Les membres voient à la place **Reçu** et **Pas encore reçu**.",
+            "Touche un événement pour l’ouvrir. Une répétition hebdomadaire, ou toute date qui se répète, tient sur une seule ligne : touche-la pour voir ses soirées.",
           ],
         },
         { type: "p", text: "Les événements sont regroupés par mois, du plus récent au plus ancien. Chaque ligne montre la date, le titre, le lieu et un état : pour les concerts, **Payé par le client** ou **Non payé par le client** (admins) et **Reçu** ou **Dû** (membres) ; **Répétition**, **Devis** ou **Brouillon** pour le reste. Les filtres au-dessus de la liste utilisent les mêmes mots ; pour les membres, **Pas encore reçu** réunit ce qui est dû et ce qui a été envoyé." },
@@ -1669,6 +1670,10 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Un concert enregistré dans une autre devise que celle du groupe n’est jamais ajouté à ces chiffres : une ligne en dessous indique ce qui est encaissé et ce qui reste à encaisser dans chaque autre devise." },
         { type: "p", text: "Un concert devient passé quand sa journée est terminée ou, après minuit, quand il finit vraiment : d’ici là il est sur l’accueil, dans la liste du calendrier et sur sa propre page, pas ici. Un concert sans cachet n’affiche jamais **Non payé par le client**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "La liste reste à gauche. À droite, au départ, il y a ta dernière date passée, avec **Ouvrir** ; touche une ligne pour voir cet événement au même endroit." }],
+        },
       ],
     },
     {

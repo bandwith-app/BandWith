@@ -723,7 +723,7 @@ const gigs: AreaText = {
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist; darüber steht, welcher: **Vorbereiten**, **Link teilen** oder **Antwort ansehen**." },
+        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**. Für Admins ist der nächste, bei dem etwas zu tun ist, die Karte ganz oben, mit seinem Bühnenplan, und der Button unten, unter dem Namen des Gigs, macht den nächsten Schritt: **Vorbereiten**, **Link teilen** oder **Antwort ansehen**. Die anderen Gigs sind Zeilen: Tippe auf eine, um ihren Rider zu öffnen." },
         { type: "p", text: "Ein neuer Gig beginnt mit dem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig beginnt mit dem Setup seines Musikers. Wer was auf der Bühne hört, steht unter [[monitor-mixes]]. Eine neue Zeichnung aus der Besetzung stellt jeden an seinen üblichen Platz, mit Symbol und Namen, und einen Wedge direkt vor jede Person, außer wer in den Monitor-Mixes der Band In-Ear hört. Wen du hinzufügst, bringt einen mit und nimmt ihn beim Entfernen wieder weg." },
         {
           type: "steps",
@@ -771,6 +771,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Rider & Bühne ist ein eigener Tab im Gig, als Board angelegt. Im Editor lässt sich alles vorbereiten, bevor der Gig erstellt ist." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Auf der Seite **Rider & Bühne** ist jeder Gig links eine Zeile, und der gewählte steht rechts mit Bühnenplan und Button." },
           ],
         },
         { type: "note", tone: "tip", text: "Ohne Empfang bleiben schon geöffnete Rider und Bühnenpläne lesbar, und Admins können sie weiter ändern: **Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.** Hat inzwischen ein anderer Admin dieselbe Bühne geändert, öffne sie und wähle, was bleibt. Teile den Rider, wenn deine Änderungen gesendet sind." },
@@ -1041,7 +1042,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Einrichten (Admins)",
           items: [
-            "Tippe auf der Seite **Band** auf **Rider & Bühne**, dann unter **Für jeden Gig** auf **Band-Rider**. (Er ist auch unter **Preise & Angebote** › **Anfahrt & Ton**: **BAND-RIDER ÖFFNEN**.)",
+            "Tippe auf der Seite **Band** auf **Rider & Bühne**, dann unter **Für jeden Gig** auf **Band-Rider**. (Er ist auch unter **Preise & Angebote** › **Anfahrt & Ton**: **BAND-RIDER ÖFFNEN**.) Bei zwei Spalten tippe rechts auf **Öffnen**.",
             "Bau ihn wie den Rider eines Gigs: Bühnenplan, Kanalliste, Monitor-Mixe und „Wer bringt was“ ([[rider-and-stage]], [[monitor-mixes]]). Ist noch nichts gesichert, schlägt BandWith eine Bühne aus den Mitgliedern der Band vor: Prüfe sie und sichere sie.",
             "Tippe neben **HOSPITALITY & NOTIZEN** auf **ÄNDERN** und schreib deine üblichen Wünsche: Essen, Backstage, Parken, Load-in. Tippe auf **SICHERN**. Ein neues Rider-Dokument für einen Gig beginnt mit diesem Text.",
           ],
@@ -1402,7 +1403,7 @@ const gigs: AreaText = {
             "Tippe auf die Zeile, um den Gig zu öffnen: wann, wo, **Deine Gage**, wer noch spielt und die Setlist.",
             "Hast du an dem Tag schon etwas, sagt es die App, bevor du antwortest.",
             "Wirst du erneut gefragt, weil der Gig verlegt wurde? Die Seite zeigt vor deiner Antwort, wie es vorher war (**Vorher …**).",
-            "Tippe über der Antwort auf **Wie weit ist es?** und gib deinen Startpunkt ein: Ab dann zeigt jeder Gig, der auf deine Antwort wartet, Fahrzeit und Entfernung, mit dem Auto und ohne Verkehr. Die Adresse wird nur auf deinem Gerät gespeichert, die Band sieht sie nicht; für die Route geht sie an Google oder OpenStreetMap.",
+            "Tippe unter dem Ort auf **Wie weit ist es?** und gib deinen Startpunkt ein: Ab dann zeigt jeder Gig, der auf deine Antwort wartet, Fahrzeit und Entfernung, mit dem Auto und ohne Verkehr. Die Adresse wird nur auf deinem Gerät gespeichert, die Band sieht sie nicht; für die Route geht sie an Google oder OpenStreetMap.",
             "Tippe in der Leiste unten, **Bist du dabei?**, auf **Bin dabei** oder **Ich kann nicht**.",
           ],
         },
@@ -1650,8 +1651,8 @@ const gigs: AreaText = {
           items: [
             "Tippe im **Kalender** ganz unten auf **Archiv vergangener Termine**.",
             "Lies die Kennzahlen oben: **{year} erhalten**, **Noch offen** und **{year} gespielt**.",
-            "Filtere mit **Alle**, **Bezahlt** oder **Unbezahlt**.",
-            "Tippe auf einen Termin, um ihn zu öffnen.",
+            "Filtere mit **Alle**, **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt**. Mitglieder sehen stattdessen **Erhalten** und **Noch nicht erhalten**.",
+            "Tippe auf einen Termin, um ihn zu öffnen. Eine wöchentliche Probe oder ein anderer Termin, der sich wiederholt, ist eine einzige Zeile: Tippe darauf, um die einzelnen Abende zu sehen.",
           ],
         },
         { type: "p", text: "Die Termine sind nach Monat gruppiert, die jüngsten zuerst. Jede Zeile zeigt Datum, Titel, Ort und einen Status: bei Gigs **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt** (Admins) und **Erhalten** oder **Offen** (Mitglieder); **Probe**, **Angebot** oder **Entwurf** bei den übrigen. Die Filter über der Liste nutzen dieselben Begriffe; bei Mitgliedern steht unter **Noch nicht erhalten**, was offen ist und was gesendet wurde." },
@@ -1664,6 +1665,10 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Ein Gig, der in einer anderen Währung als der der Band gespeichert ist, wird nie zu diesen Zahlen addiert: Eine Zeile darunter zeigt, was in jeder anderen Währung eingegangen und noch offen ist." },
         { type: "p", text: "Ein Gig wird zu einem vergangenen, wenn sein Tag vorbei ist oder, nach Mitternacht, wenn die Show wirklich endet: Bis dahin steht er auf Start, in der Liste im Kalender und auf seiner eigenen Seite, nicht hier. Bei einem Gig ohne Gage steht nie **Vom Kunden nicht bezahlt**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Die Liste bleibt links. Rechts steht zu Beginn dein letzter vergangener Termin mit **Öffnen**; tippe auf eine Zeile, um diesen Termin dort zu sehen." }],
+        },
       ],
     },
     {

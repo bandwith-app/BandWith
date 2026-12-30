@@ -26,7 +26,7 @@
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members visto da un admin: dimensioni della band, formazione e pulsante Invite member.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
   <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin), l'elenco e <b class="ui">Invite member</b> in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall'inizio; toccare una riga per cambiarla.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima la pagina della persona, poi Members.</div>
   <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite member</b>.</aside>
 
@@ -295,16 +295,17 @@
   <p class="steps-title">Ogni richiesta</p>
   <ul>
     <li>Titolo del gig e band, con uno stato: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig canceled</b> o <b class="ui">Gig over</b>.</li>
-    <li>Data, load-in, soundcheck, spettacolo, locale, città, ruolo e <b class="ui">Fee offered</b>. L'indirizzo compare dopo un sì.</li>
+    <li>I dati, uno per riga: <b class="ui">When</b> (gli orari, il load-in e il soundcheck), <b class="ui">Where</b>, <b class="ui">You play</b> e <b class="ui">Fee offered</b>. L'indirizzo compare dopo un sì. <b class="ui">How far is it?</b>, nella riga <b class="ui">Where</b>, chiede una volta sola da dove si parte, poi dice il tempo e la distanza in auto. Quell'indirizzo resta sul dispositivo.</li>
     <li>Per rispondere: <b class="ui">I'm in</b>, <b class="ui">Not sure yet</b> o <b class="ui">I can't</b>, con un messaggio facoltativo; in seguito <b class="ui">Change your answer</b>.</li>
     <li>Se il gig è cambiato: <b class="ui">Something changed</b>, poi <b class="ui">Still OK</b> o <b class="ui">I can't anymore</b>.</li>
     <li>Dopo un sì: <b class="ui">Directions</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> e <b class="ui">Subscribe to my gigs</b>.</li>
   </ul>
-  <p>Le richieste aperte stanno in testa, quelle chiuse in <b class="ui">Past and closed</b>. Vengono mostrate le richieste a partire da 30 giorni prima. La riga in alto elenca le <b class="ui">Bands that call you as a sub</b>.</p>
+  <p>I gruppi, dall'alto: <b class="ui">Waiting for your answer</b>, <b class="ui">Booked</b>, <b class="ui">Other answers</b> e <b class="ui">Past and closed</b>. La prima richiesta in attesa è in cima per intero, così si risponde subito. Le altre sono righe: un tocco apre la pagina della richiesta. Una riga dice anche quando la band aspetta qualcosa: <b class="ui">Something changed</b> o <b class="ui">When can you rehearse?</b>. Vengono mostrate le richieste a partire da 30 giorni prima. Una riga elenca le <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> aggiunge un feed calendario dei gig confermati con quella band: segue ogni modifica e segnala i gig annullati, così il calendario resta aggiornato senza aprire BandWith.</p>
   <p>Un sostituto confermato per un gig trova qui, o via email, anche le prove fatte per quel gig: l'invito, una nuova data, ora o luogo e l'annullamento. Se la prova si ripete, vede ogni quanto e fino a quando, e tutte le date finiscono nel suo calendario. I brani sono nella sua pagina. Risponde <b class="ui">I'm in</b> o <b class="ui">I can't</b>. Se ha detto di no e la data cambia, la band può chiederglielo di nuovo. Se il gig viene annullato, anche le sue prove sono annullate per lui; quando il gig viene rimesso, riceve di nuovo la richiesta per le prove ancora da fare prima del gig.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: una richiesta di un'altra band in attesa di risposta.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">Quando è la schermata Home, la pagina del marchio BandWith occupa il primo schermo e i gig il secondo, come nell'accesso.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">Con una band, le richieste sono righe a sinistra e una è aperta a destra, all'inizio la prima in attesa di risposta. Un tablet in verticale mostra una pagina alla volta, come un telefono.</div>
   <div class="devnote" data-devices="duoLaptop">Come schermata Home in postura Laptop, l'intestazione resta sulla metà superiore e le richieste sulla metà inferiore. Mentre si scrive un messaggio la casella resta in vista, sopra la tastiera o appena sopra la piega.</div>
 
   <h3 id="art-unlink-a-deputy" data-roles="admin">Scollegare l'account BandWith di un sostituto</h3>
@@ -383,7 +384,7 @@
   <p>Nella pagina <b class="ui">Band</b>, la riga <b class="ui">Gear</b> dice com’è la situazione: “{count} in repair”, “{count} missing” o “All in order”.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>L'elenco dell'attrezzatura della band, con i kit e gli oggetti.</figcaption></figure>
   <div class="devnote" data-devices="tablet"><b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, all'elenco e, in fondo, ad <b class="ui">Add gear</b>, oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all'elenco; in <b class="ui">Next gig</b> è il gig con il suo kit. In verticale scorre sopra l'elenco da destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b>. La pagina destra non è mai vuota: il kit del prossimo gig, un oggetto o un kit è aperto lì fin dall'inizio, come su un tablet in orizzontale.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Aggiungere, modificare o eliminare un oggetto</h3>
   <ol class="steps">

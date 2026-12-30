@@ -373,6 +373,8 @@ const RECIPES = {
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
   // Plan R6: Velvet Static's band rider, from Band › Riders & stage.
   'band-rider': BAND_RIDER,
+  // With two columns the row shows the band rider beside the list: Open brings its page.
+  'band-rider@wide': [...BAND_RIDER, 'clickin:[data-testid=rider-pane]|Open', 'wait:2000'],
   // Plan R7: the wedding's four mixes (three wedges, one in-ear).
   'rider-monitor-mixes': [...RIDER, 'top:Monitor mixes|150', 'wait:400'],
   'rider-monitor-mixes@wide': [...RIDER_WIDE, 'top:Monitor mixes|90', 'wait:400'],
