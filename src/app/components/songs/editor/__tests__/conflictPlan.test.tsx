@@ -253,6 +253,31 @@ it('mixed: they added a backing track beside my recording, which keeps its plan'
   noDeadFile();
 });
 
+it('a backing track saved in the very instant it shows is the one the band plays', async () => {
+  await prepare('audio');
+  tab('Details');
+  fireEvent.click(screen.getByRole('button', { name: /^Add a backing track/ }));
+  const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const was = env.IS_REACT_ACT_ENVIRONMENT;
+  env.IS_REACT_ACT_ENVIRONMENT = false;
+  let pressed = false;
+  const seen = new MutationObserver(() => {
+    if (pressed || !document.body.textContent?.includes('minus.m4a')) return;
+    pressed = true;
+    save().click();
+  });
+  seen.observe(document.body, { childList: true, subtree: true, characterData: true });
+  try {
+    const file = new File(['minus.m4a'], 'minus.m4a', { type: 'audio/mp4' });
+    fireEvent.change(document.querySelector('[data-files-input]') as HTMLInputElement, { target: { files: [file] } });
+    await vi.waitFor(() => expect(onDone).toHaveBeenCalled(), { timeout: 5000 });
+  } finally {
+    seen.disconnect();
+    env.IS_REACT_ACT_ENVIRONMENT = was;
+  }
+  expect(db.row!.backing_track).toBe(true);
+});
+
 it('a backing track picked after the plan was made on the recording: no plan names this phone’s file', async () => {
   await prepare('audio');
   tab('Details');

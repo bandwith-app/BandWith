@@ -31,6 +31,7 @@ import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { watchSize } from '@/lib/watchSize';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useNoStrayTaps } from './useNoStrayTaps';
+import { StepButton, StepHint, useStepHint } from './StageStep';
 import { useAtRehearsal } from '@/lib/atRehearsal';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -417,6 +418,9 @@ export const StageV2Transport: React.FC<{
   canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  /** A song plays: Prev and Next are held. `at`: the song looked at. */
+  held?: boolean;
+  at?: number;
   onPlay: () => void;
   /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
   onPause?: () => void;
@@ -448,8 +452,9 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, held = false, at, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
+  const step = useStepHint(held);
   const playWraps = !!(beside && onOptions && playRoom);
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
@@ -489,6 +494,7 @@ export const StageV2Transport: React.FC<{
         pointed.current = false;
       }}
     >
+      <StepHint show={step.told} />
       {/* Its room stays while the song goes: nothing above the bar moves. */}
       {onTheOne && (
         <p data-on-the-one className={cn('bw-button-sm text-[14px] @min-[440px]:text-[16px] text-center text-balance text-white/80 px-2 pb-2', state.kind !== 'play' && 'invisible')} style={MONO}>
@@ -508,39 +514,37 @@ export const StageV2Transport: React.FC<{
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
       >
-      {prevAs ?? <button
-        type="button"
+      {prevAs ?? <StepButton
+        held={held}
+        at={at}
         disabled={!canPrev}
-        onClick={() => {
-          haptic.tap();
-          onPrev();
-        }}
-        aria-label={t('Previous song')}
+        onStep={onPrev}
+        onShortPress={step.tell}
+        label={t('Previous song')}
         className={BAR_SIDE}
       >
         <ChevronLeft className="w-6 h-6 shrink-0" />
         <span className={cn('@max-[560px]:hidden', playWraps && PLAY_WRAPS.prev)} style={MONO}>
           {t('Prev')}
         </span>
-      </button>}
+      </StepButton>}
       <MainCell beside={beside} play={playWraps ? playRoom : play?.label} pause={!!onPause} wraps={playWraps}>
       <StateButton byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
-      <button
-        type="button"
+      <StepButton
+        held={held}
+        at={at}
         disabled={!canNext}
-        onClick={() => {
-          haptic.tap();
-          onNext();
-        }}
-        aria-label={t('Next song')}
+        onStep={onNext}
+        onShortPress={step.tell}
+        label={t('Next song')}
         className={BAR_SIDE}
       >
         <span className="@max-[560px]:hidden" style={MONO}>
           {t('Next')}
         </span>
         <ChevronRight className="w-6 h-6 shrink-0" />
-      </button>
+      </StepButton>
       {onOptions && <OptionsButton onPress={onOptions} className="self-end w-16 h-16 @max-[560px]:w-14" />}
       </div>
     </div>

@@ -145,7 +145,7 @@ const music: AreaModule = {
       keywords: ["song details", "bpm", "key", "duration", "genre", "recording", "chart", "youtube", "notes", "lyrics"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "On the song's page, tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**." },
+        { type: "p", text: "On the song's page, tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**. **Edit song** opens on the tab you used last on this device, and on **Details** the first time. A button for one thing, such as **Add lyrics**, opens where that thing is." },
         {
           type: "table",
           head: ["Field", "Where", "What it does"],
@@ -1771,7 +1771,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open **Live** on the gig (at a rehearsal, **Rehearse**). It opens on the first song, or on the song where you were if you closed the screen tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
-            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds. While a song is playing, a swipe doesn't move the band.",
+            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds. While a song is playing, a swipe doesn't move the band. While a song is playing, hold the button for half a second to change song: a tap only says **Hold to change song**.",
             "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. To stop it for everyone, hold **Stop**, beside the middle button; during the count-in a tap is enough (see [[count-in]] and [[follow-the-tempo]]).",
             "In a rehearsal the middle button becomes **Pause** while the song plays. It stops the song for everyone, the playback audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing the screen, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
@@ -1857,7 +1857,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the song screen, tap **Options**. Under **For rehearsals**, tap **Beat light** (**Start the beat light**).",
+            "On the song screen, tap **Options**. Under **For rehearsals**, tap **Beat light** (**Start the beat light**). A member also has it in the bar at the bottom, on a song with a tempo: the button with the tempo on it.",
             "A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.",
             "Tap **Beat light** again (**Stop the beat light**) to stop. In the setlist (tap the strip) it is in **Options** too, with the song's BPM.",
           ],

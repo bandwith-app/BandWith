@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Los botones de abajo",
         items: [
-          "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas.",
+          "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas. Mientras suena una canción, mantén pulsado el botón medio segundo para cambiar: un toque solo dice **Mantén pulsado para cambiar de canción**.",
           "El botón del centro cambia según el momento. Para el admin que dirige es **Play**. Mientras suena la canción dice **Sonando**; en un ensayo es **Pausa**, luego **Reanudar**. En una canción sin BPM dice **Diriges tú** (ver [[live-v2-lead-a-song]]).",
           "**Detener** tiene su propio sitio al lado, para el admin que dirige, y está apagado cuando no suena nada. Mantenlo pulsado para parar la canción para todos; durante la cuenta basta un toque.",
-          "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]).",
+          "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]). En una canción con tempo, el miembro tiene al lado también la luz del pulso: el tempo con **Luz** debajo (**Luz del pulso** en pantallas anchas); un toque la inicia o la detiene (consulta [[stage-click]]).",
         ],
       },
       {
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Conviene saber",
         items: [
           "Los compases, el compás 1 y los cambios de tempo pertenecen a ese archivo. Pon otro archivo en la canción y la fila **Haz que la letra siga** te pide revisar el tempo otra vez.",
-          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima.",
+          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima. Si antes del compás 1 suena la batería de la propia grabación, activa ahí **Batería antes del compás 1**: la cuenta muestra los números y nuestro clic se calla cuando un teléfono reproduce el archivo.",
           "Una canción sin cambios de tempo suena a un solo BPM.",
           "Los cambios de tempo no se usan mientras la banda toca su propio orden de secciones (ver [[live-v2-arrangement]]).",
           "Con Pro, la app también puede tocar el clic aparte, en un lado, a tempo con la pista. La pista tal como es sigue siendo gratis.",

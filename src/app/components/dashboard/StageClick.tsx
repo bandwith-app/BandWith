@@ -176,7 +176,9 @@ export const StageClickButton: React.FC<{
   hidden: boolean;
   onPress: () => void;
   accent: string;
-}> = ({ bpm, running, following, hidden, onPress, accent }) => {
+  /** In Live's bar: as tall and as round as its buttons, "Light" under the tempo where the bar is narrow. */
+  bar?: boolean;
+}> = ({ bpm, running, following, hidden, onPress, accent, bar }) => {
   const t = useT();
   const lit = running && !hidden;
   // "Beat light", not "Click" (audit 12-15 C-8): musicians read "Click" as
@@ -189,11 +191,19 @@ export const StageClickButton: React.FC<{
       onClick={onPress}
       aria-pressed={lit}
       aria-label={`${label}${bpm ? ` · ${bpm} BPM` : ''}`}
-      className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none disabled:opacity-40', lit ? 'text-black' : 'bg-white/10 text-white')}
+      data-beat-button={bar ? '' : undefined}
+      className={cn('flex flex-col items-center justify-center leading-none disabled:opacity-40', bar ? 'min-h-16 min-w-14 px-1.5 rounded-[28px]' : 'min-h-14 min-w-16 px-3 rounded-[20px]', lit ? 'text-black' : 'bg-white/10 text-white')}
       style={lit ? { backgroundColor: accent } : undefined}
     >
       {bpm ? <span className="bw-num text-[18px] font-semibold">{bpm}</span> : null}
-      <span className={cn('bw-label-xs', bpm && 'mt-1')}>{!bpm && !running ? t('No BPM') : following && hidden ? t('Hidden') : t('Beat light')}</span>
+      <span className={cn('bw-label-xs', bpm && 'mt-1')}>
+        {!bpm && !running ? t('No BPM') : following && hidden ? t('Hidden') : bar ? (
+          <>
+            <span className="@min-[560px]:hidden">{t('Light', { context: 'beat' })}</span>
+            <span className="@max-[560px]:hidden">{t('Beat light')}</span>
+          </>
+        ) : t('Beat light')}
+      </span>
     </button>
   );
 };

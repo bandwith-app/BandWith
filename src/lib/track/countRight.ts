@@ -96,7 +96,10 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
 
   const mine = ticks.map((t, i) => ({ t, i })).filter(({ i }) => i > kept && onTime[i] && !(before(i) != null && before(i)! <= now));
   const at: Said['at'] = [];
-  for (let i = 0; i <= kept; i++) at[i] = before(i);
+  // Also what was heard already: forgotten here, the next one made would say it again.
+  ticks.forEach((_, i) => {
+    if (i <= kept || (before(i) != null && before(i)! <= now)) at[i] = before(i);
+  });
   let el: HTMLAudioElement | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let told: Counted | null = null;

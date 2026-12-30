@@ -130,7 +130,7 @@ const music: AreaText = {
       keywords: ["detalles de la canción", "bpm", "tono", "duración", "género", "grabación", "cifrado", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**." },
+        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**. **Editar tema** se abre en la última pestaña que usaste en este dispositivo, y en **Detalles** la primera vez. Un botón para algo concreto, como **Añadir la letra**, abre el sitio donde está eso." },
         {
           type: "table",
           head: ["Campo", "Dónde", "Qué hace"],
@@ -1707,7 +1707,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Toca **Live** en el concierto (en un ensayo, **Ensayar**). Se abre en la primera canción, o en la que estabas si has cerrado la pantalla esta noche: **Empezar desde el principio** lleva a la banda de vuelta a la primera. Tu botón del centro, abajo, dice **Play**.",
-            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos. Mientras suena una canción, deslizar no mueve a la banda.",
+            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos. Mientras suena una canción, deslizar no mueve a la banda. Mientras suena una canción, mantén pulsado el botón medio segundo para cambiar: un toque solo dice **Mantén pulsado para cambiar de canción**.",
             "Toca **Play** para iniciar la canción: todos los teléfonos hacen la cuenta y luego siguen la canción desde el compás 1. Para pararla para todos, mantén pulsado **Detener**, junto al botón del centro; durante la cuenta basta un toque (consulta [[count-in]] y [[follow-the-tempo]]).",
             "En un ensayo el botón del centro pasa a **Pausa** mientras suena la canción. Para la canción para todos, también el audio de la cabina, y deja encendida la línea: los miembros leen **En pausa**. **Reanudar** le da la cuenta a la banda y sigue desde el principio de ese compás, escrito bajo el botón («Estribillo · Compás 2»); **Desde el principio** vuelve al compás 1. Para reanudar desde otro punto, mantén pulsada esa línea y toca **Sí, desde aquí**. Una sección en **Repetir** sigue repitiéndose después de **Reanudar**. Otra canción, o cerrar la pantalla, olvida la pausa. En un concierto solo hay **Detener**.",
             "Para saltar a cualquier canción, toca la franja de arriba para abrir la setlist y toca la canción (**Ir a …**).",
@@ -1789,7 +1789,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**).",
+            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**). El miembro la tiene también en la barra de abajo, en las canciones con tempo: es el botón con el tempo.",
             "Un destello recorre el borde de la pantalla en cada pulso, más intenso en el primer pulso del compás.",
             "Toca **Luz del pulso** otra vez (**Detener la luz del pulso**) para pararla. En la setlist (toca la franja) también está en **Opciones**, con los BPM de la canción.",
           ],

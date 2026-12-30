@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["détails du morceau", "bpm", "tonalité", "durée", "genre", "enregistrement", "grille", "youtube", "notes", "paroles"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Dans la page du morceau, touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**." },
+        { type: "p", text: "Dans la page du morceau, touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**. **Modifier** s’ouvre sur le dernier onglet utilisé sur cet appareil, et sur **Détails** la première fois. Un bouton pour une chose précise, comme **Ajouter les paroles**, ouvre l’endroit où elle se trouve." },
         {
           type: "table",
           head: ["Champ", "Où", "Ce qu’il fait"],
@@ -1768,7 +1768,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre **Live** sur le concert (à une répétition, **Répéter**). Il s’ouvre sur le premier morceau, ou sur celui où tu étais si tu as fermé l’écran ce soir : **Reprendre du début** ramène le groupe au premier. Ton bouton du milieu, en bas, indique **Play**.",
-            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes. Pendant qu’un morceau joue, un glissement ne déplace pas le groupe.",
+            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes. Pendant qu’un morceau joue, un glissement ne déplace pas le groupe. Pendant qu’un morceau joue, maintiens le bouton une demi-seconde pour changer : un simple toucher affiche seulement **Maintiens pour changer de morceau**.",
             "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Pour l’arrêter pour tous, maintiens **Arrêter**, à côté du bouton du milieu ; pendant le décompte, un toucher suffit (voir [[count-in]] et [[follow-the-tempo]]).",
             "En répétition, le bouton du milieu devient **Pause** pendant le morceau. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer l’écran, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",
@@ -1850,7 +1850,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**).",
+            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**). Le membre l’a aussi dans la barre du bas, sur un morceau avec un tempo : c’est le bouton qui porte le tempo.",
             "Une lueur clignote sur le bord de l’écran à chaque temps, plus forte sur le premier temps de la mesure.",
             "Touche de nouveau **Lumière du tempo** (**Arrêter la lumière du tempo**) pour l’arrêter. Dans la setlist (touche le bandeau), elle est aussi dans **Options**, avec le BPM du morceau.",
           ],

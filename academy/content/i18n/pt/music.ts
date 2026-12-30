@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["detalhes da música", "bpm", "tom", "duração", "gênero", "gravação", "cifra", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Na página da música, toque em **Editar música**. O editor tem três abas: **Detalhes**, **Letra e acordes** e **Grade**. Um só **Salvar** salva tudo. No celular, as ferramentas menos usadas ficam em **Mais ferramentas**, no fim de **Detalhes**." },
+        { type: "p", text: "Na página da música, toque em **Editar música**. O editor tem três abas: **Detalhes**, **Letra e acordes** e **Grade**. Um só **Salvar** salva tudo. No celular, as ferramentas menos usadas ficam em **Mais ferramentas**, no fim de **Detalhes**. **Editar música** abre na última aba que você usou neste aparelho, e em **Detalhes** na primeira vez. Um botão para uma coisa específica, como **Adicionar a letra**, abre onde essa coisa está." },
         {
           type: "table",
           head: ["Campo", "Onde", "O que faz"],
@@ -1768,7 +1768,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Toque em **Live** no show (num ensaio, **Ensaiar**). Ele abre na primeira música, ou naquela em que você estava se fechou a tela esta noite: **Começar do início** leva a banda de volta à primeira. O seu botão do meio, embaixo, diz **Play**.",
-            "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos. Enquanto uma música toca, um deslize não move a banda.",
+            "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos. Enquanto uma música toca, um deslize não move a banda. Enquanto uma música toca, segure o botão por meio segundo para trocar: um toque só diz **Segure para trocar de música**.",
             "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. Para parar para todos, segure **Parar**, ao lado do botão do meio; durante a contagem basta um toque (veja [[count-in]] e [[follow-the-tempo]]).",
             "No ensaio o botão do meio vira **Pausar** enquanto a música toca. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar a tela, esquece a pausa. No show só existe **Parar**.",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",
@@ -1850,7 +1850,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela da música, toque em **Opções**. Em **Para ensaios**, toque em **Luz do tempo** (**Iniciar a luz do tempo**).",
+            "Na tela da música, toque em **Opções**. Em **Para ensaios**, toque em **Luz do tempo** (**Iniciar a luz do tempo**). O membro também a tem na barra de baixo, nas músicas com andamento: é o botão com o andamento.",
             "Um brilho pisca na borda da tela a cada tempo, mais forte no primeiro tempo do compasso.",
             "Toque em **Luz do tempo** de novo (**Parar a luz do tempo**) para parar. Na setlist (toque na faixa) ela também está em **Opções**, com o BPM da música.",
           ],

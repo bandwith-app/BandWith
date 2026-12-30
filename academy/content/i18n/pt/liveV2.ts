@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Os botões embaixo",
         items: [
-          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas.",
+          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas. Enquanto uma música toca, segure o botão por meio segundo para trocar: um toque só diz **Segure para trocar de música**.",
           "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**. Enquanto a música toca, diz **Tocando**; no ensaio é **Pausar**, depois **Retomar**. Numa música sem BPM diz **Você conduz** (veja [[live-v2-lead-a-song]]).",
           "**Parar** tem o seu próprio lugar ao lado, para o admin que conduz, e fica apagado quando nada toca. Segure para parar a música para todos; durante a contagem basta um toque.",
-          "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]).",
+          "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]). Numa música com andamento, o membro tem ao lado também a luz do tempo: o andamento com **Luz** embaixo (**Luz do tempo** em telas largas); um toque inicia ou para (veja [[stage-click]]).",
         ],
       },
       {
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bom saber",
         items: [
           "Os compassos, o compasso 1 e as mudanças de andamento pertencem àquele arquivo. Ponha outro arquivo na música e a linha **Fazer a letra acompanhar** pede para conferir o andamento de novo.",
-          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima.",
+          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima. Se antes do compasso 1 toca a bateria da própria gravação, ligue ali **Bateria antes do compasso 1**: a contagem mostra os números e o nosso clique fica mudo quando um celular toca o arquivo.",
           "Uma música sem mudanças de andamento toca em um só BPM.",
           "As mudanças de andamento não são usadas enquanto a banda toca sua própria ordem de seções (veja [[live-v2-arrangement]]).",
           "Com o Pro, o app também pode tocar o clique à parte, em um lado, no tempo do playback. O playback como ele é continua grátis.",

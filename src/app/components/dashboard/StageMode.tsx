@@ -7,7 +7,9 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { followsNow } from '@/lib/followsNow';
 import { transportState } from '@/lib/liveTransport';
+import { StepButton, StepHint, useStepHint } from './StageStep';
 import { useKeepReading } from './useKeepReading';
+import { useWholeLines } from '@/lib/songPage/wholeLines';
 import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { undoLive, type Step } from '@/lib/swipeNav';
 import { nowMs } from '@/lib/stageClick';
@@ -1133,9 +1135,12 @@ const StageScreen: React.FC<StageModeProps> = ({
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
+  const stepHint = useStepHint(songPlays);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
   // The Duo folded like a laptop: the same finger on the half the song is on.
   useSwipeNav(uprightHalf, !!laptopSong && !!live && uprightThere, swiped);
+  // Never the chords of a line over the fold with its words under it.
+  useWholeLines(uprightHalf, !!laptopSong && uprightThere, `${lyricsRow}|${lyricsSong?.title}|${shownView}|${lyricsSize.size}|${semitones}`, true);
   useKeepReading(!!laptopSong, `${lyricsRow}|${lyricsSong?.title}|${shownView}`, showLyrics && !songPlays, () => {
     if (laptopSong) return uprightHalf.current;
     const body = lyricsRef.current;
@@ -1483,6 +1488,11 @@ const StageScreen: React.FC<StageModeProps> = ({
       {regiaRuns && followRow}
     </>
   ) : null;
+  // A member's beat light, within reach: the same one as Options', for a song with a tempo.
+  const memberBeat =
+    member && click && (currentSong?.bpm || clickRunning) ? (
+      <StageClickButton bar bpm={currentSong?.bpm} running={clickRunning} following={clickRunning && !click.mine} hidden={clickHidden} onPress={pressClick} accent={accentColor} />
+    ) : undefined;
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
   const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
     // Under the stage manager's own screen: its bar is the one.
@@ -1498,6 +1508,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         canNext={current < songs.length - 1}
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
+        held={songPlays}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -1510,6 +1521,8 @@ const StageScreen: React.FC<StageModeProps> = ({
         canNext={current < songs.length - 1}
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
+        held={songPlays}
+        at={Math.max(0, current)}
         onPlay={playSong}
         onPause={pauseSong}
         onResume={resumeSong}
@@ -1517,7 +1530,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         byBand={byBand}
         onTheOne={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
-        beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
+        beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : memberBeat}
         play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
@@ -2480,22 +2493,22 @@ const StageScreen: React.FC<StageModeProps> = ({
         {regiaOn && live && !live.v2 && countButton}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && !v2Song && !overSong && !regiaOn && (
-          <div className={cn('@container shrink-0', footerCell)}>
+          <div className={cn('@container relative shrink-0', footerCell)}>
+          <StepHint show={stepHint.told} />
           {/* Narrow (a 360 phone, the Duo closed): Previous is its arrow and Next, the one pressed all night, takes the room. */}
           <div className={cn('grid gap-3', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr] @max-[352px]:grid-cols-[48px_auto_auto_1fr] @max-[352px]:gap-2' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2')}>
-            <button
-              type="button"
+            <StepButton
+              held={songPlays}
+              at={current}
               disabled={current <= 0}
-              onClick={() => {
-                haptic.tap();
-                stepSong(-1);
-              }}
-              aria-label={t('Previous song')}
+              onStep={() => stepSong(-1)}
+              onShortPress={stepHint.tell}
+              label={t('Previous song')}
               className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
             >
               {/* Closed Duo on its side: the left column is too narrow for the words. */}
               <ChevronLeft className="w-6 h-6 shrink-0" /> <span className={cn('[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only', click && countButton && '@max-[352px]:sr-only')}>{t('Prev')}</span>
-            </button>
+            </StepButton>
             {click && (
               <StageClickButton
                 bpm={currentSong?.bpm}
@@ -2507,19 +2520,18 @@ const StageScreen: React.FC<StageModeProps> = ({
               />
             )}
             {bandButton ?? countButton}
-            <button
-              type="button"
+            <StepButton
+              held={songPlays}
+              at={current}
               disabled={current >= songs.length - 1}
-              onClick={() => {
-                haptic.tap();
-                stepSong(1);
-              }}
-              aria-label={t('Next song')}
+              onStep={() => stepSong(1)}
+              onShortPress={stepHint.tell}
+              label={t('Next song')}
               className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] text-black bw-button-sm disabled:opacity-40"
               style={{ backgroundColor: accentColor }}
             >
               <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Next')}</span> <ChevronRight className="w-6 h-6 shrink-0" />
-            </button>
+            </StepButton>
           </div>
           </div>
         )}
@@ -2541,6 +2553,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           canPrev={!!live && current > 0}
           canNext={!!live && current < songs.length - 1}
           onStep={(d) => stepSong(d < 0 ? -1 : 1)}
+          held={songPlays}
           undo={undoBar('mx-4')}
           accent={accentColor}
           onShowAll={showAll}

@@ -16,6 +16,8 @@ import { songMeter } from '@/lib/meter';
 import { useOnline } from '@/lib/offline/useOnline';
 import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { planPlay, planResume } from '@/lib/playSequence';
+import { onOutsideStop } from '@/lib/outsideSound';
+import { drumsBeforeBar1 } from '@/lib/track/plan';
 import type { PreviousWhy } from '@/lib/previousRecording';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt, waitingPlayhead } from '@/lib/practiceFollow';
@@ -362,7 +364,9 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       prev,
     });
     seq.current = plan.countIn.seq;
-    return { count: plan.countIn, playhead: plan.playhead, startAt: plan.bar1At };
+    // From the top, over a file whose own drums play before bar 1: the numbers, no click of ours.
+    const count: CountInState = fileMode && drumsBeforeBar1(song.track_plan, file, song) ? { ...plan.countIn, quiet: true } : plan.countIn;
+    return { count, playhead: plan.playhead, startAt: plan.bar1At };
   };
   const light = (startAt: number, bar: number) => {
     const at = countAt(bar);
@@ -386,7 +390,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   /** The count on the click's side. `bar1At`: when it is over. */
   const countOnRight = (count: CountInState, bar1At: number) => {
     const level = clickLevel(file);
-    if (level == null) return;
+    if (level == null || count.quiet) return;
     const { events, endAt } = countInPlan(count);
     endCount();
     countStop.current = countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
@@ -541,6 +545,15 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   React.useEffect(() => {
     if (run?.fileAt != null && (!mine || player.status === 'error' || (player.status === 'playing' && !fileStarted.current))) setRun(null);
   }, [run, mine, player.status]);
+
+  // Live opens, or counts the band in, beside this page: two counts would be heard at once.
+  const counting = !!run || (!fileMode && !!tempo?.on);
+  const stopCounting = React.useRef<() => void>(() => undefined);
+  stopCounting.current = () => {
+    endCount();
+    clear();
+  };
+  React.useEffect(() => (counting ? onOutsideStop(() => stopCounting.current()) : undefined), [counting]);
 
   // ── One sound at a time ──
   const heardElsewhere = player.status === 'playing' || (player.status === 'loading' && !!player.id);

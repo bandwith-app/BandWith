@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Die Tasten unten",
         items: [
-          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
+          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile. Während ein Song läuft, halte die Taste eine halbe Sekunde gedrückt, um zu wechseln: Ein kurzes Tippen zeigt nur **Zum Songwechsel gedrückt halten**.",
           "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**. Während der Song läuft, steht dort **Läuft**; in der Probe ist sie **Pause**, dann **Fortsetzen**. Bei einem Song ohne BPM steht dort **Du leitest** (siehe [[live-v2-lead-a-song]]).",
           "**Stopp** hat daneben seinen eigenen Platz, für den Admin, der leitet, und ist aus, wenn nichts läuft. Halte die Taste gedrückt, um den Song für alle zu stoppen; beim Einzählen genügt ein Tipp.",
-          "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
+          "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]). Bei einem Song mit Tempo hat das Mitglied daneben auch das Taktlicht: das Tempo mit **Licht** darunter (**Taktlicht** auf breiten Bildschirmen), ein Tipp startet oder stoppt es (siehe [[stage-click]]).",
         ],
       },
       {
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Gut zu wissen",
         items: [
           "Takte, Takt 1 und Tempowechsel gehören zu dieser Datei. Legst du eine andere an den Song, bittet die Zeile **Text mitlaufen lassen**, das Tempo erneut zu prüfen.",
-          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber.",
+          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber. Spielt vor Takt 1 das Schlagzeug der Aufnahme selbst, schalte dort **Schlagzeug vor Takt 1** ein: Das Einzählen zeigt die Zahlen, und unser Klick bleibt stumm, wenn ein Handy die Datei spielt.",
           "Ein Song ohne Tempowechsel läuft mit einem BPM.",
           "Die Tempowechsel gelten nicht, solange die Band ihre eigene Reihenfolge der Teile spielt (siehe [[live-v2-arrangement]]).",
           "Mit Pro kann die App den Klick auch getrennt spielen, auf einer Seite, im Takt mit dem Playback. Das Playback so, wie es ist, bleibt kostenlos.",

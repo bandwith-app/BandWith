@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["dettagli brano", "bpm", "tonalità", "durata", "genere", "registrazione", "spartito", "youtube", "note", "testo"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**." },
+        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**. **Modifica** si apre sull’ultima scheda che hai usato su questo dispositivo, e su **Dettagli** la prima volta. Un pulsante per una cosa precisa, come **Aggiungi il testo**, apre il punto in cui sta quella cosa." },
         {
           type: "table",
           head: ["Campo", "Dove", "Cosa fa"],
@@ -1768,7 +1768,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri **Live** sul gig (in prova, **In prova**). Si apre sul primo brano, o su quello dov’eri se stasera hai chiuso la schermata: **Ricomincia dall’inizio** riporta la band al primo. Il tuo pulsante centrale in basso dice **Play**.",
-            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi. Mentre un brano suona, uno scorrimento non sposta la band.",
+            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi. Mentre un brano suona, uno scorrimento non sposta la band. Mentre un brano suona, tieni premuto il pulsante per mezzo secondo per cambiare brano: un tocco dice solo **Tieni premuto per cambiare brano**.",
             "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Per fermarlo per tutti, tieni premuto **Stop**, accanto al pulsante al centro; durante il conteggio basta un tocco (vedi [[count-in]] e [[follow-the-tempo]]).",
             "In prova il pulsante al centro diventa **Pausa** mentre il brano suona. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere la schermata, dimentica la pausa. A un gig c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
@@ -1854,7 +1854,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**).",
+            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**). Il membro la trova anche nella barra in basso, sui brani con un tempo: è il pulsante con il tempo del brano.",
             "Un bagliore lampeggia lungo il bordo dello schermo a ogni battito, più forte sul primo della battuta.",
             "Tocca di nuovo **Luce del tempo** (**Ferma la luce del tempo**) per fermarla. Anche nella scaletta (tocca la striscia) è in **Opzioni**, con il BPM del brano.",
           ],

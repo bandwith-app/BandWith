@@ -8,6 +8,7 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { sheetOverLive } from '@/lib/swipeNav';
 import type { SongContent, SongView } from '@/lib/songFormat';
+import { StepButton, StepHint, useStepHint } from './StageStep';
 import { cn } from '@/app/components/ui/utils';
 import { FollowArea, FollowStrip, type FollowTempo } from './StageFollow';
 
@@ -35,6 +36,8 @@ export const StageSongOnly: React.FC<{
   canPrev: boolean;
   canNext: boolean;
   onStep: (delta: number) => void;
+  /** A song plays: Prev and Next are held. */
+  held?: boolean;
   /** The click button (StageClickButton), between Prev and Next; absent without a synced click. */
   click?: React.ReactNode;
   /** The click's glow, drawn above the song. */
@@ -45,8 +48,9 @@ export const StageSongOnly: React.FC<{
   undo?: React.ReactNode;
   /** Follow the tempo (StageFollow): the one line above the song and the lit bar / line. */
   follow?: FollowTempo;
-}> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, click, clickFrame, onShowAll, accent, follow, undo }) => {
+}> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
   const t = useT();
+  const stepHint = useStepHint(held);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     bodyRef.current?.scrollTo?.({ top: 0 });
@@ -147,7 +151,8 @@ export const StageSongOnly: React.FC<{
           </TransposeProvider>
         </div>
         {undo}
-        <div className={cn('grid gap-3 shrink-0 px-4', click ? 'grid-cols-[auto_1fr_auto_1fr]' : 'grid-cols-[auto_1fr_1fr]')}>
+        <div className={cn('relative grid gap-3 shrink-0 px-4', click ? 'grid-cols-[auto_1fr_auto_1fr]' : 'grid-cols-[auto_1fr_1fr]')}>
+          <StepHint show={stepHint.told} />
           <button
             type="button"
             onClick={() => {
@@ -160,14 +165,13 @@ export const StageSongOnly: React.FC<{
           >
             <LayoutTemplate aria-hidden />
           </button>
-          <button
-            type="button"
+          <StepButton
+            held={held}
+            at={index}
             disabled={!canPrev}
-            onClick={() => {
-              haptic.tap();
-              onStep(-1);
-            }}
-            aria-label={t('Previous song')}
+            onStep={() => onStep(-1)}
+            onShortPress={stepHint.tell}
+            label={t('Previous song')}
             className="flex items-center justify-center gap-2 min-h-14 min-w-0 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
           >
             {/* The word shows whole beside the chevron, or wraps to a second row the button clips: never
@@ -176,16 +180,15 @@ export const StageSongOnly: React.FC<{
               <ChevronLeft className="w-6 h-6 shrink-0" />
               <span className="whitespace-nowrap">{t('Prev')}</span>
             </span>
-          </button>
+          </StepButton>
           {click}
-          <button
-            type="button"
+          <StepButton
+            held={held}
+            at={index}
             disabled={!canNext}
-            onClick={() => {
-              haptic.tap();
-              onStep(1);
-            }}
-            aria-label={t('Next song')}
+            onStep={() => onStep(1)}
+            onShortPress={stepHint.tell}
+            label={t('Next song')}
             className="flex items-center justify-center gap-2 min-h-14 min-w-0 rounded-[20px] text-black bw-button-sm disabled:opacity-40"
             style={{ backgroundColor: accent }}
           >
@@ -194,7 +197,7 @@ export const StageSongOnly: React.FC<{
               <ChevronRight className="w-6 h-6 shrink-0" />
               <span className="whitespace-nowrap">{t('Next')}</span>
             </span>
-          </button>
+          </StepButton>
         </div>
       </div>
       {clickFrame}

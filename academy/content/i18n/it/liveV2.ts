@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "I pulsanti in basso",
         items: [
-          "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.",
+          "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce. Mentre un brano suona, tieni premuto il pulsante per mezzo secondo per cambiare brano: un tocco dice solo **Tieni premuto per cambiare brano**.",
           "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**. Mentre il brano suona dice **In riproduzione**; in prova è **Pausa**, poi **Riprendi**. Su un brano senza BPM dice **Guidi tu** (vedi [[live-v2-lead-a-song]]).",
           "**Stop** ha il suo posto lì accanto, per l’admin che guida, ed è spento quando non suona niente. Tienilo premuto per fermare il brano per tutti; durante il conteggio basta un tocco.",
-          "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]).",
+          "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]). Sui brani con un tempo, il membro ha lì accanto anche la luce del tempo: il tempo con scritto **Luce** (**Luce del tempo** sugli schermi larghi), un tocco per avviarla o fermarla (vedi [[stage-click]]).",
         ],
       },
       {
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Da sapere",
         items: [
           "Le battute, la battuta 1 e i cambi di tempo appartengono a quel file. Metti un altro file sul brano e la riga **Fai seguire il testo** ti chiede di ricontrollare il tempo.",
-          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
+          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click. Se prima della battuta 1 si sente la batteria della registrazione, accendi lì **Batteria prima della battuta 1**: il conteggio mostra i numeri e il nostro click resta muto, quando un telefono suona il file.",
           "Un brano senza cambi di tempo suona a un solo BPM.",
           "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
           "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",

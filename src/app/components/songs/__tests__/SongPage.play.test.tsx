@@ -179,6 +179,7 @@ import { watchSound } from '@/test/soundWatch';
 import { StageCountInOverlay } from '@/app/components/dashboard/StageCountIn';
 import { startCountIn } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
+import { stopMusicForGood } from '@/lib/musicPlace';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -257,6 +258,20 @@ afterEach(() => {
   hide('visible');
   vi.useRealTimers();
   localStorage.clear();
+});
+
+describe('one count at a time', () => {
+  it('Live opens, or counts the band in, while this page counts: the page’s count stops', async () => {
+    show();
+    press();
+    await flush();
+    expect(state()).toBe('counting');
+    act(() => stopMusicForGood());
+    await flush();
+    expect(state()).not.toBe('counting');
+    wait(COUNTED);
+    expect(state()).not.toBe('playing');
+  });
 });
 
 describe('a recording and a backing track (335)', () => {

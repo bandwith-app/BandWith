@@ -186,6 +186,8 @@ describe('nothing written is lost', () => {
     write('bridge', 'river');
     unmount();
     open({ bpm: 100, updated_at: 't2' });
+    // It opens on the part used last (the words): the tempo is in Details.
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect((screen.getByLabelText('BPM') as HTMLInputElement).value).toBe('100');
     expect(root().querySelector('[data-details-change]')).toBeNull();
     expect(screen.getByText('Your draft is back. Not sent yet.')).toBeTruthy();

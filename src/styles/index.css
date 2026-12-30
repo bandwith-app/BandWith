@@ -1148,6 +1148,12 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-fold-display > .bw-fold-hero > .bw-fold-pad {
   padding-top: calc(var(--bw-display-top, var(--safe-top, 0px)) + 16px);
 }
+/* A line the fold would cut from its words isn't drawn until the page moves (src/lib/songPage/wholeLines.ts).
+   A mask: nothing changes place, and a finger there still scrolls and swipes. */
+[data-half-line] {
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+}
 /* The band at the fold stays empty and swallows taps. */
 .bw-fold-band {
   position: absolute;
