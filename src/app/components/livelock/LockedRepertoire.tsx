@@ -16,7 +16,7 @@ import { cn } from '@/app/components/ui/utils';
 import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { playTrack, stopPlayer, usePlayer } from '@/lib/audioPlayer';
-import { useKeepAwake } from '@/lib/posture';
+import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useSystemBack } from '@/lib/backStack';
 import { backToLive, type LivePlace } from '@/lib/liveLock';
 import { soundNow } from '@/lib/liveMode';
@@ -65,7 +65,13 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   const t = useT();
   usePedalsRest(true);
   useKeepAwake(true);
-  const wide = useMediaQuery('(min-width: 700px)');
+  const roomy = useMediaQuery('(min-width: 700px)');
+  // Laptop pose: the song on the upright half, the list on the flat one, nothing across the fold.
+  const { posture, fold } = usePosture();
+  const laptop = posture === 'tabletop' && fold?.orientation === 'horizontal' ? fold : null;
+  // Open as a book: a column on each page.
+  const book = posture === 'book' && fold?.orientation === 'vertical' ? fold : null;
+  const wide = roomy || !!laptop;
   const { shelf, failed, again } = useShelf(place);
   const [tab, setTab] = React.useState<'songs' | 'setlists'>('songs');
   const [filter, setFilter] = React.useState<'all' | 'ready' | 'learning'>('all');
@@ -138,8 +144,8 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   );
 
   const list = (
-    <div className={cn('flex flex-col min-h-0 h-full', wide && 'border-r border-border')}>
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col gap-3" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
+    <div className={cn('flex flex-col min-h-0 h-full overflow-hidden', wide && !laptop && 'border-r border-border')}>
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-4 flex flex-col gap-3" style={{ paddingTop: laptop ? 8 : 'calc(var(--safe-top, 0px) + 12px)' }}>
         <div className="flex items-center gap-3">
           {back(openSetlist ? t('Back') : t('Back to Live'), () => (openSetlist ? setSetlist(null) : backToLive()))}
           <span className="min-w-0 inline-flex items-center gap-1.5 bw-label-sm text-muted-foreground">
@@ -232,7 +238,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
             <ul className="flex flex-col">
               {found.map((s, i) => (
                 <li key={`${s.id}-${i}`} className="flex items-center gap-3 border-b border-border last:border-b-0">
-                  {!wide && playButton(s)}
+                  {(!wide || laptop) && playButton(s)}
                   <button type="button" data-locked-song={s.id} aria-current={song?.id === s.id && wide ? true : undefined} onClick={() => setPicked(s.id)} className={cn(songRow(wide && song?.id === s.id), 'flex-1 min-w-0')}>
                     <SongWords title={s.title} artist={s.artist} songKey={s.key} bpm={s.bpm} state={s.status === 'learning' ? t('Learning') : null} on={wide && song?.id === s.id} />
                     <span className="bw-num !text-[14px] shrink-0">{length(s.duration_seconds)}</span>
@@ -260,9 +266,16 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
       data-bw-lock-rep=""
       className="dark fixed inset-0 z-[390] bg-background text-foreground select-none"
     >
-      {wide ? (
-        <div className="h-full grid grid-cols-[minmax(300px,2fr)_minmax(0,3fr)]">
+      {laptop ? (
+        <div className="h-full grid" style={{ gridTemplateRows: `${laptop.y}px ${laptop.h}px minmax(0,1fr)` }}>
+          <div className="min-h-0 overflow-hidden">{song && <LockedSong key={song.id} song={song} play={playButton} />}</div>
+          <div aria-hidden />
           {list}
+        </div>
+      ) : wide ? (
+        <div className="h-full grid grid-cols-[minmax(300px,2fr)_minmax(0,3fr)]" style={book ? { gridTemplateColumns: `${book.x}px ${book.w}px minmax(0,1fr)` } : undefined}>
+          {list}
+          {book && <div aria-hidden />}
           {song ? <LockedSong key={song.id} song={song} play={playButton} /> : <div />}
         </div>
       ) : song ? (

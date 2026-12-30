@@ -151,7 +151,8 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
       ) : (
         words
       )}
-      <LockSign />
+      {/* Beside the words, not on a line of its own, where they stand in a room of their own. */}
+      <LockSign className={room ? '[grid-area:1/2]' : undefined} />
     </span>
   );
 };
