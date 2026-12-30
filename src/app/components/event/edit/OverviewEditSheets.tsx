@@ -219,7 +219,8 @@ const EditSheet: React.FC<{
     </BwSheet>
     <UnsavedChangesSheet
       open={open && !!leaveFor}
-      title={leaveTitle ?? t('Save your changes?')}
+      // With Save off (a reason still to write) nothing here saves: the same words as every other form.
+      title={!canSave ? t('Leave without saving?') : leaveTitle ?? t('Save your changes?')}
       saving={saving}
       error={error}
       onSave={

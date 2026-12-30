@@ -130,7 +130,7 @@ describe('hub page on a wide window (rail layout)', () => {
     const list = document.querySelector('.bw-hub-list')!;
     expect(row.textContent).toContain('Velvet Static');
     expect(screen.getAllByText('Velvet Static')).toHaveLength(1);
-    const total = screen.getByText('19 songs · 1 h 4 min');
+    const total = screen.getByText('1 h 4 min').closest('p')!;
     expect(list.contains(total)).toBe(true);
     expect(screen.getByText('Two').compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The search is on its own, so it can stay while the title, the tabs and the filters go up with the list.

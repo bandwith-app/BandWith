@@ -8143,6 +8143,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               allEvents={visibleEvents}
               onEventClick={handleEventCardClick}
               resting={!nav.top.detail}
+              openEvent={twoPane ? selectedEvent : null}
               isAdmin={isAdmin}
               isAdminOfBand={isAdminOfBand}
               bands={formattedBands}

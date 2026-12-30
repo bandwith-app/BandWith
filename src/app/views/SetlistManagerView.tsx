@@ -170,6 +170,7 @@ import { enqueueMutation, getPendingMutations, removeQueuedMutations, type Offli
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
+import { useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
 import { looksLikeText, pickerAccept } from '@/lib/filePick';
 
 const NO_ASKS: VersionAsk[] = [];
@@ -637,7 +638,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // Suggestions from members (108): admins see how many wait for them,
   // members how many of theirs are still waiting.
-  const [pendingSuggestions, setPendingSuggestions] = useState(0);
+  const [mineWaiting, setMineWaiting] = useState(0);
+  // The same count as on Home: what this device said yes to with no signal isn't waiting any more, here as in the list beside.
+  const toAnswer = useSuggestionsToReview(isAdmin ? selectedBand?.id ?? null : null, '', user?.id);
+  const pendingSuggestions = isAdmin ? toAnswer : mineWaiting;
   const suggestionsScreen = useSongSuggestionsScreen();
   const toPractisePage = useToPractisePage();
   useEffect(() => {
@@ -645,7 +649,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!bandId) return;
     let alive = true;
     const refresh = (reloadSongs: boolean) => {
-      void countPendingSuggestions(bandId, isAdmin ? undefined : user?.id).then((n) => alive && setPendingSuggestions(n));
+      if (!isAdmin) void countPendingSuggestions(bandId, user?.id).then((n) => alive && setMineWaiting(n));
       if (reloadSongs) void fetchData();
     };
     refresh(false);

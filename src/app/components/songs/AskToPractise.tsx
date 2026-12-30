@@ -267,7 +267,8 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
           </p>
         )}
         {/* What they say comes first: it is what goes to everybody. */}
-        {first ? wordsField : <p className="bw-body-md text-muted-foreground">{t('They get a notification that opens the song. It stays in their To practice until they mark it practiced.')}</p>}
+        {/* A phone on its side, or larger text, has room for one thing: who. How it works comes under it. */}
+        {first ? wordsField : <p className="bw-body-md text-muted-foreground [@media(max-height:520px)]:order-1 [.bw-large-text_&]:order-1">{t('They get a notification that opens the song. It stays in their To practice until they mark it practiced.')}</p>}
         {!people && <p className="bw-body-md text-muted-foreground" role="status">{t('Loading…')}</p>}
         {people?.length === 0 && <p className="bw-body-md">{t('Nobody else is in the band yet.')}</p>}
         {list.length > 0 && (

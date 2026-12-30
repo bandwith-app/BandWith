@@ -137,7 +137,8 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     await deleteTheSong();
     await waitFor(() => expect(songRow()).toBeNull());
     fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
-    expect(await screen.findByText('0 songs')).toBeTruthy();
+    // In the setlist's row and in the page's totals.
+    await waitFor(() => expect(screen.getAllByText('0 songs')).toHaveLength(2));
     act(() => void undoDelete('song:song-1'));
     expect(await screen.findByText('1 song · 3 min')).toBeTruthy();
   });

@@ -32,6 +32,8 @@ export interface ComingUpItem {
   repeat?: boolean;
   /** One more fact on its own line ("● Client paid"). */
   note?: React.ReactNode;
+  /** Open beside the list. */
+  open?: boolean;
 }
 
 const BAR: Record<string, string> = {
@@ -57,10 +59,11 @@ export const ComingUpList: React.FC<{
         const named = bandNames || it.nameBand;
         const ok = !!d && !isNaN(d.getTime());
         return (
-          <li key={it.key} data-coming-up-row data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
+          <li key={it.key} className={it.open ? 'bw-row-open' : undefined} data-coming-up-row data-date={it.date ? String(it.date).slice(0, 10) : undefined}>
             <button
               type="button"
               onClick={it.onOpen}
+              aria-current={it.open ? 'true' : undefined}
               className="w-full min-h-[72px] flex items-center gap-4 @max-[300px]:gap-2.5 px-4 py-3 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
             >
               <span data-part="date" className="w-10 shrink-0 flex flex-col items-center leading-none">

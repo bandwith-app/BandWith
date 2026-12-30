@@ -740,8 +740,9 @@ const Sheets: React.FC = () => {
   const guard = useLeaveGuard({
     dirty: changed,
     busy,
-    title: t('Save your changes?'),
-    body: t('Save to keep your changes, or discard them.'),
+    // An emptied note has no Save: the shared words say so.
+    title: body.trim() ? t('Save your changes?') : undefined,
+    body: body.trim() ? t('Save to keep your changes, or discard them.') : undefined,
     onSave: body.trim() ? () => saveRef.current() : undefined,
     saveError: error,
     onLeave: () => setSheet(null),

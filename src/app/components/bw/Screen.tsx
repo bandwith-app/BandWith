@@ -21,6 +21,7 @@ import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
 import { useSheetUp } from '@/lib/sheetsUp';
 import { useLockOk } from '@/lib/liveLockLayer';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -244,8 +245,12 @@ export const ContextLine: React.FC<{ children: React.ReactNode; tone?: ContextTo
   className,
 }) => (
   <p className={cn('flex items-baseline gap-2 bw-label-sm text-muted-foreground', className)}>
-    <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0 self-center', CONTEXT_DOT[tone])} />
-    <span className="min-w-0">{children}</span>
+    {/* On the first line, however many there are (the empty character makes its box one line high). */}
+    <span aria-hidden className="shrink-0 flex items-center before:content-['\200b']">
+      <span className={cn('w-2 h-2 rounded-full', CONTEXT_DOT[tone])} />
+    </span>
+    {/* Facts break between one and the next, never inside one or with a "·" first on a line. */}
+    {typeof children === 'string' && children.includes(' · ') ? <MetaLine text={children} /> : <span className="min-w-0">{children}</span>}
   </p>
 );
 

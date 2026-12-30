@@ -57,6 +57,20 @@ const fitIn = (row: HTMLElement, lines: boolean) => {
   }
 };
 
+/** Chips in larger text, on a screen with the height for it: two lines, where that shows them all, rather than one cut at the row's start. */
+const chipsIn = (row: HTMLElement) => {
+  row.removeAttribute('data-two-lines');
+  if (row.scrollWidth <= row.clientWidth || window.innerHeight < 520) return;
+  row.setAttribute('data-two-lines', '');
+  const tops = new Set(Array.from(row.children, (c) => (c as HTMLElement).offsetTop));
+  if (tops.size > 2 || row.scrollWidth > row.clientWidth) row.removeAttribute('data-two-lines');
+};
+/** A row pushed aside: what is cut at its start fades, so it doesn't read as another word ("My songs" was "Songs"). */
+const fadeStart = (row: HTMLElement) => {
+  const start = row.getBoundingClientRect().left;
+  row.toggleAttribute('data-pushed', Array.from(row.children, (c) => c.getBoundingClientRect()).some((c) => c.left < start - 1 && c.right > start + 4));
+};
+
 export function SegmentedTabs<V extends string>({
   tabs,
   value,
@@ -99,9 +113,12 @@ export function SegmentedTabs<V extends string>({
     // Also after the row or the word itself changes size (larger text, a longer language).
     return watchSize([r, el], () => {
       if (fit) fitIn(r, lines);
+      else if (large) chipsIn(r);
+      else r.removeAttribute('data-two-lines');
       show();
+      if (chips) fadeStart(r);
     });
-  }, [at, fit, lines, tabs.length]);
+  }, [at, fit, chips, large, lines, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).
   const counted = tabs.some((x) => x.count != null);
@@ -111,9 +128,10 @@ export function SegmentedTabs<V extends string>({
       role="tablist"
       aria-label={label}
       data-fits-itself={fit || undefined}
+      onScroll={chips ? (e) => fadeStart(e.currentTarget) : undefined}
       className={cn(
         chips
-          ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
+          ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5 data-[two-lines]:flex-wrap data-[pushed]:[mask-image:linear-gradient(to_right,transparent,#000_64px)]'
           : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
         fit && 'group/tabs self-start w-fit max-w-full overflow-x-auto scrollbar-hide data-[tight=wrap]:flex-wrap data-[tight=wrap]:rounded-[26px]',
         className,

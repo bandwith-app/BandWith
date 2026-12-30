@@ -230,7 +230,7 @@ export const KitEditorSheet: React.FC<{
         busy,
         onSave: canSave ? save : undefined,
         saveError: error ?? failedAdd,
-        title: kit ? t('Save {name}?', { name: kit.name }) : undefined,
+        title: kit && canSave ? t('Save {name}?', { name: kit.name }) : undefined,
       }}
       footer={
         <div className="flex flex-col gap-2">

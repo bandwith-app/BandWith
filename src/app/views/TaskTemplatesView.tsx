@@ -268,7 +268,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
     busy: saving,
     onSave: canSaveForm ? () => persist.run() : undefined,
     saveError: persist.error,
-    title: editingId ? t('Save your changes?') : t('Save this list?'),
+    // With no Save to offer (no name yet, nothing in it) the shared title says so ("Leave without saving?").
+    title: !canSaveForm ? undefined : editingId ? t('Save your changes?') : t('Save this list?'),
     onLeave: closeFormNow,
     onDiscard: () => draft.clear(),
     zIndex: 120,
