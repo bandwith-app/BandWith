@@ -7978,6 +7978,7 @@ const dict: Dictionary = {
   "subs not asked": "Vertretungen nicht gefragt",
   "You can also ask them later from the rehearsal’s page.": "Du kannst sie auch später auf der Seite der Probe einladen.",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band rider": "Band-Rider konnte nicht geladen werden",
   "Couldn’t load the band’s genres.": "Die Genres der Band konnten nicht geladen werden.",
   "{field}: the link must start with https://": "{field}: Der Link muss mit https:// beginnen",
   "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Tempowechsel, Songteile und Text-Timing werden sofort in ihrem eigenen Fenster gespeichert.",
