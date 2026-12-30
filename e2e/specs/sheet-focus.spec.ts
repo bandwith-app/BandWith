@@ -134,7 +134,9 @@ test('@smoke iPad composer: Rider & stage → Edit list from the keyboard opens 
 async function openCreateBand(app: App): Promise<Locator> {
   let add: Locator;
   if (isLaptop()) await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(app.t('Switch band')) }).filter({ visible: true }).first().click();
+  // On the Band page its own: Home's, under it, is out of reach.
+  const from = isLaptop() ? app.page.locator('.bw-pane-hub') : app.page;
+  await from.getByRole('button', { name: new RegExp(app.t('Switch band')) }).filter({ visible: true }).first().click();
   const switcher = app.page.getByRole('dialog', { name: app.t('Your bands') });
   await expect(switcher).toBeVisible();
   add = switcher.getByRole('button', { name: app.t('New band') });

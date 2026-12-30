@@ -17,7 +17,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
 import { occurrenceDate } from '@/lib/rehearsalSession';
-import { REOPEN_LIVE_EVENT } from '@/app/components/livelock/LiveLockLayer';
+import { REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
@@ -2396,8 +2396,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       window.clearTimeout(forget);
       forget = window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), REOPEN_WAIT_MS);
     };
+    // The lock gave up: a gig that still opens, late, opens as its page, not as Live.
+    const off = () => {
+      window.clearTimeout(forget);
+      reopening.current = null;
+      setStageOnOpen(null);
+    };
     window.addEventListener(REOPEN_LIVE_EVENT, again);
-    return () => window.removeEventListener(REOPEN_LIVE_EVENT, again);
+    window.addEventListener(REOPEN_OFF_EVENT, off);
+    return () => {
+      window.removeEventListener(REOPEN_LIVE_EVENT, again);
+      window.removeEventListener(REOPEN_OFF_EVENT, off);
+    };
   }, [navigateToEvent]);
 
   // Changes made with no signal (notes, suggestions, the leader's order): sent when back online.
@@ -3755,8 +3765,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // Effects
   useBodyScrollLock([!!expandedCard, isIdentityOpen, isControlDeckOpen]);
 
-  // Back online: what was read without signal is counted again, wherever the person is.
+  // Back online: what was read without signal is counted again, wherever the person is. Not as it goes:
+  // what was known stays said as it was.
   const countsOnline = useOnline();
+  const [cameBack, setCameBack] = useState(0);
+  useEffect(() => (countsOnline ? undefined : () => setCameBack((n) => n + 1)), [countsOnline]);
   // The last true numbers, for the menu with no signal ("0 songs" there was never counted).
   useEffect(() => {
     if (entityCounts.bandId && !entityCounts.unread?.length && !entityCounts.stale?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
@@ -3828,7 +3841,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager, countsOnline]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager, cameBack]);
 
   // Handlers
   const openIdentity = (half: BandHalf) => { setBandHalf(half); setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
@@ -7685,6 +7698,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             }
           }}
           onOpenIdentity={() => openIdentity('you')} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
+          covered={isIdentityOpen}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
           pageBeside={(twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat') || sideBySide}
@@ -7700,7 +7714,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} plugNotices={(inboxNotifications ?? []).filter((n) => !n.read && isPlugNotice(n))} onPlugIn={(id) => { const n = (inboxNotifications ?? []).find((x) => x.id === id); if (n) navigateToNotificationTarget(notificationTarget(n.type, n.data), notificationBandId(n), n.id); }} askNotices={realNotifications} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} plugNotices={(inboxNotifications ?? []).filter((n) => !n.read && isPlugNotice(n))} onPlugIn={(id) => { const n = (inboxNotifications ?? []).find((x) => x.id === id); if (n) navigateToNotificationTarget(notificationTarget(n.type, n.data), notificationBandId(n), n.id); }} askNotices={realNotifications} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} covered={isIdentityOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");

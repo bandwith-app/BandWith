@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { DUO_BOOK, DUO_CLOSED_P, DUO_LAPTOP, type DuoRegions } from '../support/devices';
-import { openHub } from '../support/hub';
+import { openHub, showHalf } from '../support/hub';
 import { escapeRe } from '../support/flows';
 
 /**
@@ -62,6 +62,8 @@ test('@duo-book closed → book → Laptop with Band members open: the hub stays
 });
 
 test('@duo-book a profile with typed changes stays open when two pages become one', async ({ app }) => {
+  // "Who you are" is the Band page's "You & settings" (2.0): the editor stands beside that tab.
+  await showHalf(app, 'you');
   await toBook(app);
   // Two pages: the app opens the editor beside "Who you are".
   await expect(editor(app)).toHaveCount(1);

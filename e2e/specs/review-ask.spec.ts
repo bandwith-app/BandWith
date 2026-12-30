@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openHub } from '../support/hub';
 
 /**
  * The store's review card (lib/reviewAsk): the day after a gig, Home left alone. A browser has no
@@ -47,7 +48,8 @@ test('the day after a gig, Home left alone: the store is asked once', async ({ a
 test('@desktop on a computer, "Leave a review" offers both stores in front of the page beside the list', async ({ app }, info) => {
   test.skip(info.project.name !== 'desktop', 'a phone or a tablet goes to its own store, with no sheet');
   const { page } = app;
-  await app.tab('Settings');
+  // The row is on the Band page's "You & settings" (2.0).
+  await openHub(app, 'you');
   await page.getByRole('button', { name: /Leave a review/ }).click();
   for (const name of ['App Store', 'Google Play']) {
     // A trial click fails on a button something else is lying over.

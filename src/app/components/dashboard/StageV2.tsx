@@ -139,7 +139,8 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
   ) : (
     <>
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
-      <span className={cn('min-w-0', wraps ? 'text-balance' : 'truncate')}>{text}</span>
+      {/* (In a room of their own the row may wrap, for the lock's sign: the words take what is beside the dot, else a long line went under it and the song moved down.) */}
+      <span className={cn('min-w-0', wraps ? 'text-balance' : 'truncate', !!room && start && 'grow basis-[7em]')}>{text}</span>
     </>
   );
   return (

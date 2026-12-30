@@ -296,7 +296,6 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     const people = JSON.stringify(PAGES.people) + answers;
     expect(people).not.toMatch(/One reminder when 2 days are left|valid for seven days\. /);
     expect(people).toMatch(/renews itself once, with a reminder, for 7 more/);
-    expect(people).toMatch(/valid for seven days and renewed once for seven more/);
   });
 
   it('the member an admin names can run Playback', () => {

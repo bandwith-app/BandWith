@@ -273,6 +273,9 @@ test.describe('Suggesting a change (member)', () => {
     const editor = await openSuggest(app, 'Paper Boats');
     const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admin')}$`) });
     await expect(send).toHaveAttribute('aria-disabled', 'true');
+    // Never used on this device: Details, as "Edit song".
+    await expect(editor).toHaveAttribute('data-editor', 'details');
+    await editorPart(app, 'words');
     // As the song reads: nobody sees brackets.
     expect(await wordsBox(editor, app).inputValue()).not.toMatch(/\[[A-G]/);
     const before = (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics;
@@ -288,6 +291,10 @@ test.describe('Suggesting a change (member)', () => {
     await openSongOptions(app).then((o) => o.getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) }).click());
     await app.settle();
     await expect(editor.getByText(app.t('Your draft is back. Not sent yet.'))).toBeVisible();
+    // On the part used last, which has some of it (the note); the words are in theirs.
+    await expect(editor).toHaveAttribute('data-editor', 'details');
+    await expect(editor.getByRole('textbox', { name: new RegExp(app.t('Note for the whole band')) })).toHaveValue('We end on the chorus twice');
+    await editorPart(app, 'words');
     await expect(wordsBox(editor, app)).toHaveValue(/Every horn a bit louder/);
     await app.check('Suggest a change: the draft is back');
     await send.click();
@@ -303,6 +310,7 @@ test.describe('Suggesting a change (member)', () => {
   test('@smoke 725-M4: the song changed since my draft: the draft is back, and it says what sending it does', async ({ app }) => {
     await openRepertoire(app);
     const editor = await openSuggest(app, 'Paper Boats');
+    await editorPart(app, 'words');
     await addLine(app, editor, 'Every horn a bit louder');
     await leave(app);
     await app.editDb((db) => {

@@ -750,6 +750,8 @@ marker(m, f, txt) AS (VALUES
   ('368', 'bw_band_link_ask', 'RAISE EXCEPTION ''too_many_requests'''),
   ('368', 'bw_band_link_decide', 'SET is_active = true, left_at = NULL, role = ''member''::user_role'),
   ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
+  ('368', 'bw_trg_band_link_members', 'VALUES (v_band, v_user, coalesce(auth.uid() <> v_user, false))'),
+  ('368', 'bw_band_link_accept', 'a := public.bw_band_link_ask(p_token);'),
   ('368', 'bw_my_join_requests', 'WHERE r.user_id = auth.uid()'),
   ('368', 'bw_368_lines', 'UNION ALL SELECT * FROM public.bw_band_link_preview(p_token);'),
   ('367', 'bw_trg_quote_recipient_changed', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
@@ -2047,6 +2049,8 @@ FROM (VALUES
   -- 368: the band's link, closed to every app but through its functions; one line in four live bodies (above).
   ('368', (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.band_invite_links'))
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND to_regclass('public.band_link_asks') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_zz_link' AND tg.tgrelid = to_regclass('public.band_members') AND tg.tgenabled <> 'D')
           AND NOT coalesce(has_table_privilege('anon', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'band_join_requests_one_door')
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_look(uuid)'), 'EXECUTE'), false)
