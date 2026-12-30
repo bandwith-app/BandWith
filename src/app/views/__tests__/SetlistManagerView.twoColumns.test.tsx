@@ -422,3 +422,20 @@ it('under "All" the right side reads every place: an empty selected band never o
   expect(all).not.toContain('No songs in library');
   expect(all).not.toContain('Paste a list');
 });
+
+it('a “My songs” result with a song half typed in Add song: asked before the page changes', async () => {
+  const go = vi.fn();
+  const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
+  places.value = {
+    place: 'band', band, bands: [band], openBand: band, canAll: true, mineId: 'my-space', go, open: null, links: [],
+    lists: { 'band-1': { songs, setlists: [] } }, one: [], readAll: vi.fn(), others: [{ ...song('m1', 'Brooklyn Nights'), band_id: 'my-space' }], nameOf: () => 'Velvet Static', refresh: vi.fn(), failed: false, retry: vi.fn(),
+  };
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getAllByRole('button', { name: /Add (a )?song/i })[0]);
+  fireEvent.change(await screen.findByRole('textbox', { name: /title/i }), { target: { value: 'Half typed' } });
+  fireEvent.change(screen.getAllByPlaceholderText(/Search songs/)[0], { target: { value: 'brooklyn' } });
+  fireEvent.click(await screen.findByText('Brooklyn Nights'));
+  expect(go).not.toHaveBeenCalled();
+  expect(await screen.findByRole('button', { name: /Discard/ })).toBeTruthy();
+});

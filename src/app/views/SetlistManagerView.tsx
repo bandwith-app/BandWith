@@ -2485,7 +2485,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               band={mine && !places?.band ? places?.nameOf(song.band_id) : undefined}
               mark={marks[song.band_id]}
               where={mine ? undefined : <SongStateLine links={linksOf(song.id)} song={song} songKey={song.key} />}
-              onOpen={() => (mine ? openIn({ kind: 'song', id: song.id }, song.band_id) : guardEditor(() => places?.go('mine', { open: { kind: 'song', id: song.id } })))}
+              onOpen={() => (mine ? openIn({ kind: 'song', id: song.id }, song.band_id) : guardEditor(() => leaveAddSong(() => places?.go('mine', { open: { kind: 'song', id: song.id } }))))}
             />
           </li>
         ))}
