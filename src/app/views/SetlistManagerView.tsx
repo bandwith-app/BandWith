@@ -42,8 +42,9 @@ import {
   Users,
   Lock,
   ListChecks,
+  ArrowDown,
 } from '@/app/components/icons';
-import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
+import { closePracticePage, keyInPractice, hasTrack, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, setSongGoesOn, songGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { keepNewer, useFollowSongFiles } from '@/lib/useFollowSongFiles';
 import { songFilesChanged } from '@/lib/takenOffFiles';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -420,6 +421,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [goesOnSet, setGoesOnSet] = useState(0);
   const setGoesOn = useCallback((setlistId: string | null | undefined, on: boolean) => {
     setSetlistGoesOn(setlistId, on);
+    setGoesOnSet((n) => n + 1);
+  }, []);
+  const setSongOn = useCallback((setlistId: string, song: Parameters<typeof setSongGoesOn>[1], on: boolean) => {
+    setSongGoesOn(setlistId, song, on);
     setGoesOnSet((n) => n + 1);
   }, []);
   const setPage = setPageOpen && practice?.page ? practice : null;
@@ -2231,6 +2236,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: ownKeyOf(s) ? playedKeyOf(list[i].setKey, ownKeyOf(s)!) : null, bpm: s.bpm } : null;
     };
     const { rowId, id } = list[index] ?? {};
+    // As on its row: after the last one nothing comes.
+    const ownAfter = !!setlistId && !!list[index] && index < list.length - 1 && hasTrack(list[index]);
     return {
       name,
       index,
@@ -2244,10 +2251,39 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
-      goesOn: setlistGoesOn(setlistId),
-      setGoesOn: (on) => setGoesOn(setlistId, on),
+      goesOn: songGoesOn(setlistId, list[index]),
+      goesOnIsIts: ownAfter,
+      setGoesOn: (on) => (ownAfter ? setSongOn(setlistId!, list[index], on) : setGoesOn(setlistId, on)),
     };
-  }, [setPage, songsById, goesOnSet, setGoesOn, isAdmin, look, t]);
+  }, [setPage, songsById, goesOnSet, setGoesOn, setSongOn, isAdmin, look, t]);
+
+  /** On the rows of a setlist read here: what comes after a song with a backing track. The others have nothing of the kind. */
+  const afterRow = (item: EditorItem) => {
+    const song = songsById.get(item.songId);
+    if (!songPages || editMode || !editingSetlistId || !song || !hasTrack(song) || editorRows[editorRows.length - 1]?.item.uid === item.uid) return null;
+    const there = { ...song, rowId: item.rowId };
+    const on = songGoesOn(editingSetlistId, there);
+    const Its = on ? ArrowDown : Pause;
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t('After {song}, the next one starts by itself', { song: song.title })}
+        data-after-song={item.rowId}
+        onClick={() => {
+          haptic.selection();
+          setSongOn(editingSetlistId, there, !on);
+        }}
+        className="w-11 h-11 shrink-0 flex items-center justify-center"
+      >
+        {/* Framed as the key beside it: a button to see, and no word. */}
+        <span className="w-7 h-7 rounded-full border border-muted-foreground/60 flex items-center justify-center" aria-hidden>
+          <Its className="w-4 h-4" />
+        </span>
+      </button>
+    );
+  };
 
   // One song large, the others flat under it. Beside filters, only over the whole list.
   const learning = viewMode === 'songs' && !all && !mine && !searchQuery && (!hubShell || songFilter === 'all') ? shownSongs.filter((x) => x.status === 'learning') : [];
@@ -3388,6 +3424,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
+                      {editorRows.some((r) => afterRow(r.item)) && !(laptop && running) && (
+                        <p className="bw-body-sm text-muted-foreground flex flex-wrap gap-x-4 gap-y-1" data-testid="after-legend">
+                          <span className="inline-flex items-center gap-1.5"><ArrowDown className="w-4 h-4 shrink-0" aria-hidden />{t('The next song starts by itself')}</span>
+                          <span className="inline-flex items-center gap-1.5"><Pause className="w-4 h-4 shrink-0" aria-hidden />{t('The next song waits for you')}</span>
+                        </p>
+                      )}
                       {/* The sets as blocks and their rows, the same as in a gig. */}
                       <SetlistSongs<EditorItem>
                         sets={editorBlocks.map((b) => ({ ...b, songs: b.songs.map((it) => ({ ...it, title: songsById.get(it.songId)?.title })) }))}
@@ -3413,6 +3455,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         // Reading, the key is at the end of the row, where a tap changes it for the band's admins.
                         keyAtEnd={songPages}
                         onKey={canEditThis ? (item) => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') }) : undefined}
+                        after={afterRow}
                         marker={(item) => item.uid === practicedRow ? (
                           <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
                             {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}

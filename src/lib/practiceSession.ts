@@ -33,6 +33,7 @@ import { openMarks } from './songPage/bandMarks';
 import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
+import { filesOf, type SongAudio } from './songAudio';
 import { onFilesTakenOff, takingOff } from './takenOffFiles';
 
 /** A song row as Practice reads it (songs columns). */
@@ -49,6 +50,8 @@ export interface PracticeSongRow {
   youtube_url?: string | null;
   spotify_id?: string | null;
   audio_url?: string | null;
+  other_audio_url?: string | null;
+  backing_track?: boolean | null;
   notes?: string | null;
   bpm?: number | null;
   time_signature?: string | null;
@@ -111,11 +114,48 @@ export const setlistGoesOn = (setlistId?: string | null): boolean => {
     return true;
   }
 };
+/** For the whole setlist: what was chosen after one of its songs is chosen again with it. */
 export const setSetlistGoesOn = (setlistId: string | null | undefined, on: boolean): void => {
   try {
     if (!setlistId) return localStorage.setItem(GOES_ON_KEY, on ? 'on' : 'off');
+    keepSongs(Object.entries(songsGoOn()).filter(([k]) => !k.startsWith(`${setlistId}:`)));
     const { [setlistId]: _was, ...others } = setsGoOn();
     localStorage.setItem(SETS_GO_ON_KEY, JSON.stringify(Object.fromEntries([...Object.entries(others), [setlistId, on] as const].slice(-MOST_SETS))));
+  } catch {
+    /* as it was */
+  }
+};
+
+/** After one song of a setlist, on this device: { 'setlist:row': on }. Only songs with a backing track have it. */
+export const SONGS_GO_ON_KEY = 'bw-set-songs-go-on';
+const MOST_SONGS = 500;
+const songsGoOn = (): Record<string, boolean> => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(SONGS_GO_ON_KEY) || '{}');
+    return kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {};
+  } catch {
+    return {};
+  }
+};
+function keepSongs(all: [string, boolean][]): void {
+  localStorage.setItem(SONGS_GO_ON_KEY, JSON.stringify(Object.fromEntries(all.slice(-MOST_SONGS))));
+}
+/** A song in its setlist: its row there, or the song where the row isn't saved yet. */
+type SongThere = SongAudio & { id: string; rowId?: string };
+const thereKey = (setlistId: string, song: SongThere) => `${setlistId}:${song.rowId ?? song.id}`;
+/** What comes after it is its own choice: the band plays it over a file. */
+export const hasTrack = (song: SongAudio): boolean => !!filesOf(song).track || !!(song.backing_track && song.audio_url);
+/** When this song ends the next one starts by itself: chosen for it, or as its setlist. */
+export const songGoesOn = (setlistId: string | null | undefined, song: SongThere | null | undefined): boolean => {
+  const its = setlistId && song && hasTrack(song) ? songsGoOn()[thereKey(setlistId, song)] : undefined;
+  return typeof its === 'boolean' ? its : setlistGoesOn(setlistId);
+};
+export const setSongGoesOn = (setlistId: string, song: SongThere, on: boolean): void => {
+  const key = thereKey(setlistId, song);
+  const others = Object.entries(songsGoOn()).filter(([k]) => k !== key);
+  try {
+    // As the setlist: nothing of its own to keep.
+    keepSongs(on === setlistGoesOn(setlistId) ? others : [...others, [key, on]]);
   } catch {
     /* as it was */
   }
@@ -398,7 +438,7 @@ export function startPractice(
  */
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song has just ended. */ ended?: boolean } = {}): boolean {
   if (!session) return false;
-  if (opts.ended && session.page && !setlistGoesOn(session.setlistId)) return false;
+  if (opts.ended && session.page && !songGoesOn(session.setlistId, session.songs[session.index])) return false;
   const reader = !session.name || readerOnSession();
   const next = songAt(session, delta, reader);
   if (next === null) {

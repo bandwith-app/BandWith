@@ -92,7 +92,7 @@ export interface SongSetupProps {
   isAdmin: boolean;
   hasBpm: boolean;
   /** Opened from a setlist: whether the next song starts by itself. */
-  goesOn?: { on: boolean; set: (on: boolean) => void } | null;
+  goesOn?: { on: boolean; set: (on: boolean) => void; /** After this song only, not every one of the setlist. */ its?: boolean } | null;
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
@@ -195,7 +195,7 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         </div>
         {goesOn && (
           <div className="mt-5 pt-3 border-t border-border">
-            <Setting label={t('Next song starts by itself')} hint={t('In this setlist, when a song ends')}>
+            <Setting label={t('Next song starts by itself')} hint={goesOn.its ? t('In this setlist, when this song ends') : t('In this setlist, when a song ends')}>
               <Toggle aria-label={t('Next song starts by itself')} checked={goesOn.on} onCheckedChange={goesOn.set} />
             </Setting>
           </div>

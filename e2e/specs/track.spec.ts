@@ -180,17 +180,27 @@ test('a cut version: a section taken out takes its lines with it, and Undo bring
   await expect(track.locator('[data-skipped]')).toHaveCount(0);
 });
 
-test('in a setlist: a song ends and the next one starts; off in its Options, it doesn’t', async ({ app }) => {
+test('in a setlist: a song ends and the next one starts; off in its Options or on the song’s row, it doesn’t', async ({ app }) => {
   test.slow();
   await serveTrack(app);
   await setlistOf(app, 'Rooftop set', ['Ferry Lights', 'Valerie'], (of) => {
     of('Valerie').audio_url = of('Ferry Lights').audio_url;
+    of('Ferry Lights').backing_track = true;
   });
-  for (const goesOn of [true, false]) {
+  for (const off of [null, 'song', 'setlist']) {
+    const goesOn = !off;
     const panel = await openSetlist(app, 'Rooftop set');
-    // A choice of the setlist, in its Options: not on each song's row (Antonio, Dec 29).
-    await expect(panel.getByRole('switch')).toHaveCount(0);
-    if (!goesOn) {
+    // On the row of a song with a backing track, a small switch; never on the last one's (Antonio, Dec 29).
+    const row = panel.getByRole('switch');
+    await expect(row).toHaveCount(1);
+    // Kept on this device: the last time round it still waits.
+    await expect(row).toHaveAttribute('aria-checked', String(off !== 'setlist'));
+    if (off === 'song') {
+      await row.click();
+      await expect(row).toHaveAttribute('aria-checked', 'false');
+      await app.check('Setlist: after one song, the next waits');
+    }
+    if (off === 'setlist') {
       await panel.getByRole('button', { name: app.t('Options'), exact: true }).click();
       const its = app.page.getByRole('switch', { name: app.t('Next song starts by itself') });
       await expect(its).toHaveAttribute('aria-checked', 'true');
@@ -199,6 +209,7 @@ test('in a setlist: a song ends and the next one starts; off in its Options, it 
       await app.check('Setlist: Options, the next song waits');
       await app.page.keyboard.press('Escape');
       await expect(its).toHaveCount(0);
+      await expect(row).toHaveAttribute('aria-checked', 'false');
     }
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     await playing(app);

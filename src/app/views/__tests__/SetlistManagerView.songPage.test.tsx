@@ -209,6 +209,27 @@ describe('from the setlist', () => {
     expect(setlistGoesOn('sl-2')).toBe(true);
   });
 
+  it('only a song with a backing track has, on its row, what comes after it; never the last one', async () => {
+    const keep = songs.map((s) => ({ ...s }));
+    try {
+      // The second and the last one have a track.
+      songs.forEach((s) => Object.assign(s, s.id === 's2' ? {} : { audio_url: `sb://song-files/b/track/${s.id}.m4a`, backing_track: true }));
+      await openSet();
+      const its = () => screen.getByRole('switch', { name: 'After Superstition, the next one starts by itself' });
+      expect(screen.getAllByRole('switch')).toEqual([its()]);
+      expect(its().getAttribute('aria-checked')).toBe('true');
+      fireEvent.click(its());
+      expect(its().getAttribute('aria-checked')).toBe('false');
+      // Only after this one: the setlist is as it was.
+      expect(setlistGoesOn('sl-1')).toBe(true);
+    } finally {
+      songs.forEach((s, i) => {
+        delete (s as { backing_track?: boolean }).backing_track;
+        Object.assign(s, keep[i]);
+      });
+    }
+  });
+
   it('Play setlist: its first song starts', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Play setlist' }));

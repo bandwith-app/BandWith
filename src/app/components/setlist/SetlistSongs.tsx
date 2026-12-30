@@ -82,6 +82,7 @@ export function SetlistSongs<S extends SortableSong>({
   marker,
   note,
   keyAtEnd,
+  after,
   ...blocks
 }: BlocksProps<S> & {
   facts: (item: S) => SetlistRowFacts;
@@ -92,6 +93,8 @@ export function SetlistSongs<S extends SortableSong>({
   note?: (item: S) => React.ReactNode;
   /** Reading: the key at the end of its row. Editing, it is with the artist. */
   keyAtEnd?: boolean;
+  /** Reading: what comes after a song with a backing track, before its key. */
+  after?: (item: S) => React.ReactNode;
 }) {
   const t = useT();
   const spokenKey = useSetKeySpoken();
@@ -107,9 +110,10 @@ export function SetlistSongs<S extends SortableSong>({
       songEnd={atEnd ? (item) => {
         const f = facts(item);
         const can = !!onKey && !!f.rowId;
-        if (!f.own && !onKey) return null;
+        const then = after?.(item);
+        if (!f.own && !onKey) return then || null;
         const tag = f.own ? <KeyTag own={f.own} inSet={played(f)!} framed={can} /> : <span aria-hidden>–</span>;
-        return can ? (
+        const its = can ? (
           <button
             type="button"
             data-set-key={f.rowId}
@@ -125,6 +129,12 @@ export function SetlistSongs<S extends SortableSong>({
         ) : (
           <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>
         );
+        return then ? (
+          <span className="flex items-center shrink-0">
+            {then}
+            {its}
+          </span>
+        ) : its;
       } : undefined}
       renderRow={(item, { number }) => {
         const f = facts(item);

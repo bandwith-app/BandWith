@@ -934,7 +934,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}
         hasBpm={!!song.bpm}
-        goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
+        goesOn={set ? { on: set.goesOn, set: set.setGoesOn, its: set.goesOnIsIts } : null}
       />
       <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <AcademySheet target={help} onClose={() => setHelp(undefined)} />
