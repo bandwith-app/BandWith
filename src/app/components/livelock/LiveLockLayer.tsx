@@ -1,0 +1,117 @@
+/**
+ * The lock in Live, over the whole app (lib/liveLock.ts): the wall around what stays open, "BandWith is locked",
+ * the repertoire to read, and the way back to Live after the app was closed.
+ */
+import React from 'react';
+import { Capacitor } from '@capacitor/core';
+import { useAuth } from '@/lib/AuthContext';
+import { isAppLockedNow } from '@/lib/appLock';
+import { handleBackFromStack, setLockBack } from '@/lib/backStack';
+import { backToLive, isLiveLocked, lockGate, useLiveLock } from '@/lib/liveLock';
+import { raiseWall } from '@/lib/liveLockWall';
+import { lazyScreen } from '@/app/components/ui/lazyLayer';
+import { LockScreen } from './LockScreen';
+
+const LockedRepertoire = lazyScreen(() => import('./LockedRepertoire').then((m) => ({ default: m.LockedRepertoire })));
+
+/** Asked of the signed-in app: open Live of this gig again (after the app was closed or reloaded). */
+export const REOPEN_LIVE_EVENT = 'bw:reopen-live';
+const REOPEN_EVERY_MS = 1500;
+const REOPEN_TRIES = 8;
+
+const liveThere = () => !!document.querySelector('[data-bw-live-root]');
+
+export const LiveLockLayer: React.FC = () => {
+  const lock = useLiveLock();
+  const { isAuthenticated } = useAuth();
+  // The app lock's own screen proves more: it comes first.
+  const active = lock.locked && isAuthenticated && !isAppLockedNow();
+  const [live, setLive] = React.useState(liveThere);
+  const screen = active && (lock.asked || (!live && !lock.repertoire));
+  const rep = active && lock.repertoire && !screen;
+
+  React.useLayoutEffect(() => {
+    if (!active) return;
+    const allowed = screen ? '[data-bw-lock-screen]' : rep ? '[data-bw-lock-rep]' : '[data-bw-lock-ok], [data-bw-lock-screen], [data-bw-lock-rep]';
+    return raiseWall(allowed, () => setLive(liveThere()));
+  }, [active, screen, rep]);
+
+  const reopen = React.useCallback(() => {
+    if (!lock.place || liveThere()) return;
+    window.dispatchEvent(new CustomEvent(REOPEN_LIVE_EVENT, { detail: { eventId: lock.place.eventId, date: lock.place.date } }));
+  }, [lock.place]);
+
+  // Locked with no Live on screen (the app was closed or reloaded): back to it by itself, as soon as the app can.
+  const reopenRef = React.useRef(reopen);
+  reopenRef.current = reopen;
+  const eventId = active && !live ? lock.place?.eventId : undefined;
+  React.useEffect(() => {
+    if (!eventId) return;
+    let tries = 0;
+    const id = window.setInterval(() => {
+      if (liveThere()) setLive(true);
+      else if (tries++ < REOPEN_TRIES) reopenRef.current();
+      else window.clearInterval(id);
+    }, REOPEN_EVERY_MS);
+    return () => window.clearInterval(id);
+  }, [eventId]);
+
+  // Back, Android's or Escape, never goes past what is open.
+  React.useEffect(
+    () =>
+      setLockBack(() => {
+        if (!isLiveLocked() || isAppLockedNow()) return false;
+        if (document.querySelector('[data-bw-lock-screen]')) {
+          if (liveThere()) backToLive();
+          else if (Capacitor.getPlatform() === 'android') void import('@capacitor/app').then(({ App }) => App.minimizeApp());
+          return true;
+        }
+        handleBackFromStack();
+        return true;
+      }),
+    [],
+  );
+
+  // A link, a file, a text to look up: nothing leaves the app from here.
+  React.useEffect(() => {
+    if (!active) return;
+    const stop = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (!el?.closest?.('a[href], input[type="file"]') && e.type !== 'contextmenu') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type !== 'contextmenu') lockGate();
+    };
+    document.addEventListener('click', stop, true);
+    document.addEventListener('contextmenu', stop, true);
+    return () => {
+      document.removeEventListener('click', stop, true);
+      document.removeEventListener('contextmenu', stop, true);
+    };
+  }, [active]);
+
+  React.useEffect(() => {
+    document.documentElement.toggleAttribute('data-bw-live-locked', active);
+    return () => document.documentElement.removeAttribute('data-bw-live-locked');
+  }, [active]);
+
+  if (!active) return null;
+  return (
+    <>
+      {rep && lock.place && (
+        <React.Suspense fallback={null}>
+          <LockedRepertoire place={lock.place} />
+        </React.Suspense>
+      )}
+      {screen && (
+        <LockScreen
+          canGoBack={!!lock.place}
+          onBack={() => {
+            backToLive();
+            reopen();
+          }}
+        />
+      )}
+    </>
+  );
+};
