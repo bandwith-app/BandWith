@@ -400,12 +400,12 @@ describe('the band’s pencil, and who I am by the time it is written', () => {
   });
 
   it('every mark of the band’s has a line under it, not the color alone; what it didn’t take, a broken one; mine none', async () => {
-    writeMarks('song-1', [word, { a: 'harbor lights are low|0|0', k: 'circle' }], true);
+    writeMarks('song-1', [word, { a: 'harbor lights are low|0|0', k: 'circle' }, { a: 'harbor lights are low|0|0', k: 'draw', d: '0,0,5,1;0,1.5 4,1.5' }], true);
     writeMarks('song-1', [{ a: 'every boat is home|0|0', k: 'breath' }]);
     keepRefused('me', { kind: 'marks', songId: 'song-1', band: true, set: { x: { a: 'every boat is home|0|2', k: 'stop' } } }, 'refused');
     render(as(true));
     const lines = (which: string) => [...page().querySelectorAll<HTMLElement>(`[data-song-body] [data-${which}-line]`)];
-    await waitFor(() => expect(lines('band')).toHaveLength(2));
+    await waitFor(() => expect(lines('band')).toHaveLength(3));
     expect(lines('band')[0].style.borderTopStyle).toBe('solid');
     expect(lines('unsent')).toHaveLength(1);
     expect(lines('unsent')[0].style.borderTopStyle).toBe('dashed');

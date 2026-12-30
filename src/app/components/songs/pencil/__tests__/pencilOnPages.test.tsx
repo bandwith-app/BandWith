@@ -240,13 +240,18 @@ describe('the size and the color of the pages', () => {
 describe('whose a mark on a page is, as on the words', () => {
   it('the band’s has a whole line under it, one it didn’t take a broken one, grey, and is never read out as the band’s', async () => {
     const on = (x: number, k: 'breath' | 'text', t?: string) => ({ a: `p|1|${x},0.3`, k, f: '1f-ferry.pdf', ...(t ? { t } : {}) });
-    writeMarks('song-1', [on(0.2, 'breath')], true);
+    writeMarks('song-1', [on(0.2, 'breath'), { a: 'p|1|0.1,0.6', k: 'draw', f: '1f-ferry.pdf', d: '0.1,0.6 0.3,0.6' }], true);
     writeMarks('song-1', [{ a: 'p|1|0.8,0.3', k: 'stop', f: '1f-ferry.pdf' }]);
     keepRefused('me', { kind: 'marks', songId: 'song-1', band: true, set: { x: on(0.5, 'text', 'soft') } }, 'refused');
     await show();
     const paper = (sel: string) => [...page().querySelectorAll<SVGElement>(`[data-paper-page] ${sel}`)];
-    expect(paper('[data-band-line]')).toHaveLength(1);
-    expect(paper('[data-band-line]')[0]).not.toHaveAttribute('stroke-dasharray');
+    expect(paper('[data-band-line]')).toHaveLength(2);
+    for (const l of paper('[data-band-line]')) expect(l).not.toHaveAttribute('stroke-dasharray');
+    // A flat stroke by hand: its line stands clear of it, or the two would read as one.
+    const stroke = paper('[data-band-ink] [data-mark="draw"]')[0];
+    const y = Number(stroke.getAttribute('d')!.match(/[\d.]+/g)![1]);
+    const under = paper('[data-band-ink] [data-mark="draw"] ~ [data-band-line]')[0];
+    expect(Number(under.getAttribute('y1')) - y).toBeGreaterThanOrEqual(12);
     expect(paper('[data-unsent-line]')).toHaveLength(1);
     expect(paper('[data-unsent-line]')[0]).toHaveAttribute('stroke-dasharray');
     expect(paper('[data-unsent-ink]')[0]).toHaveTextContent('soft');

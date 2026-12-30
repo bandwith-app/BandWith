@@ -305,8 +305,13 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   const overInk = view === 'score' ? '' : undefined;
   const aimColor = forBand ? BLUE : PINK;
   const heard = (whose: Whose) => shown.drawn.filter((d) => whoseOf(d.src) === whose);
-  /** Under each of the band's marks, highlights too: its line. */
-  const under = (whose: Whose) => (UNDER_OF[whose] ? drawn.filter((d) => whoseOf(d.src) === whose).flatMap((d) => d.shapes) : []);
+  /** Under each of the band's marks, highlights too: its line. Under a stroke by hand it stands clear: on a flat one the two would read as one. */
+  const under = (whose: Whose) => (UNDER_OF[whose] ? drawn.filter((d) => whoseOf(d.src) === whose).flatMap((d) => {
+    if (!d.pts?.length) return d.shapes;
+    const xs = d.pts.map((p) => p[0]);
+    const y = Math.max(...d.pts.map((p) => p[1]));
+    return [{ x: Math.min(...xs), y, w: Math.max(...xs) - Math.min(...xs), h: 6 }];
+  }) : []);
   return (
     // Live is black in light mode too.
     <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', (scope?.stage || (bandOnly && onStageNow())) && 'dark')}>

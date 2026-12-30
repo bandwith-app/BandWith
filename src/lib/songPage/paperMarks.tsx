@@ -273,7 +273,7 @@ export const PaperInk: React.FC<{ marks: (Mark & { band?: true; unsent?: true })
                 ) : m.k !== 'marker' && INK[m.k] ? (
                   <path data-mark={m.k} d={fitted(INK[m.k]!, b)} />
                 ) : null}
-                {under && <line {...{ [`data-${whose}-line`]: '' }} x1={b.x} x2={b.x + b.w} y1={b.y + b.h + 3} y2={b.y + b.h + 3} strokeWidth={6} strokeLinecap="butt" strokeDasharray={under === 'dashed' ? '12 9' : undefined} />}
+                {under && <line {...{ [`data-${whose}-line`]: '' }} x1={b.x} x2={b.x + b.w} y1={b.y + b.h + (m.k === 'draw' ? 14 : 3)} y2={b.y + b.h + (m.k === 'draw' ? 14 : 3)} strokeWidth={6} strokeLinecap="butt" strokeDasharray={under === 'dashed' ? '12 9' : undefined} />}
               </React.Fragment>
             );
           })}
