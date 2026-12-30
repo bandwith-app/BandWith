@@ -210,7 +210,7 @@ test('the evening of a gig, and the day after', async () => {
     await expect(money).toContainText('250');
     await expect(money.getByRole('button', { name: gian.t('Received') }).first()).toBeVisible();
     await gian.reopen();
-    await openHub(gian);
+    await openHub(gian, 'you');
     await hubRow(gian, 'My money').click();
     await gian.settle();
     await btn(gian, gian.t('Received: {title}', { title: GIG })).first().click();

@@ -10,7 +10,7 @@ import { openHub, openHubPage } from '../support/hub';
  * the person is still signed in. Made-up note (New York).
  */
 test('@smoke signing out with an unsent change asks first, and closing keeps me signed in', async ({ app, context }) => {
-  await openHub(app);
+  await openHub(app, 'you');
   await app.page.evaluate((id) => {
     localStorage.setItem(
       `bw:live_outbox:${id}`,
@@ -114,7 +114,7 @@ test('@smoke refused changes show in Offline & sync, with Copy and Remove', asyn
  * or "Erase them and sign out". The sheet fits every screen.
  */
 test('@smoke refused changes only: sign-out asks, and "Erase them and sign out" erases them', async ({ app }) => {
-  await openHub(app);
+  await openHub(app, 'you');
   await app.page.evaluate((id) => {
     localStorage.setItem(
       `bw:live_refused:${id}`,

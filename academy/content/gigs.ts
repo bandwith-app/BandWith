@@ -1780,7 +1780,7 @@ const gigs: AreaModule = {
             'Gig drafts are kept on the device and work offline.',
             'Live has the songs at a venue with no signal: in the phone and tablet apps, even for a gig you never opened. Lineup, rider, stage plot and to-dos you have already opened can be read again.',
             'Setlist changes made on the gig’s page, stage plot changes, a new expense, **Cancel gig** and deleting a gig wait on the device too, and are sent once when the signal is back.',
-            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Band** › **App settings** › **Offline & sync** and decide there.',
+            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Band** › **You & settings** › **App settings** › **Offline & sync** and decide there.',
           ],
         },
       ],

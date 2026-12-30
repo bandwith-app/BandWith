@@ -58,7 +58,7 @@ const renderHub = (role: 'ADMIN' | 'MEMBER', unread?: ('REPERTOIRE' | 'INVENTORY
       bands={[band]}
       selectedBand={band}
       setSelectedBand={() => {}}
-      entityCounts={unread ? { templates: 2, documents: 3, inventory: 0, repertoire: 0, unread } : { templates: 2, documents: 3, inventory: 5, repertoire: 40 }}
+      entityCounts={unread ? { templates: 2, documents: 3, inventory: 0, repertoire: 0, unread, bandId: 'band-1' } : { templates: 2, documents: 3, inventory: 5, repertoire: 40, bandId: 'band-1' }}
       onEntityDetailClick={() => {}}
     />,
   );

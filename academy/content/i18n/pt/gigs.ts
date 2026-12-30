@@ -1771,7 +1771,7 @@ const gigs: AreaText = {
             "Os rascunhos de shows ficam no dispositivo e funcionam offline.",
             "Num local sem sinal as músicas estão lá: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
             "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no dispositivo e são enviados uma só vez quando o sinal volta.",
-            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e sincronia** e decide ali.",
+            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Você e ajustes** › **Configurações** › **Offline e sincronia** e decide ali.",
           ],
         },
       ],

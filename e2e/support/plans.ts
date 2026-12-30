@@ -45,12 +45,14 @@ export const planSection = (app: App) => app.page.getByTestId('plan-section').fi
 
 /** The band's plan card at the top of the Account hub (and of Settings & account). */
 export const planCard = (app: App) => app.page.getByTestId('plan-card').filter({ visible: true }).first();
+/** The band's plan on the Band page: a row among the admins' (and a paying member's). */
+export const planRow = (app: App) => app.page.getByTestId('plan-row').filter({ visible: true }).first();
 
-/** Settings tab → hub → the plan card at its top (owner 12-13: first level). */
+/** Band → its Plan row → Settings → Plan. */
 export async function openPlan(app: App) {
   await openHub(app);
   // Pressed itself, like the tabs: the urgent pop-up can come up between the mouse going down and up (CI 12-25, ipad-landscape).
-  await pressItself(planCard(app));
+  await pressItself(planRow(app));
   await app.settle();
   await expect(planSection(app)).toBeVisible();
 }
@@ -64,7 +66,7 @@ export async function expectMemberPlanLine(app: App, plan: string) {
   const row = memberPlanRow(app);
   await expect(row).toContainText(plan);
   await expect(row).toContainText(app.t('Your admin manages the plan; you never pay for the band.'));
-  await expect(app.page.getByTestId('plan-card').filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.getByTestId('plan-row')).toHaveCount(0);
   await expect(app.page.getByTestId('plan-card-upgrade')).toHaveCount(0);
   return row;
 }

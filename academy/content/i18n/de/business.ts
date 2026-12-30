@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Eine neue Band startet mit der Währung, die beim Erstellen gewählt wurde. Jede Geldangabe in der App folgt der Währung der Band. Jedes Angebot behält die Währung, mit der es erstellt wurde." },
-        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: **Band › Einstellungen › Einheiten**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
+        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: **Band › Du & Einstellungen › Einstellungen › Einheiten**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "Öffnen",
           items: [
             "Mitglieder tippen auf Start auf **Demnächst** oder **Gespielt {year}**.",
-            "Oder tippe auf der Seite **Band** unter **Nur du** auf **Mein Geld**: So kommen auch Admins hin.",
+            "Oder tippe auf der Seite **Band** unter **Du & Einstellungen** auf **Mein Geld**: So kommen auch Admins hin.",
             "Oder tippe unter **Du bist dran** bei **Dir stehen {amount} zu** auf **Öffnen**: Mein Geld öffnet sich bei diesem Gig.",
           ],
         },

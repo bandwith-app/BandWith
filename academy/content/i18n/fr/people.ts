@@ -242,7 +242,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur ton propre accueil si tu n’en as pas. Une ligne y dit ce qui est resté : tes morceaux sont toujours à toi ; les morceaux, concerts, enregistrements et partitions du groupe n’y sont plus. Tu ne peux revenir qu’avec une nouvelle invitation. Tes places sur les concerts à venir passent en refusées, et les admins sont prévenus des concerts où il manque quelqu’un." },
-        { type: "note", tone: "warning", text: "Supprimer ton compte (**Groupe › Confidentialité et compte › Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
+        { type: "note", tone: "warning", text: "Supprimer ton compte (**Groupe › Toi et réglages › Confidentialité et compte › Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
       ],
     },
     {
@@ -303,7 +303,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membre qui ouvre sa propre ligne voit « Ton cachet habituel dans ce groupe : {fee} » s’il en a un." },
-        { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi seulement**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
+        { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi et réglages**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
         { type: "p", text: "L’instrument à côté de chaque nom sur **Membres** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
         { type: "note", tone: "privacy", text: "Les cachets habituels suivent la règle de l’argent : les admins voient ceux de tout le monde, un membre ne voit que le sien." },
       ],
@@ -538,7 +538,7 @@ const people: AreaText = {
           items: [
             "Sans groupe, et encore sans morceaux ni dates à toi : **Remplacements** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
             "Sur ton propre accueil, une demande est la première ligne de **À toi** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**. Ton **Calendrier** les montre aussi, avec le nom du groupe et ton cachet : un concert ou une répétition auxquels tu as dit oui, et une demande à laquelle tu n’as pas encore répondu, avec **Répondre**. Un jour auquel tu as dit oui compte comme pris quand tu regardes d’autres dates ; toi seul le vois.",
-            "Avec un groupe : dans la page **Groupe**, **Remplacements** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
+            "Avec un groupe : dans la page **Groupe**, **Remplacements** se trouve sous **Toi et réglages**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],
         },

@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications quand tu joues**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active quand tu joues et se désactive après : les appels et les autres apps restent muets. Sur Android 10 à 14, une app que tu laisses passer dans Ne pas déranger sonne quand même. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même. Après trois heures sans toucher l’écran, sans nouveau morceau et sans rien qui joue, les appels sonnent de nouveau jusqu’au prochain geste ou morceau.",
           "Sur iPhone et iPad, une app ne peut pas couper les appels. Touche **Comment faire** à côté de **Couper les appels quand tu joues** : avec ces étapes, tu crées une fois un mode de concentration rien que pour BandWith, qui s’active tout seul tant que BandWith est ouvert. Laisse Notifications urgentes désactivé : sinon, les rappels et les livraisons sonnent quand même. Ton mode Ne pas déranger reste comme il est.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
-          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
+          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Toi et réglages** › **Notifications**.",
         ],
       },
       {

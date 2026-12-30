@@ -13,7 +13,7 @@ import { openHub } from '../support/hub';
 test('@smoke Band details: the logo line is whole and the colors fill their rows', async ({ app }) => {
   await openHub(app);
   await app.page
-    .getByRole('region', { name: app.t('Current band') })
+    .getByRole('region', { name: app.t('Admins only') })
     .getByRole('button', { name: app.t('Edit band details'), exact: true })
     .click();
   const group = app.page.getByRole('radiogroup', { name: app.t('Calendar color') });

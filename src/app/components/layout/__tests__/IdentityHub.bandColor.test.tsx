@@ -76,7 +76,7 @@ const renderHub = () =>
     />,
   );
 
-const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
+const bandCard = () => within(screen.getByRole('region', { name: 'Admins only' }));
 const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit band details$/i }));
 const colors = () => screen.getByRole('radiogroup', { name: 'Calendar color' });
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
@@ -131,7 +131,9 @@ describe('Band details: the calendar color', () => {
   it('a member cannot change it', () => {
     state.isAdmin = false;
     renderHub();
-    expect(bandCard().queryByRole('button', { name: /^edit band details$/i })).toBeNull();
+    // No Admins only group for a member, so no way into Band details.
+    expect(screen.queryByRole('region', { name: 'Admins only' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^edit band details$/i })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Calendar color' })).toBeNull();
   });
 });

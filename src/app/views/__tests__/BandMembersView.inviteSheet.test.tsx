@@ -51,6 +51,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { BandMembersView } from '../BandMembersView';
+import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeActions';
 
 afterEach(cleanup);
 
@@ -123,5 +124,28 @@ describe('Invite member sheet', () => {
     expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Share invite' })).toBeNull();
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+  });
+});
+
+describe('Invite member asked from another page', () => {
+  const cancel = async () => fireEvent.click((await screen.findAllByRole('button', { name: /^(close|cancel)$/i }))[0]);
+
+  it('cancelled, Members leaves with its sheet', async () => {
+    const onClose = vi.fn();
+    requestInviteSheet();
+    render(<BandMembersView onClose={onClose} />);
+    await screen.findByPlaceholderText('Name or email address…');
+    await cancel();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asked while Members was already on screen, cancelled, Members stays', async () => {
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    await screen.findByRole('button', { name: /invite member/i });
+    act(() => requestInviteSheet());
+    await screen.findByPlaceholderText('Name or email address…');
+    await cancel();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

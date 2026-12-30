@@ -33,7 +33,7 @@ for (const [day, clock] of [
 
     test(`F2: on ${day} My money still has what the band owes me`, async ({ app }) => {
       await notPaidYet(app);
-      await openHub(app);
+      await openHub(app, 'you');
       await hubRow(app, 'My money').click();
       await app.settle();
       const sheet = app.page.getByTestId('my-money').filter({ visible: true }).last();

@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones mientras tocas**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa cuando tocas y se desactiva después: las llamadas y las otras apps quedan en silencio. En Android 10 a 14, una app que dejas pasar en No molestar suena igual. En un teléfono más antiguo una llamada puede aparecer igual en la pantalla y, si tu propio No molestar ya está activado, es él quien decide quién puede sonar. Las alarmas siguen sonando. Tras tres horas sin un toque, sin una canción nueva y sin nada que suene, las llamadas vuelven a sonar hasta el próximo toque o canción.",
           "En iPhone y iPad una app no puede silenciar las llamadas. Toca **Cómo** junto a **Silencia las llamadas mientras tocas**: con esos pasos creas una vez un modo de concentración solo para BandWith, que se activa solo mientras BandWith está abierto. Deja desactivadas las Notificaciones importantes: si están activadas, los recordatorios y los envíos siguen sonando. Tu No molestar se queda como está.",
           "En un ordenador, activa tú No molestar: una página web no puede silenciar otros programas.",
-          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Notificaciones**.",
+          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Tú y ajustes** › **Notificaciones**.",
         ],
       },
       {

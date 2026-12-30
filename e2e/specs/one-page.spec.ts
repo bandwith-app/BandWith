@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub, openHubPage } from '../support/hub';
+import { halfOf, openHub, openHubPage, showHalf } from '../support/hub';
 import { SEED, eventOption, openEvent } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 
@@ -10,7 +10,8 @@ import { EVENT_IDS } from '../support/event';
  * Back returns to it.
  * The rule for pages outside the navigation: src/app/nav/useLeavesWithList.ts.
  */
-const HUB = '[data-left-scroll="identity page"]';
+/** The Band list, whichever of its tabs is on. */
+const HUB = '[data-left-scroll^="identity "]';
 const twoPane = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
 
 /** The headings nothing covers in the right column, and the rows lit in the list on screen. */
@@ -47,7 +48,6 @@ const BESIDE: Array<[row: string, title: string]> = [
   ['Band files', 'Band files'],
   ['My money', 'My money'],
   ['Edit profile', 'Edit profile'],
-  ['New band', 'New band'],
 ];
 /** The rows whose page takes the list's column. */
 const INSTEAD: Array<[row: string, title: string]> = [
@@ -59,6 +59,12 @@ const INSTEAD: Array<[row: string, title: string]> = [
   ['Riders', 'Riders'],
 ];
 const row = (app: App, name: string) => app.page.locator(`${HUB} [data-hub-row]`).filter({ visible: true }).and(app.page.getByRole('button', { name: new RegExp(`^${name}`, 'i') })).first();
+
+/** A row of the Band page tapped, on its own tab. */
+async function tapRow(app: App, name: string) {
+  await showHalf(app, halfOf(name));
+  await row(app, name).click();
+}
 
 async function onlyPage(app: App, name: string, title: string, after: string) {
   await expect
@@ -76,7 +82,7 @@ test('@smoke @desktop Band: every page beside the list takes the place of the on
   if (!(await twoPane(app))) {
     // One column: the page covers the list, and Back shows the list again with nothing over it.
     for (const [name, title] of BESIDE) {
-      await row(app, name).click();
+      await tapRow(app, name);
       await expect(app.page.getByRole('heading', { name: title, exact: true }).filter({ visible: true }).first(), name).toBeVisible();
       await app.settle();
       await app.page.keyboard.press('Escape');
@@ -94,7 +100,7 @@ test('@smoke @desktop Band: every page beside the list takes the place of the on
       for (const at of [start, (start + step) % n]) {
         const [name, title] = BESIDE[at];
         if (name === last) continue;
-        await row(app, name).click();
+        await tapRow(app, name);
         await onlyPage(app, name, title, last);
         last = name;
       }
@@ -107,9 +113,9 @@ test('@desktop Band: a page that takes the list leaves nothing beside it, and co
   test.skip(!(await twoPane(app)), 'two columns only');
   for (const [i, [name, title]] of INSTEAD.entries()) {
     const [beside, besideTitle] = BESIDE[i % BESIDE.length];
-    await row(app, beside).click();
+    await tapRow(app, beside);
     await onlyPage(app, beside, besideTitle, 'the list');
-    await row(app, name).click();
+    await tapRow(app, name);
     await expect
       .poll(async () => {
         const s = await shown(app);
@@ -127,7 +133,7 @@ test('@smoke @desktop Band details with something typed: asks first, then the ro
   await openHub(app);
   await app.settle();
   test.skip(!(await twoPane(app)), 'two columns only');
-  await row(app, 'Edit band details').click();
+  await tapRow(app, 'Edit band details');
   await app.page.getByRole('textbox', { name: 'Band name' }).fill('Velvet Static Trio');
   await row(app, 'Band files').click();
   await app.page.getByRole('button', { name: 'Keep editing' }).click();
@@ -141,12 +147,13 @@ test('@desktop a file downloaded, or a tap that opens nothing, leaves the page w
   await openHub(app);
   await app.settle();
   test.skip(!(await twoPane(app)), 'two columns only');
-  await row(app, 'My money').click();
+  await tapRow(app, 'My money');
   await onlyPage(app, 'My money', 'My money', 'the list');
   await app.page.getByRole('button', { name: /^Download PDF/ }).click();
   await app.page.waitForTimeout(1500);
   await onlyPage(app, 'My money', 'My money', 'its PDF');
-  await row(app, 'Export my data').click();
+  // Its own row again: it stays as it is.
+  await row(app, 'My money').click();
   await app.page.waitForTimeout(1500);
   expect((await shown(app)).right).toContain('My money');
 });
