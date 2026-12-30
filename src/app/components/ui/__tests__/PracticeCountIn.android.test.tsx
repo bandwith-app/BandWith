@@ -18,7 +18,7 @@ vi.mock('@/lib/liveAudio', async (orig) => ({
   },
 }));
 
-import { useCountNow } from '../PracticeCountIn';
+import { useCountSound } from '../PracticeCountIn';
 import type { CountInState } from '@/lib/countIn';
 import { wallNow } from '@/lib/liveAudio';
 
@@ -39,7 +39,7 @@ afterEach(() => {
 describe('a member’s count-in on the song page', () => {
   it.each([[1, 4], [2, 6]] as const)('Android, %i bar(s): one file, heard on both sides, nothing on the one', (bars, beats) => {
     on(ANDROID);
-    const view = renderHook(({ state }) => useCountNow(state), { initialProps: { state: count(bars) as CountInState | null } });
+    const view = renderHook(({ state }) => useCountSound(state), { initialProps: { state: count(bars) as CountInState | null } });
     expect(sent.context).toBe(0);
     expect(sent.files).toHaveLength(1);
     const { ticks, left } = sent.files[0];
@@ -53,7 +53,7 @@ describe('a member’s count-in on the song page', () => {
 
   it('Android, a player that won’t play: Web Audio, stopped with the count', () => {
     on(ANDROID);
-    const view = renderHook(() => useCountNow(state));
+    const view = renderHook(() => useCountSound(state));
     sent.files[0].otherwise();
     expect(sent.context).toBe(1);
     view.unmount();
@@ -62,13 +62,13 @@ describe('a member’s count-in on the song page', () => {
 
   it('heard on the right already: nothing here', () => {
     on(ANDROID);
-    renderHook(() => useCountNow(state, true));
+    renderHook(() => useCountSound(state, true));
     expect(sent.files).toHaveLength(0);
   });
 
   it('iPhone, iPad and computers: Web Audio, as before', () => {
     on('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15');
-    renderHook(() => useCountNow(state));
+    renderHook(() => useCountSound(state));
     expect(sent.files).toHaveLength(0);
     expect(sent.context).toBe(1);
   });

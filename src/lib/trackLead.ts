@@ -29,8 +29,9 @@ export async function startLead(inMs = 0): Promise<number> {
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteKnown(startsKnown());
   const count = countNow();
   if (!count) return leadOf() ?? 0;
-  const by = inMs - (count.lead ?? leadOf() ?? 0) - TOLD_MS;
-  const shift = by > 0 ? await Promise.race([count.shift, new Promise<null>((r) => setTimeout(r, by, null))]) : null;
-  // Nothing was known: now the count's own start is, and it goes for the song's too.
-  return (count.lead ?? (shift == null ? 0 : (leadOf() ?? 0))) - (shift ?? 0);
+  // Nothing was known: the count was told at its moment, and the song is too, so they are heard as late.
+  if (count.lead == null) return 0;
+  const by = inMs - count.lead - TOLD_MS;
+  const shift = by > 0 ? await Promise.race([count.shift, new Promise<number>((r) => setTimeout(r, by, 0))]) : 0;
+  return count.lead - shift;
 }

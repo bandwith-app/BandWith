@@ -5,7 +5,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { deviceSoundUrl } from './deviceSound';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
-import { measureStart, settle } from './trackStart';
+import { countNow, measureStart, settle } from './trackStart';
 import { noteStart } from './trackStatus';
 import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
@@ -535,10 +535,11 @@ export function togglePlay(asLoaded?: boolean, lead?: number): void {
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(a, lead);
   // Counted in on Android: told to play `lead` ms before its moment (lib/trackStart).
   const measured = lead == null ? null : measureStart(a);
+  const beside = countNow();
   // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
   playThroughSilentSwitch();
   void a.play()?.then(
-    () => void (measured && token === loadToken && settle(a, lead!, measured)),
+    () => void (measured && token === loadToken && settle(a, lead!, measured, beside)),
     () => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }),
   );
 }

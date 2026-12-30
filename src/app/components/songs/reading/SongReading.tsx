@@ -66,6 +66,7 @@ import { TrackStrip, trackStripOn } from '../track/TrackStrip';
 import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
+import { useCountSound } from '@/app/components/ui/PracticeCountIn';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
 import { ReadingButtons } from './ReadingButtons';
@@ -611,6 +612,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && soon?.state !== 'tap' && !read.tab;
   const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
+  useCountSound(play.count, play.split);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
   const video = play.source === 'youtube' && !!play.outside.src;

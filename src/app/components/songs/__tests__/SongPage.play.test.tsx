@@ -28,7 +28,7 @@ vi.mock('@/lib/posture', async (orig) => {
 });
 
 /** The lead's answer, no sooner than this. */
-const leadLate = vi.hoisted(() => ({ ms: 0 }));
+const leadLate = vi.hoisted(() => ({ ms: 0, is: null as number | null }));
 vi.mock('@/lib/trackLead', async (orig) => {
   const real = await orig<typeof import('@/lib/trackLead')>();
   return {
@@ -37,7 +37,7 @@ vi.mock('@/lib/trackLead', async (orig) => {
       const late = new Promise((r) => setTimeout(r, leadLate.ms));
       const lead = await real.startLead(...a);
       if (leadLate.ms) await late;
-      return lead;
+      return leadLate.is ?? lead;
     },
   };
 });
@@ -301,6 +301,60 @@ describe('a recording and a backing track (335)', () => {
     leadLate.ms = 0;
     expect(short.lead).toBeGreaterThan(80);
     expect(short.lead).toBeLessThanOrEqual(100);
+  });
+  it('on Android the count is one sound: the menus coming and going never make it again', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    const made: { pause: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal('Audio', function () {
+      const el = Object.assign(document.createElement('audio'), { play: vi.fn(async () => {}), pause: vi.fn(), load: vi.fn() });
+      made.push(el);
+      return el;
+    });
+    URL.createObjectURL ??= () => 'blob:count';
+    URL.revokeObjectURL ??= () => {};
+    show({ song: alone });
+    press();
+    await flush();
+    expect(state()).toBe('counting');
+    wait(900);
+    const was = away();
+    tap(within(music()).getByRole('tabpanel'));
+    expect(away()).toBe(!was);
+    expect(state()).toBe('counting');
+    expect(made).toHaveLength(1);
+    expect(made[0].pause).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  // Review 12-29: from the middle the file's moment is the count's end, and that end told the file there and then.
+  it.each([['from the middle', true], ['from the start', false]] as const)('on Android, %s, a file that goes with a count heard late waits for it', async (_, middle) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    const toldAfter = async (lead: number) => {
+      leadLate.is = lead;
+      audio.reset();
+      show({ song: { ...alone, first_downbeat_ms: 0 } as Song });
+      press();
+      await flush();
+      wait(COUNTED + 5000);
+      await flush();
+      press();
+      if (!middle) tap(within(page()).getByRole('button', { name: 'Stop' }));
+      audio.told.length = 0;
+      const from = performance.now();
+      press();
+      await flush();
+      for (let i = 0; i < 6000 && !audio.told.length; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+      expect(audio.told).toHaveLength(1);
+      wait(10);
+      expect(state()).toBe('playing');
+      cleanup();
+      leadLate.is = null;
+      return { ms: audio.told[0].at - from, lead: audio.told[0].lead };
+    };
+    const onTime = await toldAfter(0);
+    const late = await toldAfter(-300);
+    expect(late.ms - onTime.ms).toBeGreaterThan(290);
+    expect(late.ms - onTime.ms).toBeLessThan(312);
+    expect(late.lead).toBeLessThanOrEqual(-290);
   });
   // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
   it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {

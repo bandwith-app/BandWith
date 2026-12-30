@@ -507,8 +507,13 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     };
     const now = nowMs();
     let a: number | undefined;
+    const end = () => setRun((r) => (r === run ? null : r));
     const arm = () => {
-      if (run.fileAt != null) a = window.setTimeout(go, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
+      if (run.fileAt == null) return;
+      a = window.setTimeout(() => {
+        go();
+        if (nowMs() >= run.startAt) end();
+      }, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
     };
     if (run.fileAt != null && startsLate()) {
       void startLead(run.fileAt - nowMs()).then((ms) => {
@@ -519,9 +524,11 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     } else arm();
     // Both at the same moment, when the song starts with its file: whichever timer comes first, the count
     // never goes before the file was told to play (its going takes the file's timer with it).
+    // But a file that goes with a count heard late waits for its own moment, and the count with it.
     const b = window.setTimeout(() => {
+      if (run.fileAt != null && !fileStarted.current && lead != null && lead < 0) return;
       go();
-      setRun((r) => (r === run ? null : r));
+      end();
     }, Math.max(0, run.startAt - now));
     return () => {
       over = true;

@@ -30,7 +30,7 @@
  *   (#296 round 7). With no session they stay until a sign-in or sign-out
  *   deletes them (#296 round 6).
  */
-import { measureStart, settle } from './trackStart';
+import { countNow, measureStart, settle } from './trackStart';
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -1348,8 +1348,9 @@ export function createRegiaPlayer(): RegiaPlayer {
       try {
         if (status === 'ended') audio.currentTime = 0;
         const measured = lead == null ? null : measureStart(audio);
+        const beside = countNow();
         await audio.play();
-        if (measured) void settle(audio, lead!, measured);
+        if (measured) void settle(audio, lead!, measured, beside);
         return true;
       } catch {
         setStatus('paused');

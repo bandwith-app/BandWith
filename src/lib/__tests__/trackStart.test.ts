@@ -1,7 +1,7 @@
 // The start of a recording on Android: measured, remembered for the output, and put in place with no jump.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { followStartOutput, startLead } from '../trackLead';
-import { countedBy, leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn, uncounted } from '../trackStart';
+import { countedBy, countNow, leadOf, measureStart, nudge, remember, settle, startsKnown, startsOn, uncounted } from '../trackStart';
 
 const route = vi.hoisted(() => ({ now: { kind: 'speaker', name: '' }, change: null as ((o: { kind: string; name: string }) => void) | null }));
 vi.mock('../audioOutput', () => ({
@@ -89,6 +89,22 @@ describe('the start of a recording', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(await asked).toBe(150);
     uncounted(slowly);
+  });
+
+  it('the count’s page is gone before the song is measured: the song still goes with that count', async () => {
+    const el = slow(150);
+    const count = { lead: 100, shift: Promise.resolve(60) };
+    countedBy(count);
+    const measured = measureStart(el);
+    const beside = countNow();
+    el.begin();
+    uncounted(count);
+    // Told 40 before (100 - 60), heard 110 after its moment, the count 60 after: 50 to take up, not 110.
+    void settle(el, 40, measured, beside);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(el.playbackRate).toBeGreaterThan(1);
+    await vi.advanceTimersByTimeAsync(1300);
+    expect(el.playbackRate).toBe(1);
   });
 
   it('keeps the last three, and of two takes the shorter', () => {

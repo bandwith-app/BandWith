@@ -137,7 +137,7 @@ export function measureStart(el: HTMLMediaElement): () => Promise<Start | null> 
       const look = () => {
         const now = performance.now();
         const position = el.currentTime;
-        if (el.paused || el.ended || (now - at > GIVE_UP_MS && !got.length)) return done(null);
+        if (el.paused || el.ended || now - at > (got.length ? UNSTEADY_MS + READ_MS : GIVE_UP_MS)) return done(null);
         if (position > from + 0.03 && now - at >= TRUE_FROM_MS) {
           got = [...got.filter((g) => now - g.at <= READ_MS), { at: now, ms: now - at - (position - from) * 1000 }];
           const said = got.map((g) => g.ms).sort((a, b) => a - b);
@@ -187,12 +187,11 @@ export const countNow = (): Counted | null => counted;
 
 /**
  * Play, told `lead` ms before its moment: measured as it starts, remembered, and put in place. `measured`: from
- * measureStart, taken before play().
+ * measureStart, taken before play(). `beside`: the count it follows, as it was at play(): the page may end it meanwhile.
  */
-export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<Start | null>): Promise<void> {
+export async function settle(el: HTMLMediaElement, lead: number, measured: () => Promise<Start | null>, beside = counted): Promise<void> {
   const on = output;
-  const beside = counted;
-  counted = null;
+  if (counted === beside) counted = null;
   const got = await measured();
   if (!got) return;
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteMeasured(el, got.ms, got.usual);
