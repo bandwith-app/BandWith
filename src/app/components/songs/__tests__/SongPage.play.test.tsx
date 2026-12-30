@@ -24,7 +24,13 @@ const pose = vi.hoisted(() => ({ laptop: false }));
 vi.mock('@/lib/posture', async (orig) => {
   const real = await orig<typeof import('@/lib/posture')>();
   const laptop = { posture: 'tabletop', fold: { orientation: 'horizontal', x: 0, y: 455, width: 669, height: 40 } };
-  return { ...real, usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()) };
+  return {
+    ...real,
+    usePosture: () => {
+      const now = real.usePosture();
+      return pose.laptop ? { ...now, ...laptop } : now;
+    },
+  };
 });
 
 /** The lead's answer, no sooner than this. */
@@ -302,7 +308,7 @@ describe('a recording and a backing track (335)', () => {
     expect(short.lead).toBeGreaterThan(80);
     expect(short.lead).toBeLessThanOrEqual(100);
   });
-  it('on Android the count is one sound: the menus coming and going never make it again', async () => {
+  it('on Android the count is one sound: its card going to another place never makes it again', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
     const made: { pause: ReturnType<typeof vi.fn> }[] = [];
     vi.stubGlobal('Audio', function () {
@@ -312,14 +318,17 @@ describe('a recording and a backing track (335)', () => {
     });
     URL.createObjectURL ??= () => 'blob:count';
     URL.revokeObjectURL ??= () => {};
-    show({ song: alone });
+    const view = show({ song: alone });
     press();
     await flush();
     expect(state()).toBe('counting');
     wait(900);
-    const was = away();
-    tap(within(music()).getByRole('tabpanel'));
-    expect(away()).toBe(!was);
+    const card = page().querySelector('[data-song-count]');
+    pose.laptop = true; // half folded mid-count: the card goes to another place
+    view.rerender(<><SongPage {...view.p} /><PersonalLayerSheets /></>);
+    await flush();
+    pose.laptop = false;
+    expect(page().querySelector('[data-song-count]')).not.toBe(card);
     expect(state()).toBe('counting');
     expect(made).toHaveLength(1);
     expect(made[0].pause).not.toHaveBeenCalled();
