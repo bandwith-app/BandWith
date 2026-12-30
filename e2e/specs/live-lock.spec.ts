@@ -588,4 +588,26 @@ test.describe('the lock in Live, the app opened again later', () => {
     await app.settle();
     expect(await played()).toBe(second);
   });
+
+  test('asked for one date with the page of another open, Live is of the date asked', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await app.open();
+    let id = '';
+    let second = '';
+    await app.editDb((db) => {
+      const e = (db.events as Record<string, any>[]).find((x) => x.title === SEED.rehearsalTomorrow)!;
+      Object.assign(e, { is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+      id = e.id;
+      const next = new Date(`${String(e.event_date).slice(0, 10)}T12:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 7);
+      second = next.toISOString().slice(0, 10);
+    });
+    await openEvent(app, SEED.rehearsalTomorrow);
+    await app.settle();
+    await app.page.evaluate(({ eventId, date }) => void window.dispatchEvent(new CustomEvent('bw:reopen-live', { detail: { eventId, date } })), { eventId: id, date: second });
+    await expect(live(app)).toBeVisible({ timeout: 20_000 });
+    await app.settle();
+    expect(await app.page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').date as string, RECORD)).toBe(second);
+  });
 });

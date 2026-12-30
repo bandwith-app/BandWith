@@ -15,6 +15,7 @@ import { closePageOnTop } from '@/app/nav/closePageOnTop';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
+import { occurrenceDate } from '@/lib/rehearsalSession';
 import { REOPEN_LIVE_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
@@ -2350,7 +2351,12 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   // "Go live" (Home's next gig): open the gig straight in Stage mode.
   const [stageOnOpen, setStageOnOpen] = useState<string | null>(null);
+  /** The date of a repeating event asked for: the page of another date, already open, is not it. */
+  const [stageDate, setStageDate] = useState<string | null>(null);
+  const stageIsFor = (e: { eventId?: string; date?: string } | null) =>
+    !!stageOnOpen && e?.eventId === stageOnOpen && (!stageDate || occurrenceDate(e.date) === stageDate);
   const handleGoLive = useCallback((eventDbId: string) => {
+    setStageDate(null);
     setStageOnOpen(eventDbId);
     void navigateToEvent(eventDbId);
     // Not opened after all (deleted, hidden): don't start the next visit in Stage mode.
@@ -2361,6 +2367,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   useEffect(() => {
     const again = (e: globalThis.Event) => {
       const { eventId, date } = (e as CustomEvent<{ eventId: string; date?: string }>).detail;
+      setStageDate(date ?? null);
       setStageOnOpen(eventId);
       void navigateToEvent(eventId, date);
       window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), 5000);
@@ -5501,7 +5508,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   handleEventCardClickRef.current = handleEventCardClick;
   // The gig opened in Stage mode: later visits open it normally.
   useEffect(() => {
-    if (stageOnOpen && selectedEvent?.eventId === stageOnOpen) setStageOnOpen(null);
+    if (stageIsFor(selectedEvent)) setStageOnOpen(null);
     if (feeOnOpen && selectedEvent?.eventId === feeOnOpen) setFeeOnOpen(null);
     if (livePackOnOpen && selectedEvent?.eventId === livePackOnOpen) setLivePackOnOpen(null);
   }, [stageOnOpen, feeOnOpen, livePackOnOpen, selectedEvent]);
@@ -8558,7 +8565,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                 }
               : {})}
             membersOpen={showBandMembers}
-            startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
+            startInStage={stageIsFor(selectedEvent)}
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
