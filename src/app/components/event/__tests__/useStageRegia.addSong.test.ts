@@ -255,3 +255,17 @@ describe('a song added from Playback and the Spares', () => {
     expect(db.rows.map((r) => [r.song_id, r.set_number])).toEqual([['a', 1], ['b', 1], ['d', 1], ['c', 2]]);
   });
 });
+
+// 366: the spare playing was called for; a song added then is played, not put in reserve.
+describe('a song added while a spare is current', () => {
+  it('goes to the last played set, at its end', async () => {
+    const songs: RegiaSong[] = [SONGS[0], SONGS[1], { ...SONGS[2], setNumber: 2, spare: true }];
+    db.rows[2].set_number = 2;
+    const { result } = setup(songs, songs, 'r3');
+    act(() => result.current.turnOn());
+    await act(async () => {
+      await result.current.playExtra({ id: 'd', title: 'Juicy', audio: null });
+    });
+    expect(db.rows.map((r) => `${r.id}:${r.set_number}`)).toEqual(['r1:1', 'r2:1', 'new-1:1', 'r3:2']);
+  });
+});

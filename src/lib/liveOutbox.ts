@@ -20,6 +20,9 @@ export interface OrderRow {
   song_id: string;
   position: number;
   set_number: number;
+  /** The set's own name and the Spares mark (366), when the setlist has any. */
+  set_name?: string | null;
+  spare?: boolean;
 }
 
 /** A setlist as it was seen, in play order. */

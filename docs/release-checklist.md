@@ -156,6 +156,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 284, 326, 333, 334 or 360 again alone** for the pencil too: 284 and 326 write the copies without the band's pencil marks. If it happens, run 365 again after it (after the others it asks for), and read its check.
    - 360 has one row more, by hand with the service role (plan limits are not in the repository, 160): `plan_limits` free / click_track / 0. Without it every plan has the track's click. It goes in with 360; its check reads it.
    - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, the whole order is above.
+   - **Never run 188, 235, 291, 298, 326, 330, 340 or 365 again alone** for the sets' names and the Spares: each can write back a body or a trigger without 366's lines, so a save stops keeping them, a sub's page stops showing them, or a kept copy isn't renewed. If it happens, run 366 again after it, and read its check.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.

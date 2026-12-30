@@ -1540,7 +1540,10 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           : saved;
       const moved = reorderRows(list, from, inOrder);
       // Its old set too, and every other song in its own.
-      const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
+      const placedRows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
+      // Each with its set's name and Spares mark (366): a list without them leaves the server to guess.
+      const marks = new Map(current.map((s) => [s.setNumber ?? 1, { set_name: s.setName ?? null, spare: !!s.spare }]));
+      const rows = current.some((s) => s.setName || s.spare) ? placedRows.map((r) => ({ ...r, ...marks.get(r.set_number) })) : placedRows;
       const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
       // An order from before still waits here: this one takes its place, and goes the same way, over the setlist that one was made on.
       // One still being saved: after it, over it too.
@@ -1561,7 +1564,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       orderOut.current = out;
       sentOrders.current = { list, orders: [...tried, seenOf(rows)].slice(-8) };
       const owner = await sessionUserId(); // queued offline only for this account
-      const { error } = await saveStageOrder(list, rows, saved, ...(tried.length ? ([tried.map(seenRows)] as const) : []));
+      const nowAt = new Map(current.map((s) => [s.id, s]));
+      const { error } = await saveStageOrder(list, rows, saved.map((s) => ({ ...s, setName: nowAt.get(s.id)?.setName, spare: nowAt.get(s.id)?.spare })), ...(tried.length ? ([tried.map(seenRows)] as const) : []));
       if (orderOut.current === out) orderOut.current = null;
       const newest = auto || lastOut.current === op;
       // The app went away and came back meanwhile: it is on this device, and goes from there (sent twice is once).
