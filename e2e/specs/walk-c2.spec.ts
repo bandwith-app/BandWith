@@ -81,6 +81,9 @@ test('@smoke @desktop a rehearsal without one of the band is not “Full Band”
   await app.page.locator('li > button[aria-pressed="true"]').filter({ hasText: /Marta/ }).filter({ visible: true }).first().click();
   await expect.poll(() => on('Full Band')).toBe(false);
   expect(await on('Other')).toBe(true);
+  // Tapping the one already lit changes nothing: who was left out stays out.
+  await app.page.locator('[role="radiogroup"] button').filter({ hasText: new RegExp(`^${app.t('Other')}`) }).filter({ visible: true }).first().click();
+  await expect(app.page.locator('li > button[aria-pressed="false"]').filter({ hasText: /Marta/ }).filter({ visible: true })).toHaveCount(1);
   await app.page.locator('li > button[aria-pressed="false"]').filter({ hasText: /Marta/ }).filter({ visible: true }).first().click();
   await expect.poll(() => on('Full Band')).toBe(true);
 });

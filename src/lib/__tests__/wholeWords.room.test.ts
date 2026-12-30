@@ -171,7 +171,7 @@ describe('what doesn’t fit at the phone’s larger text', () => {
   });
 
   it('left alone: a chat’s last message, a drawing, what is only read aloud, a row that stays one', () => {
-    draw(`<p class="truncate bw-body-sm" data-preview data-w="100">See you all at the load-in</p>
+    draw(`<p class="truncate bw-body-sm" data-preview="true" data-w="100">See you all at the load-in</p>
       <div data-drawn data-flex="y"><span class="bw-label-xs" data-w="30">Keyboards</span><span data-w="90">x</span></div>
       <div id="r" data-flex="y"><span class="bw-label-sm" data-w="60">Bb<span class="sr-only" data-w="1">two semitones up</span></span><span data-w="90">4:05</span></div>
       <div data-flex="y"><span class="bw-label-sm" data-play-words data-w="60">Synchron</span><span data-w="90">x</span></div>
@@ -179,6 +179,12 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     expect(document.querySelector('[data-lines], [data-wrap-row], [data-own-line], [data-columns]')).toBeNull();
     // Its word is made whole in the only way left.
     expect(whole('#one')).toBe(true);
+  });
+
+  it('the song’s editor says how its preview stands (data-preview="beside"): its own words are still kept whole', () => {
+    draw('<div data-preview="beside"><h1 data-w="100">Superstition</h1></div>');
+    expect(whole('h1')).toBe(true);
+    expect(size($('h1'))).toBeGreaterThan(16);
   });
 
   it('at the normal size again nothing is left on the page', () => {

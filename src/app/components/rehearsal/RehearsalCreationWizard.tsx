@@ -909,6 +909,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   const handleTypeChange = (newType: RehearsalType) => {
+    // The one already lit (a lineup picked by hand reads Other): the picks stay.
+    if (newType === shownType) return;
     setData(prev => {
       // Focused sessions pick members by instrument (src/lib/sessionRoster.ts):
       // Rhythm is drums, bass and keys, as its card says.
@@ -1221,7 +1223,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const inAudience = (id: string) => !data.audienceNone && (data.audienceIds.length === 0 || data.audienceIds.includes(id));
   const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
   /** Somebody left out by hand: not the full band any more, a lineup of its own. */
-  const shownType: RehearsalType = data.type === 'full_band' && audienceCount < data.members.length ? 'custom' : data.type;
+  const shownType: RehearsalType = data.type === 'full_band' && !data.members.every((m) => inAudience(m.id)) ? 'custom' : data.type;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
   const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
@@ -1906,7 +1908,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('basics')}
           stepNumber="01"
           title={t('Session & recurrence')}
-          summary={`${(typeText[data.type]?.label || t('Full Band'))} · ${recurrenceOptions.find(o => o.value === data.recurrence)?.label || t('One time')}`}
+          summary={`${(typeText[shownType]?.label || t('Full Band'))} · ${recurrenceOptions.find(o => o.value === data.recurrence)?.label || t('One time')}`}
           hasWarning={!data.title.trim()}
           warningLabel={t('Missing title')}
         >
@@ -2278,7 +2280,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // ── MAIN RENDER ───────────────────────────────────────────
 
   if (isEditing) {
-    const typeLabel = typeText[data.type]?.label || t('Full Band');
+    const typeLabel = typeText[shownType]?.label || t('Full Band');
     return (
       <>
         <motion.div

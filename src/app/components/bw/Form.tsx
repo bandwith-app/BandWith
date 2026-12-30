@@ -263,7 +263,8 @@ export const PillWords: React.FC<{ label: string; value: string; onWords: (words
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
             e.preventDefault();
-            e.currentTarget.blur();
+            // A phone's keyboard goes down; with a real one the place in the form stays.
+            if (window.matchMedia?.('(pointer: coarse)').matches) e.currentTarget.blur();
           }}
           className={cn(type, 'h-full p-0 m-0 bg-transparent outline-none resize-none overflow-hidden placeholder:text-muted-foreground/60')}
         />

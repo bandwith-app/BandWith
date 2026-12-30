@@ -106,6 +106,8 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      // In a sheet the list holds its foot down: gone at the press, Save would move from under the finger. It goes with the tap.
+      if (e.type !== 'click' && containerRef.current?.closest('.bw-sheet')) return;
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         leftRef.current = true;
         setIsOpen(false);
@@ -113,9 +115,11 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
     };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('click', handleClickOutside, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('click', handleClickOutside, true);
     };
   }, []);
 

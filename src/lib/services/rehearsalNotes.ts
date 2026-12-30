@@ -6,7 +6,7 @@
 import { supabase } from '@/lib/supabase';
 import { isKeepable } from '@/lib/offline/keptActions';
 import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, isAsk, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
-import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
+import { noteIdeasSent, type NoteEdit } from '@/lib/rehearsalNotesOutbox';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { keepRefused } from '@/lib/liveOutbox';
@@ -92,7 +92,10 @@ export async function saveNote(note: RehearsalNote, before: string[], edit: Note
   if (edit.isNew) {
     const res = await saveNewNote(note, edit);
     // Members' ideas said yes to with it (371): the lists read them again, also when it went by itself later.
-    if (!res.error && note.ideas?.length) notifySuggestionsChanged();
+    if (!res.error && note.ideas?.length) {
+      noteIdeasSent(note.ideas);
+      notifySuggestionsChanged();
+    }
     return res;
   }
   if (edit.was) return saveEdit(note, before, edit.was, edit.tried);

@@ -323,21 +323,8 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     void loadSongs(page);
   };
 
-  // Said yes with no signal (371): not waiting any more, on this device already. The ask gone, they stay out until the list is read again.
+  // Said yes on this device (371), sent or still to go: not waiting any more.
   const kept = useAnsweredHere(me, bandId);
-  const [answered, setAnswered] = React.useState(kept);
-  const loadNow = React.useRef(load);
-  loadNow.current = load;
-  React.useEffect(() => {
-    let alive = true;
-    const left = open && [...answered].some((id) => !kept.has(id));
-    if (left) void loadNow.current().finally(() => alive && setAnswered(kept));
-    else setAnswered(kept);
-    return () => {
-      alive = false;
-    };
-  }, [kept, open]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const all = React.useMemo(() => {
     if (!loadedFor) return null;
     // One row per suggestion: a page loaded later can hold one already shown
@@ -350,7 +337,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     }
     return [...byId.values()];
   }, [pages, extra, loadedFor]);
-  const items = React.useMemo(() => all && all.filter((s) => s.status !== 'pending' || !(answered.has(s.id) || kept.has(s.id))), [all, answered, kept]);
+  const items = React.useMemo(() => all && all.filter((s) => s.status !== 'pending' || !kept.has(s.id)), [all, kept]);
   const answeredCount = all && items ? all.length - items.length : 0;
 
   React.useEffect(() => {

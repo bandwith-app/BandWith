@@ -31,6 +31,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1'
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: db.me } }), useOptionalAuth: () => ({ user: { id: db.me } }) }));
 
 import { SongSuggestionsView } from '../SongSuggestionsView';
+import { noteIdeasSent, writeOutbox, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import { closeSongSuggestions, notifySuggestionsChanged, openSongSuggestions, songSuggestionsOpen } from '@/lib/services/songSuggestions';
 
 const idea = (id: string, by: string, name: string, over: Row = {}): Row => ({
@@ -111,5 +112,26 @@ describe('a member suggests the band practices a song (371)', () => {
     openAll({ suggestionId: 'g1' });
     expect(await screen.findByText('Accepted')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^(Accept|Send)/ })).toBeNull();
+  });
+
+  it('said yes on this device with no signal: not waiting any more, nor while it goes nor after, whatever the list read before says; refused, it waits again', async () => {
+    db.rows = [idea('k1', 'u-sam', 'Sam Ortiz')];
+    const ask = { kind: 'save', note: { id: 'n1', bandId: 'b1', songId: 's1', ideas: ['k1'], assignees: [] }, before: [], isNew: true } as unknown as NoteOp;
+    openAll();
+    expect(await screen.findByRole('list', { name: 'Suggestions' })).toBeTruthy();
+    act(() => void writeOutbox('admin-1', [ask]));
+    expect(await screen.findByText('Nothing to review')).toBeTruthy();
+    // Refused for good: out of what waits to be sent, and nobody answered it.
+    act(() => void writeOutbox('admin-1', []));
+    expect(await screen.findByRole('list', { name: 'Suggestions' })).toBeTruthy();
+    act(() => void writeOutbox('admin-1', [ask]));
+    // Sent. The server's list is still the old one.
+    act(() => {
+      noteIdeasSent(['k1']);
+      writeOutbox('admin-1', []);
+      notifySuggestionsChanged();
+    });
+    expect(await screen.findByText('Nothing to review')).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Suggestions' })).toBeNull();
   });
 });

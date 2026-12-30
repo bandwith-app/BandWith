@@ -245,12 +245,13 @@ export async function countPendingSuggestions(bandId: string, createdBy?: string
 /** How many suggestions have this status (the server's total, not a page). Null if it could not be read. */
 export async function countSongSuggestions(
   bandId: string,
-  opts: { status: SuggestionStatus | SuggestionStatus[]; createdBy?: string },
+  opts: { status: SuggestionStatus | SuggestionStatus[]; createdBy?: string; except?: string[] },
 ): Promise<number | null> {
   try {
     let q = supabase.from('song_suggestions').select('id', { count: 'exact', head: true }).eq('band_id', bandId);
     q = Array.isArray(opts.status) ? q.in('status', opts.status) : q.eq('status', opts.status);
     if (opts.createdBy) q = q.eq('created_by', opts.createdBy);
+    if (opts.except?.length) q = q.not('id', 'in', `(${opts.except.join()})`);
     const { count, error } = await q;
     return error ? null : count || 0;
   } catch {

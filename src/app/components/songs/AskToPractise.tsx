@@ -245,7 +245,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     <BwSheet
       open={open}
       onClose={() => !busy && onClose()}
-      leaveGuard={{ dirty: dirty && !busy, busy: !!busy }}
+      leaveGuard={{ dirty, busy: !!busy }}
       overline={song.title}
       title={t('Ask to practice')}
       tone="light"

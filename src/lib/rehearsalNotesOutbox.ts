@@ -109,6 +109,11 @@ export function applyHidden(saved: ReadonlySet<string>, ops: NoteOp[], userId: s
 
 const KEY_PREFIX = 'bw:rehearsal_notes_outbox:';
 export const OUTBOX_EVENT = 'bw:rehearsal-notes-outbox';
+
+/** Members' ideas (371) a sent ask said yes to: answered for good, whatever a list read before it still says. */
+const ideasSent = new Set<string>();
+export const noteIdeasSent = (ids: readonly string[]) => ids.forEach((id) => ideasSent.add(id));
+export const sentIdeas = (): string[] => [...ideasSent];
 const keyOf = (userId: string) => `${KEY_PREFIX}${userId}`;
 
 /** The changes waiting to be sent (a refused note kept here for lack of room is not one, #296 round 4). */

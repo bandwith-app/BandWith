@@ -3084,7 +3084,7 @@ const QuoteWizardForm: React.FC<
                 { label: t('Full band'), type: 'full_band' as PerformanceType },
               ].map(preset => (
                 <Chip key={preset.label} // Somebody left out by hand: it is no longer that one, as in the gig's form.
-                  selected={performanceType === preset.type && lineupCount === presetSize(preset.type)}
+                  selected={performanceType === preset.type && (lineupCount === presetSize(preset.type) || (preset.type === 'full_band' && lineupCount === availableMusicians.length))}
                   onClick={() => selectPresetLineup(preset.type)}>
                   {preset.label}
                 </Chip>
