@@ -196,6 +196,6 @@
 # Until 366 a set's name and the Spares can't be saved: it goes in before the app.
 # until then: col setlist_songs.set_name, col setlist_songs.spare
 366 #833 feat/set-names 19c0de7b
-367 #833 feat/next-points 00000000
-368 #833 feat/next-points 00000000
+367 #833 feat/next-points da4a84f5
+368 #833 feat/next-points aa389073
 # == second half: release day (checklist, step 5): nothing in this release
