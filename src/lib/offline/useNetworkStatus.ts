@@ -191,13 +191,18 @@ export const useNetworkStatus = (
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       void probeServer();
     }, SERVER_PROBE_MS);
-    // In front again, or lost just then (a request hung while the app was away): at once.
-    const seen = () => {
+    // In front again, or lost just then (a request hung while the app was away): at once, and once more before it is
+    // said (onlineToSay.ts): the first may go before the phone's own network is up.
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => {
       if (document.visibilityState !== 'hidden' && navigator.onLine !== false) void probeServer();
     };
-    // Once more before it is said: the first may go before the phone's own network is up.
+    const seen = () => {
+      clearTimeout(again);
+      ask();
+      if (document.visibilityState !== 'hidden') again = setTimeout(ask, 4_000);
+    };
     if (justBack()) seen();
-    const again = justBack() ? setTimeout(seen, 4_000) : undefined;
     document.addEventListener('visibilitychange', seen);
     return () => {
       clearInterval(id);

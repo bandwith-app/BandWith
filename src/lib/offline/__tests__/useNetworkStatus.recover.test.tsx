@@ -126,4 +126,18 @@ describe('coming back in front', () => {
     expect(probe).toHaveBeenCalledTimes(2);
     expect(result.current.isOnline).toBe(true);
   });
+
+  it('left again in the meantime: on the way back it is asked twice too', async () => {
+    probe.mockResolvedValue(false);
+    const { result } = await mount();
+    document.dispatchEvent(new Event('visibilitychange'));
+    act(() => reportNetworkStatus(false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const asked = probe.mock.calls.length;
+    probe.mockResolvedValue(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_100); });
+    expect(probe.mock.calls.length).toBe(asked + 1);
+    expect(result.current.isOnline).toBe(true);
+  });
 });
