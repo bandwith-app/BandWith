@@ -12,7 +12,6 @@ import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight, Clock, MapPin } from '@/app/components/icons';
 import { StartColumn } from '@/app/components/bw/StartPage';
-import { BigDate } from '@/app/components/strong/BigDate';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -270,7 +269,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
           {...(next
             ? {
                 title: s.title,
-                head: <BigDate date={next.date} size={96} plain />,
+                date: next.date,
                 line: t('The next night.'),
                 rows: [
                   ...(next.venue_name ? [{ icon: <MapPin />, title: next.venue_name }] : []),
@@ -278,7 +277,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 ],
                 action: onOpenNight ? <PillButton size="main" onClick={() => onOpenNight(next.id)}>{t('Open', { context: 'action' })}</PillButton> : undefined,
               }
-            : { title: t('No upcoming nights.') })}
+            // Nights still listed, all called off: the list says it, nothing is added here.
+            : upcoming.length ? { title: s.title } : { title: t('No upcoming nights.') })}
         />
       )}
 

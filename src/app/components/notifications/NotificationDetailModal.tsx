@@ -875,8 +875,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
    */
   function renderStart() {
     if (loadFailed && allNotifications.length === 0) return <StartPage column title={t('Your inbox')} line={t('Couldn’t load your notifications')} />;
-    const waits = rows.find((r) => needsAnswer(r.row));
-    const first = waits ?? rows[0];
+    // The list's own rows: on "Unread" with all read there is none.
+    const waits = displayedRows.find((r) => needsAnswer(r.row));
+    const first = waits ?? displayedRows[0];
+    if (!first && rows.length > 0) {
+      return <StartPage column title={t('All caught up')} line={t("No unread notifications. We'll ping you for invites, polls and payments.")} />;
+    }
     if (!first) {
       return retrying
         ? <StartPage column title={t('Your inbox')} />

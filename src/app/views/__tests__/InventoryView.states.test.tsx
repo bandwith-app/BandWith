@@ -358,3 +358,18 @@ describe('two columns: an item is always there beside the list (owner, Dec 27)',
     expect(screen.queryByRole('group', { name: 'Category' })).toBeNull();
   });
 });
+
+describe('the right side says what the list knows', () => {
+  it('the gigs could not be read: it says so, not "No gigs coming up"', async () => {
+    const { listKitGigs } = await import('@/lib/services/gearKits');
+    vi.mocked(listKitGigs).mockResolvedValue({ data: null, error: new Error('Failed to fetch') } as never);
+    shell.hub = 'rail';
+    rail.on = true;
+    renderGear();
+    await screen.findByRole('button', { name: 'Edit Snare' });
+    fireEvent.click(screen.getByRole('tab', { name: /Next gig/ }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')?.textContent).toContain('Couldn’t load your gigs'));
+    expect(document.querySelector('[data-start-page]')!.textContent).not.toContain('No gigs coming up');
+    vi.mocked(listKitGigs).mockResolvedValue({ data: [], error: null } as never);
+  });
+});

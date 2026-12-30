@@ -508,3 +508,22 @@ describe('the tabs of a list that was never read', () => {
     }
   });
 });
+
+describe('the right side says what the list knows', () => {
+  const right = () => document.querySelector('[data-start-page]')?.textContent ?? '';
+  it('a list that did not load, or an empty one: nobody is offered to pick', async () => {
+    shell.now = 'rail';
+    rail.on = true;
+    getBandMembers.mockResolvedValue({ data: null, error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    await waitFor(() => expect(right()).toContain('Couldn’t load your band'));
+    expect(right()).not.toContain('Pick someone');
+    cleanup();
+    getBandMembers.mockResolvedValue({ data: [], error: null });
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('No members yet');
+    expect(right()).not.toContain('Pick someone');
+    shell.now = null;
+    rail.on = false;
+  });
+});

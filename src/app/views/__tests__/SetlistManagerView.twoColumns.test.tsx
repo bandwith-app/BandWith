@@ -335,3 +335,21 @@ describe('upright, over the dimmed list: a song opened from a gig (Dec 29)', () 
     expect(back).not.toHaveBeenCalled();
   });
 });
+
+it('under "All" the right side reads every place: an empty selected band never offers to import into it', async () => {
+  const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
+  const other = { ...band, id: 'band-2', name: 'Night Owls' };
+  const theirs = { ...song('o1', 'Night Bus'), band_id: 'band-2' };
+  svc.getSongs.mockResolvedValue({ data: [], error: null });
+  svc.getSetlists.mockResolvedValue({ data: [], error: null });
+  places.value = {
+    place: 'all', band, bands: [band, other], openBand: band, canAll: true, mineId: 'my-space', go: vi.fn(), open: null, links: [], gone: new Set(),
+    lists: { 'band-1': { songs: [], setlists: [] }, 'band-2': { songs: [theirs], setlists: [] } }, one: [{ id: 'o1', title: 'Night Bus', artist: 'Hudson Line', mine: null, bands: [theirs] }],
+    mineState: 'read', readAll: vi.fn(), others: [], othersState: 'read', nameOf: () => 'Night Owls', refresh: vi.fn(), failed: false, retry: vi.fn(),
+  };
+  render(<SetlistManagerView onClose={() => {}} />);
+  await screen.findByTestId('all-bands-list');
+  const all = document.body.textContent ?? '';
+  expect(all).not.toContain('No songs in library');
+  expect(all).not.toContain('Paste a list');
+});

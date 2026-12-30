@@ -224,3 +224,18 @@ describe.each([['a phone', null], ['two columns', 'rail' as const]])('a rider wh
     expect(screen.getAllByText(/Expired/).length).toBeGreaterThan(0);
   });
 });
+
+describe('the right side says what the list knows', () => {
+  it('a kind and a search that show none: no document is offered to pick', async () => {
+    shell.now = 'rail';
+    docs = [doc('d', 'Rooftop agreement', {}), doc('r', 'Stage plot', { type: 'rider' })];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await screen.findByTestId('docs-turn');
+    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'rooftop' } });
+    fireEvent.click(screen.getByRole('tab', { name: /^Riders/ }));
+    await waitFor(() => expect(screen.queryByTestId('docs-turn')).toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeTruthy());
+    expect(document.querySelector('[data-start-page]')!.textContent).not.toContain('Pick a document');
+    shell.now = null;
+  });
+});

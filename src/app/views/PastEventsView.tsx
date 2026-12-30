@@ -21,9 +21,8 @@ import { isCancelledGig } from '@/lib/eventStatus';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { CheckCircle, ChevronRight, MapPin, Wallet } from '@/app/components/icons';
+import { AlertCircle, CheckCircle, ChevronRight, Clock, MapPin, Wallet } from '@/app/components/icons';
 import { StartColumn } from '@/app/components/bw/StartPage';
-import { BigDate } from '@/app/components/strong/BigDate';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
@@ -235,11 +234,31 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
       ? t('Closed by the admin')
       : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }));
 
+  /** What is said of one event, in its row and on the right alike. */
+  const saidOf = (event: EventData) => {
+    const status = event.status?.toUpperCase();
+    const isRehearsal = status === 'REHEARSAL';
+    const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
+    const isQuote = status === 'QUOTED' || status === 'QUOTE';
+    // Client payment (who manages the gig) or own payout (members).
+    const pay = payStateOf(event);
+    const statusLabel = isCancelledGig(event)
+      ? t('CANCELED')
+      : pay
+      ? payLabel(pay)
+      : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
+    const fee = isGig ? feeFor(event) : 0;
+    // Review L1: no currency saved: the gig's own band's, never the band on screen's.
+    const feeText = fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : '';
+    return { isRehearsal, isGig, isQuote, pay, statusLabel, feeText };
+  };
+
   // Two columns, nothing opened yet: the latest one stands on the right (bw/StartPage.tsx).
   const latest = groups[0]?.events[0];
-  const latestPay = latest && !isCancelledGig(latest.event) ? payStateOf(latest.event) : null;
   const latestDate = latest && normalizeDateStr(latest.event.date);
-  const latestFee = latest && !latest.series && latest.event.status?.toUpperCase() !== 'REHEARSAL' ? feeFor(latest.event) : 0;
+  // (A series' row says how often and how many nights, nothing of one night's money.)
+  const latestSaid = latest && !latest.series ? saidOf(latest.event) : null;
+  const emptyWords = activePayFilter === 'Paid' ? t('No paid gigs yet.') : activePayFilter === 'Unpaid' ? t('Every past gig is paid.') : t('No completed gigs or rehearsals recorded yet.');
 
   return (
     <motion.div
@@ -261,7 +280,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
-        <div className="grid grid-cols-2 min-[720px]:grid-cols-3 gap-x-8 gap-y-6">
+        {/* As many as fit whole where the page is (a list column is narrow on a wide window): a meter is 120 px. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-8 gap-y-6" data-testid="past-figures">
           {/* 186: only the money that came in counts as received; the rest is still to collect. One dot per 500. */}
           <Metric label={t('Received in {year}', { year: currentYear })} value={unread ? '—' : metrics.receivedText} fill={metrics.received / (48 * 500)} />
           {/* Review L8: earlier years' unpaid gigs too (on January 1, December's stay). */}
@@ -317,29 +337,15 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
             <section key={group.key} className="flex flex-col gap-3">
               <h2 className="bw-label-md text-foreground">{group.label}</h2>
               <ComingUpList data-testid="past-events" bandNames items={group.events.map(({ event, series }): ComingUpItem => {
-                const status = event.status?.toUpperCase();
-                const isRehearsal = status === 'REHEARSAL';
-                const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
-                const isQuote = status === 'QUOTED' || status === 'QUOTE';
-                // Client payment (who manages the gig) or own payout (members).
-                const pay = payStateOf(event);
+                const { isRehearsal, isGig, isQuote, pay, statusLabel, feeText } = saidOf(event);
                 const isPaid = !!pay?.paid;
                 // The member's own payout sent by the band but not confirmed yet: not received
                 // (as "Received" above counts it, My money's rule), so not "Received" either.
                 const sentOnly = !!pay?.sentOnly;
-                const statusLabel = isCancelledGig(event)
-                  ? t('CANCELED')
-                  : pay
-                  ? payLabel(pay)
-                  : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
-                const fee = isGig ? feeFor(event) : 0;
                 // People in several bands: the band's mark and its name (lib/bandColor).
                 const band = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id) : undefined;
                 const bandName = event.band_name || band?.name;
-
-                // Review L1: no currency saved: the gig's own band's, never the band on screen's.
-                const feeText = fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : '';
 
                 if (series) {
                   const cadence = rehearsalCadence(true, series.row.recurrence_rule, series.row.date);
@@ -380,11 +386,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           ))
         ) : (
           <EmptyState title={t('No past events found')}>
-            {activePayFilter === 'Paid'
-              ? t('No paid gigs yet.')
-              : activePayFilter === 'Unpaid'
-              ? t('Every past gig is paid.')
-              : t('No completed gigs or rehearsals recorded yet.')}
+            {emptyWords}
           </EmptyState>
         )}
       </div>
@@ -393,13 +395,14 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           testId="past-start"
           {...(latest
             ? {
-                title: latest.event.title,
-                head: latestDate ? <BigDate date={latestDate} size={96} plain /> : undefined,
+                title: latest.series ? latest.series.row.title : latest.event.title,
+                date: latestDate || undefined,
                 line: t('Your latest past date.'),
                 rows: [
                   ...(latest.event.location ? [{ icon: <MapPin />, title: latest.event.location }] : []),
-                  ...(latestFee > 0 ? [{ icon: <Wallet />, title: shortEuro(latestFee, latest.event.band_id ? latest.event.currency || bands.find((b) => b.id === latest.event.band_id)?.currency : null) }] : []),
-                  ...(latestPay ? [{ icon: <CheckCircle />, title: payLabel(latestPay) }] : []),
+                  ...(latest.series ? [{ icon: <Clock />, title: [rehearsalCadence(true, latest.series.row.recurrence_rule, latest.series.row.date), t('{count} nights', { count: latest.series.nights.length, context: 'series' })].join(' · ') }] : []),
+                  ...(latestSaid?.feeText ? [{ icon: <Wallet />, title: latestSaid.feeText }] : []),
+                  ...(latestSaid?.statusLabel ? [{ icon: isCancelledGig(latest.event) ? <AlertCircle /> : <CheckCircle />, title: latestSaid.statusLabel }] : []),
                 ],
                 action: (
                   <PillButton size="main" onClick={() => (latest.series ? setNightsOf(latest.series) : onEventClick(latest.event))}>
@@ -407,7 +410,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                   </PillButton>
                 ),
               }
-            : { title: t('No past events found'), line: t('No completed gigs or rehearsals recorded yet.') })}
+            : { title: t('No past events found'), line: emptyWords })}
         />
       )}
       <PastNightsSheet series={nightsOf} onClose={() => setNightsOf(null)} onOpen={(night) => { setNightsOf(null); onEventClick(night); }} />

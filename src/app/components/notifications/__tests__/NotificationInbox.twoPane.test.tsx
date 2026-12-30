@@ -89,6 +89,14 @@ describe('inbox on two panes', () => {
     expect(within(start).queryByRole('button')).toBeNull();
   });
 
+  it('on "Unread" with all read, the right side says what the list says, not an old notice', async () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[{ ...notif('n1', 'Lyrics correction'), read: true }]} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Unread/ }));
+    const start = screen.getByTestId('inbox-start');
+    expect(within(start).getByRole('heading', { name: 'All caught up' })).toBeTruthy();
+    expect(within(start).queryByRole('button')).toBeNull();
+  });
+
   it('over a sheet, Tab reaches the second notification in the list and moves on from it', async () => {
     const { rerender } = render(<Inbox open={false} />);
     const sheet = screen.getByRole('dialog', { name: 'Create' });

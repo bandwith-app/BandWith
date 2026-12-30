@@ -5,6 +5,8 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ChevronRight } from '@/app/components/icons';
 import { PageAction } from './PageAction';
+import { PaneHead } from './PaneHead';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 
 /**
@@ -23,8 +25,10 @@ export interface StartRow {
 export interface StartProps {
   title: string;
   line?: React.ReactNode;
-  /** Above the title: a gig's dotted date. */
+  /** Above the title: a few small words. */
   head?: React.ReactNode;
+  /** A gig's day (yyyy-mm-dd): the head of what is open beside a list (PaneHead), the day in dots by the name. */
+  date?: string;
   rows?: StartRow[];
   children?: React.ReactNode;
   /** The page's main button. */
@@ -66,16 +70,20 @@ export const StartRows: React.FC<{ rows: StartRow[] }> = ({ rows }) => (
 );
 
 /** `column`: the right column, with its button at the foot. Otherwise it is part of a page that scrolls. */
-export const StartPage: React.FC<StartProps & { column?: boolean }> = ({ title, line, head, rows, children, action, column = false }) => {
+export const StartPage: React.FC<StartProps & { column?: boolean }> = ({ title, line, head, date, rows, children, action, column = false }) => {
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const size = useWordFit(titleRef, column ? WORD_FIT_STEPS.xl : WORD_FIT_STEPS.hub);
   return (
     <div data-start-page className={cn('flex flex-col gap-6 w-full', column && 'flex-1 max-w-2xl mx-auto')}>
-      <div className={cn('flex flex-col gap-3', column && 'px-4')} style={column ? { paddingTop: 'calc(var(--safe-top, 0px) + 20px)' } : { paddingTop: 8 }}>
-        {head}
-        <h2 ref={titleRef} className={cn(column ? 'bw-display-lg' : 'bw-h1', 'text-foreground [overflow-wrap:anywhere]')} style={size ? { fontSize: size } : undefined}>{title}</h2>
-        {line && <p className="bw-body-lg text-muted-foreground [overflow-wrap:anywhere]">{line}</p>}
-      </div>
+      {date ? (
+        <PaneHead title={title} facts={line} leading={<BigDate date={date} size={56} plain />} stacks />
+      ) : (
+        <div className={cn('flex flex-col gap-3', column && 'px-4')} style={column ? { paddingTop: 'calc(var(--safe-top, 0px) + 20px)' } : { paddingTop: 8 }}>
+          {head}
+          <h2 ref={titleRef} className={cn(column ? 'bw-display-lg' : 'bw-h1', 'text-foreground [overflow-wrap:anywhere]')} style={size ? { fontSize: size } : undefined}>{title}</h2>
+          {line && <p className="bw-body-lg text-muted-foreground [overflow-wrap:anywhere]">{line}</p>}
+        </div>
+      )}
       <div className={cn('flex flex-col gap-6', column && 'flex-1 px-4')}>
         {!!rows?.length && <StartRows rows={rows} />}
         {children}

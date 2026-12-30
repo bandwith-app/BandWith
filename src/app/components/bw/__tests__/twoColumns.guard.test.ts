@@ -35,6 +35,8 @@ describe('a page with a list and what is open beside it', () => {
 const OPEN_BESIDE = [
   'components/band/DeputiesSection',
   'components/band/MemberDetail',
+  // The start page about a dated thing (a night, a past gig).
+  'components/bw/StartPage',
   'components/deputy/DeputyGigsList',
   'components/gear/KitDetail',
   'components/gear/NextGigGear',

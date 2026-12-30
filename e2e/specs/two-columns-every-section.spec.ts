@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openChatTab, openHub, openHubPage, hubRow } from '../support/hub';
 import { systemBack } from '../support/flows';
+import { largeText } from '../support/largeText';
 
 /**
  * Wide screens (tablets on their side, computers, the open Duo): one layout for every section. The list keeps its
@@ -126,8 +127,25 @@ test('@smoke @desktop two columns: Past events shows the latest date and its nam
   await calendar(app, /Past events archive/);
   await app.settle();
   const start = app.page.getByTestId('past-start');
-  const name = start.getByRole('heading', { level: 2 });
+  const name = start.getByRole('heading', { level: 1 });
   await expect(name).not.toBeEmpty();
   await expect(name).toBeInViewport({ ratio: 1 });
-  await expect(start.locator('[data-start-page] > div').first()).toBeInViewport({ ratio: 1 });
+  await expect(start.locator('[data-pane-head]')).toBeInViewport({ ratio: 1 });
 });
+
+for (const lang of ['en', 'de'] as const)
+  test.describe(`figures in ${lang}`, () => {
+    test.use({ lang });
+    test('@smoke @desktop Past events: the three figures fit in their column, also with large text', async ({ app }) => {
+      await calendar(app, app.t('Past events archive'));
+      await app.settle();
+      /** Figures that stick out of their own cell (a meter's dots don't wrap). */
+      const cut = () => app.page.getByTestId('past-figures').evaluate((grid) => [...grid.children].filter((c) => {
+        const right = c.getBoundingClientRect().right + 1;
+        return [...c.querySelectorAll('*')].some((e) => e.getBoundingClientRect().right > right);
+      }).map((c) => (c as HTMLElement).innerText));
+      expect(await cut()).toEqual([]);
+      await largeText(app);
+      expect(await cut(), 'large text').toEqual([]);
+    });
+  });

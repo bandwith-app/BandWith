@@ -129,7 +129,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { withoutSongs } from '@/lib/mySongs/lists';
 import { allSetlists, useRepertoirePlace, type Place, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
-import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
+import { AllBandsList, PlaceSongRow, SongOwnerRow, useAllBandsRows } from '@/app/components/mysongs/AllBandsList';
 import { PlaceButton, PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
 import { mySongsChanged, stateOfLink } from '@/lib/services/mySongs';
 import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '@/app/components/mysongs/SongVersions';
@@ -374,6 +374,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
   const hubShell = useHubShell();
   const twoUp = hubShell === 'rail' || hubShell === 'book';
+  const allRows = useAllBandsRows(places?.place === 'all' ? places : null, viewMode, searchQuery);
   /** Two columns: a song or a setlist is always beside the list (restingPane.ts). */
   const beside = hubShell === 'rail' || hubShell === 'book';
   const inFront = useHubInFront();
@@ -3616,12 +3617,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       </>
     );
     /** Two columns with nothing to open: the empty list's words and ways stand on the right (bw/StartPage.tsx). */
-    const start = listNotRead
+    // It says what the list says: every place under "All", nothing to tap when a search or a filter shows none.
+    const start = all
+      ? allRows.length
+        ? { line: allRows.found.length + allRows.foundSets.length === 0 ? undefined : viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.') }
+        : allRows.failed
+          ? { line: t('Could not load your songs and setlists') }
+          : allRows.read ? { title: viewMode === 'songs' ? t('No songs yet') : t('No setlists yet') } : {}
+      : listNotRead || (mine && places.mineState === 'failed')
       ? { line: t('Could not load your songs and setlists') }
       : viewMode === 'setlists'
-        ? shownSetlists.length ? { line: t('Pick a setlist to edit it here.') } : { title: t('No setlists yet'), line: t('Organize your repertoire into performance sets, weddings or gig playlists.') }
+        ? shownSetlists.length ? { line: filteredSetlists.length ? t('Pick a setlist to edit it here.') : undefined } : { title: t('No setlists yet'), line: t('Organize your repertoire into performance sets, weddings or gig playlists.') }
         : shownSongs.length
-          ? { line: t('Tap a song to play it, open its lyrics or edit it.') }
+          ? { line: filteredSongs.length ? t('Tap a song to play it, open its lyrics or edit it.') : undefined }
           : mine
             ? {
                 testId: 'my-songs-empty',
