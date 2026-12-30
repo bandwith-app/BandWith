@@ -81,6 +81,23 @@ describe('85: a gig stays on Home until it ends', () => {
     expect(comingUpTitles().join(' | ')).toMatch(/Weekly rehearsal/);
   });
 
+  // Walk 12-R2: at 200% in German and Italian the first line of "Next up" was under the header.
+  it('the first title goes up toward the header only with the text as drawn, never with the phone’s text enlarged', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 1, 18, 0));
+    const lifted = () => !!screen.getByTestId('next-up').closest('.-mt-6');
+    const { unmount } = renderHome([gig]);
+    expect(lifted()).toBe(true);
+    unmount();
+    document.body.classList.add('bw-large-text');
+    try {
+      renderHome([gig]);
+      expect(lifted()).toBe(false);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   // Final review, Dec 26: what repeats was read by its first night.
   it('a weekly show begun weeks ago: last night’s until it ends, then the next one', () => {
     vi.useFakeTimers({ toFake: ['Date'] });

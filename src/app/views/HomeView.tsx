@@ -55,6 +55,7 @@ import { useNowUntil } from '@/app/hooks/useNowUntil';
 import { rehearsingNow } from '@/lib/leaveBy';
 import { daySteps } from '@/lib/gigDaySteps';
 import { toLocalDateString } from '@/lib/dates';
+import { useLargeText } from '@/lib/textScale';
 import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
@@ -968,6 +969,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
+  /** With the phone's text enlarged the header takes that room: the first title went under it (walk 12-R2). */
+  const largeText = useLargeText();
   // The questions asked here: no pop-up opens by itself over their row.
   const datesRead = !datesWaiting && !dashboardLoading && !pollsWaiting && (isSolo || dateHolds !== null);
   useEffect(() => {
@@ -1563,10 +1566,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!subsAsk && getStartedList}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
-          {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
+          {!twoCol && !day && gigDay && <div className={cn('-mb-4', !largeText && '-mt-6')}>{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo && !inviteStep)) && (
-            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
+            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps && !largeText ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
           )}
           {subsAsk && getStartedList}
           {inviteStep}
