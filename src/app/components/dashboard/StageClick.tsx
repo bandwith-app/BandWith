@@ -6,6 +6,7 @@ import { songMeter } from '@/lib/meter';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 const nowMs = () => performance.timeOrigin + performance.now();
 
@@ -57,6 +58,7 @@ export const StageClickFrame: React.FC<{
   /** At its widest, px: a page whose words start near the edge keeps them clear of it. */
   width?: number;
 }> = ({ state, offset, accent, onDone, zIndex = 60, follow, width = 20 }) => {
+  const lockOk = useLockOk();
   const ring = React.useRef<HTMLDivElement>(null);
   const doneRef = React.useRef(onDone);
   doneRef.current = onDone;
@@ -92,7 +94,7 @@ export const StageClickFrame: React.FC<{
 
   const mask = React.useMemo(() => edgeMask(screenRadius()), []);
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex }}>
+    <div {...lockOk} aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex }}>
       <div
         ref={ring}
         className="absolute inset-0 transition-none"

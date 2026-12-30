@@ -23,6 +23,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { moveSongBy, moveSongTo, playNumber, projectedOrder } from '@/lib/setlistOrder';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * A set's songs in play order (01, 02, …). For the band admin each row can
@@ -248,6 +249,7 @@ export function SortableSongList<S extends SortableSong>({
   tone = 'default',
   instructions,
 }: SortableSongListProps<S>) {
+  const lockOk = useLockOk();
   const t = useT();
   const howTo = instructions ?? t('Long-press a song and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.');
   const stage = tone === 'stage';
@@ -460,7 +462,7 @@ export function SortableSongList<S extends SortableSong>({
         createPortal(
           <DragOverlay zIndex={OVERLAY_Z} modifiers={[verticalOnly]}>
             {activeSong ? (
-              <div
+              <div {...lockOk}
                 onContextMenu={(e) => e.preventDefault()}
                 className={cn(
                   ROW,

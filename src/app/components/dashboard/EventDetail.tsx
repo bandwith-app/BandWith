@@ -87,6 +87,8 @@ import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
+import { enterLive, bandForRepertoire } from '@/lib/liveLock';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
@@ -883,6 +885,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (setlistDraft.dirty) setLiveAsks(true);
     else setIsStageOpen(true);
   };
+  // The lock in Live (lib/liveLock.ts) holds while Live is on screen.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    return enterLive({
+      userId: currentUserId,
+      eventId: event.eventId,
+      date: occurrenceDate(event.date) ?? undefined,
+      bandId: bandForRepertoire(event.band_id, bands),
+      bandName: event.band_name || bands.find((b) => b.id === event.band_id)?.name,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same Live for as long as it is open
+  }, [isStageOpen, event.eventId]);
   /** Just saved: Live opens on the rows as the setlist has them now (a new song's comes with the next read), or without waiting any longer. */
   const [liveAfterSave, setLiveAfterSave] = useState(false);
   const rowsRead = setlistSongs.every((s) => !!s.id);
@@ -6055,6 +6069,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
+      {/* The wedge and its sheet are Live: usable while BandWith is locked. */}
+      <LiveLayerContext.Provider value={true}>
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
         <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
         <FloorWedgeMode
@@ -6114,6 +6130,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }
         />
       )}
+      </LiveLayerContext.Provider>
 
       {canAddExpense && (
         <GigExpenseSheet

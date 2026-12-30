@@ -14,6 +14,8 @@ import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndr
 import { closePageOnTop } from '@/app/nav/closePageOnTop';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
+import { lockGate } from '@/lib/liveLock';
+import { REOPEN_LIVE_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
@@ -2355,6 +2357,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     window.setTimeout(() => setStageOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
 
+  // Locked in Live, the app closed or reloaded: the lock asks for that Live again.
+  useEffect(() => {
+    const again = (e: globalThis.Event) => {
+      const { eventId, date } = (e as CustomEvent<{ eventId: string; date?: string }>).detail;
+      setStageOnOpen(eventId);
+      void navigateToEvent(eventId, date);
+      window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), 5000);
+    };
+    window.addEventListener(REOPEN_LIVE_EVENT, again);
+    return () => window.removeEventListener(REOPEN_LIVE_EVENT, again);
+  }, [navigateToEvent]);
+
   // Changes made with no signal (notes, suggestions, the leader's order): sent when back online.
   useLiveOutboxFlush(user?.id);
   // Chat messages written offline (chatOutbox): sent with the chat closed too.
@@ -2540,6 +2554,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   useEffect(() => {
     const handler = async (ev: globalThis.Event) => {
       const d = (ev as CustomEvent).detail;
+      // Locked in Live: the notice waits behind "BandWith is locked" and opens after the unlock.
+      if (lockGate(() => window.dispatchEvent(new CustomEvent("push-navigate", { detail: d })))) return;
       const tap = ++notificationTapRef.current;
       unreadGigRef.current = null;
       // The last notification tapped wins: what an earlier one was looking for isn't lit any more.

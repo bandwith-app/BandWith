@@ -19,6 +19,7 @@ import { canUse, limitFor } from '@/lib/plans';
 import { notePlanUse } from '@/lib/planNudge';
 import { showPlanLimit } from '@/lib/planLimit';
 import { onApple, pickerAccept } from '@/lib/filePick';
+import { lockGate } from '@/lib/liveLock';
 
 export const SONG_FILES_BUCKET = 'song-files';
 const REF_PREFIX = `sb://${SONG_FILES_BUCKET}/`;
@@ -646,6 +647,8 @@ export const openSongResource = async (
 ): Promise<boolean> => {
   const candidates = (Array.isArray(refs) ? refs : [refs]).filter((r): r is string => !!r);
   if (candidates.length === 0) return false;
+  // Locked in Live: a file opens in the browser, which is the way out of the app.
+  if (lockGate()) return true;
 
   if (Capacitor.isNativePlatform()) {
     for (const ref of candidates) {

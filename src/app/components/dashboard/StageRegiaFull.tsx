@@ -36,6 +36,7 @@ import type { FollowTempo } from './StageFollow';
 import type { CrewMember } from './StageSetlist';
 import type { StageSong } from './StageMode';
 import { useAtRehearsal } from '@/lib/atRehearsal';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * The stage manager's own screen (owner request, 12-02). Since Dec 27 it is Live itself, with its parts and in its
@@ -198,6 +199,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   away,
   sync,
 }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const atRehearsal = useAtRehearsal();
   const { w, h } = useViewport();
@@ -736,7 +738,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const pane = 'flex flex-col min-h-0 min-w-0 px-4 pt-3 pb-3';
   const layer = (
-    <div
+    <div {...lockOk}
       role="dialog"
       aria-modal="true"
       aria-label={t('Playback')}

@@ -83,8 +83,23 @@ export const setAppBack = (fn: AppBack) => {
   };
 };
 
+/**
+ * While BandWith is locked in Live (lib/liveLock.ts) Back is asked here first, and never reaches the app's own chain
+ * (which could switch tab, or leave). Returns the unregister function.
+ */
+let lockBack: (() => boolean) | null = null;
+export const setLockBack = (fn: () => boolean) => {
+  lockBack = fn;
+  return () => {
+    if (lockBack === fn) lockBack = null;
+  };
+};
+
+/** True: the lock took this Back. Asked before any chain (lib/useBackWiring.ts too). */
+export const runLockBack = (): boolean => !!lockBack?.();
+
 /** One back request: the app chain when the app is mounted, else the stack. */
-export const runBack = (mode: BackMode): boolean => (appBack ? appBack(mode) : handleBackFromStack());
+export const runBack = (mode: BackMode): boolean => runLockBack() || (appBack ? appBack(mode) : handleBackFromStack());
 
 /** Escape typed in a field belongs to the field (clearing it, closing a picker). */
 export function isEditableTarget(target: EventTarget | null): boolean {

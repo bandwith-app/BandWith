@@ -22,6 +22,7 @@ import { OPTIONS_ROW, OptionsSwitch, OptionsWords } from './StageV2';
 import { useNoStrayTaps } from './useNoStrayTaps';
 import { HoldButton } from './HoldButton';
 export { HoldButton };
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -907,13 +908,14 @@ interface ExtraProps {
 
 /** What the stage manager has to say, whole: its messages, and the songs whose audio didn't download (which, why, what to fix). A sheet over Stage (the card keeps its size). */
 export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string; reason: PlayFailure }[]; onRetry?: () => void; onClose: () => void }> = ({ says = [], failed = [], onRetry, onClose }) => {
+  const lockOk = useLockOk();
   const t = useT();
   useSystemBack(true, onClose);
   const title = failed.length === 0 ? t('Playback') : failed.length === 1 ? t('1 song can’t be downloaded') : t('{n} songs can’t be downloaded', { n: failed.length });
   // On <body>, like the extra-song sheet: left inside Stage mode (z 120) it was under what lies over it, the Duo's
   // two halves as a laptop (z 125) and the stage manager's full screen there (z 127).
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+    <div {...lockOk} className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{title}</h2>
@@ -955,6 +957,7 @@ export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string
 
 /** The repertoire, to play a song that isn't in tonight's setlist. */
 export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist, notice, onPick, onClose, accent }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const [query, setQuery] = useState('');
   const [songs, setSongs] = useState<{ id: string; title: string; artist?: string; key?: string; audio_url?: string }[] | null>(null);
@@ -986,7 +989,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
   if (!open) return null;
   // On <body>: above the stage manager's full screen (StageRegiaFull, z 126) as well as Stage mode.
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+    <div {...lockOk} className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{t('Play a song not in the setlist')}</h2>

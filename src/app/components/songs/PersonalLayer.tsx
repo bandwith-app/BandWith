@@ -36,6 +36,9 @@ import { useSystemBack } from '@/lib/backStack';
 import { isPinching } from '@/lib/songPage/usePinch';
 import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { scheduleDelete } from '@/lib/deferredDelete';
+import { useLockOk } from '@/lib/liveLockLayer';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
+import { lockGate } from '@/lib/liveLock';
 
 /**
  * "My notes": a person's own layer over a band song (109). Notes on the song,
@@ -64,6 +67,8 @@ export interface PersonalSong {
  * there's no signal (or the link can't be reached), else the stored file.
  */
 const openMyFile = async (f: PersonalFile) => {
+  // Locked in Live: a file opens outside the app.
+  if (lockGate(() => void openMyFile(f))) return;
   const offline = !getIsNetworkOnline();
   if (f.local && offline) {
     const { openPackFile } = await import('@/lib/livePackFiles');
@@ -521,6 +526,8 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
                     type="button"
                     aria-label={t('Remove {name}', { name: f.name })}
                     onClick={async () => {
+                      // Gone for good: not while BandWith is locked.
+                      if (lockGate()) return;
                       const ok = await confirm({
                         title: t('Remove this file? Only you had it.'),
                         confirmLabel: t('Remove'),
@@ -559,6 +566,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
  * the Duo's hubs alike.
  */
 const PickingBar: React.FC<{ stage: boolean; onWholeSong: () => void; onCancel: () => void }> = ({ stage, onWholeSong, onCancel }) => {
+  const lockOk = useLockOk();
   const t = useT();
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -568,7 +576,7 @@ const PickingBar: React.FC<{ stage: boolean; onWholeSong: () => void; onCancel: 
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
   const bar = (
-    <div
+    <div {...lockOk}
       role="status"
       aria-label={t('Adding a note')}
       className="fixed inset-x-0 bottom-0 z-[160] flex justify-center px-4 pointer-events-none"
@@ -612,6 +620,7 @@ const setSaved = (m: string | null, owner: string | null = viewer) => {
   savedListeners.forEach((l) => l());
 };
 const SavedToast: React.FC = () => {
+  const lockOk = useLockOk();
   const uid = useOptionalAuth()?.user?.id ?? null;
   const shown = React.useSyncExternalStore(
     (l) => {
@@ -629,7 +638,7 @@ const SavedToast: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [msg]);
   const node = (
-    <div role="status" aria-live="polite" className="fixed inset-x-0 bottom-0 z-[170] flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
+    <div {...lockOk} role="status" aria-live="polite" className="fixed inset-x-0 bottom-0 z-[170] flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
       {msg && (
         <p className="pointer-events-auto max-w-xl flex items-center gap-2 rounded-full bg-foreground text-background px-5 py-3 bw-label-md shadow-lg">
           <StickyNote className="w-5 h-5 shrink-0" aria-hidden />
@@ -643,12 +652,16 @@ const SavedToast: React.FC = () => {
 
 // ── sheets ──
 
-export const PersonalLayerSheets: React.FC = () => (
-  <>
-    <Sheets />
-    <SavedToast />
-  </>
-);
+export const PersonalLayerSheets: React.FC = () => {
+  // Mounted outside Live: with Live on, what opens here is Live's own and stays usable while BandWith is locked.
+  const onStage = useSheetTone() === 'dark';
+  return (
+    <LiveLayerContext.Provider value={onStage}>
+      <Sheets />
+      <SavedToast />
+    </LiveLayerContext.Provider>
+  );
+};
 
 const HOLD_CHOICE = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
 
@@ -918,6 +931,8 @@ const Sheets: React.FC = () => {
     deleteNote(song.id, note, t('Note deleted'));
   };
   const suggest = () => {
+    // It reaches the band: locked in Live it waits for the unlock, the words still here.
+    if (lockGate(() => suggest())) return;
     setSheet(null);
     // "“Lanterns in the rain” · Am: let it ring", so the admin knows where.
     const label = anchorLabel(anchor, line);

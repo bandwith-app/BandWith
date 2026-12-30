@@ -11,6 +11,7 @@ import type { SongContent, SongView } from '@/lib/songFormat';
 import { StepButton, StepHint, useStepHint } from './StageStep';
 import { cn } from '@/app/components/ui/utils';
 import { FollowArea, FollowStrip, type FollowTempo } from './StageFollow';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * Song only (11-20): the current song, clean and full screen, with no other
@@ -49,6 +50,7 @@ export const StageSongOnly: React.FC<{
   /** Follow the tempo (StageFollow): the one line above the song and the lit bar / line. */
   follow?: FollowTempo;
 }> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const stepHint = useStepHint(held);
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -111,7 +113,7 @@ export const StageSongOnly: React.FC<{
   }, [fold?.leading, fold?.fold, fold?.trailing]);
 
   const node = (
-    <div
+    <div {...lockOk}
       ref={rootRef}
       role="dialog"
       aria-modal="true"
