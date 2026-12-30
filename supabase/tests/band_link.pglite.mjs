@@ -52,6 +52,9 @@ for (const [u, mail, name, instrument, lang] of people) {
 await q(`INSERT INTO public.bands (id, name, description, created_by) VALUES ($1, 'Velvet Static', 'Private words', $2), ($3, 'Harbor Lights', null, $4)`, [BAND, AVA, OTHER, KAI]);
 await q(`INSERT INTO public.band_members (band_id, user_id, role) VALUES ($1, $2, 'admin'), ($1, $3, 'admin'), ($1, $4, 'member'), ($5, $6, 'admin') ON CONFLICT (band_id, user_id) DO UPDATE SET role = excluded.role`, [BAND, AVA, JONAH, LENA, OTHER, KAI]);
 
+/** An hour and a day later, for the link's own limits (nothing to move on an older 368). */
+const later = (by = '2 days') => db.exec(`DO $$ BEGIN IF to_regclass('public.band_link_asks') IS NOT NULL THEN UPDATE band_link_asks SET asked_at = asked_at - interval '${by}'; END IF; END $$`);
+
 // 1 ── The admins' side
 let v = await call(AVA, 'bw_band_link', BAND);
 ok(v?.state === 'none', '1: no link yet', v);
@@ -128,6 +131,9 @@ await as(AVA, `DELETE FROM public.band_members WHERE band_id = '${BAND}' AND use
 const R3 = (await ask(SAM))?.request_id;
 v = await as(AVA, `SELECT * FROM public.bw_join_request_people(ARRAY[$1]::uuid[])`, [R3]);
 ok(!!R3 && v?.[0]?.was_here === 'removed', '4: one who was removed asks again: the admin is told', v);
+await q(`DELETE FROM notifications WHERE type::text = 'member_left'`);
+v = await as(AVA, `SELECT * FROM public.bw_join_request_people(ARRAY[$1]::uuid[])`, [R3]);
+ok(v?.[0]?.was_here === 'removed', '4: and still told when the notices are gone', v);
 ok(await n(`SELECT count(*) AS n FROM band_members WHERE user_id = $1 AND band_id = $2`, [SAM, BAND]) === 0, '4: and is not in');
 await q(`INSERT INTO band_members (band_id, user_id, role, is_active, left_at) VALUES ($1, $2, 'admin', false, now())`, [BAND, RIO]);
 const R4 = (await ask(RIO))?.request_id;
@@ -137,11 +143,17 @@ await decide(AVA, R4, true);
 v = (await q(`SELECT role::text, is_active FROM band_members WHERE user_id = $1 AND band_id = $2`, [RIO, BAND]))[0];
 ok(v?.role === 'member' && v.is_active, '4: an admin once comes back as a member', v);
 // In by another way meanwhile: a late No takes nobody out and says nothing false.
-await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, MIA]);
 const R5 = (await q(`SELECT id FROM band_join_requests WHERE user_id = $1 AND status = 'pending'`, [MIA]))[0]?.id;
+await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, MIA]);
+ok((await q(`SELECT status FROM band_join_requests WHERE id = $1`, [R5 ?? id(999)]))[0]?.status === 'approved', '5p: in by another way: the request closes itself');
+await as(AVA, `DELETE FROM public.band_members WHERE band_id = '${BAND}' AND user_id = '${MIA}'`);
+v = await decide(AVA, R5, true);
+ok(await n(`SELECT count(*) AS n FROM band_members WHERE user_id = $1 AND band_id = $2`, [MIA, BAND]) === 0, '5p: removed: that request lets nobody back in', v);
+await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, MIA]);
 v = await decide(AVA, R5, false);
 ok(v?.status === 'approved' && await n(`SELECT count(*) AS n FROM notifications WHERE user_id = $1 AND data ->> 'request_id' = $2`, [MIA, R5 ?? '']) === 0, '4: in by another way meanwhile: stays in, no false notice', v);
 // Run out.
+await later();
 const R6 = (await ask(ELI))?.request_id;
 ok((await q(`SELECT title FROM notifications WHERE data ->> 'request_id' = $1 LIMIT 1`, [R6 ?? '']))[0]?.title?.includes('eli') === true, '4: somebody without a name yet is said by their address');
 await q(`UPDATE band_join_requests SET expires_at = now() - interval '1 minute' WHERE id = $1`, [R6 ?? id(999)]);
@@ -152,10 +164,15 @@ v = await call(AVA, 'bw_band_link_new', BAND, T1);
 const T2 = v?.token;
 ok(!!T2 && T2 !== T1, '1: a new link', v);
 ok((await call(JONAH, 'bw_band_link_new', BAND, T1))?.token === T2, '1: replaced twice at once: one new link');
+ok(Object.keys((await look(null, T1)) ?? {}).join() === 'state', '2: a link that is off names nobody');
+ok(Object.keys((await look(ELI, T1)) ?? {}).join() === 'state', '2: nor to somebody signed in who never asked');
+ok((await look(LENA, T1))?.band_name === 'Velvet Static', '2: who is in still reads it');
+await later();
 ok((await look(null, T1))?.state === 'off' && /invite_not_found/.test((await ask(KAI, T1))?.error ?? ''), '2: the old one has stopped');
 const R7 = (await ask(KAI, T2))?.request_id;
 ok((await call(AVA, 'bw_band_link_off', BAND))?.state === 'off' && (await call(AVA, 'bw_band_link', BAND))?.token === undefined, '1: turned off');
 ok(/invite_not_found/.test((await ask(ELI, T2))?.error ?? ''), '2: off: no new requests');
+ok((await look(KAI, T2))?.band_name === 'Velvet Static' && Object.keys((await look(null, T2)) ?? {}).join() === 'state', '2: who asked still reads it; a stranger only that it is off');
 ok((await look(KAI, T2))?.me === 'pending' && (await decide(AVA, R7, false))?.status === 'declined', '4: who had asked before is still waiting, and answered');
 const T3 = (await call(AVA, 'bw_band_link_new', BAND, null))?.token;
 await q(`UPDATE band_invite_links SET expires_at = now() - interval '1 minute' WHERE token = $1`, [T3 ?? id(999)]);
@@ -180,22 +197,59 @@ await q(`DELETE FROM band_join_requests WHERE user_id = $1`, [ELI]);
 // 5 ── The apps from before
 v = await as(null, `SELECT * FROM public.bw_preview_invitation($1)`, [T4]);
 ok(v?.length === 1 && v[0].band_name === 'Velvet Static' && v[0].email === '' && v[0].role === 'member' && v[0].band_description === null && v[0].member_count === null, '5: the preview opens, without the inside', v);
-ok(/invite_email_mismatch/.test((await call(ELI, 'bw_accept_invitation', T4, null))?.error ?? '') && await n(`SELECT count(*) AS n FROM band_members WHERE user_id = $1`, [ELI]) === 0, '5: accepting lets nobody in, it sends to asking');
-ok((await call(ELI, 'bw_request_join_with_invite', T4))?.status === 'pending', '5: and asking makes the request');
+v = await as(ELI, `SELECT email FROM public.bw_preview_invitation($1)`, [T4]);
+ok(v?.[0]?.email === 'any email', '5: signed in, they are told it is for any email, and are offered to ask', v);
+v = await as(JONAH, `SELECT email FROM public.bw_preview_invitation($1)`, [T4]);
+ok(v?.[0]?.email === 'qualsiasi email', '5: in their language', v);
+await later();
+v = await call(ELI, 'bw_accept_invitation', T4, null);
+ok(v === null && await n(`SELECT count(*) AS n FROM band_members WHERE user_id = $1`, [ELI]) === 0, '5: accepting makes the request and lets nobody in', v);
+ok(await n(`SELECT count(*) AS n FROM band_join_requests WHERE user_id = $1 AND status = 'pending' AND link_id IS NOT NULL`, [ELI]) === 1, '5: one request, waiting');
+await call(ELI, 'bw_accept_invitation', T4, null);
+v = await q(`SELECT title, body, band_id FROM notifications WHERE user_id = $1 AND data ->> 'kind' = 'join_request_sent'`, [ELI]);
+ok(v.length === 1 && v[0].title === 'Request sent to Velvet Static' && !v[0].band_id, '5: and they are told once, that it waits for an admin', v);
+ok((await call(ELI, 'bw_request_join_with_invite', T4))?.status === 'pending', '5: asking by the button finds the same one');
+await q(`UPDATE band_join_requests SET status = 'declined', decided_at = now() WHERE user_id = $1`, [ELI]);
+ok(/invite_not_found/.test((await call(ELI, 'bw_accept_invitation', T4, null))?.error ?? ''), '5: turned down: the old app is told to ask the admin, not that it is in');
+await q(`DELETE FROM band_join_requests WHERE user_id = $1`, [ELI]);
+
 await q(`INSERT INTO band_invitations (id, band_id, email, role, status, invited_by, expires_at, token) VALUES ($1, $2, 'new@example.com', 'admin', 'pending', $3, now() + interval '7 days', $4)`, [id(300), BAND, AVA, id(301)]);
 v = await as(null, `SELECT * FROM public.bw_preview_invitation($1)`, [id(301)]);
 ok(v?.length === 1 && v[0].email === 'new@example.com' && v[0].role === 'admin' && Number(v[0].member_count) > 0, '5: an invitation by email previews as before', v);
 v = await call(KAI, 'bw_request_join_with_invite', id(301));
 ok(v?.status === 'pending' && (await decide(AVA, v.request_id, true))?.status === 'approved', '5: and its requests are answered as before', v);
 
+// 7 ── A link passed around: what a day lets through, and one notice for a crowd
+await later();
+await q(`UPDATE notifications SET created_at = created_at - interval '2 days'`);
+const crowd2 = Array.from({ length: 34 }, (_, i) => id(2000 + i));
+await q(`INSERT INTO auth.users (id, email) SELECT x::uuid, x || '@example.com' FROM unnest($1::text[]) x`, [crowd2]);
+const adminNotes = async (kind) => n(`SELECT count(*) AS n FROM notifications WHERE data ->> 'kind' = $1 AND band_id = $2 AND created_at > now() - interval '1 hour'`, [kind, BAND]);
+for (const u of crowd2.slice(0, 20)) { const r = await ask(u, T4); if (r?.request_id) await decide(AVA, r.request_id, false); }
+ok(await adminNotes('join_request') === 9, '7: three in an hour have their own card (three admins)', await adminNotes('join_request'));
+ok(await adminNotes('join_requests_many') === 3, '7: past that, one gathered notice each', await adminNotes('join_requests_many'));
+ok(/too_many_requests/.test((await ask(crowd2[20], T4))?.error ?? ''), '7: twenty a day for a link, the declined ones counted');
+const T5 = (await call(AVA, 'bw_band_link_new', BAND, T4))?.token;
+for (const u of crowd2.slice(20, 30)) await ask(u, T5);
+ok(/too_many_requests/.test((await ask(crowd2[30], T5))?.error ?? ''), '7: thirty a day for a band, new link or not');
+ok(/invite_not_found/.test((await call(crowd2[31], 'bw_accept_invitation', T5, null))?.error ?? ''), '7: an older app is sent to the admin');
+await q(`INSERT INTO band_invitations (band_id, email, role, status, invited_by, expires_at) VALUES ($1, $2, 'member', 'pending', $3, now() + interval '7 days')`, [BAND, `${crowd2[32]}@example.com`, AVA]);
+ok((await ask(crowd2[32], T5))?.status === 'member', '7: whoever the admin invited by email still gets in');
+await q(`DELETE FROM auth.users WHERE id = ANY ($1::uuid[])`, [crowd2.slice(0, 30)]);
+ok(/too_many_requests/.test((await ask(crowd2[33], T5))?.error ?? ''), '7: accounts that go do not give the places back');
+await later();
+ok((await ask(crowd2[33], T5))?.status === 'pending', '7: the next day it works again');
+
 // 6 ── Closed, an account that goes, twice, check, undo
 if (T4) {
   ok(await n(`SELECT count(*) AS n FROM pg_trigger WHERE tgrelid = 'public.band_invite_links'::regclass AND tgname IN ('bw_deleting_account_writes', 'aa_bw_personal_band')`) === 2, "6: guarded for an account being deleted, and refused to one's own place");
   await db.exec(`SET session_replication_role = origin`);
   await q(`DELETE FROM band_join_requests WHERE user_id = $1`, [ELI]);
+  await later();
   await ask(ELI, T4);
   await q(`DELETE FROM auth.users WHERE id = $1`, [ELI]);
   ok(await n(`SELECT count(*) AS n FROM band_join_requests WHERE user_id = $1`, [ELI]) === 0, "6: an account deleted takes its requests");
+  await q(`DELETE FROM public.bands WHERE id = $1`, [OTHER]);
   const check = (await q(readFileSync(`${REPO}/supabase/checks/368_band_link.sql`, 'utf8')));
   ok(check.length > 0 && check.every((r) => r.ok === true), '6: the check says yes', check.filter((r) => !r.ok));
   await db.exec(undoOf(MIG));
