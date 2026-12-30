@@ -1,7 +1,7 @@
 /** Sub gigs in the app (audit 12-15 D-13, D-16, migration 253): booked, covered, the gig's setlist. */
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { DeputyGigsList } from '../DeputyGigsList';
+import { DeputyGigCard, DeputyGigsList } from '../DeputyGigsList';
 import type { DeputyGig } from '@/lib/services/deputies';
 
 vi.mock('@/lib/services/deputies', async (orig) => ({
@@ -40,11 +40,11 @@ const gig = (over: Partial<DeputyGig> = {}): DeputyGig => ({
 describe('the first yes is booked (253)', () => {
   it('a booked sub reads "You\'re booked" and sees the gig\'s setlist, in its sets', () => {
     render(
-      <DeputyGigsList
-        gigs={[gig({ status: 'available', covered: false, setlist: [
+      <DeputyGigCard
+        gig={gig({ status: 'available', covered: false, setlist: [
           { title: 'Superstition', artist: 'Stevie Wonder', key: 'Ebm', bpm: 100, set: 1 },
           { title: 'September', artist: null, key: 'A', bpm: 126, set: 2 },
-        ] })]}
+        ] })}
         onChanged={() => {}}
       />,
     );
@@ -60,11 +60,11 @@ describe('the first yes is booked (253)', () => {
 
   it('a song the setlist plays in another key says how far it is from its own (337)', () => {
     render(
-      <DeputyGigsList
-        gigs={[gig({ status: 'available', covered: false, setlist: [
+      <DeputyGigCard
+        gig={gig({ status: 'available', covered: false, setlist: [
           { title: 'Superstition', artist: 'Stevie Wonder', key: 'D', own_key: 'C', bpm: 100, set: 1 },
           { title: 'September', artist: null, key: 'Gm', own_key: 'A-', bpm: null, set: 1 },
-        ] })]}
+        ] })}
         onChanged={() => {}}
       />,
     );
@@ -75,14 +75,16 @@ describe('the first yes is booked (253)', () => {
   });
 
   it('a request another sub took first reads "Already covered", with no answers', () => {
-    render(<DeputyGigsList gigs={[gig({ status: 'cancelled', closed: true, covered: true })]} onChanged={() => {}} />);
+    render(<DeputyGigCard
+        gig={gig({ status: 'cancelled', closed: true, covered: true })} onChanged={() => {}} />);
     expect(screen.getByText('Already covered')).toBeTruthy();
     expect(screen.queryByText('Request withdrawn')).toBeNull();
     expect(screen.queryByRole('list', { name: 'Setlist' })).toBeNull();
   });
 
   it('the question says the first yes gets the gig', () => {
-    render(<DeputyGigsList gigs={[gig()]} onChanged={() => {}} />);
+    render(<DeputyGigCard
+        gig={gig()} onChanged={() => {}} />);
     expect(screen.getByText('The first sub to say yes gets the gig.')).toBeTruthy();
   });
 });
@@ -106,7 +108,7 @@ describe('the day of the gig', () => {
   it('another day, or not booked: the plain facts as before', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 11, 15, 0));
-    render(<DeputyGigsList gigs={[gig(day)]} onChanged={() => {}} />);
+    render(<DeputyGigCard gig={gig(day)} onChanged={() => {}} />);
     expect(screen.queryByTestId('gig-day-card')).toBeNull();
     expect(screen.getByRole('button', { name: /^Directions/ })).toBeTruthy();
     vi.setSystemTime(new Date(2026, 11, 12, 15, 0));

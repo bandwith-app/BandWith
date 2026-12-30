@@ -12,6 +12,8 @@ import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { listMyDeputyGigs, type DeputyAnswer, type DeputyClaimResult, type DeputyGig, type MyDeputyGigs } from '@/lib/services/deputies';
 import { onSpotGone, useSpotRead } from '@/lib/spotlight';
 import { DeputyGigsList } from './DeputyGigsList';
+import { DeputyGigsBeside } from './DeputyGigsBeside';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 
 /** What the claim did, in a sentence (null while nothing to say). */
 export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v?: Record<string, string>) => string) {
@@ -143,9 +145,15 @@ export const DeputyGigsScreen: React.FC<{
 
   const message = deputyClaimMessage(result, t);
   const bands = data?.bands.map((b) => b.band_name) ?? [];
+  const shell = useHubShell();
+  // Two columns (tablet on its side, computer, the open Duo): the requests are the list, one stands beside.
+  const two = !standalone && (shell === 'rail' || shell === 'book');
 
-  const body = (
-    <div className="flex flex-col gap-5 px-4 pt-2 max-w-[960px] w-full mx-auto" style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-hub-end-clear, 0px))' }}>
+  /** The request whose page is open on one column. */
+  const pick = React.useState<string | null>(null);
+
+  const notices = (
+    <>
       {pending && !result && !failed && (
         <p className="bw-body-md text-muted-foreground" role="status">
           {t('Linking your account to the band…')}
@@ -177,13 +185,21 @@ export const DeputyGigsScreen: React.FC<{
       )}
       {gone && <p role="status" className="bw-body-md text-foreground">{gone}</p>}
       {notSent && <p role="alert" className="bw-body-md text-destructive">{notSent}</p>}
-      {bands.length > 0 && (
+      {!two && bands.length > 0 && (
         <p className="bw-body-md text-muted-foreground">
           {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}
         </p>
       )}
       <SavedCopyLine savedAt={savedAt} />
-      <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} />
+    </>
+  );
+
+  const list = <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} pick={pick} />;
+
+  const body = (
+    <div className="flex flex-col gap-5 px-4 pt-2 max-w-[960px] w-full mx-auto" style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-hub-end-clear, 0px))' }}>
+      {notices}
+      {list}
       {footer}
     </div>
   );
@@ -215,6 +231,27 @@ export const DeputyGigsScreen: React.FC<{
         </div>
         <div className="pt-4">{body}</div>
       </div>
+    );
+  }
+
+  if (two) {
+    return <DeputyGigsBeside notices={notices} data={data} error={error} onRetry={() => void reload()} onChanged={update} onBack={onClose ?? (() => {})} />;
+  }
+
+  // Upright on a tablet: the shared shell, whose page slides over the list.
+  if (shell === 'top') {
+    return (
+      <HubLayout
+        hub="deputy"
+        title={t('Sub gigs')}
+        onBack={onClose ?? (() => {})}
+        actions={<AcademyHelpButton article="deputy-gigs" />}
+        detailOpen={!!pick[0] && !!data?.gigs.some((g) => g.id === pick[0])}
+        onCloseDetail={() => pick[1](null)}
+      >
+        {notices}
+        {list}
+      </HubLayout>
     );
   }
 

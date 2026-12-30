@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { DeputyGigsList } from '../DeputyGigsList';
+import { DeputyGigCard, DeputyGigsList } from '../DeputyGigsList';
 import type { DeputyGig } from '@/lib/services/deputies';
 
 const answer = vi.hoisted(() => vi.fn());
@@ -51,13 +51,20 @@ const rehearsal = (over: Partial<DeputyGig> = {}): DeputyGig => ({
 describe('191: a rehearsal for a gig, as the sub sees it', () => {
   it('says the rehearsal’s hours large, under its day, and never calls them “Show”', () => {
     render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
-    expect(screen.getByText('7 PM–9 PM').className).toContain('bw-h2');
+    // The times are a row of their own in the card of facts, in the large words of a row.
+    expect(screen.getByText('When')).toBeTruthy();
+    expect(screen.getByText('7 PM–9 PM').closest('.bw-row-title')).toBeTruthy();
     expect(screen.queryByText('Show')).toBeNull();
   });
 
   // 12-26: the same answer had two looks (lime, black) and two words (Yes, I'll be there).
   it('the same yes on every card, gig or rehearsal: the gig page\'s word and lime', () => {
-    render(<DeputyGigsList gigs={[rehearsal(), { ...rehearsal(), id: 'second', token: 'second', event_type: 'gig' }]} onChanged={() => {}} />);
+    render(
+      <>
+        <DeputyGigCard gig={rehearsal()} onChanged={() => {}} />
+        <DeputyGigCard gig={{ ...rehearsal(), id: 'second', token: 'second', event_type: 'gig' }} onChanged={() => {}} />
+      </>,
+    );
     const yes = screen.getAllByRole('button', { name: "I'm in" });
     expect(yes.map((b) => b.className.includes('bg-accent'))).toEqual([true, true]);
   });
@@ -83,12 +90,12 @@ describe('191: a rehearsal for a gig, as the sub sees it', () => {
   });
 
   it("once answered yes it reads You'll be there", () => {
-    render(<DeputyGigsList gigs={[rehearsal({ status: 'available' })]} onChanged={() => {}} />);
+    render(<DeputyGigCard gig={rehearsal({ status: 'available' })} onChanged={() => {}} />);
     expect(screen.getByText("You'll be there")).toBeTruthy();
   });
 
   it('a cancelled rehearsal says so', () => {
-    render(<DeputyGigsList gigs={[rehearsal({ event_cancelled: true, closed: true })]} onChanged={() => {}} />);
+    render(<DeputyGigCard gig={rehearsal({ event_cancelled: true, closed: true })} onChanged={() => {}} />);
     expect(screen.getByText('Rehearsal canceled')).toBeTruthy();
   });
 });

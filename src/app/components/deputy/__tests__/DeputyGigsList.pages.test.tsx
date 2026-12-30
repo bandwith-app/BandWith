@@ -1,0 +1,45 @@
+/** Sub gigs on one column: what is for now stands whole on top, the others are rows that open their own page. */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { DeputyGigsList, groupDeputyGigs } from '../DeputyGigsList';
+import type { DeputyGig } from '@/lib/services/deputies';
+
+vi.mock('@/lib/services/deputies', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/deputies')>()),
+  answerDeputyGig: vi.fn(),
+}));
+
+const gig = (id: string, event_title: string, over: Partial<DeputyGig> = {}): DeputyGig => ({
+  id, token: `t-${id}`, status: 'pending', deputy_name: 'Sam Rivera', role: 'Bass', fee: 250, currency: 'USD',
+  reply_note: null, responded_at: null, band_name: 'The Hudson Line', event_title, event_type: 'gig',
+  event_date: '2099-01-05', start_time: '19:00', end_time: '23:00', load_in_time: null, soundcheck_time: null,
+  venue_name: 'Pier 13', venue_city: 'Hoboken', venue_address: null, event_cancelled: false, changes: [], before: {}, closed: false, ...over,
+});
+
+afterEach(cleanup);
+const gigs = [gig('g1', 'Jazz Brunch'), gig('g2', 'Harbor Lights'), gig('g3', 'Winter Wedding', { status: 'available', changes: ['start'], before: { start: '18:00' } })];
+
+describe('Sub gigs, one column', () => {
+  it('the first request waiting is answerable at once; the others are rows', () => {
+    render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
+    expect(screen.getByRole('article')).toHaveAccessibleName(/Jazz Brunch/);
+    expect(screen.queryByTestId('deputy-pane')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Winter Wedding.*Something changed/ })).toBeTruthy();
+  });
+
+  it('a row opens the same card on its page, and Back closes it', async () => {
+    render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Harbor Lights/ }));
+    const page = screen.getByTestId('deputy-pane');
+    expect(within(page).getByRole('button', { name: "I'm in" })).toBeTruthy();
+    expect(within(page).getByText('$250')).toBeTruthy();
+    fireEvent.click(within(page).getByRole('button', { name: 'Back' }));
+    await vi.waitFor(() => expect(screen.queryByTestId('deputy-pane')).toBeNull());
+  });
+
+  it('the groups: waiting, booked, the rest', () => {
+    const g = groupDeputyGigs([...gigs, gig('g4', 'Gone', { closed: true })]);
+    expect([g.waiting, g.booked, g.other, g.closed].map((x) => x.map((y) => y.id))).toEqual([['g1', 'g2'], ['g3'], [], ['g4']]);
+  });
+});
