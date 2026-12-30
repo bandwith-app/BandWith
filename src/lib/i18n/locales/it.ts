@@ -8816,7 +8816,8 @@ const dict: Dictionary = {
   "Read|verb": "Leggi",
   "Saved for the band": "Salvato per la band",
   "The band already has “{title}”. Save again to add a second copy.": "La band ha già “{title}”. Salva di nuovo per aggiungerne una seconda copia.",
-  "Not added yet. What you typed is kept on this device: Add song brings it back.": "Non ancora aggiunto. Quello che hai scritto resta su questo dispositivo: lo ritrovi in Aggiungi brano.",
+  "Not added yet. What you typed is kept on this device: {button} brings it back.": "Non ancora aggiunto. Quello che hai scritto resta su questo dispositivo: lo ritrovi in {button}.",
+  "Not sent yet. What you typed is kept on this device: {button} brings it back.": "Non ancora inviato. Quello che hai scritto resta su questo dispositivo: lo ritrovi in {button}.",
   "Draft kept. Not saved for the band yet.": "Bozza conservata. Non ancora salvata per la band.",
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota del brano",

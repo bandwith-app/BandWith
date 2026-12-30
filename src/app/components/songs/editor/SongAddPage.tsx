@@ -32,6 +32,8 @@ export interface SongAddPageProps {
   onOpenSong?: (song: TwinSong) => void;
   /** The list's search: the title starts from it. */
   initialTitle?: string;
+  /** The button that opened it, as written on it (default "Add song"). */
+  backBy?: string;
   onSaved: (song: Song) => void;
   onKept: (song: Song, how: KeptHow) => void;
   /** Several songs from iReal Pro, added together. */
@@ -71,7 +73,7 @@ export const SongAddPage: React.FC<SongAddPageProps> = (props) => {
   );
 };
 
-const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onOpenSong, initialTitle = '', onSaved, onKept, onSavedMany, zIndex = 72 }) => {
+const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onOpenSong, initialTitle = '', backBy, onSaved, onKept, onSavedMany, zIndex = 72 }) => {
   const t = useT();
   const [many, setMany] = React.useState(false);
   const [typed, setTyped] = React.useState<'title' | 'artist' | null>(null);
@@ -79,7 +81,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
   const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
   const twin = React.useMemo(() => songTwin(songs.filter((s) => !s.band_id || s.band_id === bandId), named.title, named.artist), [songs, named, bandId]);
   const liveV2 = useLiveV2(bandId);
-  const { edit, leaveForTwin, duplicateOf, noSignal, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
+  const { edit, leaveForTwin, duplicateOf, noSignal, picked, setPicked } = useSongAdd({ bandId, initialTitle, backBy, onClose, duplicate: !!twin, onSaved, onKept });
   const { title, artist } = edit.draft;
   if (named.title !== title || named.artist !== artist) setNamed({ title, artist });
 

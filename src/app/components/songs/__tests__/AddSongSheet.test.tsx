@@ -27,6 +27,7 @@ globalThis.ResizeObserver = class {
 
 import { AddSongSheet } from '../QuickAddSong';
 import { runGuarded } from '@/lib/unsavedGuard';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
 
 beforeEach(() => {
   qa.quickAddSong.mockClear();
@@ -107,18 +108,44 @@ describe('AddSongSheet', () => {
     expect(input).toMatchObject({ isAdmin: false, link: 'https://youtu.be/abc' });
     expect(input.lyrics).toBeUndefined();
   });
-  it('closing with work in it asks first; Discard closes, Keep editing keeps it (Codex audit 12-17, 03 #4)', async () => {
+  // Walk A12: one rule for every way out. What is typed waits on the device; only Discard drops it.
+  it('closing with work in it keeps it and says where it comes back; Start over drops it', async () => {
+    const said = vi.fn();
+    window.addEventListener(APP_TOAST_EVENT, said);
+    const onClose = vi.fn();
+    const sheet = (open: boolean) => <AddSongSheet open={open} onClose={onClose} bandId="b1" isAdmin onSaved={() => {}} backBy="New song" />;
+    const view = render(sheet(true));
+    wholeForm();
+    fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Discard this song?')).toBeNull();
+    view.rerender(sheet(false));
+    await waitFor(() => expect(said).toHaveBeenCalled());
+    expect((said.mock.calls[0][0] as CustomEvent).detail.message).toBe('Not added yet. What you typed is kept on this device: New song brings it back.');
+    view.rerender(sheet(true));
+    expect(title().value).toBe('Hudson River Blues');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    view.rerender(sheet(false));
+    view.rerender(sheet(true));
+    expect(screen.queryByDisplayValue('Hudson River Blues')).toBeNull();
+    window.removeEventListener(APP_TOAST_EVENT, said);
+  });
+
+  it('a picked file can’t be kept: closing asks, Keep editing stays, Discard closes', async () => {
     const onClose = vi.fn();
     render(<AddSongSheet open onClose={onClose} bandId="b1" isAdmin onSaved={() => {}} />);
     wholeForm();
     fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
+    fireEvent.click(screen.getByRole('button', { name: /add a recording/i }));
+    fireEvent.change(document.querySelector('[data-quick-add-file]') as HTMLInputElement, { target: { files: [new File(['x'], 'take.mp3', { type: 'audio/mpeg' })] } });
+    await screen.findByText('take.mp3');
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(onClose).not.toHaveBeenCalled();
     expect(await screen.findByText('Discard this song?')).toBeTruthy();
     const keep = screen.getAllByRole('button', { name: 'Keep editing' });
     fireEvent.click(keep[keep.length - 1]);
     await waitFor(() => expect(screen.queryByText('Discard this song?')).toBeNull());
-    expect(title().value).toBe('Hudson River Blues');
     fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -134,18 +161,17 @@ describe('AddSongSheet', () => {
 
 // Audit Dec 22 (M1): a notification tapped over the sheet closed it with everything typed.
 describe('AddSongSheet, and another page opened over it', () => {
-  it('asks first when something is typed; Discard closes it and goes', () => {
+  it('something typed: it is kept, the sheet closes and the move goes on', () => {
     const close = vi.fn();
     render(<AddSongSheet open onClose={close} bandId="b1" isAdmin onSaved={() => {}} />);
     wholeForm();
     fireEvent.change(title(), { target: { value: 'Hudson River Blues' } });
     const go = vi.fn();
     act(() => runGuarded(go));
-    expect(screen.getByText('Discard this song?')).toBeTruthy();
-    expect(go).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.queryByText('Discard this song?')).toBeNull();
     expect(close).toHaveBeenCalledTimes(1);
     expect(go).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(localStorage.key(0)!)).toContain('Hudson River Blues');
   });
 
   it('saved: opening the new song right away asks nothing', async () => {

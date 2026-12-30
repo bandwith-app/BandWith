@@ -6,6 +6,7 @@ import { useToastClear } from '@/app/hooks/useToastClear';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
+import { useKeptOnTheWayOut } from '@/lib/keptOnTheWayOut';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
@@ -444,6 +445,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(null);
   const toKeep: KeptSong = { title, artist, key, bpm, duration: duration ?? null, genre, status, lyrics, link, chart, picked, lineTimes, fileLost: !!recording || !!chartFile || !!keptBack?.fileLost, from: startTitle.current };
   const { clear: clearKept, store: storeKept } = useFormDraft(keptKey, toKeep, active && dirty && !waitingId && step === 'write');
+  // The same, asked for on a way out: also in the draw where the sheet is already closed.
+  const storeAll = React.useCallback(() => storeKept(true), [storeKept]);
   // Emptied by hand: nothing left to keep.
   const wasDirty = React.useRef(dirty);
   React.useEffect(() => {
@@ -940,7 +943,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   };
   // Mounted only with a question to ask: it reads the band's names.
   const conflictSheet = conflict && <SongConflictSheet conflict={conflict} onClose={() => setConflict(null)} onResolve={resolve} zIndex={zIndex + 30} />;
-  return { gone, conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept };
+  return { gone, conflictSheet, fields, save, canSave, saving, dirty, reset, duplicateOf, title, withoutFiles, leave, waitingId, step, importing, reportImported, clearKept, typed: toKeep, storeAll,
+    keepable: !waitingId && step === 'write' && dirty && !!keptKey && !recording && !chartFile };
 }
 
 const BigOption: React.FC<{ icon: React.ReactNode; label: string; hint: string; onClick: () => void; pressed?: boolean }> = ({ icon, label, hint, onClick, pressed }) => (
@@ -1016,15 +1020,21 @@ export const AddSongSheet: React.FC<{
   /** Several songs added at once (From iReal Pro). */
   onSavedMany?: (songs: Song[], info: ManyInfo) => void;
   only?: 'ireal';
-}> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, onSavedMany, waiting = null, zIndex = 110, initialTitle = '', only }) => {
+  /** The button that opened it, as written on it (default: the sheet's own name). */
+  backBy?: string;
+}> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, onSavedMany, waiting = null, zIndex = 110, initialTitle = '', only, backBy }) => {
   const t = useT();
   const form = useQuickAddSong({
     bandId,
     isAdmin,
     zIndex,
     active: open,
-    onSaved,
+    onSaved: (song) => {
+      kept.done();
+      onSaved(song);
+    },
     onKept: (song, how) => {
+      kept.done();
       onKept?.(song, how);
       if (!how?.late) onClose();
     },
@@ -1038,12 +1048,26 @@ export const AddSongSheet: React.FC<{
   }, [open]);
   // The backdrop, a swipe, the X, Android Back or a notification tapped, with work in the sheet: ask first.
   const toastClear = useToastClear(true);
+  // A new song typed here has the same rule as the page's (A12): kept on every way out, and said.
+  const button = backBy || (isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song'));
+  const kept = useKeptOnTheWayOut({
+    open,
+    waits: open && form.keepable && !form.saving && !form.importing,
+    value: form.typed,
+    store: form.storeAll,
+    close: onClose,
+    message: () =>
+      isAdmin
+        ? t('Not added yet. What you typed is kept on this device: {button} brings it back.', { button })
+        : t('Not sent yet. What you typed is kept on this device: {button} brings it back.', { button }),
+  });
   const guard = useLeaveGuard({
-    dirty: open && form.dirty && !form.saving && !form.importing,
+    dirty: open && form.dirty && !form.saving && !form.importing && !kept.keeps,
     title: form.waitingId && !form.gone ? t('Discard your changes?') : t('Discard this song?'),
     body: form.waitingId && !form.gone ? t('The song stays as it was.') : t('It isn’t added yet: what you typed and attached here goes away.'),
     onLeave: onClose,
     onDiscard: () => {
+      kept.done();
       if (!form.waitingId) form.clearKept();
     },
   });
