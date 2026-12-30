@@ -90,6 +90,48 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// An admin who is in the lineup travels too: their own way there, on their own page of the gig.
+describe('an admin who plays it', () => {
+  const admin = (over: Partial<EventData> = {}, props: Partial<React.ComponentProps<typeof EventDetail>> = {}) => page(over, { isAdmin: true, ...props });
+
+  it('sets their start as a member does, and reads when to leave under the tiles, which stay', async () => {
+    at(16, 10);
+    render(admin());
+    await flush();
+    expect(screen.queryByTestId('gig-for-you')).toBeNull();
+    expect(screen.getByTestId('tile-travel').textContent).toContain('Add your start');
+    // The management tiles are the same ones: this one is beside them, not among them.
+    expect(screen.getByTestId('detail-tiles').contains(screen.getByTestId('tile-travel'))).toBe(false);
+    expect(screen.getByTestId('tile-money').textContent).toContain('Money');
+    act(() => setTravelStart({ label: '118 Kent Ave' }, 'me'));
+    await waitFor(() => expect(screen.getByTestId('tile-travel').textContent).toContain('Leave 12:45 PM'));
+    expect(screen.getByTestId('tile-travel').textContent).toContain('2 h by car');
+    fireEvent.click(screen.getByTestId('tile-travel'));
+    expect(within(await screen.findByRole('dialog')).getByText('Only you see this')).toBeTruthy();
+  });
+
+  it('on the day: when to leave is on the day card', async () => {
+    at(21, 9);
+    setTravelStart({ label: '118 Kent Ave' }, 'me');
+    render(admin());
+    await waitFor(() => expect(document.body.textContent).toMatch(/Leave by 12:45 PM|Leave around 12:45 PM|12:45/));
+    expect(document.body.textContent).toContain('2 h by car, without traffic');
+    expect(screen.queryByTestId('tile-travel')).toBeNull();
+  });
+
+  it('none for an admin who is not in the lineup, has not said yes, or said no', async () => {
+    at(16, 10);
+    setTravelStart({ label: '118 Kent Ave' }, 'me');
+    for (const props of [{ canRespond: false }, { canRespond: undefined }, { userResponse: 'pending' as const }, { userResponse: 'declined' as const }]) {
+      const { unmount } = render(admin({}, props));
+      await flush();
+      expect(screen.queryByTestId('tile-travel')).toBeNull();
+      unmount();
+    }
+    expect(calc).not.toHaveBeenCalled();
+  });
+});
+
 describe('days before', () => {
   beforeEach(() => at(16, 10));
 
