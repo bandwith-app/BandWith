@@ -1636,7 +1636,7 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["scène", "jour du concert", "live", "déroulé", "go live", "mode concert", "répétition", "Live", "répétition live", "gros accords", "paroles seules", "plein écran", "options"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1823,8 +1823,8 @@ const music: AreaText = {
           "type": "list",
           "title": "Garder le reste de l’appareil verrouillé",
           "items": [
-            "**iPhone et iPad, Accès guidé.** Ouvre Réglages, puis Accessibilité, puis Accès guidé. Active-le. Touche Réglages du code et choisis un code. Tu peux ajouter Face ID. Ouvre BandWith, clique trois fois sur le bouton latéral et touche Démarrer. Avec un bouton principal, utilise celui-là ; sur une tablette, le bouton du haut. Pour sortir, clique de nouveau trois fois et utilise ce code.",
-            "**Android, épinglage d’application.** Ouvre les Paramètres, cherche “Épinglage d’application” et active-le. S’il propose de demander le code avant de retirer l’épingle, active-le aussi. Ouvre BandWith, puis les applis récentes. Touche l’icône de BandWith, puis Épingler. Pour sortir, balaie vers le haut et maintiens, ou maintiens Retour et Récents ensemble. Puis saisis ton code. Les noms changent un peu d’un appareil à l’autre."
+            "iPhone et iPad, Accès guidé : Ouvre Réglages, puis Accessibilité, puis Accès guidé. Active-le. Touche Réglages du code et choisis un code. Tu peux ajouter Face ID. Ouvre BandWith, clique trois fois sur le bouton latéral et touche Démarrer. Avec un bouton principal, utilise celui-là ; sur une tablette, le bouton du haut. Pour sortir, clique de nouveau trois fois et utilise ce code.",
+            "Android, épinglage d’application : Ouvre les Paramètres, cherche “Épinglage d’application” et active-le. S’il propose de demander le code avant de retirer l’épingle, active-le aussi. Ouvre BandWith, puis les applis récentes. Touche l’icône de BandWith, puis Épingler. Pour sortir, balaie vers le haut et maintiens, ou maintiens Retour et Récents ensemble. Puis saisis ton code. Les noms changent un peu d’un appareil à l’autre."
           ]
         },
         {

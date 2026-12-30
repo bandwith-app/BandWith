@@ -103,11 +103,31 @@ describe('lock in Live', () => {
     m.lockNow();
     m.openLockedRepertoire();
     m.lockGate(() => {});
-    m.liveMoved();
+    m.bandNow(true, 's1');
     expect(m.isLiveLocked()).toBe(true);
     const { renderHook } = await import('@testing-library/react');
     const { result } = renderHook(() => m.useLiveLock());
     expect(result.current).toMatchObject({ asked: false, repertoire: false });
+  });
+
+  it('the band starting leaves a repertoire in somebody’s hands, and says so there; another song alone does nothing', async () => {
+    const { m } = await open();
+    m.lockNow();
+    m.openLockedRepertoire();
+    const { renderHook } = await import('@testing-library/react');
+    const { result, rerender } = renderHook(() => m.useLiveLock());
+    m.bandNow(false, 's2');
+    rerender();
+    expect(result.current).toMatchObject({ repertoire: true, songNow: 's2' });
+    const release = m.holdRepertoire(() => true);
+    m.bandNow(true, 's2');
+    rerender();
+    expect(result.current).toMatchObject({ repertoire: true, playing: true });
+    release();
+    m.bandNow(false, 's2');
+    m.bandNow(true, 's2');
+    rerender();
+    expect(result.current.repertoire).toBe(false);
   });
 
   it('a new date or new times move the lock’s place, without counting as a touch', async () => {
@@ -117,6 +137,54 @@ describe('lock in Live', () => {
     expect(JSON.parse(localStorage.getItem('bw-live-lock-v1')!)).toMatchObject({ date: '2026-11-24', start: '20:00' });
     await vi.advanceTimersByTimeAsync(31_000);
     expect(m.isLiveLocked()).toBe(true);
+  });
+
+  it('the app’s own lock proving the person opens the kept links too', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const link = vi.fn();
+    m.lockGate(link, 'a');
+    m.releaseLiveLock();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.isLiveLocked()).toBe(false);
+    expect(link).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sign-in link goes first, and is waited for', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const done: string[] = [];
+    m.lockGate(() => void done.push('invite'), 'invite');
+    m.lockGate(async () => {
+      await new Promise((r) => setTimeout(r, 100));
+      done.push('sign-in');
+    }, 'auth', true);
+    await m.unlockLive('why', labels);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done).toEqual(['sign-in', 'invite']);
+  });
+
+  it('a kept link is forgotten after a day', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const link = vi.fn();
+    m.lockGate(link, 'a');
+    vi.setSystemTime(Date.now() + 25 * 3_600_000);
+    await m.unlockLive('why', labels);
+    expect(link).not.toHaveBeenCalled();
+  });
+
+  it('a kept link is the account’s that got it: another one never opens it', async () => {
+    const { m } = await open();
+    const account = await import('../deviceAccount');
+    account.setDeviceAccount('u1');
+    m.lockNow();
+    const link = vi.fn();
+    m.lockGate(link, 'a');
+    account.setDeviceAccount('u2');
+    m.releaseLiveLock();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(link).not.toHaveBeenCalled();
   });
 
   it('what is asked for waits for the unlock, and is dropped by Back to Live', async () => {

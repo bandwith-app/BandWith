@@ -29,7 +29,7 @@ import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
 import { splashAppMounted, splashWait } from "@/lib/splash";
 import { LiveLockLayer } from "./components/livelock/LiveLockLayer";
-import { clearLiveLock, lockGate } from "@/lib/liveLock";
+import { clearLiveLock, lockGate, releaseLiveLock } from "@/lib/liveLock";
 import { adoptLegacyAppLock, appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
@@ -165,8 +165,8 @@ function AppPages() {
     }
   }, [lock, authLoading, isAuthenticated]);
   const handleUnlock = useCallback(() => {
-    // Proved at the door: the lock left by Live goes with it.
-    clearLiveLock();
+    // Proved at the door: the lock left by Live goes with it, and what was waiting for it opens.
+    releaseLiveLock();
     markUnlocked();
     setLock('open');
   }, []);

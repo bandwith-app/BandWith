@@ -1636,7 +1636,7 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["palco", "dia do show", "ao vivo", "roteiro", "go live", "modo apresentação", "ensaio", "Live", "ensaio ao vivo", "acordes grandes", "só a letra", "tela cheia", "opções"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1823,8 +1823,8 @@ const music: AreaText = {
           "type": "list",
           "title": "Manter bloqueado o resto do aparelho",
           "items": [
-            "**iPhone e iPad, Acesso Guiado.** Abra Ajustes, depois Acessibilidade e Acesso Guiado. Ative. Toque em Ajustes de Código e crie um código. Você pode adicionar o Face ID. Abra o BandWith, clique três vezes no botão lateral e toque em Iniciar. Se houver botão de Início, use esse; no tablet, o botão superior. Para sair, clique três vezes de novo e use esse código.",
-            "**Android, fixar apps.** Abra as Configurações, procure “Fixar apps” e ative. Se oferecer pedir o PIN antes de liberar, ative também. Abra o BandWith e depois os apps recentes. Toque no ícone do BandWith e em Fixar. Para sair, deslize para cima e segure, ou segure Voltar e Recentes juntos. Depois digite o código. Os nomes mudam um pouco de um aparelho para outro."
+            "iPhone e iPad, Acesso Guiado: Abra Ajustes, depois Acessibilidade e Acesso Guiado. Ative. Toque em Ajustes de Código e crie um código. Você pode adicionar o Face ID. Abra o BandWith, clique três vezes no botão lateral e toque em Iniciar. Se houver botão de Início, use esse; no tablet, o botão superior. Para sair, clique três vezes de novo e use esse código.",
+            "Android, fixar apps: Abra as Configurações, procure “Fixar apps” e ative. Se oferecer pedir o PIN antes de liberar, ative também. Abra o BandWith e depois os apps recentes. Toque no ícone do BandWith e em Fixar. Para sair, deslize para cima e segure, ou segure Voltar e Recentes juntos. Depois digite o código. Os nomes mudam um pouco de um aparelho para outro."
           ]
         },
         {

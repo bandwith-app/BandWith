@@ -69,6 +69,9 @@ const NOW: Record<Kind, Record<string, number>> = {
     'components/layout/ApkFarewell.tsx': 1,
     'components/layout/UpdateRequired.tsx': 1,
     'components/legal/LegalSheet.tsx': 1,
+    // The lock in Live fills the screen and lies over everything: a sheet can be put away, this can't.
+    'components/livelock/LockScreen.tsx': 1,
+    'components/livelock/LockedRepertoire.tsx': 1,
     'components/modals/PersonalGigModal.tsx': 1,
     'components/money/MyMoneySheet.tsx': 1,
     'components/notifications/EventRSVPSheet.tsx': 1,

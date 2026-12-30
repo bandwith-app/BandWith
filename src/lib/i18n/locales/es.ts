@@ -10738,6 +10738,7 @@ const dict: Dictionary = {
   "{name} invited you to the band on BandWith: gigs, rehearsals and setlists in one app.": "{name} te ha invitado a la banda en BandWith: conciertos, ensayos y setlists en una sola app.",
   "{name} lets you in.": "{name} te deja entrar.",
   // The lock in Live
+  "The band is playing": "La banda está tocando",
   "BandWith is locked": "BandWith está bloqueado",
   "Money, chats and gigs stay private. The music stays open.": "El dinero, los chats y los conciertos siguen privados. La música sigue abierta.",
   "Locked|live": "Bloqueado",

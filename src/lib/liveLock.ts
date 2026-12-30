@@ -10,7 +10,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { onDeviceAccountChange } from '@/lib/deviceAccount';
+import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { isGigOver, runsLate } from '@/lib/gigTiming';
 import { authenticateDevice, getDeviceAuthInfo, type DeviceAuthResult } from '@/lib/appLock';
 
@@ -47,6 +47,9 @@ export interface LockState {
   place: LivePlace | null;
   /** That night still belongs to now: Live may come back, by itself or by "Back to Live". */
   current: boolean;
+  /** The band counts in or plays in Live, and the song that is on: said in the repertoire. */
+  playing: boolean;
+  songNow: string | null;
 }
 
 /** Development builds (the E2E suite) can stand in for the device; released builds never read it. */
@@ -97,24 +100,41 @@ let repertoire = false;
 let live = 0;
 /** This device has something to ask (checked when Live opens). */
 let armed = false;
-let pending: (() => void) | null = null;
-/** Links tapped while locked: kept for as long as the app runs, opened at whichever unlock comes. */
-const links = new Map<string, () => void>();
-const openLinks = () => {
-  const all = [...links.values()];
+let pending: (() => unknown) | null = null;
+/** Links tapped while locked: kept for a day at most, and only for the account that got them. */
+const LINK_KEPT_MS = 24 * 3_600_000;
+const links = new Map<string, { go: () => unknown; at: number; signIn: boolean }>();
+/** A sign-in link first, and waited for: the rest opens with it done, or not at all if it brought another account. */
+const openLinks = async () => {
+  const all = [...links.values()].filter((l) => Date.now() - l.at < LINK_KEPT_MS).sort((a, b) => Number(b.signIn) - Number(a.signIn));
   links.clear();
-  all.forEach((go) => go());
+  const asked = accountEpoch();
+  for (const l of all) {
+    if (accountEpoch() !== asked) return;
+    try {
+      const done = l.go();
+      if (done instanceof Promise) await done;
+    } catch {
+      /* one link must not stop the next */
+    }
+  }
 };
 /** This device has nothing to ask after all: no lock, and nothing left waiting for one. */
-const noLock = () => {
+const noLock = () => releaseLiveLock();
+/** Out of the lock some other way than Live's own unlock (the app's lock proved who it is): the same door. */
+export function releaseLiveLock(): void {
   clearLiveLock();
-  openLinks();
-};
+  void openLinks();
+}
 /** Asked for and not found: deleted, called off, or no longer mine. */
 let gone = false;
 let authenticating = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let state: LockState = { locked: false, asked: false, repertoire: false, place: null, current: false };
+let playing = false;
+let songNow: string | null = null;
+/** The repertoire's say: somebody is typing or touching there, so it stays. */
+let inUse: (() => boolean) | null = null;
+let state: LockState = { locked: false, asked: false, repertoire: false, place: null, current: false, playing: false, songNow: null };
 const listeners = new Set<() => void>();
 
 /** The app's own "a gig is over" (Live stays through a night running late), and the last touch. */
@@ -126,7 +146,7 @@ const nightIsNow = (k: Kept, now = new Date()): boolean => {
 
 const tell = () => {
   const locked = !!kept?.locked && liveLockSupported();
-  state = { locked, asked: locked && asked, repertoire: locked && repertoire, place: kept, current: !!kept && !gone && (live > 0 || nightIsNow(kept)) };
+  state = { locked, asked: locked && asked, repertoire: locked && repertoire, place: kept, current: !!kept && !gone && (live > 0 || nightIsNow(kept)), playing, songNow };
   listeners.forEach((l) => l());
   showOverLockScreen();
 };
@@ -187,6 +207,10 @@ export function enterLive(place: LivePlace): () => void {
   if (!liveLockSupported()) return () => {};
   live += 1;
   gone = false;
+  if (live === 1) {
+    playing = false;
+    songNow = null;
+  }
   kept = { ...place, at: kept?.locked ? kept.at : Date.now(), locked: !!kept?.locked };
   write();
   tell();
@@ -217,10 +241,10 @@ export const isLiveLocked = (): boolean => !!kept?.locked && liveLockSupported()
  * The door to everything beyond Live, its setlist and the repertoire. Locked: "BandWith is locked" comes up,
  * `proceed` waits for the unlock, and true says to stop here.
  */
-export function lockGate(proceed?: () => void, link?: string): boolean {
+export function lockGate(proceed?: () => unknown, link?: string, signIn = false): boolean {
   lockIfIdle();
   if (!isLiveLocked()) return false;
-  if (link && proceed) links.set(link, proceed);
+  if (link && proceed) links.set(link, { go: proceed, at: Date.now(), signIn });
   pending = link ? null : (proceed ?? null);
   asked = true;
   tell();
@@ -228,11 +252,25 @@ export function lockGate(proceed?: () => void, link?: string): boolean {
 }
 
 /**
- * The band counts in, plays or goes to another song: what covers Live goes, by itself. Not while the device is
- * being asked for its unlock.
+ * What Live says the band is doing. When it starts to count or play, what covers Live goes, by itself; not while the
+ * device is being asked for its unlock, nor from a repertoire in somebody's hands, which says so instead.
  */
-export function liveMoved(): void {
-  if (!authenticating && (asked || repertoire)) backToLive();
+export function bandNow(moving: boolean, song: string | null): void {
+  const started = moving && !playing;
+  if (moving === playing && song === songNow) return;
+  playing = moving;
+  songNow = song;
+  if (started && !authenticating && (asked || repertoire)) {
+    if (repertoire && inUse?.()) asked = false;
+    else return backToLive();
+  }
+  tell();
+}
+export function holdRepertoire(busy: () => boolean): () => void {
+  inUse = busy;
+  return () => {
+    if (inUse === busy) inUse = null;
+  };
 }
 
 /** The Live on screen is of another date, or its times were changed. Not a touch. */
@@ -301,7 +339,7 @@ const opened = () => {
     wait();
   } else clearLiveLock();
   go?.();
-  openLinks();
+  void openLinks();
 };
 
 const goHome = () => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } }));
@@ -401,9 +439,7 @@ if (typeof document !== 'undefined') {
 }
 
 // Signed out, or the session ended: nothing is left to protect, and the next sign-in is not met by a lock.
-onDeviceAccountChange((next) => {
-  if (!next) {
-    links.clear();
-    clearLiveLock();
-  }
+onDeviceAccountChange((next, before) => {
+  if (before !== undefined) links.clear();
+  if (!next) clearLiveLock();
 });

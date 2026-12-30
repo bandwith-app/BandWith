@@ -1636,7 +1636,7 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Bühne", "Gig-Tag", "live", "Ablauf", "Go live", "Auftrittsmodus", "Probe", "Live", "Probe live", "große Akkorde", "nur Songtext", "Vollbild", "Optionen"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1823,8 +1823,8 @@ const music: AreaText = {
           "type": "list",
           "title": "Den Rest des Geräts gesperrt halten",
           "items": [
-            "**iPhone und iPad, Geführter Zugriff.** Öffne Einstellungen, dann Bedienungshilfen, dann Geführter Zugriff. Schalte ihn ein. Tippe auf Codeeinstellungen und lege einen Code fest. Du kannst Face ID hinzufügen. Öffne BandWith, drücke dreimal die Seitentaste und tippe auf Starten. Mit Home-Taste nimmst du diese, auf einem Tablet die obere Taste. Zum Verlassen drücke sie wieder dreimal und gib diesen Code ein.",
-            "**Android, App-Fixierung.** Öffne die Einstellungen, suche „App-Fixierung“ und schalte sie ein. Wenn vor dem Lösen die PIN verlangt werden kann, schalte das auch ein. Öffne BandWith, dann die letzten Apps. Tippe auf das BandWith-Symbol, dann auf Fixieren. Zum Verlassen nach oben wischen und halten oder Zurück und Übersicht zusammen gedrückt halten. Dann deinen Code eingeben. Die Namen sind je nach Gerät etwas anders."
+            "iPhone und iPad, Geführter Zugriff: Öffne Einstellungen, dann Bedienungshilfen, dann Geführter Zugriff. Schalte ihn ein. Tippe auf Codeeinstellungen und lege einen Code fest. Du kannst Face ID hinzufügen. Öffne BandWith, drücke dreimal die Seitentaste und tippe auf Starten. Mit Home-Taste nimmst du diese, auf einem Tablet die obere Taste. Zum Verlassen drücke sie wieder dreimal und gib diesen Code ein.",
+            "Android, App-Fixierung: Öffne die Einstellungen, suche „App-Fixierung“ und schalte sie ein. Wenn vor dem Lösen die PIN verlangt werden kann, schalte das auch ein. Öffne BandWith, dann die letzten Apps. Tippe auf das BandWith-Symbol, dann auf Fixieren. Zum Verlassen nach oben wischen und halten oder Zurück und Übersicht zusammen gedrückt halten. Dann deinen Code eingeben. Die Namen sind je nach Gerät etwas anders."
           ]
         },
         {

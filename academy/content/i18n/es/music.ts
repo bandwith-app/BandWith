@@ -1575,7 +1575,7 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["escenario", "día del concierto", "en directo", "horario", "go live", "modo actuación", "ensayo", "Live", "ensayo en vivo", "acordes grandes", "solo letra", "pantalla completa", "opciones"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1762,8 +1762,8 @@ const music: AreaText = {
           "type": "list",
           "title": "Mantener bloqueado el resto del dispositivo",
           "items": [
-            "**iPhone y iPad, Acceso Guiado.** Abre Ajustes, luego Accesibilidad y Acceso Guiado. Actívalo. Toca Ajustes de código y elige un código. Puedes añadir Face ID. Abre BandWith, pulsa tres veces el botón lateral y toca Iniciar. Si hay botón de inicio, usa ese; en una tablet, el botón superior. Para salir, vuelve a pulsarlo tres veces y usa ese código.",
-            "**Android, fijar aplicaciones.** Abre Ajustes, busca “Fijar aplicaciones” y actívalo. Si ofrece pedir el PIN antes de dejar de fijar, actívalo también. Abre BandWith y después las apps recientes. Toca el icono de BandWith y luego Fijar. Para salir, desliza hacia arriba y mantén, o mantén pulsados Atrás y Recientes a la vez. Luego escribe tu código. Los nombres cambian un poco de un dispositivo a otro."
+            "iPhone y iPad, Acceso Guiado: Abre Ajustes, luego Accesibilidad y Acceso Guiado. Actívalo. Toca Ajustes de código y elige un código. Puedes añadir Face ID. Abre BandWith, pulsa tres veces el botón lateral y toca Iniciar. Si hay botón de inicio, usa ese; en una tablet, el botón superior. Para salir, vuelve a pulsarlo tres veces y usa ese código.",
+            "Android, fijar aplicaciones: Abre Ajustes, busca “Fijar aplicaciones” y actívalo. Si ofrece pedir el PIN antes de dejar de fijar, actívalo también. Abre BandWith y después las apps recientes. Toca el icono de BandWith y luego Fijar. Para salir, desliza hacia arriba y mantén, o mantén pulsados Atrás y Recientes a la vez. Luego escribe tu código. Los nombres cambian un poco de un dispositivo a otro."
           ]
         },
         {

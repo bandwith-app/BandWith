@@ -1826,8 +1826,8 @@ const music: AreaModule = {
           "type": "list",
           "title": "Keep the rest of the device locked",
           "items": [
-            "**iPhone and iPad, Guided Access.** Open Settings, then Accessibility, then Guided Access. Turn it on. Tap Passcode Settings and set a code. You can add Face ID. Open BandWith, click the side button three times and tap Start. With a Home button, use that one; on a tablet, the top button. To leave, click it three times again and use that code.",
-            "**Android, app pinning.** Open Settings, search for App pinning and turn it on. If it offers to ask for the PIN before unpinning, turn that on too. Open BandWith, then the recent apps. Tap the BandWith icon, then Pin. To leave, swipe up and hold, or hold Back and Recents together. Then enter your code. The names change a little from one device to another."
+            "iPhone and iPad, Guided Access: Open Settings, then Accessibility, then Guided Access. Turn it on. Tap Passcode Settings and set a code. You can add Face ID. Open BandWith, click the side button three times and tap Start. With a Home button, use that one; on a tablet, the top button. To leave, click it three times again and use that code.",
+            "Android, app pinning: Open Settings, search for App pinning and turn it on. If it offers to ask for the PIN before unpinning, turn that on too. Open BandWith, then the recent apps. Tap the BandWith icon, then Pin. To leave, swipe up and hold, or hold Back and Recents together. Then enter your code. The names change a little from one device to another."
           ]
         },
         {

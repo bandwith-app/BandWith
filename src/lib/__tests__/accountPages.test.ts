@@ -211,6 +211,7 @@ describe('what Home shows, when the account leaves', () => {
 
 /** Stores a screen reads that hold nothing of the person: device settings, screen state, or cleared another way. */
 const NOT_PERSONAL: Record<string, string> = {
+  'src/app/components/livelock/LockedRepertoire.tsx': 'whether anything on this phone makes sound',
   'src/app/components/dashboard/countBeat.ts': 'the number the count-in is at, gone on the one',
   'src/app/components/dashboard/countInRoom.tsx': 'the count-in strip on screen now: a song id and its height, gone when Live closes',
   'src/app/components/dashboard/StageFollow.tsx': 'device settings, and the frame of an open Live',
