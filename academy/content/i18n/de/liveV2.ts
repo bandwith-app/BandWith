@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Tippe bei einem Gig auf **Live** (bei einer Probe heißt der Button **Proben**): Der Bildschirm öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
+        text: "Tippe am Gig-Tag beim Gig auf **Live** (bei einer Probe heißt der Button **Proben**): Der Bildschirm öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Vor dem ersten Song: der Song mit seinen Akkordzeilen, das Tempo des Einzählens neben der Tonart, und Play." },
       {

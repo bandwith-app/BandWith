@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Touche **Live** sur un concert (à une répétition, le bouton est **Répéter**) : l’écran s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
+        text: "Le jour du concert, touche **Live** (à une répétition, le bouton est **Répéter**) : l’écran s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Avant le premier morceau : le morceau avec ses lignes d’accords, le tempo du décompte à côté de la tonalité, et Play." },
       {

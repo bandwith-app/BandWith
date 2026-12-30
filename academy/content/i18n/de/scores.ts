@@ -18,6 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Der Band folgen", items: [
         "Auch auf der Songseite bewegt sich deine Stimme mit dem Song, wenn du auf **Abspielen** tippst.",
         "Auf deiner Stimme schreibt **Mein Stift** auf eine Note oder auf den ganzen Takt. Eine Markierung auf einer Note bleibt bei dieser Stimme; eine auf einem Takt steht auf dem Chart und in jeder Stimme. Siehe [[my-pencil]].",
+        "Auch eine Tabulatur in einer anderen Tonart wandert mit: Die Bünde werden neu für eine Hand gewählt, und ein Ton, den die Saiten nicht spielen können, zeigt „?“.",
         "Beim Spielen leuchtet, während dem Song gefolgt wird (siehe [[follow-the-tempo]]), der gespielte Takt in deiner Stimme auf. In einer langen Pause siehst du die Takte mitgezählt.",
         "Sind die Takte der Noten nicht die, denen der Song folgt, bleiben die Noten stehen.",
         "Ohne Empfang: Mit **Automatischer Download** an behalten die Apps für Handy und Tablet die Noten der Setlists deiner Band. Bereite den Gig mit Internet vor, dann öffnet sich deine Stimme in der Location. Ist **Nur über WLAN** an, warten sie auf WLAN. Im Web öffne die Noten einmal mit Verbindung.",

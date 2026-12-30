@@ -257,7 +257,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
-            '**Rehearse**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Rehearse** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
+            '**Practice**, the big button at the bottom: the songs, to go over on your own (at the top right while **Are you coming?** is at the bottom). From half an hour before the rehearsal, or once somebody starts it, the button is **Rehearse**: lyrics, chords and the beat light, the admin leading ([[stage-mode]]). Before that, **Rehearse** is in **Options**. With no songs yet on the day, an admin sees **Pick songs**.',
             'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **Directions**.',
             '**Playback**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
             '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',

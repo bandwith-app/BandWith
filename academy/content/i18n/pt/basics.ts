@@ -766,7 +766,7 @@ const basics: AreaText = {
             "Salvar um orçamento (offline ele fica no dispositivo como rascunho) e enviar orçamentos, contratos e pedidos de saldo.",
             "Pagamentos: marcar um cachê como pago ou recebido. Mudar ou remover uma despesa já salva, e adicionar uma a um show criado offline.",
             "Convidar pessoas, criar uma enquete ou uma residência, fixar a data de um ensaio, marcar um dia como ocupado.",
-            "Adicionar uma música no meio de um show, marcar uma tarefa no cartão do ensaio, excluir uma única data de um ensaio que se repete.",
+            "Adicionar uma música no meio de um show, marcar uma tarefa no cartão do ensaio, cancelar uma única data de um ensaio que se repete.",
             "Adicionar um arquivo a uma música.",
             "Criar uma conta ou uma banda, aceitar ou recusar um convite, entrar pela primeira vez num dispositivo.",
           ] },

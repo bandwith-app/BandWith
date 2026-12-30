@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?** in der Leiste unten, bis du antwortest; danach **Deine Antwort** mit **Ändern** ([[answer-a-rehearsal-invite]]).",
-            "**Proben** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin leitet ([[stage-mode]]). Am Probentag ist **Proben** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
+            "**Üben**, der große Button unten: die Songs, um sie für dich durchzugehen (oben rechts, solange unten **Kommst du?** steht). Ab einer halben Stunde vor der Probe, oder sobald jemand sie startet, heißt der Button **Proben**: Texte, Akkorde und Taktlicht, der Admin leitet ([[stage-mode]]). Davor steht **Proben** unter **Optionen**. Gibt es am Probentag noch keine Songs, sieht der Admin **Songs auswählen**.",
             "Tag, Uhrzeit und Dauer zusammen. Admins tippen darauf, um sie zu ändern. Der Ort steht unter dem Titel, mit **Route**.",
             "**Regie** unter den Songs (Admins): Ein Mitglied kann nur für diese Probe den Ton abspielen und alle Bildschirme steuern ([[stage-manager]]).",
             "**Dabei**, **Notizen** und **Aufgaben**: ein Tipp zu allen, die kommen, und ihren Antworten, zu den Notizen aus den Songs und zu dem, was vorzubereiten ist.",

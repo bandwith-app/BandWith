@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Tocca **Live** su un gig (in prova il pulsante è **In prova**) e la schermata si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
+        text: "Il giorno del gig, tocca **Live** (in prova il pulsante è **In prova**) e la schermata si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
       {

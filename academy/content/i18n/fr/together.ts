@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
-            "**Répéter**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Répéter** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
+            "**Travailler**, le grand bouton du bas : les morceaux, à revoir de ton côté (en haut à droite tant que **Tu viens ?** est en bas). À partir d’une demi-heure avant la répétition, ou dès que quelqu’un la lance, le bouton est **Répéter** : paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Avant, **Répéter** est dans **Options**. Sans morceaux le jour de la répétition, l’admin voit **Choisir les morceaux**.",
             "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **Itinéraire**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
             "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",

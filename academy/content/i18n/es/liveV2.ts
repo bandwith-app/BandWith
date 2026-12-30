@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "**Live** (en un ensayo, **Ensayar**) abre la pantalla en la canción. Una franja arriba dice por dónde va la banda en la setlist, la canción ocupa el centro y abajo están los botones grandes. Todo lo demás está en **Opciones** (ver [[live-v2-options]]).",
+        text: "El día del concierto, **Live** (en un ensayo, **Ensayar**) abre la pantalla en la canción. Una franja arriba dice por dónde va la banda en la setlist, la canción ocupa el centro y abajo están los botones grandes. Todo lo demás está en **Opciones** (ver [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "La pantalla antes de la primera canción: la canción con sus filas de acordes, el tempo de la cuenta junto a la tonalidad, y Play." },
       {

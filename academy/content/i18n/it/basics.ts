@@ -766,7 +766,7 @@ const basics: AreaText = {
             "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
             "Pagamenti: segnare un compenso pagato o ricevuto. Modificare o togliere una spesa già salvata, e aggiungerne una a un gig creato offline.",
             "Invitare persone, creare un sondaggio o un ingaggio ricorrente, fissare la data di una prova, segnarti occupato.",
-            "Aggiungere un brano nel mezzo di un gig, spuntare una cosa da fare dalla scheda della prova, eliminare una sola data di una prova che si ripete.",
+            "Aggiungere un brano nel mezzo di un gig, spuntare una cosa da fare dalla scheda della prova, annullare una sola data di una prova che si ripete.",
             "Aggiungere un file a un brano.",
             "Creare un account o una band, accettare o rifiutare un invito, accedere per la prima volta su un dispositivo.",
           ] },
