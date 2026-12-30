@@ -5,7 +5,7 @@
  */
 import type { TodoTarget } from '@/lib/todoTargets';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Calendar, Check, ChevronDown, ChevronRight, Clock, Pencil, Plus, LayoutTemplate, User } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -57,13 +57,14 @@ const dueWords = (todo: ShownTodo, today: string, t: ReturnType<typeof useT>): s
  * The page of one to-do, beside the list or over it: the day it is due, what it is for, who and by when, and the one
  * tap that does it. Its words, who and when are changed on the gig's page, by the admins: for the others they are facts.
  */
-const TodoPane: React.FC<{ todo: ShownTodo; who: string; today: string; canEdit: boolean; onToggle: () => void; onOpen: () => void; onClose?: () => void; waits: boolean }> = ({ todo, who, today, canEdit, onToggle, onOpen, onClose, waits }) => {
+const TodoPane: React.FC<{ /** Taken off the band's list since it was opened: it says so, with nothing to press. */ removed?: boolean; todo: ShownTodo; who: string; today: string; canEdit: boolean; onToggle: () => void; onOpen: () => void; onClose?: () => void; waits: boolean }> = ({ todo, who, today, canEdit: mayEdit, onToggle, onOpen, onClose, waits, removed = false }) => {
   const t = useT();
+  const canEdit = mayEdit && !removed;
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const due = todo.due_date;
   const days = due ? daysTo(due, today) : null;
   const gig = [todo.event.title || t('Untitled'), todo.day ? shortDay(todo.day) : null].filter(Boolean).join(' · ');
-  const facts = [todo.required ? t('Required') : null, todo.is_completed ? t('Done') : dueWords(todo, today, t)].filter(Boolean).join(' · ');
+  const facts = removed ? t('This to-do was removed.') : [todo.required ? t('Required') : null, todo.is_completed ? t('Done') : dueWords(todo, today, t)].filter(Boolean).join(' · ');
   const change = canEdit ? onOpen : undefined;
   return (
     <BesidePane
@@ -89,11 +90,13 @@ const TodoPane: React.FC<{ todo: ShownTodo; who: string; today: string; canEdit:
         <FactRow icon={<Clock />} label={t('Due')} value={!due ? t('No date') : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : shortDay(due)} onClick={change} />
       </FactRows>
       {todo.waiting && <p className="bw-label-sm text-muted-foreground">{t('Waiting for connection')}</p>}
-      <InPageAction slot={foot}>
-        <PillButton size="main" variant={todo.is_completed ? 'outline' : 'primary'} icon={todo.is_completed ? undefined : <Check />} onClick={onToggle}>
-          {todo.is_completed ? t('Open again') : t('Mark as done')}
-        </PillButton>
-      </InPageAction>
+      {!removed && (
+        <InPageAction slot={foot}>
+          <PillButton size="main" variant={todo.is_completed ? 'outline' : 'primary'} icon={todo.is_completed ? undefined : <Check />} onClick={onToggle}>
+            {todo.is_completed ? t('Open again') : t('Mark as done')}
+          </PillButton>
+        </InPageAction>
+      )}
     </BesidePane>
   );
 };
@@ -225,13 +228,21 @@ export const BandTodosView: React.FC<{
   const inFront = useHubInFront();
   const pickBeside = usePickBeside();
   const [picked, setPicked] = useState<string | null>(null);
-  const listed = groups ? [...groups.mine, ...groups.band, ...(showDone ? groups.done : [])] : [];
-  const resting = useRestingId({ on: beside, open: picked, ids: listed.map((x) => x.id), first: (groups?.mine[0] ?? groups?.band[0])?.id, scope: bandId });
+  // The one on the page stays there once done (the list folds it away: "Open again" is there), and also once
+  // somebody took it off the list: another never takes its place, with the same button, by itself.
+  const all = groups ? [...groups.mine, ...groups.band, ...groups.done] : [];
+  const seen = useRef<{ band: string; todo: ShownTodo } | null>(null);
+  const was = seen.current?.band === bandId ? seen.current.todo : null;
+  const removed = !!groups && !!was && !all.some((x) => x.id === was.id);
+  const kept = removed ? [...all, was!] : all;
+  const resting = useRestingId({ on: beside, open: picked, ids: kept.map((x) => x.id), first: (groups?.mine[0] ?? groups?.band[0])?.id, scope: bandId });
   useRestingTouch(!!resting, () => setPicked(resting));
   useLeftOpen('todos', 'picked', picked, setPicked, { scope: bandId, ready: !!todos, inList: true });
-  // Over the list it stays also once done (the list folds it away): "Open again" is there.
-  const all = groups ? [...groups.mine, ...groups.band, ...groups.done] : [];
-  const current = beside ? (inFront ? undefined : listed.find((x) => x.id === (resting ?? picked))) : all.find((x) => x.id === picked);
+  const current = beside && inFront ? undefined : kept.find((x) => x.id === (resting ?? picked));
+  if (current) seen.current = { band: bandId, todo: current };
+  else if (!beside && !picked) seen.current = null;
+  /** A second tap at once on the page's button would undo the first. */
+  const tickedAt = useRef(0);
   const litId = beside ? current?.id : undefined;
 
   const whoDoes = (todo: ShownTodo) => {
@@ -392,7 +403,7 @@ export const BandTodosView: React.FC<{
         </div>
       </motion.div>
       )}
-      {current && <TodoPane key={current.id} todo={current} who={whoDoes(current).who} today={today} canEdit={canEdit} onToggle={() => void tick(current)} onOpen={() => openGig(current)} onClose={beside ? undefined : () => setPicked(null)} waits={!beside && waits} />}
+      {current && <TodoPane key={current.id} todo={current} who={whoDoes(current).who} today={today} canEdit={canEdit} removed={removed && current.id === was?.id} onToggle={() => { if (Date.now() - tickedAt.current < 700) return; tickedAt.current = Date.now(); void tick(current); }} onOpen={() => openGig(current)} onClose={beside ? undefined : () => setPicked(null)} waits={!beside && waits} />}
 
       <BwSheet
         open={adding && !!target}

@@ -10624,6 +10624,7 @@ const dict: Dictionary = {
   "The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.": "Die App kann beim Tempo danebenliegen. Drück auf Abspielen: Der hohe Klick muss auf die erste Zählzeit jedes Takts fallen.",
   "The file starts here: the 1 can’t go any earlier.": "Hier beginnt die Datei: Weiter nach vorn geht die 1 nicht.",
   "The 1 can’t go any later.": "Weiter nach hinten geht die 1 nicht.",
+  'This to-do was removed.': "Diese Aufgabe wurde entfernt.",
   "Mark as done": "Als erledigt markieren",
   "Open again": "Wieder öffnen",
   "Other answers": "Andere Antworten",
