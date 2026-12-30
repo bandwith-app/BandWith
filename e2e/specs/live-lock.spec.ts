@@ -828,3 +828,79 @@ test.describe('the lock in Live, whatever is going on', () => {
     });
   }
 });
+
+test.describe('the lock in Live, the setlist', () => {
+  test.use({ autoOpen: false });
+
+  const order = async (app: App) => {
+    const db = await app.readDb();
+    return (db.setlist_songs as { id: string; position: number; set_number: number }[]).slice().sort((a, b) => a.id.localeCompare(b.id)).map((r) => `${r.set_number}.${r.position}`).join(' ');
+  };
+  const rows = (app: App) => app.page.getByRole('list', { name: app.t('Setlist') }).filter({ visible: true }).first().locator(':scope > li');
+  const named = async (app: App) => (await rows(app).allInnerTexts()).join('|');
+
+  test('@smoke the order of the setlist asks to unlock, however it is changed', async ({ app }) => {
+    test.slow();
+    await device(app, { result: 'cancelled' });
+    await openLive(app);
+    await openSetlistView(app);
+    await idle(app);
+    const [kept, seen] = [await order(app), await named(app)];
+    const grips = app.page.locator('[data-bw-stage] button[aria-label^="' + app.t('Reorder {title}', { title: '' }).trim() + '"]').filter({ visible: true });
+    for (const road of ['keys', 'drag'] as const) {
+      if (road === 'keys') {
+        await grips.first().focus();
+        await app.page.keyboard.press('ArrowDown');
+      } else {
+        const [from, to] = [(await grips.nth(0).boundingBox())!, (await grips.nth(2).boundingBox())!];
+        await app.page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+        await app.page.mouse.down();
+        for (let i = 1; i <= 12; i++) {
+          await app.page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + ((to.y + 8 - from.y) * i) / 12);
+          await app.page.waitForTimeout(40);
+        }
+        await app.page.mouse.up();
+      }
+      await expect(lockScreen(app), `asked after the ${road}`).toBeVisible();
+      // Refused: the row is back where it was, and nothing is saved.
+      await say(app, 'Unlock').click();
+      await say(app, 'Back to Live').click();
+      await app.page.waitForTimeout(2_000);
+      expect(await named(app)).toBe(seen);
+      expect(await order(app)).toBe(kept);
+    }
+    // Allowed: the move asked for is made.
+    await set(app, { result: 'ok' });
+    await grips.first().focus();
+    await app.page.keyboard.press('ArrowDown');
+    await say(app, 'Unlock').click();
+    await expect.poll(() => order(app)).not.toBe(kept);
+  });
+
+  test('@smoke the keys of the night are the same in Live, locked in the repertoire, and in the unlocked app', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await openLive(app);
+    await openSetlistView(app);
+    await idle(app);
+    const moved = (where: ReturnType<typeof rows>) =>
+      where.evaluateAll((all) => all.flatMap((el) => [...el.querySelectorAll('[data-moved]')].map((k) => `${el.textContent!.match(/September|Valerie|Superstition/)?.[0]} ${k.querySelector('[aria-hidden]')!.textContent}`)));
+    const inLive = await moved(rows(app));
+    expect(inLive).toHaveLength(2);
+    await app.page.locator('[data-all-songs]').filter({ visible: true }).first().click();
+    await rep(app).getByRole('tab', { name: new RegExp(app.t('Setlists')) }).click();
+    await rep(app).getByRole('button', { name: /Rooftop set/ }).click();
+    const locked = rep(app).locator('[data-locked-song]');
+    expect(await moved(locked)).toEqual(inLive);
+    await app.page.screenshot({ path: `${process.env.BW_LOCK_SHOTS ?? '/tmp'}/rep-setlist-${test.info().project.name}.png` }).catch(() => undefined);
+    for (const key of inLive) {
+      const [title, ...tag] = key.split(' ');
+      await locked.filter({ hasText: title }).click();
+      const head = rep(app).locator('[data-locked-song-page] header [data-moved] > [aria-hidden]');
+      await expect(head).toHaveText(tag.join(' '));
+      await app.page.screenshot({ path: `${process.env.BW_LOCK_SHOTS ?? '/tmp'}/rep-song-${title}-${test.info().project.name}.png` }).catch(() => undefined);
+      const back = rep(app).locator('[data-locked-song-page]').getByRole('button', { name: app.t('Back'), exact: true });
+      if (await back.count()) await back.click();
+    }
+  });
+});

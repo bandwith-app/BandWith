@@ -1,16 +1,18 @@
 /** A setlist in the locked repertoire reads as Live's does: its sets by name, the Spares last and not counted. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
-const song = (id: string, title: string) => ({ id, band_id: 'b1', title, artist: 'A', status: 'ready' });
-const row = (song_id: string, position: number, set_number: number, set_name: string | null, spare = false) => ({ id: `r-${song_id}`, setlist_id: 's1', song_id, position, set_number, set_name, spare });
+const song = (id: string, title: string, more: object = {}) => ({ id, band_id: 'b1', title, artist: 'A', status: 'ready', ...more });
+const row = (song_id: string, position: number, set_number: number, set_name: string | null, spare = false, key: string | null = null) => ({ id: `r-${song_id}`, setlist_id: 's1', song_id, position, set_number, set_name, spare, key });
 vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => null }));
 vi.mock('@/lib/services/songs', () => ({
-  getSongs: async () => ({ data: [song('a', 'Alpha'), song('b', 'Bravo'), song('c', 'Charlie'), song('d', 'Delta')] }),
+  getSongs: async () => ({ data: [song('a', 'Alpha', { key: 'G', audio_url: 'sb://a.mp3', lyrics: '[G]Here [C]we go' }), song('b', 'Bravo'), song('c', 'Charlie'), song('d', 'Delta')] }),
   // As kept: the Spares' row among the others by position.
-  getSetlists: async () => ({ data: [{ id: 's1', name: 'Friday', rows: [row('d', 0, 3, null, true), row('a', 1, 1, 'Dinner'), row('b', 2, 1, 'Dinner'), row('c', 3, 2, 'Dancing')] }] }),
+  getSetlists: async () => ({ data: [{ id: 's1', name: 'Friday', rows: [row('d', 0, 3, null, true), row('a', 1, 1, 'Dinner', false, 'A'), row('b', 2, 1, 'Dinner'), row('c', 3, 2, 'Dancing')] }] }),
 }));
+const played = vi.hoisted(() => [] as unknown[][]);
+vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<object>()), playTrack: async (...a: unknown[]) => void played.push(a), stopPlayer: () => {} }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: {} }));
 vi.mock('@/lib/posture', () => ({ useKeepAwake: () => {}, usePosture: () => ({ posture: 'flat', fold: null }) }));
 vi.mock('@/app/hooks/useMediaQuery', () => ({ useMediaQuery: () => false }));
@@ -19,6 +21,8 @@ const held = vi.hoisted(() => ({ busy: () => false as boolean }));
 vi.mock('@/lib/liveLock', async (orig) => ({ ...(await orig<object>()), holdRepertoire: (busy: () => boolean) => ((held.busy = busy), () => {}) }));
 
 import { LockedRepertoire } from '@/app/components/livelock/LockedRepertoire';
+import { LockScreen } from '@/app/components/livelock/LockScreen';
+import { bandNow } from '@/lib/liveLock';
 
 afterEach(cleanup);
 
@@ -51,5 +55,70 @@ describe('the locked repertoire, in somebody’s hands', () => {
     expect(held.busy()).toBe(true);
     under.remove();
     vi.useRealTimers();
+  });
+});
+
+const openFriday = async () => {
+  render(<LockedRepertoire place={{ eventId: 'e1', bandId: 'b1', userId: 'u1' }} />);
+  fireEvent.click(await screen.findByRole('tab', { name: /Setlists/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Friday/ }));
+  return screen.getByRole('dialog');
+};
+const rowOf = (page: HTMLElement, id: string) => page.querySelector<HTMLElement>(`[data-locked-song="${id}"]`)!;
+
+describe('a song in a setlist, locked', () => {
+  afterEach(() => localStorage.clear());
+
+  it('is in the setlist’s key, list and page, and mine on top of it', async () => {
+    const page = await openFriday();
+    expect(rowOf(page, 'a').querySelector('[data-moved]')!.textContent).toContain('A +2');
+    fireEvent.click(rowOf(page, 'a'));
+    const sheet = () => page.querySelector<HTMLElement>('[data-locked-song-page]')!;
+    expect(sheet().querySelector('header [data-moved]')!.textContent).toContain('A +2');
+    expect(sheet().textContent).toContain('D');
+    localStorage.setItem('bw-transpose:a', '1');
+    cleanup();
+    const again = await openFriday();
+    fireEvent.click(rowOf(again, 'a'));
+    expect(again.querySelector('[data-locked-song-page] header [data-moved]')!.textContent).toContain('B♭ +3');
+  });
+
+  it('plays in the setlist’s key, moved from the song’s own', async () => {
+    const page = await openFriday();
+    fireEvent.click(within(page).getByRole('button', { name: 'Play Alpha' }));
+    const [track] = played.at(-1) as [{ setKey?: string; song: { key: string } }];
+    expect([track.setKey, track.song.key]).toEqual(['A', 'G']);
+  });
+
+  it('leaves no empty column before a title', async () => {
+    const page = await openFriday();
+    for (const r of page.querySelectorAll('[data-locked-song]')) expect(r.closest('li')!.firstElementChild).toBe(r);
+  });
+
+  it('the band playing: one "Back to Live"', async () => {
+    const page = await openFriday();
+    act(() => bandNow(true, 'b'));
+    expect(within(page).getByText('The band is playing')).toBeTruthy();
+    expect(within(page).getAllByRole('button', { name: 'Back to Live' }).filter((b) => b.textContent === 'Back to Live')).toHaveLength(1);
+    act(() => bandNow(false, null));
+  });
+
+  it('the views stay on one row', async () => {
+    const page = await openFriday();
+    fireEvent.click(rowOf(page, 'a'));
+    const tabs = within(page).getByRole('tablist', { name: 'Song view' });
+    expect(tabs.className).toContain('overflow-x-auto');
+    expect(tabs.className).not.toContain('flex-wrap');
+  });
+});
+
+describe('"BandWith is locked"', () => {
+  it('says the music is open only where there is a way to it', () => {
+    render(<LockScreen canGoBack={false} onBack={() => {}} />);
+    expect(screen.queryByText(/The music stays open/)).toBeNull();
+    expect(screen.getByText(/Unlock to open BandWith/)).toBeTruthy();
+    cleanup();
+    render(<LockScreen canGoBack onBack={() => {}} />);
+    expect(screen.getByText(/The music stays open/)).toBeTruthy();
   });
 });

@@ -21,6 +21,10 @@ import { useSystemBack } from '@/lib/backStack';
 import { backToLive, holdRepertoire, useLiveLock, type LivePlace } from '@/lib/liveLock';
 import { onQuietChange, soundNow } from '@/lib/liveMode';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
+import { asSongChart, songKeyOf } from '@/lib/ireal';
+import { playedKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { transposeKey } from '@/lib/transpose';
+import { TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { songShape } from '@/lib/songShape';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { getSetlists, getSongs, type Setlist, type SetlistSong, type Song } from '@/lib/services/songs';
@@ -61,6 +65,20 @@ function useShelf(place: LivePlace) {
     };
   }, [bandId, place.userId, asked]);
   return { shelf, failed: failed && !shelf, again: () => setAsked((n) => n + 1) };
+}
+
+/** A song as a list shows it: in a setlist's key when it is moved there, with the song's own beside it. */
+interface Listed {
+  /** Its row in the setlist, or the song itself. */
+  at: string;
+  /** As kept: `key` is what is shown. */
+  song: Song;
+  ownKey?: string;
+  setKey: string | null;
+}
+function inItsKey(song: Song, at: string, setKey: string | null): Listed {
+  const own = songKeyOf(song.key, asSongChart(song.chord_chart));
+  return own && setKey && setShift(setKey, own) ? { at, song: { ...song, key: playedKeyOf(setKey, own) }, ownKey: own, setKey } : { at, song, setKey };
 }
 
 /** Touched this recently, the repertoire is in somebody's hands. */
@@ -125,15 +143,21 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   // A setlist as Live has it: its sets in order, the Spares last, their heads.
   const night = tab === 'setlists' && openSetlist
     ? groupSets((openSetlist.rows ?? []).slice().sort((a, b) => a.position - b.position), (r) => ({ n: r.set_number, name: r.set_name, spare: r.spare }))
-        .flatMap((set) => set.items.map((r) => ({ song: byId.get(r.song_id), setNumber: set.n, setName: set.name, spare: set.spare })))
+        .flatMap((set) => set.items.map((r) => ({ song: byId.get(r.song_id), rowId: r.id, setKey: r.key ?? null, setNumber: set.n, setName: set.name, spare: set.spare })))
         .filter((r): r is typeof r & { song: Song } => !!r.song)
     : null;
   const matches = (s: Song) => !words || `${s.title} ${s.artist ?? ''}`.toLowerCase().includes(words);
-  const found = (night ? night.map((r) => r.song) : songs.filter((s) => filter === 'all' || s.status === filter)).filter(matches);
+  // In a setlist, each row as it is played that night (its key, as Live reads it); on its own, a song as it is.
+  const listed: Listed[] = night
+    ? night.map((r) => inItsKey(r.song, r.rowId ?? r.song.id, r.setKey))
+    : songs.filter((s) => filter === 'all' || s.status === filter).map((s) => inItsKey(s, s.id, null));
+  const found = listed.filter((x) => matches(x.song));
   // A search shows what it finds, with no heads.
   const heads = night && !words ? liveHeads(night, t) : [];
   // The right page is never empty.
-  const song = byId.get(picked ?? '') ?? (wide ? found[0] : undefined);
+  const open = listed.find((x) => x.at === picked) ?? (picked ? listed.find((x) => x.song.id === picked) : undefined) ?? (wide ? found[0] : undefined);
+  // A column for Play only where some song has one: the titles start at the page's edge.
+  const anyAudio = found.some((x) => !!x.song.audio_url);
   const learning = songs.find((s) => s.status === 'learning');
 
   // What was started here stops with the page; what Live plays is Live's.
@@ -157,29 +181,32 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
 
   const playing = (s: Song) => player.track?.id === s.id && (player.status === 'playing' || player.status === 'loading');
   const silenced = () => sounding && !started.current;
-  const play = (s: Song) => {
+  const play = ({ song: s, ownKey, setKey }: Listed) => {
     if (playing(s)) {
       started.current = null;
       return stopPlayer();
     }
     if (!s.audio_url || (soundNow() && !started.current)) return;
     started.current = s.id;
-    void playTrack({ id: s.id, title: s.title, artist: s.artist, bandId: s.band_id, song: s }, s.audio_url);
+    // In the key the band plays it: the player moves the file, from the song's own.
+    void playTrack({ id: s.id, title: s.title, artist: s.artist, bandId: s.band_id, song: ownKey ? { ...s, key: ownKey } : s, setKey }, s.audio_url);
   };
 
-  const playButton = (s: Song, className?: string) =>
-    s.audio_url && !silenced() ? (
+  const playButton = (x: Listed, className?: string) => {
+    const s = x.song;
+    return s.audio_url && !silenced() ? (
       <button
         type="button"
-        onClick={() => play(s)}
+        onClick={() => play(x)}
         aria-label={playing(s) ? t('Stop {title}', { title: s.title }) : t('Play {title}', { title: s.title })}
         className={cn('size-11 shrink-0 rounded-full border border-foreground/40 flex items-center justify-center', playing(s) && 'bg-accent text-accent-foreground border-transparent', className)}
       >
         {playing(s) ? <Square aria-hidden className="w-4 h-4" /> : <Play aria-hidden className="w-4 h-4" />}
       </button>
-    ) : wide ? null : (
+    ) : wide || !anyAudio ? null : (
       <span aria-hidden className="size-11 shrink-0" />
     );
+  };
 
   const back = (label: string, onClick: () => void) => (
     <button type="button" onClick={onClick} aria-label={label} className="size-11 shrink-0 rounded-full border border-foreground/40 flex items-center justify-center">
@@ -198,11 +225,8 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
           </span>
         </div>
         {bandPlays && (
-          <div role="status" data-band-plays="" className="flex items-center gap-3 rounded-2xl border border-accent px-4 py-2">
+          <div role="status" data-band-plays="" className="flex items-center rounded-2xl border border-accent px-4 py-3">
             <p className="flex-1 min-w-0 bw-body-md">{t('The band is playing')}</p>
-            <button type="button" onClick={backToLive} className="shrink-0 min-h-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-xs">
-              {t('Back to Live')}
-            </button>
           </div>
         )}
         <h1 className="bw-display-lg">{openSetlist ? openSetlist.name : t('Repertoire')}</h1>
@@ -297,27 +321,30 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
               sheet
             />
             <ul className="flex flex-col">
-              {found.map((s, i) => (
-                <React.Fragment key={`${s.id}-${i}`}>
+              {found.map((x, i) => {
+                const s = x.song;
+                return (
+                <React.Fragment key={`${x.at}-${i}`}>
                 {heads[i] && (
                   <li data-set-head="" className="pt-4 first:pt-0 pb-1 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{heads[i]}</li>
                 )}
                 <li className="flex items-center gap-3 border-b border-border last:border-b-0">
-                  {(!wide || laptop) && playButton(s)}
-                  <button type="button" data-locked-song={s.id} data-on-now={s.id === songNow ? '' : undefined} aria-current={song?.id === s.id && wide ? true : undefined} onClick={() => setPicked(s.id)} className={cn(songRow(wide && song?.id === s.id), 'flex-1 min-w-0')}>
-                    <SongWords title={s.title} artist={s.artist} songKey={s.key} bpm={s.bpm} state={s.id === songNow ? t('Now') : s.status === 'learning' ? t('Learning') : null} on={wide && song?.id === s.id} />
+                  <button type="button" data-locked-song={s.id} data-on-now={s.id === songNow ? '' : undefined} aria-current={open?.at === x.at && wide ? true : undefined} onClick={() => setPicked(x.at)} className={cn(songRow(wide && open?.at === x.at), 'flex-1 min-w-0')}>
+                    <SongWords title={s.title} artist={s.artist} songKey={s.key} own={x.ownKey} bpm={s.bpm} state={s.id === songNow ? t('Now') : s.status === 'learning' ? t('Learning') : null} on={wide && open?.at === x.at} />
                     <span className="bw-num !text-[14px] shrink-0">{length(s.duration_seconds)}</span>
                     <ChevronRight aria-hidden className="w-5 h-5 shrink-0" />
                   </button>
+                  {(!wide || laptop) && playButton(x)}
                 </li>
                 </React.Fragment>
-              ))}
+                );
+              })}
             </ul>
           </>
         )}
       </div>
       <div className="shrink-0 px-5 pt-2" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
-        <PillButton size="main" variant={wide ? 'outline' : 'primary'} icon={<Play className="w-[18px] h-[18px] shrink-0" />} className="w-full" onClick={backToLive}>
+        <PillButton size="main" variant={wide && !bandPlays ? 'outline' : 'primary'} icon={<Play className="w-[18px] h-[18px] shrink-0" />} className="w-full" onClick={backToLive}>
           {t('Back to Live')}
         </PillButton>
       </div>
@@ -336,7 +363,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
     >
       {laptop ? (
         <div className="h-full grid" style={{ gridTemplateRows: `${laptop.y}px ${laptop.h}px minmax(0,1fr)` }}>
-          <div className="min-h-0 overflow-hidden">{song && <LockedSong key={song.id} song={song} play={playButton} />}</div>
+          <div className="min-h-0 overflow-hidden">{open && <LockedSong key={open.at} listed={open} play={playButton} />}</div>
           <div aria-hidden />
           {list}
         </div>
@@ -344,15 +371,15 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
         <div className="h-full grid grid-cols-[minmax(300px,2fr)_minmax(0,3fr)]" style={book ? { gridTemplateColumns: `${book.x}px ${book.w}px minmax(0,1fr)` } : undefined}>
           {list}
           {book && <div aria-hidden />}
-          {song ? <LockedSong key={song.id} song={song} play={playButton} /> : <div />}
+          {open ? <LockedSong key={open.at} listed={open} play={playButton} /> : <div />}
         </div>
       ) : (
         // One page at a time: the list stays under the song, so Back finds the same row in the same place.
         <div className="relative h-full">
-          <div className={cn('h-full', song && 'invisible')}>{list}</div>
-          {song && (
+          <div className={cn('h-full', open && 'invisible')}>{list}</div>
+          {open && (
             <div className="absolute inset-0 bg-background">
-              <LockedSong key={song.id} song={song} play={playButton} onBack={() => setPicked(null)} />
+              <LockedSong key={open.at} listed={open} play={playButton} onBack={() => setPicked(null)} />
             </div>
           )}
         </div>
@@ -363,8 +390,12 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
 };
 
 /** One song to read: its words, chords or chart, as the band has them. No file, no note of anybody's own. */
-const LockedSong: React.FC<{ song: Song; onBack?: () => void; play: (s: Song, className?: string) => React.ReactNode }> = ({ song, onBack, play }) => {
+const LockedSong: React.FC<{ listed: Listed; onBack?: () => void; play: (x: Listed, className?: string) => React.ReactNode }> = ({ listed, onBack, play }) => {
   const t = useT();
+  const { song, ownKey } = listed;
+  // As Live: the setlist's key, then mine on top; the words move from the song's own.
+  const { semitones, mine, key, songKey: written } = useKeyInSet(song.id, songKeyOf(song.key, asSongChart(song.chord_chart)), ownKey);
+  const shownKey = key && mine ? transposeKey(key, mine) : key;
   const size = useLyricsSize();
   const { viewFor, pick } = useSongViewsPreference();
   // The score is a file: not here.
@@ -383,14 +414,16 @@ const LockedSong: React.FC<{ song: Song; onBack?: () => void; play: (s: Song, cl
         )}
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
           <h2 className="bw-display text-[28px] [overflow-wrap:anywhere]">{song.title}</h2>
-          <SongFactsRow artist={song.artist} songKey={song.key} bpm={song.bpm} state={song.status === 'learning' ? t('Learning') : null} />
+          <SongFactsRow artist={song.artist} songKey={shownKey} own={ownKey ?? (mine ? key : undefined)} bpm={song.bpm} state={song.status === 'learning' ? t('Learning') : null} />
         </div>
       </header>
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-6">
-        <SongBody song={content} view={view} size={size.size} songId={song.id} title={song.title} />
+        <TransposeProvider semitones={semitones} songKey={written}>
+          <SongBody song={content} view={view} size={size.size} songId={song.id} title={song.title} />
+        </TransposeProvider>
       </div>
       <footer className="shrink-0 px-5 pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}>
-        <SongViewTabs song={content} view={resolveView(view, content) ?? view} onChange={(v) => pick(v, undefined, null)} />
+        <SongViewTabs oneRow song={content} view={resolveView(view, content) ?? view} onChange={(v) => pick(v, undefined, null)} className="max-w-full" />
         <span className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => size.step(-1)} disabled={size.min} aria-label={t('Smaller text')} className="size-11 rounded-full border border-foreground/40 flex items-center justify-center disabled:opacity-40">
             <Minus aria-hidden className="w-4 h-4" />
@@ -398,7 +431,7 @@ const LockedSong: React.FC<{ song: Song; onBack?: () => void; play: (s: Song, cl
           <button type="button" onClick={() => size.step(1)} disabled={size.max} aria-label={t('Bigger text')} className="size-11 rounded-full border border-foreground/40 flex items-center justify-center disabled:opacity-40">
             <Plus aria-hidden className="w-4 h-4" />
           </button>
-          {song.audio_url && play(song)}
+          {song.audio_url && play(listed)}
         </span>
       </footer>
     </article>

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
+import { lockGate } from '@/lib/liveLock';
 import { keepOrderOffline, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { seenRows, waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
 import { deviceAccount } from '@/lib/deviceAccount';
@@ -2192,9 +2193,19 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, [peekState, setFollowing]);
 
   /** Leader: move a song in the setlist; saved shortly after the last move. */
+  const moveRef = useRef<(from: number, to: number) => void>(() => undefined);
+  const orderedRef = useRef<readonly { id?: string }[]>([]);
   const move = useCallback(
     (from: number, to: number) => {
       if (!canEdit || !setlistId) return;
+      // A locked phone changes nobody's setlist: the row stays where it was, until the unlock.
+      const [row, at] = [ordered[from]?.id, ordered[to]?.id];
+      const later = () => {
+        const now = orderedRef.current;
+        const [f, t] = [now.findIndex((s) => s.id === row), now.findIndex((s) => s.id === at)];
+        if (row && at && f >= 0 && t >= 0) moveRef.current(f, t);
+      };
+      if (lockGate(later)) return;
       const next = moveItem(ordered, from, to);
       if (next === ordered) return;
       const ids = next.map((s) => s.id).filter((id): id is string => !!id);
@@ -2220,6 +2231,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     },
     [canEdit, setlistId, ordered, order, send, songId, index, flushSave, baseRows],
   );
+  moveRef.current = move;
+  orderedRef.current = ordered;
 
   /**
    * Leader: make row `id` the current song with this live `order` (a song
