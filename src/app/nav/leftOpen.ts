@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 import { layerIn, topOf, type LayerId, type NavState } from './navModel';
 import { hubCovered, useNavOptional, type Nav } from './useNav';
 
@@ -50,7 +51,10 @@ export interface LeftOpenOptions<T> {
  */
 export function useLeftOpen<T>(id: LayerId, name: string, value: T | null, open: (was: T) => void, { scope = null, ready = true, inList = false, same = Object.is }: LeftOpenOptions<T> = {}): void {
   const nav = useNavOptional();
-  const key = nav ? keyInFront(nav, nav.state, id) : null;
+  // A page fading out (AnimatePresence) is not the opening in front: it wrote what it had open under the key of the
+  // one taking its place, which then opened it (the Quotes list asked for over a quote showed the quote, on a phone).
+  const present = useIsPresent();
+  const key = nav && present ? keyInFront(nav, nav.state, id) : null;
   const latest = useRef({ open, same });
   latest.current = { open, same };
   const top = nav?.top;
