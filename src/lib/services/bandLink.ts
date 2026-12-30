@@ -22,6 +22,7 @@ export interface BandLink {
 export interface BandLinkLook {
   token: string;
   state: 'on' | 'off' | 'expired';
+  /** Empty on a link that is off or has run out, to whoever has nothing to do with the band: it names nobody. */
   bandName: string;
   bandLogoUrl: string | null;
   inviterName: string | null;
@@ -74,11 +75,13 @@ export async function lookBandLink(token: string): Promise<BandLinkLook | null> 
     throw toInviteError(error);
   }
   const d = (data ?? null) as Record<string, unknown> | null;
-  if (!d || Array.isArray(d) || typeof d !== 'object' || !text(d.band_name)) return null;
+  if (!d || Array.isArray(d) || typeof d !== 'object') return null;
+  const state = d.state === 'off' || d.state === 'expired' ? d.state : 'on';
+  if (state === 'on' && !text(d.band_name)) return null;
   return {
     token,
-    state: d.state === 'off' || d.state === 'expired' ? d.state : 'on',
-    bandName: text(d.band_name)!,
+    state,
+    bandName: text(d.band_name) ?? '',
     bandLogoUrl: text(d.band_logo_url),
     inviterName: text(d.inviter_name),
     expiresAt: text(d.expires_at),
