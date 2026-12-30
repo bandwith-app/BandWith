@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { daySteps } from '@/lib/gigDaySteps';
+import { sectionLabel } from '@/lib/songFormat';
 import { installTextScale } from '@/lib/textScale';
 import { DotText } from '@/app/components/bw/DotText';
 import { BigDate } from '../BigDate';
@@ -11,6 +12,8 @@ import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
 import { LearningCard, SetlistDisplay, SongFactsRow, SongPlace } from '../SongRows';
 
+/** English, as the page has it here. */
+const tr = (key: string, vars?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? ''));
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
 const heard = (el: Element): string => {
@@ -39,6 +42,19 @@ describe('read out once, as words', () => {
     expect(words.match(/Load-in/g)).toHaveLength(1);
     expect(words.match(/5 PM/g)).toHaveLength(1);
     expect(words).toContain('Show 9 PM–11:30 PM');
+  });
+});
+
+describe('while it is on, the word is the event’s own', () => {
+  const on = daySteps('2026-11-16', { show: '14:00', end: '17:00' });
+  it.each([
+    ['a gig', {}, 'On stage now'],
+    ['a rehearsal', { rehearsal: true }, 'Rehearsing'],
+    ['a lesson', { personal: true }, 'Now'],
+  ])('%s', (_, of, word) => {
+    const { container } = render(<NextStep steps={on} {...of} />);
+    expect(heard(container)).toMatch(new RegExp(`^\\s*${word}\\s`));
+    if (word !== 'On stage now') expect(container.textContent).not.toContain('On stage');
   });
 });
 
@@ -72,6 +88,11 @@ describe('few lengths known: the songs are counted, nothing is drawn', () => {
     const { container } = render(<LearningCard title="Superstition" songKey="Em" seconds={266} shape={null} count={1} onOpen={() => {}} />);
     expect(container.querySelector('svg.w-full')).toBeNull();
     expect(container.textContent).toContain('Superstition');
+  });
+  it('the names of the sections are said as on the song’s page', () => {
+    const { container } = render(<LearningCard title="Superstition" shape={[{ name: 'verse 2', size: 8 }, { name: 'hook', size: 4 }, { name: 'Breakdown by Leo', size: 4 }]} count={1} onOpen={() => {}} />);
+    expect(container.textContent).toContain(`Sections: ${['verse 2', 'hook', 'Breakdown by Leo'].map((n) => sectionLabel(n, tr)).join(', ')}`);
+    expect(container.textContent).not.toContain('verse 2,');
   });
 });
 
