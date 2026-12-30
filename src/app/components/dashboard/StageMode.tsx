@@ -100,7 +100,7 @@ import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
-import { useTrackPart } from '@/app/components/songs/track/useTrackPart';
+import { useTrackPart, useTrackPartRoom } from '@/app/components/songs/track/useTrackPart';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
 import { countStartBar, pausedFileMs } from '@/lib/playSequence';
 import { saveArrangement } from '@/lib/services/arrangements';
@@ -988,8 +988,9 @@ const StageScreen: React.FC<StageModeProps> = ({
     return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: saidBpm(firstBarBpm(song, { marks: true }) ?? song.bpm, song.bpm) }) : undefined;
   };
   const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
+  const trackPartRoom = useTrackPartRoom(lyricsSong?.trackPlan, follow.ctx?.timeline);
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
-  const { facts: songFacts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined, trackPart);
+  const { facts: songFacts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined, trackPart, trackPartRoom);
   // Live v2: the first chord, under the count (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.

@@ -10,7 +10,7 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
-import { FOLLOW_TEMPO_KEY } from '../StageFollow';
+import { FOLLOW_TEMPO_KEY, HIDE_HIGHLIGHT_KEY } from '../StageFollow';
 
 // Live v2 opens on the song; without v2 the Setlist tabs do.
 const openSong = () => {
@@ -149,6 +149,13 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     // Not me: named by instrument.
     stage(live(playing(8_100), true, skipped), 'u-2');
     expect(document.querySelector('[data-up-next]')?.textContent).toContain('Drums starts: drum fill · on E♭ · 1 bar');
+  });
+
+  it('Follow the tempo off on this phone: no room is kept for a card that never comes', () => {
+    localStorage.setItem(HIDE_HIGHLIGHT_KEY, '1');
+    stage(live(playing(8_100), true, new Set(['r2'])));
+    expect(document.querySelector('[data-up-next-room]')).toBeNull();
+    expect(document.querySelector('[data-up-next]')).toBeNull();
   });
 
   it('the last song played out: "End of the setlist", with Exit live', () => {

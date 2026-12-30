@@ -28,8 +28,8 @@ for (const view of ['chords', 'chart'] as const) {
       await page.waitForTimeout(3_000);
       const before = await y();
       const card = page.locator('[data-up-next]').filter({ visible: true });
-      // (A wide screen says it in the rail, with no card.)
-      if (await page.locator('[data-v2-rail]').filter({ visible: true }).count()) test.skip(true, 'no card on this screen');
+      // (The card belongs to the strip: the rail, the top deck and the laptop pose say it elsewhere.)
+      if (!(await page.locator('[data-v2-strip]').filter({ visible: true }).count())) test.skip(true, 'no card on this screen');
       await expect(card).toBeVisible({ timeout: 20_000 });
       expect(await y()).toBe(before);
     });

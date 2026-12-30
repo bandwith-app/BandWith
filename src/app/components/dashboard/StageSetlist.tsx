@@ -111,7 +111,7 @@ export const StageUpNext: React.FC<{
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
   const cue = useStartCue(next, me, crew);
-  if (!follow.v2 || !follow.available || !follow.ctx || !next) return null;
+  if (!follow.v2 || !follow.available || !follow.on || !follow.ctx || !next) return null;
   const inKey = keyText(next.key) && t('Key {key}', { key: '|' }).split('|');
   const bpm = next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null;
   // One compact row (the strip already names the next song): its key, BPM and how it starts.

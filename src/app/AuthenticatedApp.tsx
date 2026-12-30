@@ -17,6 +17,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
 import { occurrenceDate } from '@/lib/rehearsalSession';
+import { backFromLive, type OpenGig } from '@/lib/liveReturn';
 import { REOPEN_GONE_EVENT, REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
@@ -2371,9 +2372,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const stageIsFor = (e: { eventId?: string; date?: string } | null) =>
     !!stageOnOpen && e?.eventId === stageOnOpen && (!stageDate || occurrenceDate(e.date) === stageDate);
   // Live opened from there, not from the gig's page: leaving Live goes back to what was open (Home, or another gig).
-  const liveFrom = useRef<{ eventId: string; was: string | null; there: boolean } | null>(null);
-  const openNowRef = useRef<string | null>(null);
-  openNowRef.current = selectedEvent?.eventId ?? null;
+  const liveFrom = useRef<{ eventId: string; was: OpenGig | null; there: boolean } | null>(null);
+  const openNowRef = useRef<OpenGig | null>(null);
+  openNowRef.current = selectedEvent?.eventId ? { eventId: selectedEvent.eventId, date: occurrenceDate(selectedEvent.date) } : null;
   // The gig's page came and was left some other way: nothing to go back for.
   useEffect(() => {
     const from = liveFrom.current;
@@ -2381,19 +2382,20 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     if (selectedEvent?.eventId === from.eventId) from.there = true;
     else if (from.there) liveFrom.current = null;
   }, [selectedEvent?.eventId]);
-  const leftLive = (eventId?: string) => {
+  const leftLive = (eventId?: string, date?: string) => {
     const from = liveFrom.current;
     liveFrom.current = null;
     if (!from || from.eventId !== eventId) return;
-    if (from.was === null) closeSelectedEventRef.current();
-    else if (from.was !== eventId) void navigateToEvent(from.was);
+    const back = backFromLive(from.was, { eventId, date: occurrenceDate(date) });
+    if (back === 'close') closeSelectedEventRef.current();
+    else if (back !== 'stay') void navigateToEvent(back.eventId, back.date);
   };
   const handleGoLive = useCallback((eventDbId: string, date?: string) => {
     const was = openNowRef.current;
     setStageDate(date ?? null);
     setStageOnOpen(eventDbId);
     void navigateToEvent(eventDbId, date);
-    liveFrom.current = { eventId: eventDbId, was, there: was === eventDbId };
+    liveFrom.current = { eventId: eventDbId, was, there: was?.eventId === eventDbId };
     // Not opened after all (deleted, hidden): don't start the next visit in Stage mode.
     window.setTimeout(() => setStageOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
@@ -8741,7 +8743,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               : {})}
             membersOpen={showBandMembers}
             startInStage={stageIsFor(selectedEvent)}
-            onLiveClosed={() => leftLive(selectedEvent.eventId)}
+            onLiveClosed={() => leftLive(selectedEvent.eventId, selectedEvent.date)}
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
