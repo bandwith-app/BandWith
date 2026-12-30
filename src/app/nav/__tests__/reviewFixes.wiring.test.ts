@@ -220,8 +220,10 @@ describe('3 on the iPhone Duo', () => {
 describe('2 in Repertoire (CI shots 12-21)', () => {
   it('the suggestions opened from a notice are the detail: the filter rail folds, never three columns', async () => {
     const rep = (await import('../../views/SetlistManagerView.tsx?raw')).default as string;
-    expect(rep).toContain("|| (hubShell === 'rail' && !!suggestionsScreen)}");
-    expect(rep).toContain("if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();");
+    // Two columns, the open Duo's two pages too.
+    expect(rep).toContain("const beside = hubShell === 'rail' || hubShell === 'book';");
+    expect(rep).toContain('|| (beside && !!suggestionsScreen)}');
+    expect(rep).toContain('if (beside && suggestionsScreen) closeSongSuggestions();');
   });
 });
 

@@ -23,7 +23,6 @@ import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { CheckCircle, ChevronRight, MapPin, Wallet } from '@/app/components/icons';
 import { StartColumn } from '@/app/components/bw/StartPage';
-import { BigDate } from '@/app/components/strong/BigDate';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
@@ -261,7 +260,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
-        <div className="grid grid-cols-2 min-[720px]:grid-cols-3 gap-x-8 gap-y-6">
+        {/* As many as fit whole where the page is (a list column is narrow on a wide window): a meter is 120 px. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-8 gap-y-6" data-testid="past-figures">
           {/* 186: only the money that came in counts as received; the rest is still to collect. One dot per 500. */}
           <Metric label={t('Received in {year}', { year: currentYear })} value={unread ? '—' : metrics.receivedText} fill={metrics.received / (48 * 500)} />
           {/* Review L8: earlier years' unpaid gigs too (on January 1, December's stay). */}
@@ -394,7 +394,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           {...(latest
             ? {
                 title: latest.event.title,
-                head: latestDate ? <BigDate date={latestDate} size={96} plain /> : undefined,
+                date: latestDate || undefined,
                 line: t('Your latest past date.'),
                 rows: [
                   ...(latest.event.location ? [{ icon: <MapPin />, title: latest.event.location }] : []),
