@@ -16,6 +16,8 @@ const LockedRepertoire = lazyScreen(() => import('./LockedRepertoire').then((m) 
 
 /** Asked of the signed-in app: open Live of this gig again (after the app was closed or reloaded). */
 export const REOPEN_LIVE_EVENT = 'bw:reopen-live';
+/** The lock stops asking: whatever is still on its way must not open Live. */
+export const REOPEN_OFF_EVENT = 'bw:reopen-live-off';
 const REOPEN_EVERY_MS = 1500;
 const REOPEN_TRIES = 8;
 
@@ -61,6 +63,7 @@ export const LiveLockLayer: React.FC = () => {
         if (!reopenRef.current()) tries++;
       } else {
         window.clearInterval(id);
+        window.dispatchEvent(new CustomEvent(REOPEN_OFF_EVENT));
         placeGone();
       }
     }, REOPEN_EVERY_MS);
