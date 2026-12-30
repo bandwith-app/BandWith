@@ -1801,7 +1801,7 @@ const music: AreaText = {
           "type": "list",
           "title": "Was offen bleibt",
           "items": [
-            "Live: Play und Stop, voriger und nächster Song, die Setlist, Überspringen und Umstellen, die Textgröße und deine Notizen zum Song.",
+            "Live: Play und Stop, voriger und nächster Song, die Setlist, Überspringen und Umstellen, die Textgröße. Deine Notizen zum Song kannst du lesen; eine zu schreiben oder zu ändern verlangt das Entsperren. Zählt die Band ein, spielt sie oder geht zum nächsten Song, kommt Live von selbst zurück.",
             "**Alle Songs**, unten in der Setlist: das Repertoire der Band, zum Lesen und Spielen. Dort wird nichts bearbeitet, und deine Notizen, Dateien und **Meine Songs** sind nicht zu sehen.",
             "Was die Leitung an alle schickt, kommt weiter an."
           ]

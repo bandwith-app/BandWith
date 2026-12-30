@@ -293,7 +293,11 @@ test.describe('the lock in Live, with its panels open', () => {
     await expect(lockScreen(app)).toBeVisible();
     await say(app, 'Back to Live').click();
     await expect(note(app).locator('textarea')).toHaveValue('Softer on the second verse');
+    // Writing a note waits for the unlock too: the words stay.
     await note(app).getByRole('button', { name: app.t('Save note'), exact: true }).click();
+    await expect(lockScreen(app)).toBeVisible();
+    await set(app, { result: 'ok', idleMs: 600_000 });
+    await say(app, 'Unlock').click();
     await expect(app.page.locator('textarea')).toHaveCount(0);
     const saved = app.page.getByText('Softer on the second verse').filter({ visible: true }).first();
     await expect(saved).toBeVisible();
@@ -730,6 +734,64 @@ test.describe('the lock in Live, whatever is going on', () => {
     await expect(page.locator('[data-line][data-follow-now]').filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     await expect(lockScreen(theirs)).toHaveCount(0);
     await expect(sign(theirs)).toBeVisible();
+    await page.close();
+  });
+
+  test('@smoke a note of mine is read while locked, and changing it asks for the unlock', async ({ app }) => {
+    test.slow();
+    await device(app, { result: 'cancelled', idleMs: 600_000 });
+    await openLive(app);
+    await app.page.evaluate(() => localStorage.setItem('bw-my-notes-info-seen', '1'));
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    await say(app, 'Add note').click();
+    await app.settle();
+    await app.page.getByRole('button', { name: app.t('Whole song'), exact: true }).filter({ visible: true }).last().click();
+    const sheet = app.page.getByRole('dialog').filter({ has: app.page.locator('textarea') }).last();
+    await sheet.locator('textarea').fill('Softer here');
+    await sheet.getByRole('button', { name: app.t('Save note'), exact: true }).click();
+    const mine = app.page.locator('[data-my-note]').filter({ visible: true }).first();
+    await expect(mine).toBeVisible();
+    await set(app, { idleMs: 1 });
+    await idle(app);
+    await expect(mine).toContainText('Softer here');
+    await mine.click();
+    await expect(lockScreen(app)).toBeVisible();
+    await expect(app.page.locator('textarea')).toHaveCount(0);
+  });
+
+  test('a pedal pressed with the repertoire open brings the song back', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await openLive(app);
+    await idle(app);
+    await toRepertoire(app);
+    await rep(app).locator('[data-locked-song]').nth(1).click();
+    await app.page.keyboard.press('PageDown');
+    await expect(rep(app)).toHaveCount(0);
+    await expect(live(app)).toBeVisible();
+    await expect(sign(app)).toBeVisible();
+  });
+
+  test('@smoke the leader presses Play while a member reads in the repertoire: Live is back by itself', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, TITLE);
+    const lead = app.page;
+    await state(lead, 'play');
+    await lead.context().addInitScript(() => {
+      (window as unknown as { __bwLockDevice: unknown }).__bwLockDevice = { platform: 'ios', idleMs: 600_000, result: 'ok' };
+    });
+    const page = await member(app, TITLE);
+    await state(page, 'following');
+    const theirs = { ...app, page, settle: app.settle } as App;
+    await idle(theirs);
+    await toRepertoire(theirs);
+    await rep(theirs).locator('[data-locked-song]').nth(1).click();
+    await lead.bringToFront();
+    await big(lead).click();
+    await state(lead, 'going');
+    await page.bringToFront();
+    await expect(rep(theirs)).toHaveCount(0, { timeout: 20_000 });
+    await expect(page.locator('[data-line][data-follow-now]').filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     await page.close();
   });
 

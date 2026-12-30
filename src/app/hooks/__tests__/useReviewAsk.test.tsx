@@ -13,6 +13,8 @@ vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 import { useReviewAsk, REVIEW_IDLE_MS } from '../useReviewAsk';
 import { __resetAutoOpen, noteOwnCard, useAutoTurn } from '@/lib/autoOpen';
 import { holdSound } from '@/lib/liveMode';
+import { useBeOnStage } from '@/lib/onStage';
+import { clearLiveLock, restoreLiveLock } from '@/lib/liveLock';
 import { readReviewMemory, noteSeen, noteTrouble } from '@/lib/reviewMemory';
 
 const NOW = new Date(2026, 10, 17, 11, 0);
@@ -77,6 +79,26 @@ describe('the review card on Home', () => {
     view.rerender(<><Home /><Late /></>);
     await wait(2000);
     expect(shown).toHaveBeenCalled();
+  });
+
+  it('never while Live is on screen, nor with the lock up', async () => {
+    const OnStage: React.FC = () => {
+      useBeOnStage();
+      return null;
+    };
+    const view = await open(<><Home /><OnStage /></>);
+    await wait();
+    expect(app.asked).not.toHaveBeenCalled();
+    view.unmount();
+    localStorage.setItem('bw-live-lock-v1', JSON.stringify({ eventId: 'e1', at: Date.now(), locked: true }));
+    (window as unknown as { __bwLockDevice: object }).__bwLockDevice = { platform: 'ios' };
+    restoreLiveLock();
+    __resetAutoOpen(800);
+    await open(<Home />);
+    await wait();
+    expect(app.asked).not.toHaveBeenCalled();
+    delete (window as unknown as { __bwLockDevice?: object }).__bwLockDevice;
+    clearLiveLock();
   });
 
   it('not while the screen is being used', async () => {

@@ -1804,7 +1804,7 @@ const music: AreaModule = {
           "type": "list",
           "title": "What stays open",
           "items": [
-            "Live: Play and Stop, the previous and next song, the setlist, skipping and reordering, the text size and your notes on the song.",
+            "Live: Play and Stop, the previous and next song, the setlist, skipping and reordering, the text size. Your notes on the song can be read; writing or changing one asks for the unlock. When the band counts in, plays or moves to another song, Live comes back by itself.",
             "**All songs**, at the foot of the setlist: the band’s repertoire, to read and play. There is no editing there, and your notes, files and **My songs** are not shown.",
             "What the leader sends to everybody keeps arriving."
           ]

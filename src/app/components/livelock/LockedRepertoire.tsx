@@ -25,6 +25,9 @@ import { songShape } from '@/lib/songShape';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { getSetlists, getSongs, type Setlist, type SetlistSong, type Song } from '@/lib/services/songs';
 import { useT } from '@/lib/i18n';
+import { liveHeads } from '@/lib/setlistAware';
+import { groupSets } from '@/lib/setMarks';
+import { inSetCount } from '@/lib/stageLive';
 import { useLockFocus } from './useLockFocus';
 
 type ListedSetlist = Setlist & { rows?: SetlistSong[] };
@@ -100,10 +103,16 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   const openSetlist = setlists.find((s) => s.id === setlist);
   const count = { ready: songs.filter((s) => s.status === 'ready').length, learning: songs.filter((s) => s.status === 'learning').length };
   const words = query.trim().toLowerCase();
-  const found = (tab === 'setlists' && openSetlist
-    ? (openSetlist.rows ?? []).slice().sort((a, b) => a.position - b.position).map((r) => byId.get(r.song_id)).filter((s): s is Song => !!s)
-    : songs.filter((s) => filter === 'all' || s.status === filter)
-  ).filter((s) => !words || `${s.title} ${s.artist ?? ''}`.toLowerCase().includes(words));
+  // A setlist as Live has it: its sets in order, the Spares last, their heads.
+  const night = tab === 'setlists' && openSetlist
+    ? groupSets((openSetlist.rows ?? []).slice().sort((a, b) => a.position - b.position), (r) => ({ n: r.set_number, name: r.set_name, spare: r.spare }))
+        .flatMap((set) => set.items.map((r) => ({ song: byId.get(r.song_id), setNumber: set.n, setName: set.name, spare: set.spare })))
+        .filter((r): r is typeof r & { song: Song } => !!r.song)
+    : null;
+  const matches = (s: Song) => !words || `${s.title} ${s.artist ?? ''}`.toLowerCase().includes(words);
+  const found = (night ? night.map((r) => r.song) : songs.filter((s) => filter === 'all' || s.status === filter)).filter(matches);
+  // A search shows what it finds, with no heads.
+  const heads = night && !words ? liveHeads(night, t) : [];
   // The right page is never empty.
   const song = byId.get(picked ?? '') ?? (wide ? found[0] : undefined);
   const learning = songs.find((s) => s.status === 'learning');
@@ -124,6 +133,8 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
     else backToLive();
     return true;
   });
+
+  const songCount = (n: number) => (n === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: n }));
 
   const playing = (s: Song) => player.track?.id === s.id && (player.status === 'playing' || player.status === 'loading');
   const silenced = () => sounding && !started.current;
@@ -168,6 +179,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
           </span>
         </div>
         <h1 className="bw-display-lg">{openSetlist ? openSetlist.name : t('Repertoire')}</h1>
+        {night && <p className="bw-label-sm text-muted-foreground">{songCount(inSetCount(night))}</p>}
         {shelf && !openSetlist && (
           <p className="bw-label-sm text-muted-foreground">
             {[songs.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: songs.length }), setlists.length === 1 ? t('1 setlist') : t('{count} setlists', { count: setlists.length })].join(' · ')}
@@ -228,7 +240,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
                 <button type="button" onClick={() => setSetlist(s.id)} className={songRow(false)}>
                   <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                     <span className="bw-h2 normal-case [overflow-wrap:anywhere]">{s.name}</span>
-                    <span className="bw-label-xs text-muted-foreground">{s.rows?.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.rows?.length ?? s.song_count ?? 0 })}</span>
+                    <span className="bw-label-xs text-muted-foreground">{songCount(s.rows ? inSetCount(s.rows.map((r) => ({ spare: !!r.spare }))) : (s.song_count ?? 0))}</span>
                   </span>
                   <ChevronRight aria-hidden className="w-5 h-5 shrink-0" />
                 </button>
@@ -259,7 +271,11 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
             />
             <ul className="flex flex-col">
               {found.map((s, i) => (
-                <li key={`${s.id}-${i}`} className="flex items-center gap-3 border-b border-border last:border-b-0">
+                <React.Fragment key={`${s.id}-${i}`}>
+                {heads[i] && (
+                  <li data-set-head="" className="pt-4 first:pt-0 pb-1 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{heads[i]}</li>
+                )}
+                <li className="flex items-center gap-3 border-b border-border last:border-b-0">
                   {(!wide || laptop) && playButton(s)}
                   <button type="button" data-locked-song={s.id} aria-current={song?.id === s.id && wide ? true : undefined} onClick={() => setPicked(s.id)} className={cn(songRow(wide && song?.id === s.id), 'flex-1 min-w-0')}>
                     <SongWords title={s.title} artist={s.artist} songKey={s.key} bpm={s.bpm} state={s.status === 'learning' ? t('Learning') : null} on={wide && song?.id === s.id} />
@@ -267,6 +283,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
                     <ChevronRight aria-hidden className="w-5 h-5 shrink-0" />
                   </button>
                 </li>
+                </React.Fragment>
               ))}
             </ul>
           </>
