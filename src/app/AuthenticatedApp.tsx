@@ -3952,7 +3952,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const overOwnPage = nav.top.hub && !nav.top.over && LISTS_WITH_OWN_PAGES.has(nav.top.hub.id) ? nav.top.detail : null;
   useLeavesWithList(twoPane && !!overOwnPage, () => {
     if (overOwnPage) nav.close(overOwnPage.id);
-  });
+  }, { ofTheModel: true });
   // The profile stands beside "You & settings" (with no band, the only tab) while nothing else is beside it.
   const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen && (isSolo || bandHalf === 'you') && (!besideBand || besideBand === 'profile'), shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
