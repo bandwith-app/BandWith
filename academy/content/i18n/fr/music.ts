@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut.",
+            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Depuis n’importe quelle page : **+**, puis **Nouveau morceau**, ou **Nouveau morceau** sous **Outils du groupe** à l’Accueil. La même page s’ouvre par-dessus, et enregistrer ou fermer te laisse où tu étais.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
             "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre. Avec des paroles et sans bande, la page dit ensuite **Pour faire suivre les paroles, ajoute une bande.**",
@@ -1420,6 +1420,8 @@ const music: AreaText = {
             "Les sets fonctionnent de la même façon dans le Répertoire, le formulaire du concert et l’aperçu du concert : chaque set est un bloc avec son propre **Ajouter des morceaux au Set …**, et **Nouveau set** sous le dernier crée le set suivant.",
             "Pour déplacer un morceau vers un autre set, touche :move: sur sa ligne et choisis le set, ou **Nouveau set** pour lui donner son propre set à la fin. L’ajouter depuis **Ajouter des morceaux au Set …** d’un autre set le déplace aussi : les morceaux d’un autre set affichent **Dans le Set …**, puis, une fois cochés, **Quitte le Set …**.",
             "Le bouton ••• d’un set le monte, le descend ou le retire. Les sets sont numérotés dans l’ordre ; un set sans morceaux n’est pas enregistré.",
+            "Le même bouton ••• propose **Nommer ce set** : tout le groupe lit ce nom.",
+            "**Ajouter des réserves**, à côté de **Nouveau set**, crée **En réserve** : des morceaux pour quand il reste du temps. Ils sont marqués **+**, ne comptent ni dans les morceaux ni dans la durée, et la lecture de la setlist comme Live s’arrêtent avant. Touche-en un pour le jouer ; **Suivant** te ramène là où en était la setlist.",
             "Chaque setlist du Répertoire est une setlist enregistrée. Un concert les propose sous **Partir d'une setlist enregistrée** (**Remplacer par une setlist enregistrée** quand le concert a déjà des morceaux) : d’abord celles créées dans le Répertoire, puis **D'autres concerts**.",
             "Quand tu charges une setlist enregistrée dans un concert, le concert reçoit sa propre copie, nommée d’après le concert (par exemple « Setlist Rooftop Session »). Changer ensuite la setlist du concert ne change pas celle que tu as chargée.",
             "Chaque setlist de concert apparaît aussi dans le Répertoire sous **Setlists**.",

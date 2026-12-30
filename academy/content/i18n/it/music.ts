@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto.",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto. Da qualsiasi altra pagina: **+**, poi **Nuovo brano**, oppure **Nuovo brano** sotto **Strumenti della band** in Home. La stessa pagina si apre sopra dove sei, e salvando o chiudendo resti lì.",
             "Scrivi il titolo in **Titolo**. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata.",
             "Aggiungi quello che hai già: tonalità, BPM, durata, testo, accordi, file. [[song-fields]] li spiega uno per uno.",
             "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina. Con il testo e senza base, la pagina dice poi **Per far seguire il testo, aggiungi una base.**",
@@ -1420,6 +1420,8 @@ const music: AreaText = {
             "I set funzionano allo stesso modo nel Repertorio, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo **Aggiungi brani al Set …**, e **Nuovo set** sotto l’ultimo crea il set successivo.",
             "Per spostare un brano in un altro set, tocca :move: sulla sua riga e scegli il set, oppure **Nuovo set** per dargli un set tutto suo in fondo. Anche aggiungerlo da **Aggiungi brani al Set …** di un altro set lo sposta: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**.",
             "Il pulsante ••• di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.",
+            "Lo stesso pulsante ••• ha **Dai un nome al set**: il nome lo legge tutta la band.",
+            "**Aggiungi riserve**, accanto a **Nuovo set**, crea le **Riserve**: brani per quando c’è tempo. Sono segnati con **+**, non contano nel numero dei brani né nella durata, e Play della scaletta e Live si fermano prima. Toccane uno per suonarlo; **Prossimo** ti riporta dov’eri nella scaletta.",
             "Ogni scaletta del Repertorio è una scaletta salvata. Un gig le propone sotto **Parti da una scaletta salvata** (**Sostituisci con una scaletta salvata** quando il gig ha già dei brani): prima quelle create nel Repertorio, poi **Da altri gig**.",
             "Quando carichi una scaletta salvata in un gig, il gig riceve una sua copia, con il nome del gig (per esempio “Scaletta Rooftop Session”). Se poi cambi la scaletta del gig, quella da cui l’hai caricata non cambia.",
             "Ogni scaletta di un gig compare anche nel Repertorio sotto **Scalette**.",

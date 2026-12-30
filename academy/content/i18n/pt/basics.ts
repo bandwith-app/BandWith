@@ -306,7 +306,7 @@ const basics: AreaText = {
           head: ["Onde", "Agenda solo", "Numa banda"],
           rows: [
             ["Início", "Seus shows pessoais, sem atalhos da banda", "Cartões da banda, Sua vez, atalhos"],
-            ["Menu Criar", "**Novo show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Novo show pessoal**. Membro: **Novo show pessoal**, **Propor ensaio**"],
+            ["Menu Criar", "**Novo show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Novo show pessoal**. Membro: **Novo show pessoal**, **Propor ensaio** Nos dois: **Nova música** (um membro: **Sugerir uma música**)."],
             ["Última aba", "**Meu calendário** com a etiqueta **Agenda solo**", "Sua banda, os membros e os recursos dela"],
             ["Aba Chat", "Só se você ainda tiver uma conversa (não há banda com quem conversar)", "Conversas da banda e particulares"],
           ],
@@ -484,8 +484,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Criar** oferece **Novo show**, **Novo ensaio** (ou pergunte à banda qual dia), **Novo orçamento** e **Novo show pessoal**." },
-            { role: "member", text: "**Criar** oferece **Novo show pessoal** e **Propor ensaio** (sugerir uma data ou um tema ao admin da banda)." },
+            { role: "admin", text: "**Criar** oferece **Novo show**, **Novo ensaio** (ou pergunte à banda qual dia), **Novo orçamento** e **Novo show pessoal**. E **Nova música**." },
+            { role: "member", text: "**Criar** oferece **Novo show pessoal** e **Propor ensaio** (sugerir uma data ou um tema ao admin da banda). E **Sugerir uma música**." },
           ],
         },
         { type: "p", text: "O cabeçalho no alto da tela Início mostra sua função, o nome da banda e, para todos que estão numa banda, **Trocar banda**. À direita ficam o sino (**Notificações**, com o número de não lidas) e sua foto ou iniciais, que também abrem a página **Banda**. O cabeçalho do Calendário tem **Buscar eventos**; o do Chat tem **Nova conversa**." },

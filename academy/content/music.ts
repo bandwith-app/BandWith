@@ -95,7 +95,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top.",
+            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top. From anywhere else: **+**, then **New song**, or **New song** under **Band tools** on Home. The same page opens over where you are, and saving or closing leaves you there.",
             "Type the **Title**. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.",
             "Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. [[song-fields]] explains each one.",
             "Tap **Save** at the top. The song joins the repertoire as **Learning**, unless you picked **Ready** under **Status & genre**, and its page opens. With words and no backing track, the page then says **To make the words follow, add a backing track.**",
@@ -1423,6 +1423,8 @@ const music: AreaModule = {
             "Sets work the same in the Repertoire, the gig form and the gig overview: each set is a block with its own **Add songs to Set …**, and **New set** under the last one makes the next set.",
             "To move a song to another set, tap :move: on its row and pick the set, or **New set** to give it a set of its own at the end. Adding it from another set's **Add songs to Set …** moves it too: songs in another set show **In Set …**, and once ticked **Moves from Set …**.",
             "A set's ••• button moves it up or down or removes it. Sets are numbered in order; a set with no songs is not saved.",
+            "The same ••• button has **Name this set**: the whole band reads the name.",
+            "**Add spares**, next to **New set**, makes **Spares**: songs kept for when there is time. They are marked **+**, are not in the song count or in the total, and Play setlist and Live stop before them. Tap one to play it; **Next** takes you back to where the setlist was.",
             "Every setlist in the Repertoire is a saved setlist. A gig offers them under **Start from a saved setlist** (**Replace with a saved setlist** once the gig has songs): first the ones made in the Repertoire, then **From other gigs**.",
             "When you load a saved setlist into a gig, the gig gets its own copy, named after the gig (for example “Rooftop Session setlist”). Changing the gig's setlist later doesn't change the one you loaded from.",
             "Every gig setlist also appears in the Repertoire under **Setlists**.",

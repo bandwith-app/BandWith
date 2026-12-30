@@ -80,7 +80,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba.",
+            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba. Desde cualquier otra página: **+** y **Nueva canción**, o **Nueva canción** debajo de **Herramientas de la banda** en Inicio. La misma página se abre encima de donde estás, y al guardar o cerrar sigues ahí.",
             "Escribe el título en **Título**. Mientras escribes, debajo del campo salen canciones de nuestra lista: toca una para rellenar el artista, el género y la duración.",
             "Añade lo que ya tengas: el tono, los BPM, la duración, la letra, los acordes, los archivos. [[song-fields]] los explica uno por uno.",
             "Toca **Guardar** arriba. La canción entra en el repertorio como **Aprendiendo**, salvo que hayas elegido **Lista** en **Estado y género**, y se abre su página. Con letra y sin pista, la página dice después **Para que la letra siga, añade una pista.**",
@@ -1379,6 +1379,8 @@ const music: AreaText = {
             "Los sets funcionan igual en el Repertorio, en el formulario del concierto y en el resumen del concierto: cada set es un bloque con su propio **Añadir canciones al Set …**, y **Nuevo set** debajo del último crea el siguiente set.",
             "Para mover una canción a otro set, toca :move: en su fila y elige el set, o **Nuevo set** para darle un set propio al final. Añadirla desde **Añadir canciones al Set …** de otro set también la mueve: las canciones de otro set muestran **En el Set …** y, una vez marcadas, **Se mueve desde el Set …**.",
             "El botón ••• de un set lo sube, lo baja o lo quita. Los sets se numeran en orden; un set sin canciones no se guarda.",
+            "El mismo botón ••• tiene **Ponle nombre al set**: el nombre lo lee toda la banda.",
+            "**Añadir reservas**, junto a **Nuevo set**, crea las **Reservas**: canciones para cuando haya tiempo. Van marcadas con **+**, no cuentan en las canciones ni en el total, y la reproducción de la setlist y Live se paran antes. Toca una para tocarla; **Siguiente** te devuelve a donde iba la setlist.",
             "Todas las setlists del Repertorio son setlists guardadas. Un concierto las ofrece en **Empezar con una setlist guardada** (**Reemplazar con una setlist guardada** cuando el concierto ya tiene canciones): primero las creadas en el Repertorio y luego **De otros conciertos**.",
             "Cuando cargas una setlist guardada en un concierto, el concierto recibe su propia copia, con el nombre del concierto (por ejemplo «Setlist Rooftop Session»). Cambiar después la setlist del concierto no cambia la que cargaste.",
             "Todas las setlists de concierto aparecen también en el Repertorio, en **Setlists**.",

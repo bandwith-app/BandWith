@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, em **Músicas**, toque em **Adicionar música**. Abre uma página vazia, com **Nova, para a banda** no alto.",
+            "No repertório, em **Músicas**, toque em **Adicionar música**. Abre uma página vazia, com **Nova, para a banda** no alto. De qualquer outra página: **+** e depois **Nova música**, ou **Nova música** abaixo de **Ferramentas da banda** no Início. A mesma página abre por cima de onde você está, e ao salvar ou fechar você continua ali.",
             "Escreva o título em **Título**. Enquanto você digita, músicas da nossa lista aparecem embaixo do campo: toque em uma para preencher o artista, o gênero e a duração.",
             "Adicione o que você já tem: o tom, o BPM, a duração, a letra, os acordes, os arquivos. [[song-fields]] explica um por um.",
             "Toque em **Salvar** no alto. A música entra no repertório como **Aprendendo**, a menos que você tenha escolhido **Pronta** em **Status e gênero**, e a página dela se abre. Com letra e sem playback, a página diz depois **Para a letra acompanhar, adicione um playback.**",
@@ -1420,6 +1420,8 @@ const music: AreaText = {
             "Os sets funcionam do mesmo jeito no Repertório, no formulário do show e na visão geral do show: cada set é um bloco com o seu próprio **Adicionar músicas ao Set …**, e **Novo set** embaixo do último cria o set seguinte.",
             "Para mover uma música para outro set, toque em :move: na linha dela e escolha o set, ou **Novo set** para dar a ela um set próprio no final. Adicioná-la por **Adicionar músicas ao Set …** de outro set também a move: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**.",
             "O botão ••• de um set o move para cima ou para baixo ou o remove. Os sets são numerados em ordem; um set sem músicas não é salvo.",
+            "O mesmo botão ••• tem **Dar nome ao set**: a banda toda lê o nome.",
+            "**Adicionar reservas**, ao lado de **Novo set**, cria as **Reservas**: músicas para quando der tempo. Elas são marcadas com **+**, não contam nas músicas nem no total, e a reprodução da setlist e o Live param antes delas. Toque em uma para tocá-la; **Próxima** leva de volta para onde a setlist estava.",
             "Toda setlist do Repertório é uma setlist salva. Um show as oferece em **Começar de uma setlist salva** (**Substituir por uma setlist salva** quando o show já tem músicas): primeiro as criadas no Repertório, depois **De outros shows**.",
             "Quando você carrega uma setlist salva num show, o show ganha uma cópia própria, com o nome do show (por exemplo “Setlist de Rooftop Session”). Mudar depois a setlist do show não muda a setlist de origem.",
             "Toda setlist de show também aparece no Repertório, em **Setlists**.",

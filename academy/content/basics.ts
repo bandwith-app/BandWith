@@ -313,7 +313,7 @@ const basics: AreaModule = {
           head: ["", "Solo schedule", "In a band"],
           rows: [
             ["Home", "Your personal gigs, no band quick actions", "Band cards, Your turn, quick actions"],
-            ["Create menu", "**New personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **New personal gig**. Member: **New personal gig**, **Propose rehearsal**"],
+            ["Create menu", "**New personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **New personal gig**. Member: **New personal gig**, **Propose rehearsal** Both: **New song** (a member: **Suggest a song**)."],
             ["Last tab", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
             ["Chat tab", "Only while you still have a chat (there is no band to chat with)", "Band and private chats"],
           ],
@@ -491,8 +491,8 @@ const basics: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Create** offers **New gig**, **New rehearsal** (or ask the band which day), **New quote** and **New personal gig**." },
-            { role: "member", text: "**Create** offers **New personal gig** and **Propose rehearsal** (suggest a date or topic to the band admin)." },
+            { role: "admin", text: "**Create** offers **New gig**, **New rehearsal** (or ask the band which day), **New quote** and **New personal gig**. **New song** too." },
+            { role: "member", text: "**Create** offers **New personal gig** and **Propose rehearsal** (suggest a date or topic to the band admin). **Suggest a song** too." },
           ],
         },
         { type: "p", text: "The header at the top of Home shows your role, the band name and, for everyone in a band, **Switch band**. On the right are the bell (**Notifications**, with the unread count) and your photo or initials, which also opens the **Band** page. The Calendar header has **Search events**; the Chat header has **New chat**." },
