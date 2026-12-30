@@ -3582,6 +3582,9 @@ const dict: Dictionary = {
   "Date updated": "Date mise à jour",
   "Fee & payment: the fee is {fee}, due on the event date.": "Cachet et paiement : le cachet est de {fee}, payable le jour de l’événement.",
   "Fee & payment: the fee is {fee}, paid in full.": "Cachet et paiement : le cachet est de {fee}, payé en totalité.",
+  "The client has paid it all. The text still says money is due.": "Le client a tout payé. Le texte dit encore qu’une somme est due.",
+  "The text still has the fee of the other gig, {fee}.": "Le texte a encore le cachet de l’autre concert, {fee}.",
+  "The text still says {date}, not the gig’s date.": "Le texte dit encore {date}, pas la date du concert.",
   "The client has paid it all. The text still says money is due. Change it before you send.": "Le client a tout payé. Le texte dit encore qu’une somme est due. Change-le avant d’envoyer.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Cachet et paiement : le cachet est de {fee}. Un acompte de {percent} % ({deposit}) confirme la réservation ; le solde de {balance} est dû au plus tard le {date}.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Cachet et paiement : le cachet est de {fee}. Un acompte de {percent} % ({deposit}) confirme la réservation.",
@@ -7978,6 +7981,7 @@ const dict: Dictionary = {
   "subs not asked": "remplaçants non sollicités",
   "You can also ask them later from the rehearsal’s page.": "Tu peux aussi les inviter plus tard depuis la page de la répétition.",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band rider": "Impossible de charger la fiche technique du groupe",
   "Couldn’t load the band’s genres.": "Impossible de charger les genres du groupe.",
   "{field}: the link must start with https://": "{field} : le lien doit commencer par https://",
   "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Les changements de tempo, les parties du morceau et le minutage des paroles s’enregistrent tout de suite, dans leur propre fenêtre.",

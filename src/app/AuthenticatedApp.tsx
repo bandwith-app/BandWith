@@ -2099,13 +2099,14 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const missingCtxRef = useRef({ userId: user?.id, isAdminOfBand, eventMembersMap, bandLookup });
   missingCtxRef.current = { userId: user?.id, isAdminOfBand, eventMembersMap, bandLookup };
   /** Works out why an event isn't in the list, or opens it when it can. */
-  const explainMissingEvent = useCallback(async (eventDbId: string, openAt?: (item: EventData) => void, isCurrent?: () => boolean) => {
+  const explainMissingEvent = useCallback(async (eventDbId: string, openAt?: (item: EventData) => void, isCurrent?: () => boolean, say?: (words: string) => void) => {
     // A gig picked since: this one's message never covers it (25).
     const report = (e: NonNullable<typeof eventLoadError>) => {
       if (isCurrent && !isCurrent()) return;
       // Answered: Home no longer waits for it once the message is closed.
       eventPendingUntilRef.current = 0;
-      setEventLoadError(e);
+      if (say) say(e.message ?? e.title ?? '');
+      else setEventLoadError(e);
     };
     const { userId, isAdminOfBand: adminOf, eventMembersMap: membersMap, bandLookup: bands } = missingCtxRef.current;
     const { data: publicRow, error } = await withMovedFrom((moved) => supabase.from('events').select(moved ? EVENT_MOVED_COLUMNS : EVENT_PUBLIC_COLUMNS).eq('id', eventDbId).maybeSingle());
@@ -2638,6 +2639,25 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           return;
         }
         todosUnread = !!todosBand && !itsBandKnown() && unread;
+      }
+      // A gig that is gone is said over the page on screen: no form is asked about or closed for nothing.
+      if (d.screen === "event" && d.eventId && navigator.onLine !== false && !inviteEventsRef.current.some((e) => e.eventId === String(d.eventId))) {
+        const id = String(d.eventId);
+        const goes = nav.goes.current;
+        const gone = await Promise.race([
+          (async () => {
+            const { data, error } = await supabase.from('events').select('id').eq('id', id).maybeSingle();
+            // A possible date of mine has no row to read, and a card of its own (178).
+            return !data && !error && !(await fetchMyDateHolds()).data.some((h) => h.eventId === id);
+          })().catch(() => false),
+          new Promise<boolean>((r) => window.setTimeout(() => r(false), 4000)),
+        ]);
+        if (tap !== notificationTapRef.current || goes !== nav.goes.current) return;
+        if (gone) {
+          await explainMissingEvent(id, undefined, () => tap === notificationTapRef.current, (words) => showAppToast(words));
+          done();
+          return;
+        }
       }
       // A form or a setlist with changes asks first (Keep editing: nothing
       // opens, and the band stays the one of that form: review M3).

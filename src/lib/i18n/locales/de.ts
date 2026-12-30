@@ -3582,6 +3582,9 @@ const dict: Dictionary = {
   "Date updated": "Datum aktualisiert",
   "Fee & payment: the fee is {fee}, due on the event date.": "Gage und Zahlung: Die Gage beträgt {fee}, fällig am Tag der Veranstaltung.",
   "Fee & payment: the fee is {fee}, paid in full.": "Gage und Zahlung: Die Gage beträgt {fee} und ist vollständig bezahlt.",
+  "The client has paid it all. The text still says money is due.": "Der Kunde hat alles bezahlt. Im Text steht noch, dass Geld offen ist.",
+  "The text still has the fee of the other gig, {fee}.": "Im Text steht noch die Gage des anderen Gigs, {fee}.",
+  "The text still says {date}, not the gig’s date.": "Im Text steht noch {date}, nicht das Datum des Gigs.",
   "The client has paid it all. The text still says money is due. Change it before you send.": "Der Kunde hat alles bezahlt. Im Text steht noch, dass Geld offen ist. Ändern Sie ihn vor dem Senden.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung; der Restbetrag von {balance} ist bis zum {date} fällig.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung.",
@@ -7978,6 +7981,7 @@ const dict: Dictionary = {
   "subs not asked": "Vertretungen nicht gefragt",
   "You can also ask them later from the rehearsal’s page.": "Du kannst sie auch später auf der Seite der Probe einladen.",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band rider": "Band-Rider konnte nicht geladen werden",
   "Couldn’t load the band’s genres.": "Die Genres der Band konnten nicht geladen werden.",
   "{field}: the link must start with https://": "{field}: Der Link muss mit https:// beginnen",
   "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Tempowechsel, Songteile und Text-Timing werden sofort in ihrem eigenen Fenster gespeichert.",

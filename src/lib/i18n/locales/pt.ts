@@ -3582,6 +3582,9 @@ const dict: Dictionary = {
   "Date updated": "Data atualizada",
   "Fee & payment: the fee is {fee}, due on the event date.": "Cachê e pagamento: o cachê é de {fee}, a pagar no dia do evento.",
   "Fee & payment: the fee is {fee}, paid in full.": "Cachê e pagamento: o cachê é de {fee}, pago integralmente.",
+  "The client has paid it all. The text still says money is due.": "O cliente já pagou tudo. O texto ainda diz que há dinheiro a pagar.",
+  "The text still has the fee of the other gig, {fee}.": "O texto ainda tem o cachê do outro show, {fee}.",
+  "The text still says {date}, not the gig’s date.": "O texto ainda diz {date}, não a data do show.",
   "The client has paid it all. The text still says money is due. Change it before you send.": "O cliente já pagou tudo. O texto ainda diz que há dinheiro a pagar. Mude antes de enviar.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Cachê e pagamento: o cachê é de {fee}. Um sinal de {percent}% ({deposit}) confirma a reserva; o restante de {balance} deve ser pago até {date}.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Cachê e pagamento: o cachê é de {fee}. Um sinal de {percent}% ({deposit}) confirma a reserva.",
@@ -7978,6 +7981,7 @@ const dict: Dictionary = {
   "subs not asked": "substitutos não convidados",
   "You can also ask them later from the rehearsal’s page.": "Você também pode convidá-los depois na página do ensaio.",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band rider": "Não foi possível carregar o rider da banda",
   "Couldn’t load the band’s genres.": "Não foi possível carregar os gêneros da banda.",
   "{field}: the link must start with https://": "{field}: o link deve começar com https://",
   "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Mudanças de andamento, partes da música e tempos da letra são salvos na hora, na própria janela.",

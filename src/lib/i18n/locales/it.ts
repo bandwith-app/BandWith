@@ -3581,6 +3581,9 @@ const dict: Dictionary = {
   "Date updated": "Data aggiornata",
   "Fee & payment: the fee is {fee}, due on the event date.": "Compenso e pagamento: il compenso è di {fee}, da pagare il giorno dell’evento.",
   "Fee & payment: the fee is {fee}, paid in full.": "Compenso e pagamento: il compenso è di {fee}, pagato per intero.",
+  "The client has paid it all. The text still says money is due.": "Il cliente ha pagato tutto. Il testo dice ancora che c’è un importo da pagare.",
+  "The text still has the fee of the other gig, {fee}.": "Nel testo c’è ancora il compenso dell’altro gig, {fee}.",
+  "The text still says {date}, not the gig’s date.": "Nel testo c’è ancora {date}, non la data del gig.",
   "The client has paid it all. The text still says money is due. Change it before you send.": "Il cliente ha pagato tutto. Il testo dice ancora che c’è un importo da pagare. Cambialo prima di inviare.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Compenso e pagamento: il compenso è di {fee}. Un acconto del {percent}% ({deposit}) conferma la prenotazione; il saldo di {balance} va pagato entro il {date}.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Compenso e pagamento: il compenso è di {fee}. Un acconto del {percent}% ({deposit}) conferma la prenotazione.",
@@ -7977,6 +7980,7 @@ const dict: Dictionary = {
   "subs not asked": "sostituti non invitati",
   "You can also ask them later from the rehearsal’s page.": "Puoi anche invitarli più tardi dalla pagina della prova.",
   // Song page and editor (block 3, Dec 20 feedback 33-45, 251)
+  "Couldn’t load the band rider": "Non è stato possibile caricare il rider della band",
   "Couldn’t load the band’s genres.": "Non è stato possibile caricare i generi della band.",
   "{field}: the link must start with https://": "{field}: il link deve iniziare con https://",
   "Tempo changes, song parts and lyrics timing are saved in their own window, right away.": "Cambi di tempo, parti del brano e tempi del testo si salvano subito, nella loro finestra.",
