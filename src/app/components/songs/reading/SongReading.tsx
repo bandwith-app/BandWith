@@ -199,7 +199,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const mineHere = usePersonalScope();
   const picking = !!mineHere?.picking;
   const voice = read.role === 'sings';
-  const pencil = usePencil(song.id, voice ? 'breath' : 'circle');
+  const pencil = usePencil(song.id, voice ? 'breath' : 'circle', isAdmin && !p.options.notes.onlyMine);
   // Back to two columns: the song stops, and its menus are there again. In a setlist the arrow is Back, as on
   // a phone: it closes the song on its setlist, which goes on playing. On a tablet held upright it is Back too:
   // the list is under this page, not beside it.
@@ -738,8 +738,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const nameFacts = withVersion(line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])]), away);
   const headButtons = !empty && (
     <>
-      {/* A band's admin edits here, and has the pencil first in Options. */}
-      {isAdmin ? <IconButton label={t('Edit song')} icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} icon={<MyPencilIcon />} onClick={takePencil} />}
+      {/* The pencil, for everyone; an admin's editor is under it in Options. Where nothing can be written on, it stays here. */}
+      {canPencil ? !pencil.on && <IconButton label={t('My pencil')} icon={<MyPencilIcon />} onClick={takePencil} /> : isAdmin && <IconButton label={t('Edit song')} icon={<Pencil />} onClick={() => p.onEdit(null)} />}
       <IconButton label={t('My setup')} icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
     </>
   );
@@ -835,7 +835,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             )}
           </div>
           {/* At the end: taking the pencil never moves the page under the finger. */}
-          {pencil.on && mineHere?.song && !mineHere.placed.song.length && (
+          {pencil.on && !pencil.forBand && mineHere?.song && !mineHere.placed.song.length && (
             <button type="button" onClick={() => openNoteFor(mineHere.song!, null)} className="self-start mt-8 min-h-11 inline-flex items-center gap-2 px-4 rounded-full border-[1.5px] border-current bw-label-sm normal-case" style={{ color: 'var(--accent-personal-ink)' }}>
               <Plus className="w-4 h-4" aria-hidden />
               {t('Write a note on the whole song')}
@@ -930,7 +930,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
         phrases={chartHere && hasPhrases(content.chart) ? { on: notesOn, set: keepPhrases } : null}
-        band={styles.length > 0 || hasMarks(content) ? { on: bandOn, set: keepBandMarks, hint: styles.length > 0 && !chartHere && !paper ? styles.map((v) => voicePartLabel(v, t, content.marks?.names)).join(' · ') : t('What the band wrote on the song') } : null}
+        band={styles.length > 0 || hasMarks(content) || pencil.counts.band > 0 ? { on: bandOn, set: keepBandMarks, hint: styles.length > 0 && !chartHere && !paper ? styles.map((v) => voicePartLabel(v, t, content.marks?.names)).join(' · ') : t('What the band wrote on the song') } : null}
         guitar={read.tab !== 'score' && p.hasChords && content.lyrics ? { on: guitar, set: keepGuitarChords } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
@@ -938,7 +938,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         hasBpm={!!song.bpm}
         goesOn={set ? { on: set.goesOn, set: set.setGoesOn, its: set.goesOnIsIts } : null}
       />
-      <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <SongOptions {...p.options} pencil={canPencil ? { count: pencil.counts.mine, band: pencil.canBand ? pencil.counts.band : undefined, onlyHere: pencil.counts.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <AcademySheet target={help} onClose={() => setHelp(undefined)} />
       <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
       <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} tone="light" zIndex={110}>

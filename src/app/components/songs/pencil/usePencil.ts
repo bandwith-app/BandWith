@@ -45,7 +45,9 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   const who: Who = canBand ? chosen : 'me';
   const forBand = who === 'band';
   const marks = forBand ? bands : mine;
-  const onlyHere = useOnlyHere(songId, forBand);
+  const onlyMine = useOnlyHere(songId);
+  const onlyBands = useOnlyHere(songId, true);
+  const onlyHere = forBand ? onlyBands : onlyMine;
   const read = (): PencilMark[] => (forBand ? bandMarksOf(songId) : marksOf(songId));
   const [on, setOn] = React.useState(false);
   const [tool, setTool] = React.useState<Kind>(start);
@@ -127,6 +129,8 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     },
     on,
     marks,
+    /** Of each list, whatever is chosen: Options and My setup say what the song has. */
+    counts: { mine: mine.length, band: bands.length, onlyHere: onlyMine + onlyBands },
     /** Not taken by the account: they stay on this device, drawn as the others. */
     onlyHere,
     again: () => sendAgain(songId, forBand),
