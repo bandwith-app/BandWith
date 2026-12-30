@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence } from 'motion/react';
 import { CurrencyIcon, Users, Check } from '@/app/components/icons';
@@ -200,6 +200,17 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     onLeave: onDismiss ?? onClose,
   });
   const close = () => guard.leave(onClose);
+  // Something else was opened while it was saving: it is gone, and its gig does not open again in front of that.
+  const shown = useRef(isOpen);
+  useEffect(() => {
+    shown.current = isOpen;
+    return () => {
+      shown.current = false;
+    };
+  }, [isOpen]);
+  const closeSaved = () => {
+    if (shown.current) onClose();
+  };
   // System Back asks too (the app's back chain asks this stack first).
   useLeavesWithList(isOpen, onDismiss ?? onClose, { typed: true });
   useSystemBack(isOpen, () => {
@@ -335,7 +346,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
       draft.clear();
       showAppToast(online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), 'success');
       if (online) requestSync();
-      onClose();
+      closeSaved();
     };
 
     try {
@@ -399,7 +410,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
       // Dec 20 feedback 111: the save says so.
       draft.clear();
       showAppToast(t('Saved'), 'success');
-      onClose();
+      closeSaved();
     } catch (caught: any) {
       let err = caught;
       if (err?.message !== OFFLINE_SAVE_FAILED && isOfflineError(err)) {

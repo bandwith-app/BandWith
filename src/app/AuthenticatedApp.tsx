@@ -2320,6 +2320,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   }, [refetchEvents, explainMissingEvent]);
   // What the personal gig's form just saved: its page shows that at once.
   const savedPersonalGigRef = useRef<Event | null>(null);
+  // Saved after its form was left for something else: never handed to the next one.
+  useEffect(() => {
+    if (showPersonalGigModal) savedPersonalGigRef.current = null;
+  }, [showPersonalGigModal]);
   // A form opened from a gig goes back to it once the form is off the screen (111).
   const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null; token: number }>(
     ({ id, date, saved }) => void navigateToEvent(id, date, undefined, undefined, saved),

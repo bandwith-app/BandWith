@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLeavesWithList } from '../useLeavesWithList';
+import { useSystemBack } from '@/lib/backStack';
 import { registerUnsavedGuard } from '@/lib/unsavedGuard';
 
 // Two columns: a page outside the navigation model stood on in front of whatever was tapped next in the list
@@ -29,11 +30,15 @@ const App: React.FC<{ ownRow?: boolean; typed?: boolean }> = ({ ownRow, typed })
   const [menu, setMenu] = useState(false);
   const [drawn, setDrawn] = useState(0);
   const [sheet, setSheet] = useState(false);
+  useSystemBack(sheet, () => {
+    setSheet(false);
+    return true;
+  });
   const page = (k: string) => () => setAt(k);
   return (
     <>
       <div className="bw-nav-bar"><button>Menu item</button></div>
-      <div className="bw-duo-rail"><button onClick={page('rail')}>Rail</button></div>
+      <div className="bw-duo-rail"><button onClick={page('rail')}>Rail</button><button data-tour="create" onClick={() => setMenu(true)}><span>New</span></button></div>
       <div className="bw-hub-shell" role="dialog">
         <button aria-current={at === 'lit' || undefined} onClick={page('lit')}>Row that lights</button>
         <button onClick={page('page')}>Row with a page</button>
@@ -135,6 +140,24 @@ describe('useLeavesWithList', () => {
     front = null;
     tap('Hold');
     expect(files()).not.toBeNull();
+    delete (document as Partial<Document>).elementFromPoint;
+  });
+
+  it('the "+" of the Duo\'s side bar: what is picked in it counts', () => {
+    render(<App />);
+    tap('New');
+    tap('Edit');
+    expect(files()).toBeNull();
+  });
+
+  it('"Keep editing" over a sheet that opened under it: that sheet closes', () => {
+    const off = registerUnsavedGuard((_, cancel) => { cancel(); return true; });
+    render(<App typed />);
+    document.elementFromPoint = () => files()!.parentElement;
+    tap('Hold');
+    expect(files()).not.toBeNull();
+    expect(screen.queryByText('Ask')).toBeNull();
+    off();
     delete (document as Partial<Document>).elementFromPoint;
   });
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { handleBackFromStack, takeBackMark } from '@/lib/backStack';
 import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { placeOnScreen } from './useNav';
 
@@ -30,6 +31,8 @@ const PAGE = '.bw-pane-detail';
 const LIT = '[aria-current="true"], [aria-current="page"]';
 /** The menu has its own way of leaving (useCloseOnNavigate, the tabs). */
 const MENU = '.bw-nav-bar, .bw-duo-rail';
+/** The Duo's side bar holds the open page's own actions, and the app's "+". */
+const OWN_ACTIONS = '.bw-duo-rail :not([data-tour="create"], [data-tour="create"] *)';
 /** What a tap opened over the page: a choice made in it counts as that tap. */
 const OVER = '.bw-sheet, [role="menu"], [role="listbox"], [role="dialog"]:not(.bw-pane-hub):not(.bw-hub-shell), [role="alertdialog"]';
 /** A page may be read first (a slow signal): how long a tap can still bring one. */
@@ -72,11 +75,11 @@ const stop = () => {
   timer = 0;
 };
 
-function leave(pages: Open[]) {
+function leave(pages: Open[], keeps?: () => void) {
   for (const p of pages) {
     if (!open.has(p)) continue;
     // What the question let go has closed itself: closed here only if it is still there a moment later.
-    if (p.typed && hasUnsavedChanges()) runGuarded(() => window.setTimeout(() => open.has(p) && p.close(), 0));
+    if (p.typed && hasUnsavedChanges()) runGuarded(() => window.setTimeout(() => open.has(p) && p.close(), 0), keeps);
     else p.close();
   }
 }
@@ -85,8 +88,7 @@ function onClick(e: MouseEvent) {
   if (!(e.target instanceof Element)) return;
   const sheet = e.target.closest(OVER);
   const over = !!sheet && !sheet.closest(PAGE);
-  // The Duo's side bar holds the open page's own actions too.
-  if (!over) fromList = !e.target.closest(`${PAGE}, .bw-duo-rail`);
+  if (!over) fromList = !e.target.closest(PAGE) && !e.target.matches(OWN_ACTIONS);
   else if (!fromList) return;
   stop();
   if (!document.documentElement.hasAttribute('data-bw-two-pane') || e.target.closest(`${PAGE}, ${MENU}`)) return;
@@ -94,11 +96,17 @@ function onClick(e: MouseEvent) {
   const lit = !over && e.target.closest(LIT);
   const before = look();
   const until = Date.now() + COMES_MS;
+  const mark = takeBackMark();
+  // "Keep editing": a sheet the tap opened under the page closes, or it stayed there, unseen, and took the next Back.
+  const keeps = () =>
+    void window.setTimeout(() => {
+      if ([...document.querySelectorAll(OVER)].some((el) => !before.sheets.has(el) && hidden(el))) handleBackFromStack(mark);
+    }, LOOK_MS);
   const check = () => {
     timer = 0;
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
-    if (brought(before, look(before))) return leave(left);
+    if (brought(before, look(before))) return leave(left, keeps);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
   timer = window.setTimeout(() => {
