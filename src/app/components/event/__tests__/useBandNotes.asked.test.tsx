@@ -24,3 +24,18 @@ it('an ask that just arrived is there at once, on the screens open and on the on
   await waitFor(() => expect(song.result.current.notes.map((n) => n.id)).toEqual(['n1']));
   await waitFor(() => expect(home.result.current.notes.map((n) => n.id)).toEqual(['n1']));
 });
+
+it('three screens, one read; one still under way when something new comes never puts the old list back', async () => {
+  act(() => bandNotesChanged('b'));
+  let old: (v: unknown) => void = () => {};
+  read.mockReset().mockImplementationOnce(() => new Promise((r) => (old = r))).mockResolvedValue([ask('new')]);
+  const screens = [1, 2, 3].map(() => renderHook(() => useBandNotes('b', 'me')));
+  expect(read).toHaveBeenCalledTimes(1);
+  act(() => bandNotesChanged('b'));
+  await waitFor(() => screens.forEach((s) => expect(s.result.current.notes.map((n) => n.id)).toEqual(['new'])));
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () => old([]));
+  screens.forEach((s) => expect(s.result.current.notes.map((n) => n.id)).toEqual(['new']));
+  const later = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(later.result.current.notes.map((n) => n.id)).toEqual(['new']));
+});

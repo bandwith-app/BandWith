@@ -84,9 +84,9 @@ await q(`INSERT INTO events (id, band_id, title, event_type, event_date, date, c
 await clear();
 let notes = 700;
 /** As the app does: the note, then its people. */
-const ask = async (by, song, people, words = null, band = VELVET, at = null, again = null) => {
+const ask = async (by, song, people, words = null, band = VELVET, ago = null, again = null) => {
   const note = again ?? id(notes++);
-  const n = await as(by, `INSERT INTO rehearsal_notes (id, band_id, event_id, occurrence_date, song_id, song_title, preset, body, scope, status, asked_at) VALUES ($1, $2, NULL, current_date, $3, 'x', $4, $5, 'members', 'open', $6)`, [note, band, song, words ? null : 'review', words, at]);
+  const n = await as(by, `INSERT INTO rehearsal_notes (id, band_id, event_id, occurrence_date, song_id, song_title, preset, body, scope, status, asked_ago) VALUES ($1, $2, NULL, current_date, $3, 'x', $4, $5, 'members', 'open', $6)`, [note, band, song, words ? null : 'review', words, ago]);
   if (n.error) return { note, error: n.error };
   const a = await as(by, `INSERT INTO rehearsal_note_assignees (note_id, user_id) SELECT $1, unnest($2::uuid[])`, [note, people]);
   return { note, error: a.error };
@@ -130,12 +130,12 @@ ok((await one(`SELECT count(*)::int AS n FROM rehearsal_notes WHERE song_id = $1
 // Asked earlier with no signal, sent now; and one sent twice after a newer took its place.
 await clear();
 const kept = (await asked(RADIO))[0].id;
-const late = await ask(ANA, RADIO, [MARTA], 'Asked this morning', VELVET, new Date(Date.now() - 3 * 3600_000).toISOString());
+const late = await ask(ANA, RADIO, [MARTA], 'Asked this morning', VELVET, 3 * 3600);
 ok(!late.error && (await asked(RADIO)).every((x) => x.id === kept) && !(await one(`SELECT 1 FROM rehearsal_notes WHERE id = $1`, [late.note])), 'one asked earlier and sent only now never takes the place of a newer one');
 ok((await told(MARTA)).length === 0, 'and tells nobody');
-await ask(ANA, RADIO, [MARTA], 'And the intro', VELVET, new Date(Date.now() - 2 * 3600_000).toISOString(), again.note);
+await ask(ANA, RADIO, [MARTA], 'And the intro', VELVET, 2 * 3600, again.note);
 ok((await asked(RADIO)).every((x) => x.id === kept) && (await told(MARTA)).length === 0, 'nor one sent again after its place was taken');
-const ahead = await ask(ANA, RADIO, [PRIYA], 'Clock ahead', VELVET, '2099-01-01T00:00:00Z');
+const ahead = await ask(ANA, RADIO, [PRIYA], 'Clock ahead', VELVET, -90000);
 ok((await one(`SELECT created_at <= now() AS ok FROM rehearsal_notes WHERE id = $1`, [ahead.note])).ok === true, 'a device with its clock ahead: asked now');
 
 // ── 4. A song just added ────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ await as(ANA, `UPDATE rehearsal_notes SET event_id = NULL WHERE id = $1`, [REHNO
 ok((await one(`SELECT event_id FROM rehearsal_notes WHERE id = $1`, [REHNOTE])).event_id === REH, 'it keeps its rehearsal');
 await as(ANA, `UPDATE rehearsal_notes SET event_id = $2 WHERE id = $1`, [boat, REH]);
 ok((await one(`SELECT event_id FROM rehearsal_notes WHERE id = $1`, [boat])).event_id === null, 'an ask never gets one');
-ok((await one(`SELECT asked_at IS NULL AND created_at >= now() - interval '1 hour' AS ok FROM rehearsal_notes WHERE id = $1`, [REHNOTE])).ok === true, 'a rehearsal note keeps the time it was written');
+ok((await one(`SELECT asked_ago IS NULL AND created_at >= now() - interval '1 hour' AS ok FROM rehearsal_notes WHERE id = $1`, [REHNOTE])).ok === true, 'a rehearsal note keeps the time it was written');
 
 // ── 8. The song deleted ─────────────────────────────────────────────────────
 const gone = await as(ANA, `DELETE FROM songs WHERE id = $1`, [RADIO]);

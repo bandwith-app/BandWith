@@ -14,7 +14,27 @@ const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: s
 const cache = new Map<string, { at: number; notes: RehearsalNote[] }>();
 const FRESH_MS = 60_000;
 // Another account on the device reads its own.
-onDeviceAccountChange(() => cache.clear());
+onDeviceAccountChange(() => {
+  cache.clear();
+  reading.clear();
+});
+/** The read under way for a band: the screens open share it, and one overtaken by something new writes nothing. */
+const reading = new Map<string, Promise<RehearsalNote[] | null>>();
+function readBand(bandId: string): Promise<RehearsalNote[] | null> {
+  const now = reading.get(bandId);
+  if (now) return now;
+  const epoch = accountEpoch();
+  const mine: Promise<RehearsalNote[] | null> = fetchOpenBandNotes(bandId)
+    .catch(() => null)
+    .then((rows) => {
+      if (reading.get(bandId) !== mine) return rows;
+      reading.delete(bandId);
+      if (rows && epoch === accountEpoch()) cache.set(bandId, { at: Date.now(), notes: rows });
+      return rows;
+    });
+  reading.set(bandId, mine);
+  return mine;
+}
 
 /**
  * The notes I hid from Home (200), as last read, kept on this device: shown
@@ -48,7 +68,10 @@ function writeHiddenCopy(userId: string, ids: Set<string>, at = 0) {
 export const BAND_NOTES_CHANGED = 'bw:band-notes-changed';
 /** Something new for this band (an ask that just arrived): every screen reads its notes again, one opened right after too. */
 export const bandNotesChanged = (bandId: string | null | undefined) => {
-  if (bandId) cache.delete(bandId);
+  if (bandId) {
+    cache.delete(bandId);
+    reading.delete(bandId);
+  }
   window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
 };
 
@@ -90,6 +113,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   // The effect run this screen is on; 0 once it is gone (A7: no state, no live packs after that).
   const run = useRef(0);
   const runs = useRef(0);
+  const asks = useRef(0);
 
   const load = useCallback(
     async (force = false) => {
@@ -113,10 +137,10 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         setLoaded(true);
         return;
       }
-      const asked = accountEpoch();
-      const rows = await fetchOpenBandNotes(bandId!).catch(() => null);
-      if (rows && asked === accountEpoch()) cache.set(bandId!, { at: Date.now(), notes: rows });
-      if (!here()) return;
+      const asked = ++asks.current;
+      const rows = await readBand(bandId!);
+      // Overtaken by a later read: that one says it.
+      if (!here() || asked !== asks.current) return;
       if (rows) {
         setSaved(withOkHere(rows));
       } else if (!hit) {

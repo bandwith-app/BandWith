@@ -7,8 +7,8 @@
 --     band. The same two tables: event_id is empty, scope 'members', the people in rehearsal_note_assignees,
 --     who mark it practiced as they do today. Only an admin writes one, and never of a song that is only suggested.
 --     A rehearsal's note keeps its rehearsal, and an ask never gets one.
---  2. One ask a song for each person: a newer one takes the place of the one before, by when it was asked (asked_at,
---     never later than now): one that waited on a device with no signal, or is sent a second time, never comes
+--  2. One ask a song for each person: a newer one takes the place of the one before, by when it was asked. The app
+--     says how long ago (asked_ago, seconds), so a device whose clock is wrong asks at the right time. One that waited on a device with no signal, or is sent a second time, never comes
 --     back over a newer one, and tells nobody.
 --  3. They are told at once, one notice each, in their language, that opens the song. It is a 'song_updated' row,
 --     so the apps already out open the song too. Asked of a song just added, "New song" is not told to them as well (337).
@@ -27,7 +27,7 @@
 -- DROP TRIGGER IF EXISTS rehearsal_notes_song_gone ON public.rehearsal_notes;
 -- DROP FUNCTION IF EXISTS public.bw_trg_practice_asked(), public.bw_trg_note_kind_stays(), public.bw_trg_ask_song_gone(), public.bw_practice_text(text, text, jsonb);
 -- DELETE FROM public.rehearsal_notes WHERE event_id IS NULL;
--- ALTER TABLE public.rehearsal_notes DROP COLUMN IF EXISTS asked_at;
+-- ALTER TABLE public.rehearsal_notes DROP COLUMN IF EXISTS asked_ago;
 -- ALTER TABLE public.rehearsal_notes DROP CONSTRAINT IF EXISTS rehearsal_notes_ask_to_people;
 -- ALTER TABLE public.rehearsal_notes ALTER COLUMN event_id SET NOT NULL;
 -- DROP POLICY IF EXISTS rehearsal_notes_insert ON public.rehearsal_notes;
@@ -56,9 +56,9 @@ $guard$;
 ALTER TABLE public.rehearsal_notes ALTER COLUMN event_id DROP NOT NULL;
 ALTER TABLE public.rehearsal_notes DROP CONSTRAINT IF EXISTS rehearsal_notes_ask_to_people;
 ALTER TABLE public.rehearsal_notes ADD CONSTRAINT rehearsal_notes_ask_to_people CHECK (event_id IS NOT NULL OR (scope = 'members' AND session_id IS NULL AND status <> 'marked'));
-ALTER TABLE public.rehearsal_notes ADD COLUMN IF NOT EXISTS asked_at timestamptz;
-GRANT INSERT (asked_at) ON public.rehearsal_notes TO authenticated;
-COMMENT ON COLUMN public.rehearsal_notes.asked_at IS 'An ask to practice (370): when it was asked, on the device.';
+ALTER TABLE public.rehearsal_notes ADD COLUMN IF NOT EXISTS asked_ago integer;
+GRANT INSERT (asked_ago) ON public.rehearsal_notes TO authenticated;
+COMMENT ON COLUMN public.rehearsal_notes.asked_ago IS 'An ask to practice (370): seconds between asking and sending. created_at is when it was asked.';
 COMMENT ON COLUMN public.rehearsal_notes.event_id IS 'The rehearsal. Empty: an admin asked for the song from its own page (370).';
 
 -- ── Who writes one ──────────────────────────────────────────────────────────
@@ -94,8 +94,8 @@ RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public'
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    NEW.asked_at := CASE WHEN NEW.event_id IS NULL THEN least(coalesce(NEW.asked_at, now()), now()) END;
-    NEW.created_at := coalesce(NEW.asked_at, NEW.created_at);
+    NEW.asked_ago := CASE WHEN NEW.event_id IS NULL THEN greatest(coalesce(NEW.asked_ago, 0), 0) END;
+    NEW.created_at := NEW.created_at - make_interval(secs => coalesce(NEW.asked_ago, 0));
     RETURN NEW;
   END IF;
   IF (OLD.event_id IS NULL) <> (NEW.event_id IS NULL) THEN

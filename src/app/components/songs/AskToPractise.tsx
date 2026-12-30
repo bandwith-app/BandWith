@@ -12,7 +12,7 @@ import { instrumentText } from '@/lib/instruments';
 import { personName } from '@/lib/personName';
 import { showAppToast } from '@/lib/appToast';
 import { getBandMembersForChat } from '@/lib/services/bands';
-import { deleteNote, saveNote } from '@/lib/services/rehearsalNotes';
+import { saveNote } from '@/lib/services/rehearsalNotes';
 import { bandNotesChanged, useBandNotes } from '@/app/components/event/useBandNotes';
 import { isAsk, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { useOptionalBand } from '@/lib/BandContext';
@@ -101,12 +101,13 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       preset: words.trim() ? null : 'review', section: null, body: words.trim() || null, scope: 'members', status: 'open', markedAtS: null, createdBy: userId, okBy: null, okAt: null,
       createdAt: now.toISOString(), assignees: chosen.map((p) => ({ userId: p.id, practisedAt: null })),
     };
-    const { error, status } = await saveNote(note, [], { isNew: true }).catch((e: unknown) => ({ error: e, status: undefined }));
+    const { error, status, people: went } = await saveNote(note, [], { isNew: true }).catch((e: unknown): Awaited<ReturnType<typeof saveNote>> => ({ error: e }));
     setBusy(false);
-    const to = chosen.length === 1 ? personName(chosen[0], '') : null;
+    const got = went ? chosen.filter((p) => went.includes(p.id)) : chosen;
+    const to = got.length === 1 ? personName(got[0], '') : null;
     if (!error) {
       bandNotesChanged(song.band_id);
-      showAppToast(to ? t('Sent to {name}.', { name: to }) : t('Sent to {count} people.', { count: chosen.length }), 'success');
+      showAppToast(to ? t('Sent to {name}.', { name: to }) : t('Sent to {count} people.', { count: got.length }), 'success');
       onClose();
       return;
     }
@@ -117,8 +118,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       return;
     }
     showAppToast(userMessage(error, t('Not sent. Try again.')), 'error');
-    // Refused: maybe somebody picked is no longer in the band. Nothing half sent stays, and the people are read again.
-    void deleteNote(note.id).catch(() => undefined);
+    // Refused: maybe the people picked are no longer in the band. They are read again.
     void read().then((now) => {
       if (!now) return;
       setPeople(now);
