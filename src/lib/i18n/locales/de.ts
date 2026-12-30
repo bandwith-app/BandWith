@@ -8915,6 +8915,7 @@ const dict: Dictionary = {
   "Drums before bar 1": "Schlagzeug vor Takt 1",
   "The count shows the numbers, with no click over them.": "Beim Einzählen siehst du die Zahlen, ohne Klick darüber.",
   "Hold to change song": "Zum Songwechsel gedrückt halten",
+  "While a song plays, hold to change song, or pick it in the setlist.": "Während ein Song läuft, zum Wechseln gedrückt halten oder ihn in der Setlist wählen.",
   "Next|song": "Nächster",
   "Previous|song": "Voriger",
   "Play setlist": "Setlist spielen",

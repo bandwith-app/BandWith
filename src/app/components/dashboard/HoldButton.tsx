@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 
@@ -6,15 +7,15 @@ const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 /** Stop needs a hold this long (no song cut off by a stray tap on stage). */
 const HOLD_MS = 700;
 /**
- * A press no finger or mouse made: a screen reader or a switch pressing as a pointer does (no size, or a "mouse" with no
- * pressure). Not on Android for the first: some real touches there say no size.
+ * A press no finger, mouse or pen made: a screen reader or a switch pressing as a pointer of no kind and no size, or, in
+ * the Android app, as a "mouse" with no pressure (a browser may say no pressure for a real click: in doubt it is one, and
+ * no single real tap or click ever acts on what is held).
  */
 const virtualPress = (e: React.PointerEvent) => {
   const n = e.nativeEvent;
-  return (
-    (!/android/i.test(navigator.userAgent) && n.width === 0 && n.height === 0) ||
-    (n.width === 1 && n.height === 1 && n.pressure === 0 && n.detail === 0 && n.pointerType === 'mouse')
-  );
+  if (n.width === 0 && n.height === 0 && n.pointerType !== 'touch' && n.pointerType !== 'mouse' && n.pointerType !== 'pen') return true;
+  const androidApp = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+  return androidApp && n.width === 1 && n.height === 1 && n.pressure === 0 && n.detail === 0 && n.pointerType === 'mouse';
 };
 /** How long a button says how it works. */
 const TOLD_MS = 2000;
@@ -27,6 +28,8 @@ const TOLD_MS = 2000;
 export const HoldButton: React.FC<{
   label: string;
   hint?: string;
+  /** Said by a screen reader after the name, never shown. */
+  about?: string;
   onHold: () => void;
   /** Now a tap is enough. */
   tap?: boolean;
@@ -56,6 +59,7 @@ export const HoldButton: React.FC<{
 }> = ({
   label,
   hint,
+  about,
   onHold,
   disabled,
   children,
@@ -73,6 +77,7 @@ export const HoldButton: React.FC<{
   still,
   'data-count-stop': countStop,
 }) => {
+  const aboutId = useId();
   const timer = useRef<number | undefined>(undefined);
   /** When a finger or a mouse last pressed it: some browsers give the click of a tap `detail` 0 too. */
   const pressed = useRef(-Infinity);
@@ -146,6 +151,7 @@ export const HoldButton: React.FC<{
       style={style}
       data-count-stop={countStop}
       aria-label={hint ? `${label} · ${hint}` : label}
+      aria-describedby={about ? aboutId : undefined}
       title={hint}
       onClick={(e) => {
         if (virtual.current) {
@@ -193,6 +199,11 @@ export const HoldButton: React.FC<{
       onContextMenu={(e) => e.preventDefault()}
       className={cn('relative overflow-hidden touch-none', className, still && told && 'overflow-visible z-10 @max-[440px]:[.bw-large-text_&]:overflow-hidden @max-[440px]:[.bw-large-text_&]:z-auto')}
     >
+      {about && (
+        <span id={aboutId} className="sr-only">
+          {about}
+        </span>
+      )}
       <span className={cn('contents', still && told && 'hidden @max-[440px]:[.bw-large-text_&]:contents')}>{fill}</span>
       <span className={cn('relative flex items-center justify-center gap-2', still && told && 'static @max-[440px]:[.bw-large-text_&]:relative')}>
         {told ? (

@@ -7,6 +7,12 @@ import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-l
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/services/countsIn', () => ({ getCountsIn: vi.fn(async () => 'app'), setCountsIn: vi.fn(async () => ({ error: null })) }));
 
+const native = vi.hoisted(() => ({ android: false }));
+vi.mock('@capacitor/core', async (orig) => {
+  const real = await orig<typeof import('@capacitor/core')>();
+  return { ...real, Capacitor: { ...real.Capacitor, getPlatform: () => (native.android ? 'android' : 'web'), isNativePlatform: () => native.android, isPluginAvailable: () => false } };
+});
+
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { __resetCountsIn } from '../StageCountIn';
 
@@ -67,7 +73,7 @@ describe.each([['with Live v2’s bar', true], ['with the older footer', false]]
     press(next(), 100);
     expect(l.go).not.toHaveBeenCalled();
     expect(screen.getByText('Hold to change song')).toBeTruthy();
-    wait(4500);
+    wait(2500);
     expect(screen.queryByText('Hold to change song')).toBeNull();
     press(next(), 520);
     expect(l.go).toHaveBeenCalledTimes(1);
@@ -115,33 +121,74 @@ it('a screen reader (a click with no press), the keyboard and a pedal need no ho
   expect(l.go).toHaveBeenCalledTimes(3);
 });
 
-/** A screen reader or a switch pressing as a pointer: no size (iOS), or a "mouse" with no pressure (Android). */
-it.each([
-  ['with no size', { width: 0, height: 0 }],
-  ['as a mouse with no pressure', { width: 1, height: 1, pressure: 0, pointerType: 'mouse' }],
-])('a screen reader that presses %s changes song', (_how, shape) => {
-  const l = playing();
-  stage(l);
-  const button = next();
+/** An event of a pointer, with what the browser says of it. */
+const pointer = (el: HTMLElement, shape: Record<string, unknown>) => {
   for (const kind of ['pointerDown', 'pointerUp'] as const) {
-    const e = createEvent[kind](button, { pointerId: 1 });
-    for (const [k, v] of Object.entries(shape)) Object.defineProperty(e, k, { value: v });
-    Object.defineProperty(e, 'detail', { value: 0 });
-    fireEvent(button, e);
+    const e = createEvent[kind](el, { pointerId: 1 });
+    for (const [k, v] of Object.entries({ detail: 0, ...shape })) Object.defineProperty(e, k, { value: v });
+    fireEvent(el, e);
   }
-  fireEvent.click(button, { detail: 1 });
-  expect(l.go).toHaveBeenCalledTimes(1);
+  fireEvent.click(el, { detail: 1 });
+};
+const weak = { width: 1, height: 1, pressure: 0, pointerType: 'mouse' };
+
+describe('who presses is told apart, and in doubt it is a real tap', () => {
+  afterEach(() => void (native.android = false));
+
+  it('a real mouse click the browser says no pressure for (Safari): nothing changes, nothing stops', () => {
+    const l = playing({ playhead: { state: { seq: 1, from: 'me', songId: 'r2', on: true, bpm: 99, speed: 1, bar: 0, hold: null, startAt: performance.timeOrigin + performance.now() }, mine: true, offset: 0, set: vi.fn(), clientId: 'me' } });
+    stage(l);
+    pointer(next(), weak);
+    pointer(screen.getByRole('button', { name: /^Stop/ }), weak);
+    expect(l.go).not.toHaveBeenCalled();
+    expect(l.playhead!.set).not.toHaveBeenCalled();
+  });
+
+  it.each(['touch', 'mouse', 'pen'])('a %s press that says no size is a press like any other', (pointerType) => {
+    const l = playing();
+    stage(l);
+    pointer(next(), { width: 0, height: 0, pressure: 0, pointerType });
+    expect(l.go).not.toHaveBeenCalled();
+  });
+
+  it('a screen reader that presses with a pointer of no kind and no size changes song', () => {
+    const l = playing();
+    stage(l);
+    pointer(next(), { width: 0, height: 0, pressure: 0, pointerType: '' });
+    expect(l.go).toHaveBeenCalledTimes(1);
+  });
+
+  it('TalkBack in the Android app, a “mouse” with no pressure, changes song', () => {
+    native.android = true;
+    const l = playing();
+    stage(l);
+    pointer(next(), weak);
+    expect(l.go).toHaveBeenCalledTimes(1);
+  });
 });
 
-it.each([['Live v2’s bar', true], ['the older footer', false]])('a press that can’t be told from a tap: the words are a button that changes song with one tap (%s)', (_bar, v2) => {
+it.each([['Live v2’s bar', true], ['the older footer', false]])('the words over the bar are words only: a tap aimed there changes nothing (%s)', (_bar, v2) => {
   const l = playing({ v2 });
   stage(l);
   press(prev(), 80);
-  const words = screen.getByRole('button', { name: 'Hold to change song · Previous song' });
-  fireEvent.click(words, { detail: 1 });
-  expect(l.go).toHaveBeenCalledTimes(1);
-  expect(l.go).toHaveBeenCalledWith(-1);
-  expect(screen.queryByText('Hold to change song')).toBeNull();
+  fireEvent.click(screen.getByText('Hold to change song'), { detail: 1 });
+  expect(l.go).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: /^Hold to change song/ })).toBeNull();
+});
+
+it.each([
+  ['the leader', {}],
+  ['a member', { isLeader: false, canReorder: false, following: true }],
+])('who can’t hold has the setlist: told so, and %s picks a song there with one tap while it plays', (_who, over) => {
+  const l = playing({ ...over, click: { ...click('r2'), mine: !('isLeader' in over) } });
+  stage(l);
+  const about = document.getElementById(next().getAttribute('aria-describedby')!);
+  expect(about?.textContent).toBe('While a song plays, hold to change song, or pick it in the setlist.');
+  fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }), { detail: 1 });
+  fireEvent.click(screen.getAllByText('Jersey Rain')[0].closest('button')!, { detail: 1 });
+  // (For a member the same call is a look of their own: useStageLive.)
+  expect(l.select).toHaveBeenCalledWith(2);
+  expect(l.go).not.toHaveBeenCalled();
 });
 
 it('a member’s own beat light holds nothing: the band plays nothing', () => {
