@@ -32,7 +32,7 @@ import { placeText, useFollowFrame, statusText, type FollowTempo } from './Stage
 import { AllSongsRow } from '@/app/components/livelock/LiveLockBits';
 import { CountOnTitle, LiveStatus, type StripStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
-import { ArtistKey, useStartCue, type CrewMember } from './StageSetlist';
+import { lastOf, ArtistKey, useStartCue, type CrewMember } from './StageSetlist';
 import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -224,7 +224,7 @@ export const NextSongCue: React.FC<{
   if (!line?.next || !next) return null;
   const num = liveNumber(next, line.next.index);
   // The break is here: said before what comes after it.
-  const ends = line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : '';
+  const ends = line.ends ? `${lastOf(t, line.ends, songs[index])} · ` : '';
   if (cue?.mine) {
     return (
       <div data-v2-cue data-cue-mine role="status" className={cn('rounded-[20px] px-5 py-3 text-black', className)} style={{ backgroundColor: accent }}>
@@ -310,7 +310,7 @@ export const StageV2TitleRow: React.FC<{
             aria-label={t('{where} {title}. {next}. Open the setlist', {
               where: song.spare ? t('Spares') : `${liveNumber(song, index)}/${String(inSetCount(songs)).padStart(2, '0')}`,
               title: facts?.setKey ? `${song.title}, ${facts.setKey}` : song.title,
-              next: [line?.ends && t('Last of set {n}', { n: line.ends }), next ? t('Next: {title}', { title: next.title }) : t('Last song')].filter(Boolean).join('. '),
+              next: [line?.ends && lastOf(t, line.ends, songs[index]), next ? t('Next: {title}', { title: next.title }) : t('Last song')].filter(Boolean).join('. '),
             })}
             className="shrink-0 before:absolute before:inset-0 before:content-['']"
           >
@@ -324,7 +324,7 @@ export const StageV2TitleRow: React.FC<{
             {facts.shown}
           </span>
         )}
-        <LiveStatus text={offline ?? status?.text ?? (removed && mode !== 'peeking' ? t('Removed from the setlist') : roleChip(mode, leader, t))} offline={!!offline} lit={status ? status.lit : lit} accent={accent} room={t('Offline · band via Bluetooth')} start className="min-h-9" />
+        <LiveStatus text={offline ?? status?.text ?? (removed && mode !== 'peeking' ? t('Removed from the setlist') : roleChip(mode, leader, t))} offline={!!offline} lit={status ? status.lit : lit} accent={accent} room={t('Offline · Bluetooth')} start className="min-h-9" />
         <span role="status" className="sr-only">{offline ?? ''}</span>
         {mode === 'peeking' && onStay && (
           <button

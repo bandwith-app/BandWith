@@ -117,8 +117,33 @@ it('a screen reader (a click with no press), the keyboard and a pedal need no ho
   expect(fireEvent.keyDown(next(), { key: 'Enter' })).toBe(true);
   fireEvent.click(next(), { detail: 0 });
   expect(l.go).toHaveBeenCalledTimes(2);
+  // A pedal moves the band from a song that runs only when held.
   fireEvent.keyDown(window, { key: 'ArrowRight' });
-  expect(l.go).toHaveBeenCalledTimes(3);
+  fireEvent.keyUp(window, { key: 'ArrowRight' });
+  wait(1000);
+  expect(l.go).toHaveBeenCalledTimes(2);
+});
+
+it('a pedal in the last section: one press changes nothing while the song runs; held, by its repeat or 700 ms down, once', () => {
+  const l = playing();
+  stage(l);
+  const press = (key: string, repeat = false) => fireEvent.keyDown(window, { key, repeat });
+  const release = (key: string) => fireEvent.keyUp(window, { key });
+  press('PageDown');
+  release('PageDown');
+  wait(1000);
+  expect(l.go).not.toHaveBeenCalled();
+  press('PageDown');
+  wait(690);
+  expect(l.go).not.toHaveBeenCalled();
+  wait(20);
+  expect(l.go).toHaveBeenCalledTimes(1);
+  // Still down: nothing more, however long the pedal repeats.
+  press('PageDown', true);
+  press('PageDown', true);
+  wait(2000);
+  expect(l.go).toHaveBeenCalledTimes(1);
+  release('PageDown');
 });
 
 /** An event of a pointer, with what the browser says of it. */

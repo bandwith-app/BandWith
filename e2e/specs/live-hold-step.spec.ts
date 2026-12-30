@@ -132,6 +132,15 @@ test('larger text: the bar with the beat light and the hint keep their words who
   await play(app);
   // Until the member's phone knows the song plays, a tap there still steps.
   await expect(next(app, phone)).toHaveAccessibleDescription(app.t('While a song plays, hold to change song, or pick it in the setlist.'));
+  // Past the count-in and its card, the beats go by without the whole page being sized again: busy with that at
+  // every beat, a slow machine never took the tap.
+  await phone.waitForTimeout(5000);
+  expect(await phone.evaluate(() => new Promise<number>((done) => {
+    let passes = 0;
+    const seen = new MutationObserver((changes) => changes.length > 200 && passes++); // the whole page at once
+    seen.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
+    setTimeout(() => { seen.disconnect(); done(passes); }, 3000);
+  }))).toBeLessThanOrEqual(1); // (once, when something new comes on the page: "Up next")
   await next(app, phone).click();
   await expect(hint(app, phone)).toBeVisible();
   await shot(app, phone, 'large-hint');

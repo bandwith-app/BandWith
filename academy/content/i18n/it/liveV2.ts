@@ -25,7 +25,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
           "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**; in prova, **Esci dalla prova**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
-          "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
+          "Senza internet, un’etichetta dice **Offline**, **Offline · Bluetooth**, oppure “Offline · …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
         ],
       },
       {
@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Ripeti**, accanto a **Tap tempo**, ripete la sezione in corso (un vamp, un assolo) finché non tocchi **Lascia**. Mentre si ripete, **Lascia** è anche sopra il brano.",
           "Su una corona il brano ti aspetta: tocca **Prosegui** sopra il brano.",
-          "Con un pedale, mentre la band suona il brano, una pressione porta tutti alla sezione successiva o precedente, a tempo.",
+          "Con un pedale, mentre la band suona il brano, una pressione porta tutti alla sezione successiva o precedente, a tempo. Nella prima e nell’ultima sezione, tienilo premuto per andare al brano prima o dopo.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Tocca **Avanti** o **Indietro** in basso.",
           "Scorri il brano di lato: verso sinistra per il brano successivo, verso destra per il precedente.",
-          "Premi un pedale voltapagine o un tasto: → e Pag giù vanno al brano successivo, ← e Pag su al precedente, in ogni vista. Su uno spartito con le pagine ferme voltano prima le sue pagine.",
+          "Premi un pedale voltapagine o un tasto: → e Pag giù vanno al brano successivo, ← e Pag su al precedente, in ogni vista. Su uno spartito con le pagine ferme voltano prima le sue pagine. Mentre un brano suona, chi guida lo tiene premuto: una sola pressione non cambia mai brano.",
           "Tocca la striscia e scegli un brano dalla scaletta.",
         ],
       },

@@ -89,7 +89,7 @@ test('a member with no signal: one truth on the screen, and it follows again by 
   await context.setOffline(true);
   await state(other, 'cut');
   await expect(transport(other)).toContainText(app.t('No signal'));
-  await expect(other.getByText(app.t('Offline · not following')).filter({ visible: true }).first()).toBeVisible();
+  await expect(other.getByText(app.t('Offline · alone')).filter({ visible: true }).first()).toBeVisible();
   await context.setOffline(false);
   await state(other, 'following');
 });

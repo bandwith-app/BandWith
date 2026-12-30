@@ -1147,7 +1147,7 @@ const music: AreaText = {
             "Quando você toca em **Tocar** na página da música, a parte tocada acende e a página vai até ela.",
             "Com dois dedos você aumenta as páginas.",
             "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
-            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, a tela vai para a próxima música.",
+            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, a tela vai para a próxima música. Enquanto a música toca, quem conduz mantém o pedal pisado para mudar de música.",
             "Em um PDF, **Abrir PDF** abre o arquivo fora da página.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
             "Embaixo ficam **Anterior**, **Próximo** e, entre eles, um botão que muda conforme a sua função. O admin que conduz vê **Play** (no ensaio, depois **Pausar**), ou **Você conduz** numa música sem BPM, sempre com **Parar** ao lado. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "A faixa tem dois botões redondos: **Opções**, com tudo o que você não precisa a cada tempo, e X (**Sair do Live**, ou **Sair do ensaio**).",
-            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção.",
+            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção. Para ir a outra música com o pedal enquanto esta toca, mantenha-o pisado: uma só pisada nunca faz isso.",
           ],
         },
         {
@@ -2346,7 +2346,7 @@ const music: AreaText = {
           title: "No palco sem sinal",
           items: [
             "Abra o show ou o ensaio como sempre e toque em **Live** (num ensaio, **Ensaiar**) na página dele, ou no Início no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
-            "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
+            "Uma etiqueta no alto diz **Offline · …**, com a hora em que a cópia foi salva.",
             "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o app o monta com as músicas da banda guardadas no dispositivo, com letras e acordes. Suas notas e arquivos não estão nessa cópia.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
             "As notas e mudanças que você faz esperam no seu dispositivo e saem quando o sinal voltar: veja [[changes-without-signal]].",
@@ -2477,7 +2477,7 @@ const music: AreaText = {
           items: [
             "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Enquanto você toca, ela não aparece nem some, para nada se mexer: fica por cima da música só se já estava lá ao abrir. Se o sinal cair no meio do show, a tela avisa com a própria etiqueta.",
             "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
-            "Uma etiqueta conta só a parte do palco e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. Na tela da música a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
+            "Uma etiqueta conta só a parte do palco e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. Na tela da música a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste dispositivo** e depois **Salvo** quando chega à setlist da banda.",
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, sem nada para tocar, depois **Online de novo · tudo em dia**, e a etiqueta some. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
             "Se algo não sai, a barra diz **Ainda não enviado: 1 alteração**. Toque em **Enviar agora** para tentar de novo na hora (envia os dois tipos), ou no texto para ver a lista. Se você já estava online, a barra aparece depois de meio minuto. Se outra pessoa mudou a mesma coisa nesse meio-tempo, você escolhe: **Excluir mesmo assim** ou **Cancelar mesmo assim** para um show, **Usar o meu** ou **Manter a deles** para uma despesa.",

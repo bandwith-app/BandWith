@@ -25,7 +25,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**; bei einer Probe **Probe verlassen**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
-          "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
+          "Ohne Internet steht dort **Offline**, **Offline · Bluetooth** oder „Offline · …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
         ],
       },
       {
@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Wiederholen**, neben **Tap Tempo**, wiederholt den laufenden Teil (ein Vamp, ein Solo), bis du auf **Loslassen** tippst. Während er sich wiederholt, steht **Loslassen** auch über dem Song.",
           "Bei einer Fermate wartet der Song auf dich: Tippe über dem Song auf **Weiter**.",
-          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag.",
+          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag. Im ersten und im letzten Teil hältst du es gedrückt, um zum Song davor oder danach zu gehen.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Tippe unten auf **Weiter** oder **Zurück**.",
           "Wische den Song zur Seite: nach links für den nächsten Song, nach rechts für den vorigen.",
-          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um.",
+          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um. Während ein Song läuft, hält die Person, die führt, gedrückt: Ein einzelner Tritt wechselt nie den Song.",
           "Tippe auf die Leiste und wähle einen Song aus der Setlist.",
         ],
       },

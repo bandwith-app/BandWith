@@ -1119,7 +1119,7 @@ const music: AreaText = {
             "Cuando tocas **Tocar** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente.",
+            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente. Mientras la canción suena, quien dirige mantiene pisado el pedal para cambiar de canción.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },
@@ -1595,7 +1595,7 @@ const music: AreaText = {
             "La canción ocupa el centro, en la vista que hayas elegido. Sigue a la banda cuando cambia la canción.",
             "Abajo están **Anterior**, **Siguiente** y, entre los dos, un botón que cambia según tu rol. El admin que dirige ve **Play** (en un ensayo, luego **Pausa**), o **Diriges tú** en una canción sin BPM, siempre con **Detener** al lado. Un miembro ve **Siguiendo**, **Volver ya** o **Seguir**.",
             "En la franja hay dos botones redondos: **Opciones**, con todo lo que no necesitas en cada pulso, y X (**Salir de Live**, o **Salir del ensayo**).",
-            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones.",
+            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones. Para pasar a otra canción con el pedal mientras esta suena, mantenlo pisado: una sola pulsación nunca lo hace.",
           ],
         },
         {
@@ -2278,7 +2278,7 @@ const music: AreaText = {
           title: "En el escenario sin señal",
           items: [
             "Abre el concierto o el ensayo como siempre y toca **Live** (en un ensayo, **Ensayar**) en su página, o en Inicio el día del evento. Se abre desde la copia de tu dispositivo.",
-            "Una etiqueta arriba dice **Sin conexión · contenido de …**, con la hora en que se guardó la copia.",
+            "Una etiqueta arriba dice **Sin red · …**, con la hora en que se guardó la copia.",
             "En las apps de móvil y tablet también funciona un concierto que nunca abriste: la app lo arma con las canciones de la banda guardadas en tu dispositivo, con letras y acordes. Tus notas y archivos no están en esa copia.",
             "Los cambios de canción del líder te siguen llegando por Bluetooth: consulta [[stage-bluetooth-sync]].",
             "Las notas y los cambios que haces esperan en tu dispositivo y se envían cuando vuelve la señal: consulta [[changes-without-signal]].",
@@ -2409,7 +2409,7 @@ const music: AreaText = {
           items: [
             "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Mientras tocas ni aparece ni desaparece, para que nada se mueva: está encima de la canción solo si ya estaba al abrirla. Si se va la señal en pleno concierto, la pantalla lo dice con su propia etiqueta.",
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
-            "Una etiqueta cuenta solo la parte de escenario y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En la pantalla de la canción la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
+            "Una etiqueta cuenta solo la parte de escenario y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En la pantalla de la canción la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin red · …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",
             "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios**, sin nada que tocar, y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
             "Si algo no sale, la barra dice **Aún sin enviar: 1 cambio**. Toca **Enviar ahora** para probar otra vez al momento (envía los dos tipos), o el texto para ver la lista. Si ya tenías conexión, la barra aparece pasado medio minuto. Si alguien cambió lo mismo mientras tanto, eliges tú: **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto, **Usar el mío** o **Quedarme con el suyo** para un gasto.",

@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Quando tocchi **Suona** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
-            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, si passa al brano successivo.",
+            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, si passa al brano successivo. Mentre il brano suona, chi guida tiene premuto il pedale per cambiare brano.",
             "Per un PDF, **Apri PDF** apre il file fuori dalla pagina.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
             "In basso ci sono **Indietro**, **Avanti** e, in mezzo, un pulsante che cambia secondo il tuo ruolo. L’admin che guida vede **Play** (in prova, poi **Pausa**), oppure **Guidi tu** su un brano senza BPM, con **Stop** sempre accanto. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
             "Sulla striscia ci sono due pulsanti rotondi: **Opzioni**, con tutto quello che non ti serve a ogni battuta, e X (**Esci da Live**, o **Esci dalla prova**).",
-            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte.",
+            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte. Per passare a un altro brano con il pedale mentre questo suona, tienilo premuto: una sola pressione non lo fa mai.",
           ],
         },
         {
@@ -2350,7 +2350,7 @@ const music: AreaText = {
           title: "Sul palco senza campo",
           items: [
             "Apri il gig come sempre e tocca **Live** nella sua pagina, o nella Home il giorno dell’evento (in prova il pulsante è **In prova**). Si apre dalla copia sul tuo dispositivo.",
-            "Un’etichetta in alto dice **Offline · contenuti di …**, con l’ora in cui la copia è stata salvata.",
+            "Un’etichetta in alto dice **Offline · …**, con l’ora in cui la copia è stata salvata.",
             "Nelle app per telefono e tablet funziona anche un gig che non hai mai aperto: Live lo compone dai brani della band salvati sul dispositivo, con testi e accordi. Le tue note e i tuoi file non ci sono in quella copia.",
             "I cambi di brano del leader ti arrivano comunque via Bluetooth: vedi [[stage-bluetooth-sync]].",
             "Le note e le modifiche che fai aspettano sul dispositivo e partono quando torna il campo: vedi [[changes-without-signal]].",
@@ -2481,7 +2481,7 @@ const music: AreaText = {
           items: [
             "Una barra in alto conta tutto ciò che aspetta su questo dispositivo, per esempio **Sei offline · 2 modifiche in attesa di segnale** (con una sola, **Sei offline · 1 modifica in attesa di segnale**). Se non c’è niente in attesa dice quando l’app si è aggiornata l’ultima volta, per esempio “Offline · aggiornato 19:05”, oppure **Sei offline · vedi la copia salvata** quando non lo sa. Mentre suoni non compare e non sparisce, così niente si muove: è sopra la schermata del brano solo se c’era già quando l’hai aperta. Se il segnale cade a metà brano, la schermata lo dice con la sua etichetta.",
             "La barra conta queste modifiche insieme a gig e prove creati o modificati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
-            "Un’etichetta conta solo quello che è stato fatto nella schermata del brano, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. Nella schermata del brano l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
+            "Un’etichetta conta solo quello che è stato fatto nella schermata del brano, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. Nella schermata del brano l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo dispositivo**, poi **Salvato** quando arriva alla scaletta della band.",
             "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, senza niente da toccare, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
             "Se qualcosa non parte, la barra dice **Non ancora inviato: 1 modifica**. Tocca **Invia ora** per riprovare subito (invia entrambi i tipi), o le parole per vedere l’elenco. Se eri già online, la barra compare dopo mezzo minuto. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",

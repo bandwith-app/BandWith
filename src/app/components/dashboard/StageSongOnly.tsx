@@ -7,6 +7,7 @@ import { useFoldPanes } from '@/lib/deviceRegions';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { sheetOverLive } from '@/lib/swipeNav';
+import { pedalHolds } from './useSwipeNav';
 import type { SongContent, SongView } from '@/lib/songFormat';
 import { StepButton, StepHint, useStepHint } from './StageStep';
 import { cn } from '@/app/components/ui/utils';
@@ -41,6 +42,8 @@ export const StageSongOnly: React.FC<{
   onStep: (delta: number) => void;
   /** A song plays: Prev and Next are held. */
   held?: boolean;
+  /** This phone moves the band: a pedal holds too. */
+  leads?: boolean;
   /** The click button (StageClickButton), between Prev and Next; absent without a synced click. */
   click?: React.ReactNode;
   /** The click's glow, drawn above the song. */
@@ -51,7 +54,7 @@ export const StageSongOnly: React.FC<{
   undo?: React.ReactNode;
   /** Follow the tempo (StageFollow): the one line above the song and the lit bar / line. */
   follow?: FollowTempo;
-}> = ({ title, index, count, spare, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
+}> = ({ title, index, count, spare, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, leads = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
   const lockOk = useLockOk();
   const t = useT();
   const stepHint = useStepHint(held);
@@ -65,21 +68,35 @@ export const StageSongOnly: React.FC<{
   step.current = onStep;
   const can = useRef({ canPrev, canNext });
   can.current = { canPrev, canNext };
+  const tell = useRef(stepHint.tell);
+  tell.current = stepHint.tell;
+  const runs = useRef(held && leads);
+  runs.current = held && leads;
   useEffect(() => {
+    const holds = pedalHolds();
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
       if (sheetOverLive()) return;
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
-        e.preventDefault();
-        if (can.current.canNext) step.current(1);
-      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
-        e.preventDefault();
-        if (can.current.canPrev) step.current(-1);
-      }
+      const d = e.key === 'ArrowRight' || e.key === 'PageDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'PageUp' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      if (!(d === 1 ? can.current.canNext : can.current.canPrev)) return;
+      // While the song runs, held, as the finger on Next.
+      holds.down(e, () => {
+        if (!runs.current) return step.current(d);
+        tell.current();
+        return () => step.current(d);
+      });
     };
+    const onUp = (e: KeyboardEvent) => holds.up(e.key);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      holds.up();
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onUp);
+    };
   }, []);
 
   // Two panes at a vertical fold: the wider one (the other side has the system column).

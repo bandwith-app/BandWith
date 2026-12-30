@@ -23,6 +23,7 @@
  *
  * Pure: no React.
  */
+import { sectionLabel } from './songFormat';
 import type { Timeline } from './playhead';
 import { audioKey } from './tempoMap';
 
@@ -153,9 +154,9 @@ export function arrangementOf(order: number[], sections: Section[]): Arrangement
   return entries.length ? { v: 1, order: entries.map((at) => ({ at, label: sections[at].label })) } : null;
 }
 
-/** "Verse · Chorus · Solo · Chorus". */
-export function arrangementWords(order: number[], sections: Section[]): string {
-  return order.map((k) => sections[k]?.label || '—').join(' · ');
+/** "Verse · Chorus · Solo · Chorus", in the words the song page uses; a name the band made up stays as typed. */
+export function arrangementWords(order: number[], sections: Section[], t: Parameters<typeof sectionLabel>[1]): string {
+  return order.map((k) => (sections[k]?.label ? sectionLabel(sections[k].label!, t) : '—')).join(' · ');
 }
 
 /**

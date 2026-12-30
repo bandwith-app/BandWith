@@ -2369,10 +2369,30 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [stageDate, setStageDate] = useState<string | null>(null);
   const stageIsFor = (e: { eventId?: string; date?: string } | null) =>
     !!stageOnOpen && e?.eventId === stageOnOpen && (!stageDate || occurrenceDate(e.date) === stageDate);
+  // Live opened from there, not from the gig's page: leaving Live goes back to what was open (Home, or another gig).
+  const liveFrom = useRef<{ eventId: string; was: string | null; there: boolean } | null>(null);
+  const openNowRef = useRef<string | null>(null);
+  openNowRef.current = selectedEvent?.eventId ?? null;
+  // The gig's page came and was left some other way: nothing to go back for.
+  useEffect(() => {
+    const from = liveFrom.current;
+    if (!from) return;
+    if (selectedEvent?.eventId === from.eventId) from.there = true;
+    else if (from.there) liveFrom.current = null;
+  }, [selectedEvent?.eventId]);
+  const leftLive = (eventId?: string) => {
+    const from = liveFrom.current;
+    liveFrom.current = null;
+    if (!from || from.eventId !== eventId) return;
+    if (from.was === null) closeSelectedEventRef.current();
+    else if (from.was !== eventId) void navigateToEvent(from.was);
+  };
   const handleGoLive = useCallback((eventDbId: string, date?: string) => {
+    const was = openNowRef.current;
     setStageDate(date ?? null);
     setStageOnOpen(eventDbId);
     void navigateToEvent(eventDbId, date);
+    liveFrom.current = { eventId: eventDbId, was, there: was === eventDbId };
     // Not opened after all (deleted, hidden): don't start the next visit in Stage mode.
     window.setTimeout(() => setStageOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
@@ -8714,6 +8734,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               : {})}
             membersOpen={showBandMembers}
             startInStage={stageIsFor(selectedEvent)}
+            onLiveClosed={() => leftLive(selectedEvent.eventId)}
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}

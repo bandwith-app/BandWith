@@ -42,6 +42,9 @@ async function reopenOffline(app: App) {
   await intoLive(app);
 }
 
+/** Live's own tag for the kept songs: "Offline · 6:02 PM" (the date in the title line is not it). */
+const savedTag = (app: App) => new RegExp(app.t('Offline · {time}').replace('{time}', '\\d{1,2}:\\d{2}'));
+
 for (const role of ['admin', 'member'] as const) {
   test.describe(`Stage offline as ${role}`, () => {
     test.use({ role });
@@ -67,9 +70,9 @@ for (const role of ['admin', 'member'] as const) {
       // The kept songs, not "the setlist couldn't be loaded".
       await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toHaveCount(0);
       // One offline message on stage (audit 12-15 C-13): the app's bar, in Live's dark look; Live's
-      // own "Offline · content from" tag steps aside while the bar says it.
+      // own "Offline ·" tag steps aside while the bar says it.
       await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing saved info') }).first()).toBeVisible();
-      await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
+      await expect(stage.getByText(savedTag(app))).toHaveCount(0);
       // And the whole setlist, one tap away.
       await openSetlistView(app);
       await expect(stage.getByText('September', { exact: false }).filter({ visible: true }).first()).toBeVisible();
@@ -88,7 +91,7 @@ test.describe('Stage offline without a pack', () => {
     await app.settle();
     const stage = app.page.getByRole('dialog', { name: stageName(app, SEED.wedding) });
     await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();
-    await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
+    await expect(stage.getByText(savedTag(app))).toHaveCount(0);
     await context.setOffline(false);
   });
 });

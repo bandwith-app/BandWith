@@ -1150,7 +1150,7 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, the screen goes to the next song.",
+            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, the screen goes to the next song. While the song plays, whoever leads keeps the pedal down to change song.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },
@@ -1659,7 +1659,7 @@ const music: AreaModule = {
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
             "At the bottom are **Prev**, **Next** and, between them, a button that changes with your role. The admin who leads sees **Play** (in a rehearsal, then **Pause**), or **Leading** on a song with no BPM, with **Stop** always beside it. A member sees **Following**, **Back now** or **Follow**.",
             "Two round buttons are on the strip: **Options**, with everything you don't need on every beat, and X (**Exit Live**, or **Exit rehearsal**).",
-            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.",
+            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead. To go to another song with a pedal while this one plays, keep it down: a single press never does.",
           ],
         },
         {
@@ -2351,7 +2351,7 @@ const music: AreaModule = {
           title: "On stage with no signal",
           items: [
             "Open the gig as usual and tap **Live** on its page, or on Home on the day (at a rehearsal the button is **Rehearse**). It opens from the copy on your device.",
-            "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
+            "A tag at the top says **Offline · …**, with the time the copy was saved.",
             "In the phone and tablet apps, a gig you never opened works too: Live builds it from the band’s songs kept on your device, with lyrics and chords. Your own notes and files aren’t in that copy.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
             "Notes and changes you make wait on your device and go out when the signal is back: see [[changes-without-signal]].",
@@ -2482,7 +2482,7 @@ const music: AreaModule = {
           items: [
             "A bar at the top counts everything that waits on this device, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing saved info** when it can't tell. While you play it never appears and nothing ever moves: it is over the song screen only if it was there when the screen opened. If the signal drops mid-song, the screen says so with its own tag.",
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
-            "A tag counts only what was done on the song screen, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. On the song screen the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
+            "A tag counts only what was done on the song screen, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. On the song screen the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this device**, then **Saved** once it reaches the band's setlist.",
             "When the signal is back, the bar says **Back online · sending 2 changes**, with nothing to tap, then **Back online · up to date**, and the tag goes away. A few seconds later the bar goes too, by itself; on the song screen it doesn’t show at all with the signal back. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
             "If something doesn’t go, the bar says **Not sent yet: 1 change**. Tap **Send now** to try again at once (it sends both kinds), or the words to see the list. If you were online all along, the bar comes after half a minute. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
@@ -2752,7 +2752,7 @@ const music: AreaModule = {
     },
     {
       id: "stage-offline-banner",
-      how: "As a member, open Rooftop Session with signal, turn the network off, tap Live, then Options › Add note: one on the whole song (Paper Boats) and a second one sent with Suggest to the band, so the line at the top says 2 changes waiting for signal and the tag Offline · content from ….",
+      how: "As a member, open Rooftop Session with signal, turn the network off, tap Live, then Options › Add note: one on the whole song (Paper Boats) and a second one sent with Suggest to the band, so the line at the top says 2 changes waiting for signal and the tag Offline · ….",
       role: "member",
       viewport: "phone",
     },

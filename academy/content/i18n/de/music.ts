@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Spielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht der Bildschirm zum nächsten Song.",
+            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht der Bildschirm zum nächsten Song. Während der Song läuft, hält die Person, die führt, das Pedal gedrückt, um den Song zu wechseln.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
             "Unten sitzen **Zurück**, **Weiter** und dazwischen eine Taste, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play** (in der Probe danach **Pause**) oder **Du leitest** bei einem Song ohne BPM, immer mit **Stopp** daneben. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "In der Leiste sind zwei runde Tasten: **Optionen**, mit allem, was du nicht bei jedem Schlag brauchst, und X (**Live beenden** oder **Probe verlassen**).",
-            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil.",
+            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil. Um während eines laufenden Songs mit dem Pedal zu einem anderen zu gehen, halte es gedrückt: Ein einzelner Tritt tut das nie.",
           ],
         },
         {
@@ -2329,7 +2329,7 @@ const music: AreaText = {
           title: "Auf der Bühne ohne Empfang",
           items: [
             "Öffne den Gig oder die Probe wie immer und tippe auf seiner Seite auf **Live** (bei einer Probe **Proben**), am Tag selbst auch auf Start. Er öffnet sich aus der Kopie auf deinem Gerät.",
-            "Ein Hinweis oben zeigt **Offline · Inhalte von …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
+            "Ein Hinweis oben zeigt **Offline · …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
             "In den Apps für Handy und Tablet klappt auch ein Gig, den du nie geöffnet hast: Live stellt ihn aus den auf deinem Gerät gespeicherten Songs der Band zusammen, mit Text und Akkorden. Deine eigenen Notizen und Dateien sind in dieser Kopie nicht dabei.",
             "Die Songwechsel des Leaders erreichen dich weiter per Bluetooth: siehe [[stage-bluetooth-sync]].",
             "Notizen und Änderungen, die du machst, warten auf deinem Gerät und gehen raus, sobald der Empfang zurück ist: siehe [[changes-without-signal]].",
@@ -2455,7 +2455,7 @@ const music: AreaText = {
           items: [
             "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · letzter geladener Stand**, wenn sie es nicht weiß. Auf dem Song-Bildschirm kommt und geht sie nicht, damit sich nichts bewegt, während du spielst: Über diesem Bildschirm steht sie nur, wenn sie schon beim Öffnen da war. Fällt das Netz mitten im Gig aus, sagt Live es mit seinem eigenen Hinweis.",
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
-            "Ein Hinweis zählt nur den Teil von Bühne und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. Auf dem Song-Bildschirm steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
+            "Ein Hinweis zählt nur den Teil von Bühne und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. Auf dem Song-Bildschirm steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Gerät gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, ohne dass du etwas tippen musst, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
             "Geht etwas nicht raus, zeigt die Leiste **Noch nicht gesendet: 1 Änderung**. Tippe auf **Jetzt senden**, um es sofort noch einmal zu versuchen (das sendet beide Arten), oder auf den Text, um die Liste zu sehen. Warst du schon online, kommt die Leiste nach einer halben Minute. Hat inzwischen jemand anders dasselbe geändert, entscheidest du: **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe.",

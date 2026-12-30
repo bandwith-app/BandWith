@@ -1145,7 +1145,7 @@ const music: AreaText = {
             "Quand tu touches **Jouer** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
-            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, l’écran passe au morceau suivant.",
+            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, l’écran passe au morceau suivant. Pendant que le morceau joue, la personne qui mène garde la pédale enfoncée pour changer de morceau.",
             "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
           ],
         },
@@ -1656,7 +1656,7 @@ const music: AreaText = {
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
             "En bas, il y a **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play** (en répétition, puis **Pause**), ou **Tu mènes** sur un morceau sans BPM, avec **Arrêter** toujours à côté. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
             "Le bandeau a deux boutons ronds : **Options**, avec tout ce dont tu n’as pas besoin à chaque temps, et X (**Quitter Live**, ou **Quitter la répétition**).",
-            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre.",
+            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre. Pour passer à un autre morceau avec la pédale pendant que celui-ci joue, garde-la enfoncée : un seul appui ne le fait jamais.",
           ],
         },
         {
@@ -2346,7 +2346,7 @@ const music: AreaText = {
           title: "Sur scène sans réseau",
           items: [
             "Ouvre le concert ou la répétition comme d’habitude et touche **Live** (à une répétition, **Répéter**) sur sa page, ou sur l’accueil le jour même. Il s’ouvre depuis la copie sur ton appareil.",
-            "Une étiquette en haut indique **Hors ligne · contenu de …**, avec l’heure à laquelle la copie a été enregistrée.",
+            "Une étiquette en haut indique **Hors ligne …**, avec l’heure à laquelle la copie a été enregistrée.",
             "Dans les apps téléphone et tablette, un concert jamais ouvert marche aussi : le Live le compose à partir des morceaux du groupe gardés sur ton appareil, avec paroles et accords. Tes notes et tes fichiers ne sont pas dans cette copie.",
             "Les changements de morceau du leader t’arrivent quand même en Bluetooth : voir [[stage-bluetooth-sync]].",
             "Les notes et les modifications que tu fais attendent sur ton appareil et partent au retour du réseau : voir [[changes-without-signal]].",
@@ -2477,7 +2477,7 @@ const music: AreaText = {
           items: [
             "Une barre en haut compte tout ce qui attend sur cet appareil, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · copie enregistrée** quand elle ne peut pas le dire. Sur l’écran du morceau, elle n’apparaît pas et ne disparaît pas, pour que rien ne bouge quand tu joues : elle est au-dessus de cet écran seulement si elle y était à l’ouverture. Si le réseau tombe en plein concert, le Live le dit avec sa propre étiquette.",
             "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
-            "Une étiquette ne compte que la partie scène et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Sur l’écran du morceau, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
+            "Une étiquette ne compte que la partie scène et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Sur l’écran du morceau, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Gardé sur cet appareil**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, sans rien à toucher, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
             "Si quelque chose ne part pas, la barre indique **Pas encore envoyé : 1 modification**. Touche **Envoyer maintenant** pour réessayer tout de suite (il envoie les deux types), ou le texte pour voir la liste. Si tu étais déjà en ligne, la barre arrive après une demi-minute. Si quelqu’un a changé la même chose entre-temps, tu choisis : **Supprimer quand même** ou **Annuler quand même** pour un concert, **Garder la mienne** ou **Garder le leur** pour une dépense.",

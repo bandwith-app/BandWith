@@ -134,7 +134,8 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next song
 
 const DOORS: [string, () => void][] = [
   ['Next', next],
-  ['a pedal', () => fireEvent.keyDown(document.body, { key: 'PageDown' })],
+  // (Held: from a song that runs, one press moves no band.)
+  ['a pedal', () => (fireEvent.keyDown(document.body, { key: 'PageDown' }), fireEvent.keyDown(document.body, { key: 'PageDown', repeat: true }), fireEvent.keyUp(document.body, { key: 'PageDown' }))],
 ];
 
 describe('a move by mistake, mid-song', () => {

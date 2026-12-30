@@ -325,7 +325,7 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     it('somebody follows by Bluetooth: they, and only they, are brought', () => {
       render(stage(regia(), cut({ v2: true, bluetooth: 'leading', bluetoothFollowers: 2 } as Partial<StageLiveControls>)));
       cueNext();
-      expect(heading()).toHaveTextContent('Offline · band via Bluetooth');
+      expect(heading()).toHaveTextContent('Offline · Bluetooth');
       expect(line()).toHaveTextContent('The band still sees Harbor Lights');
       expect(line()).toHaveTextContent('Play in sync brings only who follows you by Bluetooth.');
     });

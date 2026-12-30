@@ -6,6 +6,7 @@
  *
  * Every control is at least 56 px. Words on every button.
  */
+import { lastOf } from './StageSetlist';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
@@ -14,7 +15,7 @@ import { accidentals } from '@/lib/ireal';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText, NoteText } from '@/app/components/ui/Accidentals';
-import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, X } from '@/app/components/icons';
+import { ArrowLeft, Check, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -115,14 +116,14 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * 06/12 …" with Stay here; on your own: the "On your own" chip.
  */
 /**
- * Who leads, or "Offline" ("Offline · band via Bluetooth", "Offline · content from 21:40"), in the one place
+ * Who leads, or "Offline" ("Offline · Bluetooth", "Offline · 21:40"), in the one place
  * that is always there: when the signal drops only the words change, and the song under them stays where it is.
  */
 /** A phone, or the closed Duo, on its side: the song's name and the transport stand beside the music (StageMode's own grid). */
 export const useSideways = () => useMediaQuery('(max-height: 520px) and (min-width: 600px)');
 
 export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** With `room`: its words at the left of it, right after what comes before (else at the right edge). */ start?: boolean; /** Never cut: it wraps. */ whole?: boolean; /** The song's place, before the words: always whole, they show only where they fit whole too. */ where?: string }> = ({ text, offline, lit, accent, className, room, start, whole, where }) => {
-  // `start`: its words wrap in the room kept for them, so the row they are in never needs another line (iPad, 12-27: "Offline · content from 1:10 AM" moved the song 42 px).
+  // `start`: its words wrap in the room kept for them, so the row they are in never needs another line (iPad, 12-27: "Offline · 1:10 AM" moved the song 42 px).
   const wraps = whole || (!!room && start);
   const words = where ? (
     <>
@@ -254,7 +255,7 @@ export const StageV2Strip: React.FC<{
           aria-label={t('{where} {title}. {next}. Open the setlist', {
             where,
             title: facts?.setKey ? `${line.title}, ${facts.setKey}` : line.title,
-            next: [line.ends && t('Last of set {n}', { n: line.ends }), line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song')].filter(Boolean).join('. '),
+            next: [line.ends && lastOf(t, line.ends, songs[index]), line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song')].filter(Boolean).join('. '),
           })}
           aria-description={facts?.said}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
@@ -296,8 +297,23 @@ export const StageV2Strip: React.FC<{
                     {facts.shown}
                   </span>
                 )}
-                <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
+                {/* One line, the same height for every song: the next title may be cut, the words before it never. */}
+                <span data-v2-strip-next data-one-row className="flex [container-type:inline-size] items-center gap-1 min-w-0 max-w-full basis-full @min-[700px]:basis-0 @min-[700px]:grow">
+                  {line.ends ? (
+                    <>
+                      {/* Where the line is short of letters (larger text), "Next" is its arrow. */}
+                      <span className="shrink-0 whitespace-pre">
+                        {lastOf(t, line.ends, songs[index])}
+                        {line.next && <span className="@max-[20em]:hidden">{` · ${t('Next', { context: 'song' })} · `}</span>}
+                      </span>
+                      {line.next && <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[20em]:block" aria-hidden />}
+                    </>
+                  ) : line.next ? (
+                    <span className="shrink-0 whitespace-pre">{`${t('Next', { context: 'song' })} · `}</span>
+                  ) : (
+                    <span className="shrink-0">{t('Last song')}</span>
+                  )}
+                  {line.next && <span data-v2-next-title data-preview className="min-w-0 truncate">{line.next.title}</span>}
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>

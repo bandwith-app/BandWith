@@ -25,7 +25,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
           "À direita há dois botões redondos: **Opções** e X (**Sair do Live**; num ensaio, **Sair do ensaio**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
-          "Sem internet, uma etiqueta diz **Offline**, **Offline · banda via Bluetooth**, ou “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo.",
+          "Sem internet, uma etiqueta diz **Offline**, **Offline · Bluetooth**, ou “Offline · …” com a hora em que as músicas foram salvas no dispositivo.",
         ],
       },
       {
@@ -184,7 +184,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Repetir**, ao lado de **Tap tempo**, repete a seção que está tocando (um vamp, um solo) até você tocar em **Soltar**. Enquanto ela se repete, **Soltar** também fica sobre a música.",
           "Numa fermata a música espera por você: toque em **Continuar** sobre a música.",
-          "Com um pedal, enquanto a banda toca a música, uma pisada leva todos para a seção seguinte ou para a anterior, no tempo.",
+          "Com um pedal, enquanto a banda toca a música, uma pisada leva todos para a seção seguinte ou para a anterior, no tempo. Na primeira e na última seção, mantenha-o pisado para ir à música anterior ou seguinte.",
         ],
       },
     ],
@@ -289,7 +289,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toque em **Próximo** ou **Anterior** embaixo.",
           "Deslize a música para o lado: para a esquerda para a próxima música, para a direita para a anterior.",
-          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas.",
+          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas. Enquanto uma música toca, quem conduz o mantém pisado: uma só pisada nunca muda de música.",
           "Toque na faixa e escolha uma música da setlist.",
         ],
       },

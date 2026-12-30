@@ -193,6 +193,24 @@ describe('Song only (the clean full-screen song view)', () => {
   });
 });
 
+describe('a pedal on Song only, while the song runs', () => {
+  const running = { state: { v: 1, startAt: Date.now() - 1_000, bar: 0, bpm: 120, songId: 'a', on: true }, offset: 0, set: vi.fn() };
+  it('the leader holds it for another song', () => {
+    vi.useFakeTimers();
+    const controls = live({ isLeader: true, playhead: { ...running, state: { ...running.state, songId: songs[0].id } } as never });
+    openSong(controls);
+    fireEvent.click(fullScreenButton());
+    fireEvent.keyDown(window, { key: 'PageDown' });
+    fireEvent.keyUp(window, { key: 'PageDown' });
+    act(() => vi.advanceTimersByTime(1_000));
+    expect(controls.go).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'PageDown' });
+    act(() => vi.advanceTimersByTime(700));
+    expect(controls.go).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+});
+
 describe('Song view names', () => {
   const en = (k: string) => k;
   it('Lyrics · Lyrics & chords · Chord chart: "chords" alone never names the lyrics', () => {

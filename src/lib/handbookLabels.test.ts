@@ -70,7 +70,7 @@ const EXAMPLES = new Set<string>([
   'Moves from Set …', 'Remind from Jan 8', 'Reads charts, has own gear',
   "You're confirmed: {gig}", '{count} items need a look · check it before {gig}.', 'On Pro, paid by another admin.', 'Vote by Fri, Dec 11, 6 PM',
   'Stage plan.pptx is 8 MB. The limit is 5 MB.', 'Sent Nov 10 · not opened yet', 'Marked as signed Nov 20 · no signed copy yet',
-  'Enable Face ID?', 'Add songs to Set …', "Your answer is saved. Emma wasn't told yet.", 'D +2', '“Setlist updated · <gig>”', 'Offline · content from …', 'EVERY TUESDAY',
+  'Enable Face ID?', 'Add songs to Set …', "Your answer is saved. Emma wasn't told yet.", 'D +2', '“Setlist updated · <gig>”', 'EVERY TUESDAY',
   // ContractDocument puts the two together; AskDeputySheet has the word alone on its line.
   'Viewed Nov 14 · not signed yet', 'SMS',
   // The plus is the button's icon.
