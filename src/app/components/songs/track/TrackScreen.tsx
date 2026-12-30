@@ -22,6 +22,7 @@ import { sectionsNamed, TrackSections } from './TrackSections';
 import { TrackSound } from './TrackSound';
 import { TrackTempo } from './TrackTempo';
 import { TrackTimeline } from './TrackTimeline';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useTrack, type Track, type TrackArgs, type TrackTab } from './useTrack';
 
 export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onClose, ...args }) => {
@@ -34,9 +35,18 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
   const [confirmSheet, confirm] = useConfirm();
   const track = useTrack(args);
   const { plan, tab, ear, playing, busy, hasFile } = track;
+  // Taps not written down yet are lost by leaving: asked first.
+  const losesTaps = async () => !!ear?.at.length && !(await confirm({ title: t('Stop marking and lose your taps?'), confirmLabel: t('Stop marking'), cancelLabel: t('Keep tapping'), zIndex: 200 }));
+  // Another row of the list, a menu item or a notification: the same question, then all of it closes.
+  useUnsavedGuard(!!ear?.at.length, async (proceed, cancel) => {
+    if (await losesTaps()) return cancel();
+    track.stop();
+    track.setEar(null);
+    onClose();
+    proceed();
+  });
   const back = async () => {
-    // Taps not written down yet are lost by leaving: asked first.
-    if (ear?.at.length && !(await confirm({ title: t('Stop marking and lose your taps?'), confirmLabel: t('Stop marking'), cancelLabel: t('Keep tapping'), zIndex: 200 }))) return;
+    if (await losesTaps()) return;
     track.stop();
     if (ear) track.setEar(null);
     else onClose();

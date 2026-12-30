@@ -877,7 +877,7 @@ export const ChordEditor: React.FC = () => {
     }
     closeChordEditor();
   };
-  useLeavesWithList(!!id, closeChordEditor);
+  useLeavesWithList(!!id, closeChordEditor, { typed: true });
   useSystemBack(!!id, () => {
     // The chord picker for a word is the top layer: Back closes just that.
     if (placer.picking) {

@@ -334,7 +334,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
   const t = useT();
   const titleId = React.useId();
   const ref = React.useRef<HTMLDivElement | null>(null);
-  useLeavesWithList(open, onClose);
+  useLeavesWithList(open, onClose, { typed: true });
   useSystemBack(open, () => {
     onClose();
     return true;

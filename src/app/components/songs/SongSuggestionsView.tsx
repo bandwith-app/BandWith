@@ -377,7 +377,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     if (selected && detailLeave.current?.()) return;
     back();
   };
-  useLeavesWithList(shownNow, closeSongSuggestions);
+  useLeavesWithList(shownNow, closeSongSuggestions, { typed: true });
   useSystemBack(shownNow, () => {
     systemBack();
     return true;

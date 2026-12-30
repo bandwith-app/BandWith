@@ -698,7 +698,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useLayerFlag(nav, 'identity');
-  const [bandDetailsOpen, setBandDetailsOpen] = useBandDetailsPage(nav);
+  const [bandDetailsOpen, setBandDetailsOpen, bandDetailsKept] = useBandDetailsPage(nav);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
@@ -7668,6 +7668,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           isOpen={isIdentityOpen}
           onClose={() => runGuarded(closeIdentity)}
           editingBand={bandDetailsOpen}
+          bandDetailsKept={bandDetailsKept}
           onEditingBand={(on) => (on ? fromBand('band', () => setBandDetailsOpen(true)) : setBandDetailsOpen(false))}
           onOpenBandFiles={(id) => fromBand('files', () => openBandFiles(id))}
           onBandUpdated={() => {

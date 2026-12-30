@@ -1,67 +1,104 @@
 import { useEffect, useRef } from 'react';
-import { flushSync } from 'react-dom';
 import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
+import { placeOnScreen } from './useNav';
 
 /**
  * Two columns: a list, and ONE page beside it. The pages of the navigation model (navModel.ts) take each other's
  * place by themselves. A page that is not in it (the guide, the Terms, To practice, Band files, My money, a new
- * band) stood on over whatever was tapped next in the list: the row lit up and nothing else changed, or two rows
- * were lit (owner, Dec 29). Every such page calls this: a tap on something in the list closes it first, after
- * asking about what was typed in it, and then the tap does what it does.
+ * band) stood on in front of whatever was tapped next in the list: the row lit up and nothing else changed, or two
+ * rows were lit (owner, Dec 29). Every such page calls this.
  *
- * What only changes the list itself (a filter, the search, a tick) leaves it there; so does its own lit row
- * (`ownRow`: Band files, My money). A page that covers the one its list has lit (the guide over a song) leaves at a
- * tap on that row too. Another tab brings its own page beside it: it leaves, unless something is typed in it.
+ * It goes by what a tap DID, never by what was tapped: a tap outside the right column that brought another page
+ * beside the list (another place, a row newly lit, a new page drawn there) takes away what stood in front of it.
+ * A tap that opens nothing (Play, a tick, a filter, "…", a download, the player, a toast) leaves it. So does its own
+ * lit row (`ownRow`: Band files, My money); a page that covers the one its list has lit (the guide over a song)
+ * leaves at a tap on that row too, and the lit one is seen again.
  * On one column nothing beside it can be tapped, and this does nothing.
  */
-interface Open {
+interface Options {
+  /** Its row in the list is lit while it is open. */
+  ownRow?: boolean;
+  /** Something can be typed in it: asked about first, when the row that was tapped did not ask already. */
+  typed?: boolean;
+}
+interface Open extends Options {
   close: () => void;
-  ownRow: boolean;
 }
 const open = new Set<Open>();
 
-const KEEPS = ':disabled, [aria-disabled="true"], [role="switch"], [role="checkbox"], [role="radio"], [aria-pressed], [aria-expanded], [aria-haspopup]:not([aria-haspopup="dialog"]), [data-keeps-beside]';
+const PAGE = '.bw-pane-detail';
 const LIT = '[aria-current="true"], [aria-current="page"]';
-const NOT_LIST = '.bw-pane-detail, .bw-sheet, .bw-nav-bar, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+/** The menu has its own way of leaving (useCloseOnNavigate, the tabs). */
+const MENU = '.bw-nav-bar, .bw-duo-rail';
+/** What a tap opened over the page: a choice made in it counts as that tap. */
+const OVER = '.bw-sheet, [role="menu"], [role="listbox"], [role="dialog"]:not(.bw-pane-hub):not(.bw-hub-shell), [role="alertdialog"]';
+/** A page may be read first (a slow signal): how long a tap can still bring one. */
+const COMES_MS = 8000;
+const LOOK_MS = 80;
 
-/** The thing tapped, when it is in the list column and changes what stands beside it. */
-function tappedInList(target: EventTarget | null): HTMLElement | null {
-  if (!document.documentElement.hasAttribute('data-bw-two-pane') || !(target instanceof Element)) return null;
-  const el = target.closest<HTMLElement>('button, a[href], [role="button"], [role="link"], [role="tab"]');
-  if (!el || el.matches(KEEPS)) return null;
-  if (el.matches('[role="tab"]') && (el.getAttribute('aria-selected') === 'true' || hasUnsavedChanges())) return null;
-  // A page of the list column can be a dialog itself (Repertoire); one that opened over it is not the list.
-  const layer = el.closest(NOT_LIST);
-  return layer && !layer.matches('.bw-pane-hub, .bw-hub-shell') ? null : el;
+interface Seen {
+  place: string;
+  lit: Set<Element>;
+  pages: Set<Element>;
+}
+const look = (): Seen => ({
+  place: placeOnScreen(),
+  lit: new Set([...document.querySelectorAll(LIT)].filter((el) => !el.closest(`${PAGE}, ${MENU}`))),
+  pages: new Set(document.querySelectorAll(PAGE)),
+});
+const brought = (before: Seen, now: Seen) => now.place !== before.place || [...now.lit].some((el) => !before.lit.has(el)) || [...now.pages].some((el) => !before.pages.has(el));
+
+let timer = 0;
+const stop = () => {
+  window.clearTimeout(timer);
+  timer = 0;
+};
+
+function leave(pages: Open[]) {
+  for (const p of pages) {
+    if (!open.has(p)) continue;
+    // What the question let go has closed itself: closed here only if it is still there a moment later.
+    if (p.typed && hasUnsavedChanges()) runGuarded(() => window.setTimeout(() => open.has(p) && p.close(), 0));
+    else p.close();
+  }
 }
 
 function onClick(e: MouseEvent) {
-  const el = tappedInList(e.target);
-  if (!el) return;
-  const leaving = [...open].filter((p) => !(p.ownRow && el.matches(LIT)));
-  if (!leaving.length) return;
-  if (!hasUnsavedChanges()) return flushSync(() => leaving.forEach((p) => p.close()));
-  e.preventDefault();
-  e.stopPropagation();
-  runGuarded(() => {
-    // What was let go has closed itself: only what is still there is closed here, or it would ask again.
-    flushSync(() => {});
-    flushSync(() => leaving.filter((p) => open.has(p)).forEach((p) => p.close()));
-    el.click();
-  });
+  if (!(e.target instanceof Element)) return;
+  const over = e.target.closest(OVER);
+  if (over && !over.closest(PAGE)) return;
+  stop();
+  if (!document.documentElement.hasAttribute('data-bw-two-pane') || e.target.closest(`${PAGE}, ${MENU}`)) return;
+  const there = [...open];
+  const lit = e.target.closest(LIT);
+  const before = look();
+  const until = Date.now() + COMES_MS;
+  const check = () => {
+    timer = 0;
+    const left = there.filter((p) => open.has(p));
+    if (!left.length) return;
+    if (brought(before, look())) return leave(left);
+    if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
+  };
+  timer = window.setTimeout(() => {
+    if (lit) leave(there.filter((p) => !p.ownRow));
+    check();
+  }, 0);
 }
 
-export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false }: { ownRow?: boolean } = {}): void {
+export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
   useEffect(() => {
     if (!shown) return;
-    const page: Open = { close: () => latest.current(), ownRow };
+    const page: Open = { close: () => latest.current(), ownRow, typed };
     if (!open.size) document.addEventListener('click', onClick, true);
     open.add(page);
     return () => {
       open.delete(page);
-      if (!open.size) document.removeEventListener('click', onClick, true);
+      if (open.size) return;
+      stop();
+      document.removeEventListener('click', onClick, true);
     };
-  }, [shown, ownRow]);
+  }, [shown, ownRow, typed]);
 }

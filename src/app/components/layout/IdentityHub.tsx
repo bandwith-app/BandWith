@@ -140,6 +140,8 @@ export interface IdentityHubProps {
   onOpenBandSettings?: () => void;
   /** Band details are open: the app says so, as for every page beside this one. Left out, this page keeps it itself. */
   editingBand?: boolean;
+  /** Open beneath what covers it (a gig, a notification): what was typed is still there. */
+  bandDetailsKept?: boolean;
   onEditingBand?: (on: boolean) => void;
   onOpenBandFiles?: (bandId: string) => void;
   onOpenSettings?: (section?: string) => void;
@@ -180,6 +182,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onAddEntity,
   onOpenPricing,
   editingBand,
+  bandDetailsKept,
   onEditingBand,
   onOpenBandFiles = openBandFiles,
   onOpenBandSettings,
@@ -479,7 +482,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // Something typed in the band's details: closing the hub or Back asks first.
   const bandFormDirty =
     isOpen &&
-    isEditingBandDetails &&
+    // Covered by a gig or a notification, what was typed is still there, and still asked about.
+    (isEditingBandDetails || !!bandDetailsKept) &&
     (editBandName.trim() !== serverBandDetails.name.trim() ||
       editBandDescription.trim() !== serverBandDetails.description.trim() ||
       editBandCity.trim() !== serverBandDetails.city.trim() ||
@@ -1103,7 +1107,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           onClick={() => openSettings('help')}
         />
       )}
-      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} stays onClick={() => void handleExport()} />
+      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} onClick={() => void handleExport()} />
     </HubGroup>
   );
 

@@ -115,7 +115,7 @@ test('@desktop Band: a page that takes the list leaves nothing beside it, and co
   }
 });
 
-test('@desktop Band details with something typed: asks first, then the row opens', async ({ app }) => {
+test('@smoke @desktop Band details with something typed: asks first, then the row opens', async ({ app }) => {
   await openHub(app);
   await app.settle();
   test.skip(!(await twoPane(app)), 'two columns only');
@@ -127,6 +127,20 @@ test('@desktop Band details with something typed: asks first, then the row opens
   await row(app, 'Band files').click();
   await app.page.getByRole('button', { name: 'Discard' }).click();
   await onlyPage(app, 'Band files', 'Band files', 'Band details typed in');
+});
+
+test('@desktop a file downloaded, or a tap that opens nothing, leaves the page where it is', async ({ app }) => {
+  await openHub(app);
+  await app.settle();
+  test.skip(!(await twoPane(app)), 'two columns only');
+  await row(app, 'My money').click();
+  await onlyPage(app, 'My money', 'My money', 'the list');
+  await app.page.getByRole('button', { name: /^Download PDF/ }).click();
+  await app.page.waitForTimeout(1500);
+  await onlyPage(app, 'My money', 'My money', 'its PDF');
+  await row(app, 'Export my data').click();
+  await app.page.waitForTimeout(1500);
+  expect((await shown(app)).right).toContain('My money');
 });
 
 /** Pages opened from inside a list or its page, and the row tapped next. `gone`: what must leave. */
@@ -200,7 +214,7 @@ const DEEP: Array<{ name: string; open: (app: App) => Promise<void>; gone: (app:
   },
 ];
 for (const { name, open, gone, next, page } of DEEP)
-  test(`@desktop ${name}: the row tapped next takes its place`, async ({ app }) => {
+  test(`@smoke @desktop ${name}: the row tapped next takes its place`, async ({ app }) => {
     test.skip(!(await twoPane(app)), 'two columns only');
     await open(app);
     await app.settle();

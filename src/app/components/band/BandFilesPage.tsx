@@ -53,7 +53,7 @@ export const BandFilesPage: React.FC = () => {
     closeBandFiles();
     return true;
   });
-  useLeavesWithList(!!page, closeBandFiles, { ownRow: true });
+  useLeavesWithList(!!page, closeBandFiles, { ownRow: true, typed: true });
   return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
 };
 

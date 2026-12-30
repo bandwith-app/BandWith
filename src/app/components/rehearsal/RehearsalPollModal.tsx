@@ -332,7 +332,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const goBack = () => (toWizard ? toWizard() : leave(onClose));
   // Android Back, the browser's Back and Escape: one step back, not out of the
   // whole flow. Sheets on top (song picker, the leave sheet) close first.
-  useLeavesWithList(isOpen, onClose);
+  useLeavesWithList(isOpen, onClose, { typed: true });
   useSystemBack(isOpen, () => {
     goBack();
     return true;

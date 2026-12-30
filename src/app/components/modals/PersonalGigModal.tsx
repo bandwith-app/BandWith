@@ -198,7 +198,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   });
   const close = () => guard.leave(onClose);
   // System Back asks too (the app's back chain asks this stack first).
-  useLeavesWithList(isOpen, onClose);
+  useLeavesWithList(isOpen, onClose, { typed: true });
   useSystemBack(isOpen, () => {
     close();
     return true;

@@ -143,6 +143,10 @@ export function useWaitsBehind(nav: Nav | null, count: number, front = false): {
   return { waits: !!aside?.waits && count > 0, back: !!aside && !aside.waits };
 }
 
+/** The place on screen (placeKey), for what stands outside the model (useLeavesWithList). */
+let onScreen = '';
+export const placeOnScreen = (): string => onScreen;
+
 /** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */
 export function useNavStore(initialTab: TabName = 'Home'): Nav {
   const [state, rawDispatch] = useReducer(navReducer, initialTab, initialNav);
@@ -155,6 +159,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
   const dispatch = useCallback((a: NavAction) => {
     const before = latest.current;
     latest.current = navReducer(before, a);
+    onScreen = placeKey(topOf(latest.current));
     if (latest.current.seq !== before.seq) floors.current.set(latest.current.seq, backDepth());
     rawDispatch(a);
   }, []);
