@@ -744,6 +744,9 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
   -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
   ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
+  -- 370: a song asked for from its own page
+  ('370', 'bw_trg_practice_asked', 'WHERE o.id = a.note_id AND o.event_id IS NULL AND o.song_id = n.song_id AND o.id <> n.id AND a.user_id = NEW.user_id'),
+  ('370', 'bw_trg_note_kind_stays', '(OLD.event_id IS NULL) <> (NEW.event_id IS NULL)'),
   -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
@@ -949,7 +952,8 @@ source(m, pr) AS (VALUES
   ('366', '#833'),
   ('367', '#833'),
   ('368', '#833'),
-  ('369', '#833')
+  ('369', '#833'),
+  ('370', '#833')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2062,6 +2066,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '<> ''draft'') THEN RETURN NEW; END IF; -- 369') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_notify_confirmed' AND tg.tgrelid = to_regclass('public.events')),
           'bw_trg_app_notification_text: club and pub read as a gig; bw_trg_stage_manager_notify: a draft confirmed tells who runs playback'),
+  -- 370: a note with no rehearsal, by an admin only, and who is asked is told.
+  ('370', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.rehearsal_notes') AND a.attname = 'event_id' AND NOT a.attnotnull)
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'rehearsal_notes_ask_to_people')
+          AND (SELECT count(*) = 2 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'rehearsal_notes' AND p.policyname IN ('rehearsal_notes_insert', 'rehearsal_notes_update') AND strpos(p.with_check, 'event_id IS NULL') > 0)
+          AND (SELECT count(*) = 3 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_asked', 'rehearsal_notes_kind_stays', 'rehearsal_notes_song_gone')),
+          'rehearsal_notes.event_id can be empty, only for people and only by an admin; who is asked is told; a rehearsal''s note keeps its rehearsal'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

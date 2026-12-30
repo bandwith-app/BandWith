@@ -5,7 +5,7 @@
  * Only written, open notes count: a mark is not written yet, an OK note is
  * done, and a note I've marked Practised waits for the band's OK.
  */
-import { isForMe, myNoteState, type NoteGroup, type RehearsalNote } from './rehearsalNotes';
+import { isAsk, isForMe, myNoteState, type NoteGroup, type RehearsalNote } from './rehearsalNotes';
 
 const isOpen = (n: RehearsalNote) => n.status === 'open';
 
@@ -69,7 +69,7 @@ export function songNotes(notes: RehearsalNote[], songId: string, userId: string
 export function fromLastTime(notes: RehearsalNote[], setlistSongIds: string[], date: string): PractiseGroup[] {
   const out: PractiseGroup[] = [];
   for (const songId of setlistSongIds) {
-    const mine = notes.filter((n) => n.songId === songId && n.status !== 'marked' && n.date < date).sort(newestFirst);
+    const mine = notes.filter((n) => n.songId === songId && !isAsk(n) && n.status !== 'marked' && n.date < date).sort(newestFirst);
     if (mine.length) out.push({ songId, title: mine[0].songTitle, notes: mine, lastDate: mine[0].date });
   }
   return out;
@@ -78,7 +78,7 @@ export function fromLastTime(notes: RehearsalNote[], setlistSongIds: string[], d
 /** Live mode badges: open notes per song. */
 export function openCountBySong(notes: RehearsalNote[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const n of notes) if (n.songId && isOpen(n)) out[n.songId] = (out[n.songId] ?? 0) + 1;
+  for (const n of notes) if (n.songId && isOpen(n) && !isAsk(n)) out[n.songId] = (out[n.songId] ?? 0) + 1;
   return out;
 }
 
@@ -86,7 +86,7 @@ export function openCountBySong(notes: RehearsalNote[]): Record<string, number> 
 export function focusSuggestions(notes: RehearsalNote[]): string[] {
   const stats = new Map<string, { count: number; last: string }>();
   for (const n of notes) {
-    if (!n.songId || !isOpen(n)) continue;
+    if (!n.songId || !isOpen(n) || isAsk(n)) continue;
     const s = stats.get(n.songId) ?? { count: 0, last: '' };
     s.count++;
     if (n.date > s.last) s.last = n.date;

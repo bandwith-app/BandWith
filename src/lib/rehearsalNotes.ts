@@ -30,6 +30,7 @@ export interface NoteAssignee {
 export interface RehearsalNote {
   id: string;
   bandId: string;
+  /** '' = asked from the song's own page, with no rehearsal behind it (isAsk, 370). */
   eventId: string;
   /** The rehearsal occurrence ("YYYY-MM-DD"). */
   date: string;
@@ -136,6 +137,27 @@ export function myNoteState(n: RehearsalNote, userId: string | null | undefined)
   if (n.status === 'marked') return 'marked';
   if (n.status === 'ok') return 'ok';
   return n.assignees.some((a) => a.userId === userId && !!a.practisedAt) ? 'practised' : 'open';
+}
+
+/** An admin asked for this song from its own page (370), not a note from a rehearsal. */
+export const isAsk = (n: Pick<RehearsalNote, 'eventId'>) => !n.eventId;
+
+/** One ask a song for each person, the newest, as the database keeps it (370): also with one still waiting on this device. */
+export function oneAskEach(notes: RehearsalNote[]): RehearsalNote[] {
+  const asks = notes.filter(isAsk);
+  if (asks.length < 2) return notes;
+  const newest = new Map<string, RehearsalNote>();
+  for (const n of asks)
+    for (const a of n.assignees) {
+      const key = `${n.songId} ${a.userId}`;
+      const was = newest.get(key);
+      if (!was || n.createdAt > was.createdAt) newest.set(key, n);
+    }
+  return notes.flatMap((n) => {
+    if (!isAsk(n)) return [n];
+    const assignees = n.assignees.filter((a) => newest.get(`${n.songId} ${a.userId}`)?.id === n.id);
+    return assignees.length === n.assignees.length ? [n] : assignees.length ? [{ ...n, assignees }] : [];
+  });
 }
 
 /** The note is for me: to the band, or I'm one of its assignees. */

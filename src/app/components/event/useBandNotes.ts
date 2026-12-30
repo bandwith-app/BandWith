@@ -3,7 +3,7 @@ import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
 import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
-import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { oneAskEach, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { tellIfLost, type Kept } from './useRehearsalNotes';
 import { accountEpoch, isDeviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { openBandNotesFromPacks } from '@/lib/livePackStore';
@@ -55,6 +55,8 @@ export interface BandNotes {
   unread?: boolean;
   /** Notes I hid from Home (200, plan live v2 Q4), with this device's waiting changes. */
   hidden: ReadonlySet<string>;
+  /** A new note, kept on this device until it can be sent. */
+  add: (note: RehearsalNote) => Kept;
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
   /** Hide notes from my Home (a song's open notes), or show them there again. */
@@ -155,7 +157,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   // A note deleted with Undo still open (case 62) is off the list already.
   const hiddenV = useHiddenNotesVersion();
   const notes = useMemo(
-    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => n.bandId === bandId)) : []),
+    () => (on ? oneAskEach(withoutHidden(applyOps(saved, ops, userId).filter((n) => n.bandId === bandId))) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden notes changed
     [on, saved, ops, userId, bandId, hiddenV],
   );
@@ -185,6 +187,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
 
   return {
     notes,
+    add: (note) => queue({ kind: 'save', note, before: [], isNew: true }),
     loaded,
     unread,
     hidden,

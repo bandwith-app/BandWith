@@ -3,7 +3,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { useBandFlag } from '@/lib/flags';
-import { myNoteState } from '@/lib/rehearsalNotes';
+import { isAsk, myNoteState } from '@/lib/rehearsalNotes';
 import { songNotes } from '@/lib/toPractise';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useAskedBy } from '@/app/components/songs/useAskedBy';
@@ -24,7 +24,7 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
   const [here, setHere] = React.useState<ReadonlySet<string>>(new Set());
   if (!on) return null;
   const note = songNotes(notes, songId, userId).find(
-    (n) => !n.eventId && n.assignees.some((a) => a.userId === userId) && (myNoteState(n, userId) !== 'practised' || here.has(n.id)),
+    (n) => isAsk(n) && n.assignees.some((a) => a.userId === userId) && (myNoteState(n, userId) !== 'practised' || here.has(n.id)),
   );
   if (!note) return null;
   const done = myNoteState(note, userId) === 'practised';
@@ -33,7 +33,7 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
     <div data-asked className="px-4 pb-2 flex items-center gap-3">
       <p className="flex-1 min-w-0 max-h-24 overflow-y-auto bw-body-sm break-words">
         {who && <span className="font-semibold">{who}: </span>}
-        {note.body}
+        {note.body || t('Practice this song')}
       </p>
       <button
         type="button"

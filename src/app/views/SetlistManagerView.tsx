@@ -2990,7 +2990,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         extraActions={canEditSetlists ? setlistAdder.actionFor : undefined}
         over={setPage ? editingSetlistId : null}
         waiting={waitingFor}
-        practise={!!cameFor?.practise && cameFor.id === openSongId}
+        practise={(!!cameFor?.practise && cameFor.id === openSongId) || (!!songSpot?.ask.practise && songSpot.ask.id === openSongId)}
         isAdmin={isAdmin}
         pane={!!hubShell}
         beside={beside && !setPage && !cameFor?.back}

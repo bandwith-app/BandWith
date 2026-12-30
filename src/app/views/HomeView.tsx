@@ -892,7 +892,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         owing,
         practise: practiseGroups.map((g) => {
           const by = askedBy(g.notes[0]);
-          return by ? { ...g, asked: { by, words: g.notes[0].body } } : g;
+          return by ? { ...g, asked: { by, words: g.notes[0].body || t('Practice this song') } } : g;
         }),
         todos: myTodos,
         accepted: dueReminders

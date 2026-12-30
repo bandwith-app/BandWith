@@ -17,6 +17,7 @@ import {
   canEditNote,
   canMarkOk,
   groupBySong,
+  isAsk,
   isForMe,
   linePart,
   myNoteState,
@@ -82,6 +83,7 @@ export function noteWhere(n: Pick<RehearsalNote, 'section' | 'line'>, t: T, lyri
 /** "Tempo · Verse 3", "Chorus · “Hold on”: too fast", "Bridge too fast", "Marked at 12:34". */
 export function noteHeadline(n: RehearsalNote, t: T, lyrics?: string | null): string {
   if (n.status === 'marked') return n.markedAtS != null ? t('Marked at {time}', { time: formatClock(n.markedAtS) }) : t('Marked');
+  if (isAsk(n)) return n.body || t('Practice this song');
   const where = noteWhere(n, t, lyrics);
   if (n.preset) return [presetLabel(n.preset, t), where].filter(Boolean).join(' · ');
   if (where) return n.body ? `${where}: ${n.body}` : where;
