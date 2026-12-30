@@ -2,6 +2,8 @@ import { test, expect, fakeDate, DB_KEY, type App } from '../fixtures';
 import { openEvent, SEED, intoLive, systemBack } from '../support/flows';
 import { stageName, exitLive, liveTransport, songOnScreen, openSetlistView, expectPlaying, PLAY } from '../support/live';
 import { liveOptions } from '../support/flows';
+import { openLiveOn, member, big, state } from '../support/liveBand';
+import { largeText, cutText } from '../support/largeText';
 
 /**
  * The lock in Live (lib/liveLock.ts): after a minute without a touch Live, its setlist and the repertoire (to read)
@@ -610,4 +612,151 @@ test.describe('the lock in Live, the app opened again later', () => {
     await app.settle();
     expect(await app.page.evaluate((key) => JSON.parse(localStorage.getItem(key) || '{}').date as string, RECORD)).toBe(second);
   });
+});
+
+/** The rest of the system check: what else can be open or happening when it locks, and the ways a screen can differ. */
+test.describe('the lock in Live, whatever is going on', () => {
+  test.use({ autoOpen: false });
+
+  const toRepertoire = async (app: App) => {
+    const row = app.page.locator('[data-all-songs]').filter({ visible: true }).first();
+    if (!(await row.count())) await openSetlistView(app);
+    await row.click();
+    await expect(rep(app).locator('[data-locked-song]').first()).toBeVisible();
+    await app.settle();
+  };
+  const turned = async (app: App) => {
+    const v = app.page.viewportSize()!;
+    await app.page.setViewportSize({ width: v.height, height: v.width });
+    await app.settle();
+  };
+
+  test('@smoke the setlist and the key, open at the moment it locks, stay', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await openLive(app);
+    await openSetlistView(app);
+    await idle(app);
+    await expect(app.page.locator('[data-all-songs]').filter({ visible: true }).first()).toBeVisible();
+    await expect(lockScreen(app)).toHaveCount(0);
+    expect(await beyond(app)).toEqual([]);
+    await systemBack(app);
+    await expect(live(app)).toBeVisible();
+    await expect(lockScreen(app)).toHaveCount(0);
+
+    await set(app, { idleMs: 600_000 });
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('Options')) }).last();
+    await idle(app);
+    const up = sheet.getByRole('button', { name: app.t('Up a semitone'), exact: true });
+    if (await up.count()) {
+      const before = await sheet.innerText();
+      await up.click();
+      await expect.poll(() => sheet.innerText()).not.toBe(before);
+    }
+    await expect(sheet).toBeVisible();
+    await expect(lockScreen(app)).toHaveCount(0);
+  });
+
+  test('turning the device keeps what is open, locked or not', async ({ app }) => {
+    test.slow();
+    await device(app, { result: 'cancelled' });
+    await openLive(app);
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('Options')) }).last();
+    await idle(app);
+    await turned(app);
+    await expect(sheet).toBeVisible();
+    expect(await beyond(app)).toEqual([]);
+    await systemBack(app);
+    await toRepertoire(app);
+    const second = rep(app).locator('[data-locked-song]').nth(1);
+    await second.click();
+    const title = rep(app).locator('[data-locked-song-page] h2').filter({ visible: true }).first();
+    const name = await title.innerText();
+    await turned(app);
+    await expect(title).toHaveText(name, { ignoreCase: true, useInnerText: true });
+    expect(await beyond(app)).toEqual([]);
+    await app.check('the repertoire, turned');
+    await app.page.evaluate(() => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } })));
+    await turned(app);
+    await expect(lockScreen(app)).toBeVisible();
+    await say(app, 'Back to Live').click();
+    await expect(live(app)).toBeVisible();
+  });
+
+  test('with no signal the lock, the repertoire and the way back all work', async ({ app, context }) => {
+    test.slow();
+    await device(app, { result: 'cancelled' });
+    await openLive(app);
+    // On a phone the pages come with the app; a browser has to have read this one once.
+    await set(app, { idleMs: 600_000 });
+    await idle(app);
+    await toRepertoire(app);
+    await systemBack(app);
+    await expect(rep(app)).toHaveCount(0);
+    await set(app, { idleMs: 1 });
+    await context.setOffline(true);
+    await idle(app);
+    await toRepertoire(app);
+    await rep(app).locator('[data-locked-song]').nth(1).click();
+    await expect(rep(app).locator('[data-locked-song-page]').filter({ visible: true }).first()).toBeVisible();
+    await app.page.evaluate(() => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } })));
+    await say(app, 'Unlock').click();
+    await expect(lockScreen(app)).toBeVisible();
+    await say(app, 'Back to Live').click();
+    await expect(live(app)).toBeVisible();
+    await context.setOffline(false);
+  });
+
+  test('a member’s song started by the leader plays through the lock', async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, TITLE);
+    const lead = app.page;
+    await state(lead, 'play');
+    // The other phone alone has the lock: two windows of one browser share what a phone keeps to itself.
+    await lead.context().addInitScript(() => {
+      (window as unknown as { __bwLockDevice: unknown }).__bwLockDevice = { platform: 'ios', idleMs: 600_000, result: 'ok' };
+    });
+    const page = await member(app, TITLE);
+    await state(page, 'following');
+    const theirs = { ...app, page } as App;
+    await idle(theirs);
+    await expect(sign(theirs)).toBeVisible();
+    await lead.bringToFront();
+    await big(lead).click();
+    await state(lead, 'going');
+    await page.bringToFront();
+    await expect(page.locator('[data-line][data-follow-now]').filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(lockScreen(theirs)).toHaveCount(0);
+    await expect(sign(theirs)).toBeVisible();
+    await page.close();
+  });
+
+  for (const lang of ['de', 'en'] as const) {
+    test.describe(lang === 'de' ? 'in German, with larger text' : 'on a light theme', () => {
+      test.use({ lang });
+      test('every page of the lock fits', async ({ app }, info) => {
+        test.slow();
+        if (lang === 'en') await app.page.emulateMedia({ colorScheme: 'light' });
+        await device(app, { result: 'cancelled' });
+        await openLive(app);
+        if (lang === 'de') await largeText(app, 1.3);
+        const shot = (name: string) => app.page.screenshot({ path: `${process.env.BW_LOCK_SHOTS ?? info.outputDir}/${lang === 'de' ? 'de-large' : 'light'}-${name}-${info.project.name}.png` });
+        await idle(app);
+        await shot('live');
+        await app.check('Live, locked');
+        await exitLive(app);
+        await expect(lockScreen(app)).toBeVisible();
+        await shot('locked');
+        await app.check('BandWith is locked');
+        expect(await cutText(lockScreen(app))).toEqual([]);
+        await say(app, 'Back to Live').click();
+        await toRepertoire(app);
+        await shot('repertoire');
+        await app.check('the repertoire');
+        expect(await cutText(rep(app))).toEqual([]);
+      });
+    });
+  }
 });
