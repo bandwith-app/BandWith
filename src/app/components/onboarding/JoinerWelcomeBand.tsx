@@ -212,7 +212,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
             : t('Your band')}
         </p>
         {(bandmates.length > 0 || othersCount > 0) && (
-          <div className="flex items-center">
+          <div data-faces className="flex items-center">
             {bandmates.map((member) => (
               <div
                 key={member.id}

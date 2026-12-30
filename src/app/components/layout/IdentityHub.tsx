@@ -991,7 +991,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   );
 
   const memberFaces = rosterMembers.length > 0 && (
-    <span className="flex items-center shrink-0" aria-hidden>
+    <span data-faces className="flex items-center shrink-0" aria-hidden>
       {rosterMembers.slice(0, 4).map((m) => {
         const mName = m.stage_name || personName(m.profile, 'M');
         const face = 'w-7 h-7 rounded-full -mr-1.5 last:mr-0 ring-2 ring-card shrink-0';

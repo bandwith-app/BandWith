@@ -3108,7 +3108,7 @@ const QuoteWizardForm: React.FC<
         </div>
 
         {lineupCount > 0 && (
-          <div className="flex items-center -space-x-1.5">
+          <div data-faces className="flex items-center -space-x-1.5">
             {selectedMusicians.slice(0, 6).map(m => (
               <span
                 key={m.id}
