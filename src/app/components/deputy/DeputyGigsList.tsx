@@ -46,7 +46,7 @@ import {
 import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { clockLabel, clockRange } from '@/lib/clock';
-import { isPollDatePassed } from '@/lib/pollDates';
+import { openSubPolls, SUB_DATES_SENT, useOpenPolls } from './useOpenPolls';
 import { answerSubPoll, getRehearsalExtras, listSubPolls, type SubPoll } from '@/lib/services/rehearsalSubs';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -603,11 +603,21 @@ export function sortDeputyGigs(gigs: DeputyGig[]): { open: DeputyGig[]; closed: 
 export const deputyGigFacts = (gig: DeputyGig) =>
   [gig.band_name, gig.closed ? null : relativeDays(daysFromToday(gig.event_date))].filter(Boolean).join(' · ');
 
+/**
+ * What opens first, on one column and on two: a request waiting for an answer, then one that changed, then a
+ * booked gig whose rehearsal date poll still waits (`polls`).
+ */
+export function leadDeputyGig(gigs: DeputyGig[], polls?: ReadonlySet<string> | null): DeputyGig | undefined {
+  const { open } = sortDeputyGigs(gigs);
+  return open.find((g) => subWaits(g) === 'answer') ?? open.find(subWaits) ?? open.find((g) => polls?.has(g.id));
+}
+
 /** The rows, in the order they are read: what waits for an answer first, what is over last. */
-export function groupDeputyGigs(gigs: DeputyGig[]) {
+export function groupDeputyGigs(gigs: DeputyGig[], polls?: ReadonlySet<string> | null) {
   const { open, closed } = sortDeputyGigs(gigs);
   const waiting = open.filter((g) => subWaits(g) === 'answer');
-  const booked = open.filter((g) => !waiting.includes(g) && g.status === 'available');
+  const rank = (g: DeputyGig) => (subWaits(g) === 'confirm' ? 0 : polls?.has(g.id) ? 1 : 2);
+  const booked = open.filter((g) => !waiting.includes(g) && g.status === 'available').sort((a, b) => rank(a) - rank(b));
   const other = open.filter((g) => !waiting.includes(g) && !booked.includes(g));
   return { waiting, booked, other, closed };
 }
@@ -618,7 +628,9 @@ export const DeputyGigRows: React.FC<{
   onPick: (id: string) => void;
   /** The one beside the list. */
   lit?: string;
-}> = ({ groups, onPick, lit }) => {
+  /** The booked gigs whose rehearsal date poll still waits. */
+  polls?: ReadonlySet<string> | null;
+}> = ({ groups, onPick, lit, polls }) => {
   const t = useT();
   const group = (title: string, list: DeputyGig[], said = false) =>
     list.length > 0 && (
@@ -631,12 +643,14 @@ export const DeputyGigRows: React.FC<{
             line={
               <>
                 {[deputyGigDate(g.event_date, false), g.band_name, g.waiting ? t('Not sent yet') : said ? deputyStatus(g, null, t).label : null].filter(Boolean).join(' · ')}
-                {!g.waiting && subWaits(g) === 'confirm' && (
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
-                    {t('Something changed')}
-                  </span>
-                )}
+                {[!g.waiting && subWaits(g) === 'confirm' && t('Something changed'), polls?.has(g.id) && t('When can you rehearse?')]
+                  .filter((x): x is string => !!x)
+                  .map((asks) => (
+                    <span key={asks} className="flex items-center gap-2">
+                      <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
+                      {asks}
+                    </span>
+                  ))}
               </>
             }
             open={lit === g.id}
@@ -698,8 +712,14 @@ export const DeputyGigsList: React.FC<{
   const drafts = React.useRef(new Map<string, string>()).current;
   useLeftOpen('deputy', 'picked', picked, setPicked, { ready: !!gigs, inList: true });
   const open = sortDeputyGigs(gigs ?? []).open;
-  // The same one as beside the list on two columns: an answer asked for comes before a change to confirm.
-  const lead = open.find((g) => subWaits(g) === 'answer') ?? open.find(subWaits);
+  const polls = useOpenPolls(gigs);
+  /** The one on top for its poll stays once the dates are sent, to say so. */
+  const held = React.useRef<string | null>(null);
+  let lead = leadDeputyGig(gigs ?? []);
+  if (!lead) {
+    lead = open.find((g) => g.id === held.current) ?? leadDeputyGig(gigs ?? [], polls);
+    held.current = lead?.id ?? null;
+  }
   // Tonight's gig as before, and the first request waiting: both without a tap.
   const whole = [...open.filter(playsToday), ...(lead && !playsToday(lead) ? [lead] : [])];
   // The request a notification is about: on top already, or its own page (one Back, never two cards of it).
@@ -727,7 +747,7 @@ export const DeputyGigsList: React.FC<{
       {whole.map((g) => (
         <DeputyGigCard key={g.id} gig={g} onChanged={onChanged} lead={g === lead} mine={mine} drafts={drafts} headed />
       ))}
-      <DeputyGigRows groups={groupDeputyGigs(gigs.filter((g) => !whole.includes(g)))} onPick={setPicked} />
+      <DeputyGigRows groups={groupDeputyGigs(gigs.filter((g) => !whole.includes(g)), polls)} polls={polls} onPick={setPicked} />
       {current && <DeputyGigPage key={current.id} gig={current} onChanged={onChanged} mine={mine} drafts={drafts} onClose={() => setPicked(null)} waits={waits} />}
     </div>
   );
@@ -769,7 +789,7 @@ function SubPolls({ token, quiet }: { token: string; /** Another button of the c
   React.useEffect(() => {
     let live = true;
     void listSubPolls(token).then(({ data }) => {
-      if (live) setPolls(data.map((p) => ({ ...p, options: p.options.filter((o) => !isPollDatePassed({ proposed_date: o.date })) })).filter((p) => p.options.length > 0));
+      if (live) setPolls(openSubPolls(data));
     });
     return () => {
       live = false;
@@ -815,6 +835,7 @@ function SubPollCard({ token, poll, t, quiet }: { token: string; poll: SubPoll; 
       });
       setKept('kept' in out);
       setSent(true);
+      window.dispatchEvent(new CustomEvent(SUB_DATES_SENT, { detail: requestId }));
     } catch {
       setError(true);
     }

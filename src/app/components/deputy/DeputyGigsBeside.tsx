@@ -10,10 +10,11 @@ import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLeftOpen } from '@/app/nav/leftOpen';
 import { useHubInFront, usePickBeside, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { useSpotAsk } from '@/lib/spotlight';
-import { subClashes, subWaits } from '@/lib/subHome';
+import { subClashes } from '@/lib/subHome';
 import { useT } from '@/lib/i18n';
 import type { DeputyGig, MyDeputyGigs } from '@/lib/services/deputies';
-import { DeputyGigPage, DeputyGigRows, groupDeputyGigs } from './DeputyGigsList';
+import { DeputyGigPage, DeputyGigRows, groupDeputyGigs, leadDeputyGig } from './DeputyGigsList';
+import { useOpenPolls } from './useOpenPolls';
 
 export const DeputyGigsBeside: React.FC<{
   /** What the screen says over the list: a claim just made, what was not sent, the copy kept. */
@@ -25,11 +26,13 @@ export const DeputyGigsBeside: React.FC<{
   onBack: () => void;
 }> = ({ notices, data, error, onRetry, onChanged, onBack }) => {
   const t = useT();
-  const groups = groupDeputyGigs(data?.gigs ?? []);
+  const polls = useOpenPolls(data?.gigs ?? null);
+  const groups = groupDeputyGigs(data?.gigs ?? [], polls);
   const { waiting, booked, other, closed } = groups;
   const rows = [...waiting, ...booked, ...other, ...closed];
   const ids = rows.map((g) => g.id);
-  const first = waiting[0] ?? rows.find((g) => subWaits(g)) ?? rows[0];
+  // With nothing asked for in the requests themselves, the polls say which one: not known before they are read.
+  const first = leadDeputyGig(data?.gigs ?? [], polls) ?? (polls ? rows[0] : undefined);
 
   const inFront = useHubInFront();
   const pickBeside = usePickBeside();
@@ -63,7 +66,7 @@ export const DeputyGigsBeside: React.FC<{
         actions={<AcademyHelpButton article="deputy-gigs" />}
         context={bands.length > 0 ? t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') }) : undefined}
         detailOpen={!!current}
-        waiting={!data && !error}
+        waiting={(!data && !error) || (rows.length > 0 && !first)}
       >
         <div className="flex flex-col gap-6 empty:hidden">{notices}</div>
         {!data ? (
@@ -73,7 +76,7 @@ export const DeputyGigsBeside: React.FC<{
             <span data-tour="deputy-requests">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</span>
           </EmptyState>
         ) : (
-          <DeputyGigRows groups={groups} lit={current?.id} onPick={(id) => (id === current?.id ? setPicked(id) : pickBeside(() => setPicked(id)))} />
+          <DeputyGigRows groups={groups} polls={polls} lit={current?.id} onPick={(id) => (id === current?.id ? setPicked(id) : pickBeside(() => setPicked(id)))} />
         )}
       </HubLayout>
       {current && <DeputyGigPage key={current.id} gig={current} onChanged={onChanged} mine={subClashes(data?.gigs ?? [])} drafts={drafts} />}

@@ -107,3 +107,22 @@ test('@smoke @desktop Sub gigs: a message half typed is asked about before anoth
   await button(app, 'Keep editing').click();
   await expect(field).toHaveValue('I can bring my own amp');
 });
+
+test('@smoke @desktop Sub gigs: a rehearsal poll waiting is said on its row, until the dates are sent', async ({ app }) => {
+  await openHubPage(app, 'Sub gigs');
+  const row = app.page.locator('[data-hub-row]').filter({ hasText: 'Nutley Wedding' }).filter({ visible: true });
+  await expect(row).toContainText(app.t('When can you rehearse?'));
+  await expect(row).toContainText(app.t('Something changed'));
+  await app.check('a poll waiting on its row');
+  await row.click();
+  await app.settle();
+  const poll = pane(app, 'deputy-pane').getByRole('group', { name: app.t('When can you rehearse?') });
+  await poll.scrollIntoViewIfNeeded();
+  await poll.getByRole('button').first().click();
+  await poll.getByRole('button', { name: app.t('Send my dates') }).click();
+  await expect(poll).toContainText(app.t('Sent'));
+  // The page stays as it is, to say so.
+  if (!(await two(app))) await button(app, 'Back').last().click();
+  await expect(row).not.toContainText(app.t('When can you rehearse?'));
+  await expect(row).toContainText(app.t('Something changed'));
+});
