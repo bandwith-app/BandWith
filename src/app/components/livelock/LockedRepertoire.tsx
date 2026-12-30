@@ -13,13 +13,13 @@ import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyStat
 import { SongBody, SongViewTabs, useSongViewsPreference } from '@/app/components/ui/SongViews';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
-import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
+import { OWN_ARROWS, pedalStep } from '@/lib/swipeNav';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { playTrack, stopPlayer, usePlayer } from '@/lib/audioPlayer';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useSystemBack } from '@/lib/backStack';
 import { backToLive, type LivePlace } from '@/lib/liveLock';
-import { soundNow } from '@/lib/liveMode';
+import { onQuietChange, soundNow } from '@/lib/liveMode';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { songShape } from '@/lib/songShape';
 import { readRepertoire } from '@/lib/offline/repertoire';
@@ -64,7 +64,19 @@ const length = (seconds?: number | null) => (seconds ? `${Math.floor(seconds / 6
 
 export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   const t = useT();
-  usePedalsRest(true);
+  // A pedal pressed while the page is here: the player wants the song. Back to Live, with nothing moved.
+  React.useEffect(() => {
+    const pedal = (e: KeyboardEvent) => {
+      if (!pedalStep(e) || (e.target instanceof Element && e.target.matches(`input, textarea, ${OWN_ARROWS}, ${OWN_ARROWS.split(',').join(' *, ')} *`))) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      backToLive();
+    };
+    window.addEventListener('keydown', pedal, true);
+    return () => window.removeEventListener('keydown', pedal, true);
+  }, []);
+  // The band's own sound (the stage manager's track, a click) is never talked over: no Play to press then.
+  const sounding = React.useSyncExternalStore(onQuietChange, soundNow, soundNow);
   useKeepAwake(true);
   const focus = useLockFocus();
   const roomy = useMediaQuery('(min-width: 700px)');
@@ -114,19 +126,19 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   });
 
   const playing = (s: Song) => player.track?.id === s.id && (player.status === 'playing' || player.status === 'loading');
+  const silenced = () => sounding && !started.current;
   const play = (s: Song) => {
     if (playing(s)) {
       started.current = null;
       return stopPlayer();
     }
-    // The band's own sound (the stage manager's track, a click) is never talked over.
     if (!s.audio_url || (soundNow() && !started.current)) return;
     started.current = s.id;
     void playTrack({ id: s.id, title: s.title, artist: s.artist, bandId: s.band_id, song: s }, s.audio_url);
   };
 
   const playButton = (s: Song, className?: string) =>
-    s.audio_url ? (
+    s.audio_url && !silenced() ? (
       <button
         type="button"
         onClick={() => play(s)}

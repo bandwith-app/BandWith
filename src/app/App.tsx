@@ -253,7 +253,7 @@ function AppPages() {
           if (token && takeLaunchInvite(url)) openInvite(token);
         };
         // Opened by a link while Live had left BandWith locked: read after the unlock.
-        if ((isOpenedFileUrl(url) || inviteTokenFromUrl(url)) && lockGate(read)) return;
+        if ((isOpenedFileUrl(url) || inviteTokenFromUrl(url)) && lockGate(read, url)) return;
         read();
       })
       .catch(() => {});
@@ -272,7 +272,7 @@ function AppPages() {
     };
     const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
       // Locked in Live: nothing of the link is read until the device's own unlock.
-      if (!lockGate(() => openUrl(url))) openUrl(url);
+      if (!lockGate(() => openUrl(url), url)) openUrl(url);
     });
     return () => {
       handle.then((h) => h.remove()).catch(() => {});

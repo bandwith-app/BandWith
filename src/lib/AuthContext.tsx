@@ -408,7 +408,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const handleAuthUrl = async (url: string | undefined, fromLaunch = false) => {
         if (!url || !url.includes('auth/callback')) return;
         // Locked in Live: the link waits for the device's own unlock.
-        if (lockGate(() => void handleAuthUrl(url, fromLaunch))) return;
+        if (lockGate(() => void handleAuthUrl(url, fromLaunch), url)) return;
         let parsed: URL;
         try {
           parsed = new URL(url);

@@ -72,6 +72,53 @@ describe('lock in Live', () => {
     expect(m.isLiveLocked()).toBe(false);
   });
 
+  it('a tapped link is kept past Back to Live, and opens at whichever unlock comes', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const link = vi.fn();
+    expect(m.lockGate(link, 'https://example.test/invite/a')).toBe(true);
+    // The same one tapped twice opens once.
+    m.lockGate(link, 'https://example.test/invite/a');
+    m.backToLive();
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(link).not.toHaveBeenCalled();
+    await m.unlockLive('why', labels);
+    expect(link).toHaveBeenCalledTimes(1);
+  });
+
+  it('a link that came while the app was opening is not lost on a device with nothing to ask', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const link = vi.fn();
+    device.canCheck = false;
+    m.restoreLiveLock();
+    m.lockGate(link, 'x');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m.isLiveLocked()).toBe(false);
+    expect(link).toHaveBeenCalledTimes(1);
+  });
+
+  it('the band moving on takes away what covers Live', async () => {
+    const { m } = await open();
+    m.lockNow();
+    m.openLockedRepertoire();
+    m.lockGate(() => {});
+    m.liveMoved();
+    expect(m.isLiveLocked()).toBe(true);
+    const { renderHook } = await import('@testing-library/react');
+    const { result } = renderHook(() => m.useLiveLock());
+    expect(result.current).toMatchObject({ asked: false, repertoire: false });
+  });
+
+  it('a new date or new times move the lock’s place, without counting as a touch', async () => {
+    const { m } = await open();
+    await vi.advanceTimersByTimeAsync(30_000);
+    m.placeMoved({ ...PLACE, date: '2026-11-24', start: '20:00', end: '22:00' });
+    expect(JSON.parse(localStorage.getItem('bw-live-lock-v1')!)).toMatchObject({ date: '2026-11-24', start: '20:00' });
+    await vi.advanceTimersByTimeAsync(31_000);
+    expect(m.isLiveLocked()).toBe(true);
+  });
+
   it('what is asked for waits for the unlock, and is dropped by Back to Live', async () => {
     const { m } = await open();
     m.lockNow();
@@ -185,4 +232,5 @@ describe('an account that leaves the device', () => {
     setDeviceAccount(null);
     expect(lock.isLiveLocked()).toBe(false);
   });
+
 });

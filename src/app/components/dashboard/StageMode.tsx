@@ -50,7 +50,7 @@ import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSon
 import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { useBeOnStage } from '@/lib/onStage';
 import { LiveLayerContext } from '@/lib/liveLockLayer';
-import { lockGate } from '@/lib/liveLock';
+import { liveMoved, lockGate } from '@/lib/liveLock';
 import { AllSongsRow, LockOfferRow, LockSign, useLockOffer } from '@/app/components/livelock/LiveLockBits';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -1156,6 +1156,16 @@ const StageScreen: React.FC<StageModeProps> = ({
   // (A follower's own beat light plays nothing for the band: it holds nothing.)
   const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
   const songPlays = countUi.counting || trackOn || ((playheadHere || bandClick) && !songEnded && !follow.paused);
+  // Locked, with the repertoire or "BandWith is locked" over Live: when the band counts in, plays or goes on to
+  // another song, Live comes back by itself.
+  const bandMoves = countUi.counting || songPlays || regiaPlaying;
+  const bandSong = `${songs[current]?.id ?? ''}|${live?.playhead?.state?.songId ?? ''}`;
+  const bandWas = useRef({ moves: bandMoves, song: bandSong });
+  useEffect(() => {
+    const was = bandWas.current;
+    bandWas.current = { moves: bandMoves, song: bandSong };
+    if ((bandMoves && !was.moves) || bandSong !== was.song) liveMoved();
+  }, [bandMoves, bandSong]);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
   const stepHint = useStepHint(songPlays);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);

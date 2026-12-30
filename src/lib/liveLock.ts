@@ -98,6 +98,18 @@ let live = 0;
 /** This device has something to ask (checked when Live opens). */
 let armed = false;
 let pending: (() => void) | null = null;
+/** Links tapped while locked: kept for as long as the app runs, opened at whichever unlock comes. */
+const links = new Map<string, () => void>();
+const openLinks = () => {
+  const all = [...links.values()];
+  links.clear();
+  all.forEach((go) => go());
+};
+/** This device has nothing to ask after all: no lock, and nothing left waiting for one. */
+const noLock = () => {
+  clearLiveLock();
+  openLinks();
+};
 /** Asked for and not found: deleted, called off, or no longer mine. */
 let gone = false;
 let authenticating = false;
@@ -180,7 +192,7 @@ export function enterLive(place: LivePlace): () => void {
   tell();
   void deviceCanCheck().then((can) => {
     armed = can;
-    if (!can) return clearLiveLock();
+    if (!can) return noLock();
     wait();
   });
   let held = true;
@@ -205,13 +217,32 @@ export const isLiveLocked = (): boolean => !!kept?.locked && liveLockSupported()
  * The door to everything beyond Live, its setlist and the repertoire. Locked: "BandWith is locked" comes up,
  * `proceed` waits for the unlock, and true says to stop here.
  */
-export function lockGate(proceed?: () => void): boolean {
+export function lockGate(proceed?: () => void, link?: string): boolean {
   lockIfIdle();
   if (!isLiveLocked()) return false;
-  pending = proceed ?? null;
+  if (link && proceed) links.set(link, proceed);
+  pending = link ? null : (proceed ?? null);
   asked = true;
   tell();
   return true;
+}
+
+/**
+ * The band counts in, plays or goes to another song: what covers Live goes, by itself. Not while the device is
+ * being asked for its unlock.
+ */
+export function liveMoved(): void {
+  if (!authenticating && (asked || repertoire)) backToLive();
+}
+
+/** The Live on screen is of another date, or its times were changed. Not a touch. */
+export function placeMoved(place: LivePlace): void {
+  if (!kept || live === 0 || kept.eventId !== place.eventId) return;
+  const next = { ...kept, ...place };
+  if (JSON.stringify(next) === JSON.stringify(kept)) return;
+  kept = next;
+  write();
+  tell();
 }
 
 /** Live was asked for and did not come: only the unlock is left to offer. */
@@ -270,6 +301,7 @@ const opened = () => {
     wait();
   } else clearLiveLock();
   go?.();
+  openLinks();
 };
 
 const goHome = () => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } }));
@@ -342,7 +374,7 @@ export function restoreLiveLock(): void {
   if (kept) {
     void deviceCanCheck().then((can) => {
       armed = can;
-      if (!can) clearLiveLock();
+      if (!can) noLock();
     });
   }
 }
@@ -370,5 +402,8 @@ if (typeof document !== 'undefined') {
 
 // Signed out, or the session ended: nothing is left to protect, and the next sign-in is not met by a lock.
 onDeviceAccountChange((next) => {
-  if (!next) clearLiveLock();
+  if (!next) {
+    links.clear();
+    clearLiveLock();
+  }
 });

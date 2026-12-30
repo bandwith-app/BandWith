@@ -27,19 +27,25 @@ export const LiveLockLayer: React.FC = () => {
   // The app lock's own screen proves more: it comes first.
   const active = lock.locked && isAuthenticated && !isAppLockedNow();
   const [live, setLive] = React.useState(liveThere);
-  const screen = active && (lock.asked || (!live && !lock.repertoire));
+  // Read off the page too: at the first lock the state has not heard of Live yet, and nothing may flash over it.
+  const there = live || (active && liveThere());
+  const screen = active && (lock.asked || (!there && !lock.repertoire));
   // The repertoire stays under the lock screen: its place, and a song playing from it.
   const rep = active && lock.repertoire;
 
   React.useLayoutEffect(() => {
     if (!active) return;
     const allowed = screen ? '[data-bw-lock-screen]' : rep ? '[data-bw-lock-rep]' : '[data-bw-lock-ok], [data-bw-lock-screen], [data-bw-lock-rep]';
+    setLive(liveThere());
     return raiseWall(allowed, () => setLive(liveThere()));
   }, [active, screen, rep]);
 
+  /** True: an earlier ask is still on its way (a slow network), and was left alone. */
   const reopen = React.useCallback(() => {
-    if (!lock.place || !lock.current || liveThere()) return;
-    window.dispatchEvent(new CustomEvent(REOPEN_LIVE_EVENT, { detail: { eventId: lock.place.eventId, date: lock.place.date } }));
+    if (!lock.place || !lock.current || liveThere()) return false;
+    const detail = { eventId: lock.place.eventId, date: lock.place.date, waiting: false };
+    window.dispatchEvent(new CustomEvent(REOPEN_LIVE_EVENT, { detail }));
+    return detail.waiting;
   }, [lock.place, lock.current]);
 
   // Locked with no Live on screen (the app was closed or reloaded): back to it by itself, as soon as the app can.
@@ -51,8 +57,9 @@ export const LiveLockLayer: React.FC = () => {
     let tries = 0;
     const id = window.setInterval(() => {
       if (liveThere()) setLive(true);
-      else if (tries++ < REOPEN_TRIES) reopenRef.current();
-      else {
+      else if (tries < REOPEN_TRIES) {
+        if (!reopenRef.current()) tries++;
+      } else {
         window.clearInterval(id);
         placeGone();
       }
@@ -110,7 +117,7 @@ export const LiveLockLayer: React.FC = () => {
       )}
       {screen && (
         <LockScreen
-          canGoBack={live || lock.current}
+          canGoBack={there || lock.current}
           onBack={() => {
             backToLive();
             reopen();

@@ -193,7 +193,7 @@ interface HomeViewProps {
   /** 250: open a residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
-  onGoLive?: (eventId: string) => void;
+  onGoLive?: (eventId: string, date?: string) => void;
   isAdmin?: boolean;
   isSolo?: boolean;  // PLG: Solo mode hides collaborative features
   /** "Start here" (alone, no date yet) is above: the first date is added from there, not from an empty Next up too. */
@@ -244,7 +244,7 @@ interface HomeViewProps {
   /** Reopens an unfinished "New gig" saved as a draft. */
   onOpenEventDraft?: (draft: EventDraft) => void;
   /** "Review payouts": opens the gig on its Fee & payouts sheet. */
-  onReviewPayouts?: (eventId: string) => void;
+  onReviewPayouts?: (eventId: string, date?: string) => void;
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   /** `turn`: from a row of "Your turn", the step its button names. */
   onOpenQuote?: (quoteId: string, turn?: QuoteTurn) => void;
@@ -944,7 +944,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       );
     },
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
-    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
+    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id, date)),
     onVote: (pollId) => {
       const poll = pollOf(pollId);
       if (poll) onOpenPoll?.(poll);
@@ -1252,7 +1252,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             openNext();
             if (nextId) askSpot({ kind: 'readiness' }, { scope: String(nextId) });
           }}
-          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
+          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate) : undefined}
         />
       ) : (
         <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} quiet={startHere} />
@@ -1622,7 +1622,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         lead: (
           <>
             {gigDay && liveTime && onGoLive && nextId && !nextEvent.sub && (
-              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId))}>{t('Live')}</PillButton>
+              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate)}>{t('Live')}</PillButton>
             )}
             {getStartedList}
           </>

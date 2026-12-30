@@ -435,6 +435,8 @@ import { mapEventStatus, isQuoteRow, isCancelledStatus } from '@/lib/eventStatus
 import { homeQuoteStats } from '@/lib/quotePipeline';
 import { placeOf, setTabHasNoBand } from '@/lib/bandTab';
 
+/** How long an open asked for by the lock is waited for before it is asked again. */
+const REOPEN_WAIT_MS = 60_000;
 /** persistMembers' answer: the lineup was not written (Dec 20 feedback 78). */
 const lineupSaveFailed = (result: string): boolean =>
   result.startsWith('insert errors') || result.startsWith('delete failed') || result.startsWith('verify failed');
@@ -2364,22 +2366,33 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [stageDate, setStageDate] = useState<string | null>(null);
   const stageIsFor = (e: { eventId?: string; date?: string } | null) =>
     !!stageOnOpen && e?.eventId === stageOnOpen && (!stageDate || occurrenceDate(e.date) === stageDate);
-  const handleGoLive = useCallback((eventDbId: string) => {
-    setStageDate(null);
+  const handleGoLive = useCallback((eventDbId: string, date?: string) => {
+    setStageDate(date ?? null);
     setStageOnOpen(eventDbId);
-    void navigateToEvent(eventDbId);
+    void navigateToEvent(eventDbId, date);
     // Not opened after all (deleted, hidden): don't start the next visit in Stage mode.
     window.setTimeout(() => setStageOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
 
   // Locked in Live, the app closed or reloaded: the lock asks for that Live again.
+  const reopening = useRef<{ eventId: string; token: number; at: number } | null>(null);
   useEffect(() => {
+    let forget = 0;
     const again = (e: globalThis.Event) => {
-      const { eventId, date } = (e as CustomEvent<{ eventId: string; date?: string }>).detail;
+      const { detail } = e as CustomEvent<{ eventId: string; date?: string; waiting: boolean }>;
+      const { eventId, date } = detail;
+      // Still on its way (a slow network, a gig not in the kept list): asking again would cancel it.
+      const way = reopening.current;
+      if (way && way.eventId === eventId && way.token === eventOpenSeqRef.current && eventPendingUntilRef.current && Date.now() - way.at < REOPEN_WAIT_MS) {
+        detail.waiting = true;
+        return;
+      }
       setStageDate(date ?? null);
       setStageOnOpen(eventId);
       void navigateToEvent(eventId, date);
-      window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), 5000);
+      reopening.current = { eventId, token: eventOpenSeqRef.current, at: Date.now() };
+      window.clearTimeout(forget);
+      forget = window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), REOPEN_WAIT_MS);
     };
     window.addEventListener(REOPEN_LIVE_EVENT, again);
     return () => window.removeEventListener(REOPEN_LIVE_EVENT, again);
@@ -2397,9 +2410,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [feeOnOpen, setFeeOnOpen] = useState<string | null>(null);
   /** Back from a song opened from a gig's setlist: that setlist again. */
   const [setlistOnOpen, setSetlistOnOpen] = useState<(SetlistPlace & { eventId: string }) | null>(null);
-  const handleReviewPayouts = useCallback((eventDbId: string) => {
+  const handleReviewPayouts = useCallback((eventDbId: string, date?: string) => {
     setFeeOnOpen(eventDbId);
-    void navigateToEvent(eventDbId);
+    void navigateToEvent(eventDbId, date);
     window.setTimeout(() => setFeeOnOpen((cur) => (cur === eventDbId ? null : cur)), 5000);
   }, [navigateToEvent]);
   // "My money": the signed-in member's own pay in this band; a gig to show first.

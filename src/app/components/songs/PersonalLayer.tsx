@@ -158,6 +158,7 @@ const withInfo = (then: () => void) => {
 
 /** It leaves at once with "Note deleted · Undo"; the real delete runs when the Undo time is up (or the app goes to the background). */
 const deleteNote = (songId: string, note: PersonalNote, message: string) => {
+  if (lockGate(() => deleteNote(songId, note, message))) return;
   setNoteHidden(note.id, true);
   haptic.delete();
   scheduleDelete({
@@ -250,6 +251,8 @@ export const useLineRefs = (lyrics?: string | null) => {
 };
 
 export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: PersonalNote, /** Already written, on the page: a new note goes on from there. */ body?: string) => {
+  // Locked in Live my notes are read; writing one asks for the unlock.
+  if (lockGate(() => openNoteFor(song, ref, note, body))) return;
   const anchor: NoteAnchor = note?.anchor ?? (ref ? { type: 'line', line: ref.key, occ: ref.occ } : { type: 'song' });
   setSheet({ kind: 'note', song, anchor, line: ref?.text, note, body });
 };
@@ -894,6 +897,7 @@ const Sheets: React.FC = () => {
   const canSave = body.trim().length > 0 && !busy;
 
   const save = async (): Promise<boolean> => {
+    if (lockGate(() => void saveRef.current())) return false;
     if (!canSave) return false;
     const owner = sheetOwner;
     setBusy(true);

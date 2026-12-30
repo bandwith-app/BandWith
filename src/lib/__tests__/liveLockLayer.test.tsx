@@ -1,0 +1,70 @@
+/** The layer over the app: what it puts on screen when the lock comes, and how it asks for Live again. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { act, cleanup, render } from '@testing-library/react';
+
+vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<object>()), Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, getPlatform: () => 'ios' }, registerPlugin: () => ({ setShowWhenLocked: async () => {} }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+vi.mock('@/lib/supabase', () => ({ isDemoMode: false }));
+vi.mock('@/lib/appLock', () => ({
+  isAppLockedNow: () => false,
+  getDeviceAuthInfo: async () => ({ canCheck: true, method: 'faceId' }),
+  authenticateDevice: async () => 'ok',
+}));
+vi.mock('@/app/components/livelock/LockScreen', () => ({ LockScreen: () => <div data-testid="lock-screen" data-bw-lock-screen="" /> }));
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  document.body.innerHTML = '';
+});
+
+const load = async () => {
+  const lock = await import('@/lib/liveLock');
+  const layer = await import('@/app/components/livelock/LiveLockLayer');
+  return { lock, ...layer };
+};
+
+describe('the lock’s layer', () => {
+  it('the first lock never puts "BandWith is locked" over a Live that is there', async () => {
+    const { lock, LiveLockLayer } = await load();
+    render(<LiveLockLayer />);
+    const live = document.body.appendChild(document.createElement('div'));
+    live.setAttribute('data-bw-live-root', '');
+    live.setAttribute('data-bw-lock-ok', '');
+    lock.enterLive({ eventId: 'e1' });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    let shown = 0;
+    const seen = new MutationObserver((all) => all.forEach((m) => m.addedNodes.forEach((n) => (n as Element).matches?.('[data-bw-lock-screen]') && shown++)));
+    seen.observe(document.body, { childList: true, subtree: true });
+    act(() => lock.lockNow());
+    await act(async () => {});
+    seen.disconnect();
+    expect(shown).toBe(0);
+  });
+
+  it('while Live is on its way it is not asked to give up: a slow open still arrives', async () => {
+    localStorage.setItem('bw-live-lock-v1', JSON.stringify({ eventId: 'e1', at: Date.now(), locked: true }));
+    const { lock, LiveLockLayer, REOPEN_LIVE_EVENT } = await load();
+    let asked = 0;
+    const slow = (e: Event) => {
+      asked++;
+      (e as CustomEvent<{ waiting?: boolean }>).detail.waiting = asked > 1;
+    };
+    window.addEventListener(REOPEN_LIVE_EVENT, slow);
+    const { queryByTestId } = render(<LiveLockLayer />);
+    for (let i = 0; i < 20; i++) await act(() => vi.advanceTimersByTimeAsync(1_500));
+    window.removeEventListener(REOPEN_LIVE_EVENT, slow);
+    expect(asked).toBeGreaterThan(12);
+    expect(lock.isLiveLocked()).toBe(true);
+    // Still to be had: "BandWith is locked" would offer Back to Live.
+    const { renderHook } = await import('@testing-library/react');
+    expect(renderHook(() => lock.useLiveLock()).result.current.current).toBe(true);
+    void queryByTestId;
+  });
+});
