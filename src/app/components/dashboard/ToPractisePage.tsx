@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton, Selector } from '@/app/components/bw';
 import { ScreenHeader } from '@/app/components/bw/Screen';
@@ -50,6 +51,7 @@ export const ToPractisePage: React.FC = () => {
     closeToPractise();
     return true;
   });
+  useLeavesWithList(open, closeToPractise);
   // A song practiced from this list plays on while the list is here.
   useMusicPage(page ? 'practise' : null, { again: () => openToPractise(page?.filter, page?.bandId) });
   return createPortal(

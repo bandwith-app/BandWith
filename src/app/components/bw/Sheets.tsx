@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, Loader2, MoreHorizontal, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
@@ -333,6 +334,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
   const t = useT();
   const titleId = React.useId();
   const ref = React.useRef<HTMLDivElement | null>(null);
+  useLeavesWithList(open, onClose);
   useSystemBack(open, () => {
     onClose();
     return true;

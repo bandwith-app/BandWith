@@ -152,6 +152,28 @@ for (const two of [false, true])
     });
   });
 
+it('two columns: a list scrolled while a page over the place stood beside it stays where it is', async () => {
+  document.documentElement.setAttribute('data-bw-two-pane', '');
+  const tall = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;
+  const rects = Element.prototype.getClientRects;
+  Object.defineProperty(Element.prototype, 'scrollHeight', { value: 3000, configurable: true });
+  Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+  try {
+    render(<App two />);
+    go(() => nav.openHub('members'));
+    screen.getByTestId('members').scrollTop = 40;
+    go(() => nav.openHub('pricing', 'rates', { over: true }));
+    screen.getByTestId('members').scrollTop = 420;
+    go(() => nav.close('pricing'));
+    await new Promise((done) => setTimeout(done, 120));
+    expect(screen.getByTestId('members').scrollTop).toBe(420);
+  } finally {
+    Object.defineProperty(Element.prototype, 'scrollHeight', tall);
+    Element.prototype.getClientRects = rects;
+    document.documentElement.removeAttribute('data-bw-two-pane');
+  }
+});
+
 it('two columns: under a gig opened since, the person waits for it to go', () => {
   render(<App two />);
   go(() => nav.openHub('members'));

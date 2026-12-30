@@ -1,5 +1,6 @@
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import { createPortal } from 'react-dom';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -622,6 +623,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     [isOpen, settingsReady, settings, docLang, quote, stale, unpricedAt, outdatedAt, gigMismatch],
   );
 
+  useLeavesWithList(isOpen, onClose);
   useSystemBack(isOpen, onClose);
 
   const clientEvent = useClientEventNote(bandId, isOpen && canLink && !sentNow && !autoSendEmail, { quoteId: isUuid(quote.id) ? String(quote.id) : null });

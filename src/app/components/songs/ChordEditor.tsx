@@ -12,6 +12,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { closeLyrics, isChordToken } from '@/lib/lyrics';
@@ -876,6 +877,7 @@ export const ChordEditor: React.FC = () => {
     }
     closeChordEditor();
   };
+  useLeavesWithList(!!id, closeChordEditor);
   useSystemBack(!!id, () => {
     // The chord picker for a word is the top layer: Back closes just that.
     if (placer.picking) {

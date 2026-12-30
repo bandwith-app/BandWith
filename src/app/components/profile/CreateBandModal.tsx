@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { FitText } from '@/app/components/bw/FitText';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -63,6 +64,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   // Android Back / Escape close this form first: it can open on top of
   // another one ("New personal gig" → "Create a free band"), whose draft must
   // stay (audit 10 #4). Not while the band is being created.
+  useLeavesWithList(isOpen, onClose, { ownRow: true });
   useSystemBack(isOpen, () => {
     close();
     return true;

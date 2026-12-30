@@ -40,12 +40,14 @@ export interface HubRowProps {
   arrow?: React.ReactNode;
   /** It is open beside the list. */
   open?: boolean;
+  /** Done where it is, nothing opens: what stands beside the list stays there (useLeavesWithList). */
+  stays?: boolean;
   ariaLabel?: string;
   testId?: string;
   onClick?: () => void;
 }
 
-export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, open, ariaLabel, testId, onClick }) => {
+export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, open, stays, ariaLabel, testId, onClick }) => {
   const inside = (
     <>
       {leading ?? (
@@ -82,6 +84,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
           aria-label={ariaLabel}
           data-testid={testId}
           data-hub-row
+          data-keeps-beside={stays || undefined}
           aria-current={open ? 'true' : undefined}
           className={cn(box, open && 'bw-row-open', 'cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
         >

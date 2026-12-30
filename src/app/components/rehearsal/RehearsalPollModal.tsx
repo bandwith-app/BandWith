@@ -18,6 +18,7 @@ import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { RailCover } from '@/lib/railActions';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -331,6 +332,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const goBack = () => (toWizard ? toWizard() : leave(onClose));
   // Android Back, the browser's Back and Escape: one step back, not out of the
   // whole flow. Sheets on top (song picker, the leave sheet) close first.
+  useLeavesWithList(isOpen, onClose);
   useSystemBack(isOpen, () => {
     goBack();
     return true;

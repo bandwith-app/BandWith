@@ -264,7 +264,7 @@ describe('Band details: the prices could not be read', () => {
 // Band settings' "Edit band details" opens the hub with this form open.
 describe('Band details: opened from Band settings', () => {
   it('opens with the form open, for an admin', () => {
-    renderHub({ startEditingBand: true });
+    renderHub({ editingBand: true });
     expect(screen.getByRole('button', { name: /save changes/i })).toBeTruthy();
   });
 
@@ -617,15 +617,15 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
 
     it('opened straight from Band settings: a refusal doesn’t lock the next band', async () => {
       state.bandAnswer = () => ({ data: null, error: { code: 'PGRST116', message: 'no rows' } });
-      const view = renderHub({ startEditingBand: true });
+      const view = renderHub({ editingBand: true });
       fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
       save();
       await screen.findByRole('alert');
       state.isAdmin = false;
-      view.rerender(hub({ startEditingBand: true }));
+      view.rerender(hub({ editingBand: true }));
       state.isAdmin = true;
       state.bandId = 'b2';
-      view.rerender(hub({ startEditingBand: true }));
+      view.rerender(hub({ editingBand: true }));
       await settle();
       expect(field()).toBeEnabled();
       expect(field()).toHaveValue('Velvet Static');

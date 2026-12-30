@@ -23,6 +23,7 @@ import { TransposeControl, TransposeProvider, useKeyInSet, useTranspose } from '
 import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
 import { practiceStep } from '@/lib/practiceSession';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { closeLyricsByHand, useMusicPage } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
@@ -416,6 +417,7 @@ export const LyricsViewer: React.FC = () => {
   });
   // A notification or a menu item opens its page in front, never behind the reader.
   useCloseOnNavigate(!!doc, closeLyrics);
+  useLeavesWithList(!!doc, closeLyrics);
   // Opened with no page that plays under it (from Home), the song is the reader's own.
   useMusicPage(doc?.songId ? `reader:${doc.songId}` : null);
 

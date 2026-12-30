@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton } from '@/app/components/bw';
 import { FormError, PillField } from '@/app/components/bw/Form';
@@ -52,6 +53,7 @@ export const BandFilesPage: React.FC = () => {
     closeBandFiles();
     return true;
   });
+  useLeavesWithList(!!page, closeBandFiles, { ownRow: true });
   return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
 };
 

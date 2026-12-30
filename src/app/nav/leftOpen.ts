@@ -126,9 +126,11 @@ export function useLeftScroll(nav: Nav): void {
   // As the next page is drawn, before the one left goes: where each was scrolled to.
   if (shown.current.state !== state || shown.current.front.join() !== front.join()) {
     const was = shown.current;
+    // On two columns a page over the place (Prices & quotes) stands beside its list, which is still scrolled by hand.
+    const listStays = document.documentElement.hasAttribute('data-bw-two-pane') && !!topOf(was.state).over;
     for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
       const layer = layerIn(topOf(was.state), layerOf(el.dataset.leftScroll!));
-      if (layer && was.front.includes(layer.key)) put(layer.key, SCROLL + el.dataset.leftScroll, { value: { at: el.scrollTop, tall: el.scrollHeight } satisfies LeftScroll });
+      if (layer && (was.front.includes(layer.key) || (listStays && layer === topOf(was.state).hub && el.getClientRects().length))) put(layer.key, SCROLL + el.dataset.leftScroll, { value: { at: el.scrollTop, tall: el.scrollHeight } satisfies LeftScroll });
     }
     shown.current = { state, front };
   }

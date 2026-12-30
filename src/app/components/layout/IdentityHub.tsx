@@ -138,8 +138,10 @@ export interface IdentityHubProps {
   onAddEntity?: () => void;
   onOpenPricing?: () => void;
   onOpenBandSettings?: () => void;
-  /** Opened from Band settings' "Edit band details": the band card opens in edit mode. */
-  startEditingBand?: boolean;
+  /** Band details are open: the app says so, as for every page beside this one. Left out, this page keeps it itself. */
+  editingBand?: boolean;
+  onEditingBand?: (on: boolean) => void;
+  onOpenBandFiles?: (bandId: string) => void;
   onOpenSettings?: (section?: string) => void;
   onBandUpdated?: () => void;
   /** Bands that have this account as a deputy (086): shows "Sub gigs". */
@@ -148,7 +150,7 @@ export interface IdentityHubProps {
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
   /** The page that stands beside this one on a wide screen: its row says so. */
-  openBeside?: 'profile' | 'files' | 'pricing' | 'money' | null;
+  openBeside?: 'profile' | 'files' | 'pricing' | 'money' | 'band' | 'newBand' | null;
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
   mySongsLine?: string;
@@ -177,7 +179,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onEditBand,
   onAddEntity,
   onOpenPricing,
-  startEditingBand = false,
+  editingBand,
+  onEditingBand,
+  onOpenBandFiles = openBandFiles,
   onOpenBandSettings,
   onOpenSettings,
   deputyBandCount = 0,
@@ -247,7 +251,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     }
   };
 
-  const [isEditingBandDetails, setIsEditingBandDetails] = useState(false);
+  const [editingHere, setEditingHere] = useState(false);
+  const isEditingBandDetails = editingBand ?? editingHere;
+  const setIsEditingBandDetails = onEditingBand ?? setEditingHere;
   const [editBandName, setEditBandName] = useState('');
   const [editBandDescription, setEditBandDescription] = useState('');
   const [editBandCity, setEditBandCity] = useState('');
@@ -321,10 +327,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     activeBandDetails?.logo_url,
     selectedBand.name,
   ]);
-  // Name, tagline and logo are edited only here: Band settings sends the admin straight to the form.
-  useEffect(() => {
-    if (isOpen && startEditingBand && isBandAdmin && !isSolo) setIsEditingBandDetails(true);
-  }, [isOpen, startEditingBand, isBandAdmin, isSolo]);
 
   const handleBandLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -875,7 +877,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   const openMembers = () => onEditBand?.();
   const openTool = (id: string) => onEntityDetailClick?.(id);
-  const openFiles = () => activeBandDetails?.id && openBandFiles(activeBandDetails.id);
+  const openFiles = () => activeBandDetails?.id && onOpenBandFiles(activeBandDetails.id);
   const openSettings = (section: string) => onOpenSettings?.(section);
 
   // Everything on this page, and what is inside each: found by its name (2.0).
@@ -1036,7 +1038,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           }}
         />
       )}
-      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} onClick={() => onAddEntity?.()} />
+      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} open={openBeside === 'newBand'} onClick={() => onAddEntity?.()} />
     </HubGroup>
   );
 
@@ -1055,7 +1057,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         title={displayName}
         line={missingName ? t('No name yet') : [myInstrument, t('Name, photo, instruments')].filter(Boolean).join(' · ')}
         ariaLabel={`${t('Edit profile')}: ${displayName}`}
-        open={openBeside === 'profile' && !isEditingBandDetails}
+        open={openBeside === 'profile'}
         onClick={() => onEditProfile?.()}
       />
       {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
@@ -1101,7 +1103,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           onClick={() => openSettings('help')}
         />
       )}
-      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} onClick={() => void handleExport()} />
+      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} stays onClick={() => void handleExport()} />
     </HubGroup>
   );
 

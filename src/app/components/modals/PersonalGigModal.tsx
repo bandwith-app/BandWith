@@ -33,6 +33,7 @@ import { useErrorInView } from '@/app/components/bw/useErrorInView';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, readFormDraft, useFormDraft, keepFormDraft } from '@/lib/formDraft';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { showAppToast } from '@/lib/appToast';
 
 interface GigForm {
@@ -197,6 +198,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   });
   const close = () => guard.leave(onClose);
   // System Back asks too (the app's back chain asks this stack first).
+  useLeavesWithList(isOpen, onClose);
   useSystemBack(isOpen, () => {
     close();
     return true;

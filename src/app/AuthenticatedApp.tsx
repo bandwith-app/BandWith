@@ -26,6 +26,8 @@ import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/
 import { MEMBERS_LIST, forgetLeft, hasLeftOpen, useLeftScroll } from '@/app/nav/leftOpen';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { useProfileBeside } from '@/app/nav/useProfileBeside';
+import { useBandDetailsPage } from '@/app/nav/useBandDetailsPage';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -498,6 +500,9 @@ const eventToEventItem = (event: Event): EventItem => {
   };
 };
 
+/** Hubs whose rows open a page of their own beside the list, which the navigation model does not know. */
+const LISTS_WITH_OWN_PAGES: ReadonlySet<string> = new Set(['settings', 'members', 'repertoire', 'gear', 'contracts', 'templates']);
+
 export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?: LeftBand | null; joined?: string | null; onJoinedSaid?: () => void }) {
   const { isAuthenticated, user, profile } = useAuth();
   // Chat list labels below are built with t(); rebuild them when the language changes.
@@ -693,8 +698,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useLayerFlag(nav, 'identity');
-  // Band settings' "Edit band details": the hub opens with the band card in edit mode.
-  const [identityEditBand, setIdentityEditBand] = useState(false);
+  const [bandDetailsOpen, setBandDetailsOpen] = useBandDetailsPage(nav);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
@@ -3005,7 +3009,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // 284: the rehearsal's subs who could not be emailed: the message is ready.
   const rehearsalTellNext = useRehearsalTell();
   // Forms, sheets and pages outside the navigation that a notification opens in front of a "Tell …" sheet.
-  const bandFilesOpen = !!useBandFilesPage();
+  const bandFiles = useBandFilesPage();
+  const bandFilesOpen = !!bandFiles;
   const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdInSheet || !!declinedSheet || bandFilesOpen;
   const tellAside = useWaitsBehind(nav, useRehearsalTellCount(), frontOfTell);
   const rehearsalTell = tellAside.waits ? null : rehearsalTellNext;
@@ -3746,7 +3751,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
   // Its profile editor (two panes) and the pages opened from it go with it (the stack).
-  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (activeTabRef.current === "More") setActiveTab("Home"); };
+  const closeIdentity = () => { setIsIdentityOpen(false); if (activeTabRef.current === "More") setActiveTab("Home"); };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   // A gig opened from a chat (its strip) is the page in front instead: it
   // takes the chat's column and Back returns to the chat (6).
@@ -3770,12 +3775,39 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     prevShownBandRef.current = shownBandId;
     // From no band too: a gig opened while the bands were loading.
     if (!shownBandId || prev === shownBandId) return;
+    if (bandFiles?.bandId && bandFiles.bandId !== shownBandId) closeBandFiles();
     const openBand = selectedEvent?.band_id;
     if (openBand && openBand !== shownBandId) {
       closeEveryCopy(nav, 'event', (e) => (e as EventData).band_id === openBand);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
+  /** The one page beside the Band list, whose row is lit: the one in front. */
+  const besideBand = showCreateBand ? 'newBand' : myMoney ? 'money' : bandFilesOpen ? 'files' : showPricingModal ? 'pricing' : bandDetailsOpen ? 'band' : showEditProfile ? 'profile' : null;
+  /**
+   * Every row of the Band list goes through here. Beside the list stands ONE page: what was there asks about what
+   * was typed in it, leaves, and only then the next one opens, in the same column (owner, Dec 29). Its own row
+   * tapped again leaves it as it is. `page`: null for a page that takes the list's place.
+   */
+  const fromBand = (page: typeof besideBand, open: () => void) => {
+    if (page && page === besideBand) return;
+    runGuarded(() => {
+      setShowCreateBand(false);
+      setMyMoney(null);
+      closeBandFiles();
+      if (topOf(nav.now()).over?.id === 'pricing') nav.close('pricing');
+      setBandDetailsOpen(false);
+      closeLyrics();
+      closeChordEditor();
+      open();
+    });
+  };
+  // A chat or a date opened from the page beside one of these lists (a musician's Message) stands over that page:
+  // the next row tapped opens the list's own page, which came up behind it.
+  const overOwnPage = nav.top.hub && !nav.top.over && LISTS_WITH_OWN_PAGES.has(nav.top.hub.id) ? nav.top.detail : null;
+  useLeavesWithList(twoPane && !!overOwnPage, () => {
+    if (overOwnPage) nav.close(overOwnPage.id);
+  });
   const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
   closeGoneChatRef.current = (chatIds) => {
@@ -5460,7 +5492,6 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
-  const bandFiles = useBandFilesPage();
   // The music stops when the page it plays from is left (musicPlace.ts); Resume goes back there.
   useMusicHost({
     key: placeKey(nav.top),
@@ -7636,7 +7667,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         <IdentityHub
           isOpen={isIdentityOpen}
           onClose={() => runGuarded(closeIdentity)}
-          startEditingBand={identityEditBand}
+          editingBand={bandDetailsOpen}
+          onEditingBand={(on) => (on ? fromBand('band', () => setBandDetailsOpen(true)) : setBandDetailsOpen(false))}
+          onOpenBandFiles={(id) => fromBand('files', () => openBandFiles(id))}
           onBandUpdated={() => {
             refetchChats?.();
             refetchEvents();
@@ -7652,10 +7685,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           // One page at a time in the list column (src/app/nav): a page opened
           // from the hub replaces it there, after asking about unsaved
           // changes, and closing it returns to the hub (9).
-          onEntityDetailClick={(l) => runGuarded(() => withBand(() => {
+          onEntityDetailClick={(l) => fromBand(null, () => withBand(() => {
             if (l === "DOCUMENTS" && !(realBand && isAdminOfBand(realBand.id))) return;
-            closeLyrics();
-            closeChordEditor();
             if (l === "INVENTORY") setShowInventory(true);
             if (l === "REPERTOIRE") setShowSetlistManager(true);
             if (l === "TEMPLATES") setShowTaskTemplates(true);
@@ -7664,32 +7695,22 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             if (l === "DOCUMENTS") setShowContracts(true);
           }))}
           entityCounts={entityCounts}
-          onEditProfile={() => setShowEditProfile(true)}
-          onEditBand={() => runGuarded(() => withBand(() => {
-            closeLyrics();
-            closeChordEditor();
-            setShowBandMembers(true);
-          }))}
+          onEditProfile={() => fromBand('profile', () => setShowEditProfile(true))}
+          onEditBand={() => fromBand(null, () => withBand(() => setShowBandMembers(true)))}
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
-          onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
-          onAddEntity={handleRequestCreateBand}
+          onOpenBandSettings={() => fromBand('pricing', () => withBand(() => openPricingOver('branding')))}
+          onAddEntity={() => fromBand('newBand', handleRequestCreateBand)}
           // Every band, New band and Join a band, in the sheet Home opens; with no band, the way in with a code.
           onSwitchBand={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
-          onOpenPricing={() => withBand(() => openPricingOver('rates'))}
+          onOpenPricing={() => fromBand('pricing', () => withBand(() => openPricingOver('rates')))}
           // Over the hub: closing them returns to it (9).
-          onOpenSettings={(section) => {
-            handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
-          }}
+          onOpenSettings={(section) => fromBand(null, () => handleGridNavNow(section && section !== 'main' ? `Settings:${section}` : 'Settings'))}
           deputyBandCount={deputyBandCount}
-          onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => openMyMoney()}
-          openBeside={myMoney ? 'money' : showPricingModal ? 'pricing' : bandFiles ? 'files' : showEditProfile ? 'profile' : null}
-          onOpenMySongs={mySongs ? openMySongs : undefined}
+          onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => fromBand('money', () => openMyMoney())}
+          openBeside={besideBand}
+          onOpenMySongs={mySongs ? () => fromBand(null, openMySongs) : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
-          onOpenDeputyGigs={() => runGuarded(() => {
-            closeLyrics();
-            closeChordEditor();
-            setShowDeputyGigs(true);
-          })}
+          onOpenDeputyGigs={() => fromBand(null, () => setShowDeputyGigs(true))}
         />
 
         <SwitchBandPopup
@@ -7965,8 +7986,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                 // Band details open instead: nothing comes back over them.
                 pricingAfterClose.cancel();
                 setShowPricingModal(false);
-                setIdentityEditBand(true);
                 setIsIdentityOpen(true);
+                setBandDetailsOpen(true);
               }}
               onSaved={() => {
                 refreshBands();
