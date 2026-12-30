@@ -24,6 +24,8 @@ interface Options {
 }
 interface Open extends Options {
   close: () => void;
+  /** The place on screen when it opened. */
+  place: string;
 }
 const open = new Set<Open>();
 
@@ -67,6 +69,9 @@ const brought = (before: Seen, now: Seen) =>
   [...now.pages].some((el) => !before.pages.has(el)) ||
   [...now.sheets].some((el) => !before.sheets.has(el) && hidden(el));
 
+/** The tap closed what stood in front of the page (the plan, "Back to the quote"): it is what one returns to. */
+const returnedTo = (p: Open, before: string, now: string) => now !== before && now === p.place && !before.endsWith('|');
+
 let timer = 0;
 /** The last tap outside the sheets was in the list or the menu: what is picked in a sheet now is its doing. */
 let fromList = false;
@@ -106,7 +111,8 @@ function onClick(e: MouseEvent) {
     timer = 0;
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
-    if (brought(before, look(before))) return leave(left, keeps);
+    const now = look(before);
+    if (brought(before, now)) return leave(left.filter((p) => !returnedTo(p, before.place, now.place)), keeps);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
   timer = window.setTimeout(() => {
@@ -120,9 +126,12 @@ export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = 
   latest.current = close;
   useEffect(() => {
     if (!shown) return;
-    const page: Open = { close: () => latest.current(), ownRow, typed };
+    const page: Open = { close: () => latest.current(), ownRow, typed, place: placeOnScreen() };
     if (!open.size) document.addEventListener('click', onClick, true);
     open.add(page);
+    // What the last tap in the list was for is done: a sheet that comes by itself now (the plan's limit over a quote
+    // being sent) is not its doing, and what is picked there opens in front of this page, with Back to it.
+    fromList = false;
     return () => {
       open.delete(page);
       if (open.size) return;

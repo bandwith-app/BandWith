@@ -5,6 +5,9 @@ import { useLeavesWithList } from '../useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { registerUnsavedGuard } from '@/lib/unsavedGuard';
 
+let place = 'Home||||';
+vi.mock('../useNav', async (real) => ({ ...(await real<typeof import('../useNav')>()), placeOnScreen: () => place }));
+
 // Two columns: a page outside the navigation model stood on in front of whatever was tapped next in the list
 // (owner, Dec 29). What a tap opened decides, never what was tapped: everything else leaves the page there.
 const Beside: React.FC<{ onClose: () => void; ownRow?: boolean; typed?: boolean }> = ({ onClose, ownRow, typed }) => {
@@ -120,6 +123,29 @@ describe('useLeavesWithList', () => {
     expect(files()).toBeNull();
   });
 
+  it('a page the list\'s "…" opened, then a sheet nobody tapped for (the plan\'s limit): what is picked there is not the list\'s doing', () => {
+    render(<App />);
+    tap('Row with a page');
+    expect(files()).toBeNull();
+    tap('…');
+    tap('Open again');
+    expect(files()).not.toBeNull();
+    // The sheet stands there with no new tap in the list since the page opened.
+    tap('Edit');
+    expect(files()).not.toBeNull();
+  });
+  it('Back from a page in front of it ("Back to the quote") returns to it; a row that opens another place does not leave it there', () => {
+    place = 'Home|1|||';
+    render(<App />);
+    place = 'Home|1|||2';
+    screen.getByText('Play').addEventListener('click', () => { place = 'Home|1|||'; }, { once: true });
+    tap('Play');
+    expect(files()).not.toBeNull();
+    screen.getByText('Play').addEventListener('click', () => { place = 'Home|3|||'; }, { once: true });
+    tap('Play');
+    expect(files()).toBeNull();
+    place = 'Home||||';
+  });
   it('a "…" of the page itself opens a page of its own over it: it stays', () => {
     render(<App />);
     tap('…');
