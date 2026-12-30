@@ -203,4 +203,7 @@
 # Until 370 nobody can be asked to practice a song: the app says it wasn't sent.
 # until then: col ~rehearsal_notes.event_id
 370 #833 feat/song-to-band 92d78c05
+# Until 371 a member can't keep a song to practice, nor suggest it to the band: the app says it wasn't saved.
+# until then: col rehearsal_notes.only_me, col rehearsal_notes.ideas, col rehearsal_notes.idea_by
+371 #833 feat/practice-member 00000000
 # == second half: release day (checklist, step 5): nothing in this release

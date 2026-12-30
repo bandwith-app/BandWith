@@ -745,8 +745,16 @@ marker(m, f, txt) AS (VALUES
   -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
   ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
   -- 370: a song asked for from its own page
-  ('370', 'bw_trg_practice_asked', 'o.song_id = n.song_id AND o.id <> n.id AND o.created_at > n.created_at'),
+  ('370', 'bw_trg_practice_asked', 'WHERE w.song_id = n.song_id AND w.user_id = NEW.user_id AND w.kind = ''new'''),
   ('370', 'bw_trg_note_kind_stays', '(OLD.event_id IS NULL) <> (NEW.event_id IS NULL)'),
+  -- 371: a member keeps a song to practice, or suggests it to the band
+  ('371', 'bw_trg_practice_asked', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
+  ('371', 'bw_trg_note_kind_stays', 'NEW.idea_by := '),
+  ('371', 'bw_trg_song_suggestion_fill', 'PERFORM public.bw_practice_ideas_off(NEW.song_id, NEW.created_by, NEW.id);'),
+  ('371', 'bw_trg_song_suggestion_close', 'PERFORM public.bw_practice_ideas_off(OLD.id); -- 371'),
+  ('371', 'bw_trg_song_suggestion_notify', '''{"skip_push": true}'''),
+  ('371', 'bw_notify_song_suggestion_outcome', '''practice_no'''),
+  ('371', 'bw_review_song_suggestion', 'g.kind = ''practice'' AND p_decision = ''accept'''),
   -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
@@ -953,7 +961,8 @@ source(m, pr) AS (VALUES
   ('367', '#833'),
   ('368', '#833'),
   ('369', '#833'),
-  ('370', '#833')
+  ('370', '#833'),
+  ('371', '#833')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2072,6 +2081,11 @@ FROM (VALUES
           AND (SELECT count(*) = 2 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'rehearsal_notes' AND p.policyname IN ('rehearsal_notes_insert', 'rehearsal_notes_update') AND strpos(p.with_check, 'event_id IS NULL') > 0)
           AND (SELECT count(*) = 3 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_asked', 'rehearsal_notes_kind_stays', 'rehearsal_notes_song_gone')),
           'rehearsal_notes.event_id can be empty, only for people and only by an admin; who is asked is told; a rehearsal''s note keeps its rehearsal'),
+  -- 371: what a member keeps for themselves is theirs alone; an idea for the band is a kind of suggestion.
+  ('371', (SELECT count(*) = 2 FROM pg_policies p WHERE p.schemaname = 'public' AND p.permissive = 'RESTRICTIVE' AND p.cmd = 'ALL' AND p.policyname IN ('rehearsal_notes_only_mine', 'rehearsal_note_assignees_only_mine'))
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'song_suggestions_kind_check' AND strpos(pg_get_constraintdef(k.oid), 'practice') > 0)
+          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_idea_taken', 'rehearsal_note_assignees_mine_gone')),
+          'a note only_me is read by its author only; song_suggestions takes practice; the ask answers the ideas it says'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
