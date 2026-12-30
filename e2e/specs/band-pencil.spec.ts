@@ -113,6 +113,12 @@ test('each list has its own eraser and Undo; members read the bandâ€™s and canâ€
 test('the two choices are whole with larger text and in German @smoke @desktop', async ({ app }) => {
   await open(app);
   await take(app);
+  // A plain dot, with room before the words: lighter on the chosen (black) tab.
+  const dot = who(app, 'For the band').locator('[data-dot]');
+  await expect(dot).toHaveCSS('box-shadow', 'none');
+  await expect(dot).toHaveCSS('background-color', 'rgb(111, 149, 255)');
+  await expect(who(app, 'Only me').locator('[data-dot]')).toHaveCSS('background-color', 'rgb(194, 0, 78)');
+  expect(await dot.evaluate((d) => parseFloat(getComputedStyle(d).marginRight))).toBeGreaterThanOrEqual(8);
   await largeText(app);
   await expect(who(app, 'For the band')).toBeInViewport();
   expect(await cutText(bar(app).getByRole('tablist', { name: app.t('Who sees it') }))).toEqual([]);

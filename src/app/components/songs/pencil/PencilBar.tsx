@@ -92,16 +92,16 @@ export const PencilBar: React.FC<{
       )}
     </div>
   );
-  // Admins only: for everyone, or for me. A dot of the color it is written in, on a ring of the page so it shows on the chosen pill too.
-  const dot = (ink: string) => <span aria-hidden className="inline-block align-[-1px] w-3 h-3 mr-1.5 rounded-full ring-2 ring-background" style={{ background: `var(--accent-${ink}-ink)` }} />;
+  // Admins only: for everyone, or for me. A plain dot of the color it is written in; lighter or darker on the chosen pill, to show there.
+  const dot = (ink: string, on: boolean) => <span aria-hidden data-dot className="inline-block w-2.5 h-2.5 mr-2 rounded-full" style={{ background: `var(--accent-${ink}-ink${on ? '-inverse' : ''})` }} />;
   const whose = p.canBand && !p.ask && (
     <SegmentedTabs
       label={t('Who sees it')}
       value={p.who}
       onChange={p.setWho}
       tabs={[
-        { value: 'band', label: <>{dot('rehearsal')}{t('For the band')}</> },
-        { value: 'me', label: <>{dot('personal')}{t('Only me')}</> },
+        { value: 'band', label: <>{dot('rehearsal', p.who === 'band')}{t('For the band')}</> },
+        { value: 'me', label: <>{dot('personal', p.who === 'me')}{t('Only me')}</> },
       ]}
     />
   );

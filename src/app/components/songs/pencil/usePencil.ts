@@ -42,14 +42,17 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   const mine = useMyMarks(songId);
   const bands = useBandPencil(songId);
   const [chosen, setChosen] = React.useState<Who>('band');
-  const who: Who = canBand ? chosen : 'me';
+  const [on, setOn] = React.useState(false);
+  /** Picked up as an admin. Made one with the pencil in hand, what I am writing stays mine until it is picked up again. */
+  const [held, setHeld] = React.useState(false);
+  const forAll = canBand && (!on || held);
+  const who: Who = forAll ? chosen : 'me';
   const forBand = who === 'band';
   const marks = forBand ? bands : mine;
   const onlyMine = useOnlyHere(songId);
   const onlyBands = useOnlyHere(songId, true);
   const onlyHere = forBand ? onlyBands : onlyMine;
   const read = (): PencilMark[] => (forBand ? bandMarksOf(songId) : marksOf(songId));
-  const [on, setOn] = React.useState(false);
   const [tool, setTool] = React.useState<Kind>(start);
   const [rub, setRub] = React.useState(false);
   const [color, setColor] = React.useState<Color>('y');
@@ -124,7 +127,7 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   React.useEffect(() => void readBandMarks(30_000), [songId]);
   return {
     songId,
-    canBand,
+    canBand: forAll,
     who,
     forBand,
     /** The words being typed go to the list they were begun on. */
@@ -143,6 +146,8 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     again: () => sendAgain(songId, forBand),
     start: () => {
       setTool(start);
+      // Asked for again from Options while in hand: as it was.
+      if (!on) setHeld(canBand);
       setOn(true);
     },
     /** What is on the page while it is typed is meant to stay. */

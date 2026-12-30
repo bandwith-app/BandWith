@@ -44,7 +44,7 @@ const closeEditor = (app: App) =>
 const song = async (app: App, title: string) => (await app.readDb()).songs.find((s) => s.title === title) as Record<string, unknown>;
 
 test.describe('Block 3 · song page and editor', () => {
-  test('@smoke 33 the song page is for playing: views, words, Play; only admins get Edit song', async ({ app }, info) => {
+  test('@smoke 33 the song page is for playing: views, words, Play and the pencil; only admins get Edit song, in Options', async ({ app }, info) => {
     await openRepertoire(app);
     await openSong(app, 'Paper Boats');
     const page = songPage(app);
@@ -66,17 +66,18 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(views.getByRole('tab', { name: app.t('Score', { context: 'song' }), exact: true })).toHaveCount(0);
     // Playing is on the page itself: Practice, the reader over it, is gone from here.
     const play = pagePlay(app);
-    const pen = page.getByRole('button', { name: app.t('Edit song'), exact: true });
+    const pen = page.getByRole('button', { name: app.t('My pencil'), exact: true });
     const options = page.getByRole('button', { name: app.t('Options'), exact: true });
     await menusFit(app, [play, chords, pen, options]);
+    await expect(page.getByRole('button', { name: app.t('Edit song'), exact: true })).toHaveCount(0);
     await shot(app, info, '33-admin');
+    await expect((await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) })).toBeVisible();
 
     await app.setRole('member');
     await openRepertoire(app);
     await openSong(app, 'Paper Boats');
     await openSongMenus(app);
-    await expect(pen).toHaveCount(0);
-    await menusFit(app, [play, chords, options]);
+    await menusFit(app, [play, chords, pen, options]);
     await shot(app, info, '33-member');
     // Members: Suggest a change is the first thing in Options.
     const sheet = await openSongOptions(app);

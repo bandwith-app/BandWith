@@ -38,7 +38,7 @@ import type { Song } from '@/lib/services/songs';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { handleBackFromStack } from '@/lib/backStack';
-import { __resetMyMarks, marksOf, writeMarks } from '@/lib/songPage/myMarks';
+import { __resetMyMarks, bandMarksOf, marksOf, writeMarks } from '@/lib/songPage/myMarks';
 import { MARKS_MAX, type PencilMark } from '@/lib/songPage/pencil';
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'G', bpm: 88, status: 'ready', priority: 'normal', lyrics: 'Harbor lights are low\nEvery boat is home' } as unknown as Song;
@@ -265,6 +265,20 @@ describe('my pencil in hand', () => {
 });
 
 describe('nothing is lost, and what went wrong is said', () => {
+  it('made an admin with the pencil already in hand: what I am writing stays mine, the band’s list only from the next time', () => {
+    const page_ = (isAdmin: boolean) => <><SongPage {...({ song, isAdmin, pane: false, onClose: vi.fn(), onPlay: vi.fn(), onOpenChart: vi.fn(), onEdit: vi.fn(), onSuggestChange: vi.fn(), onSetStatus: vi.fn(), onDelete: vi.fn(), onOpenExternal: vi.fn() } as SongPageProps)} /><PersonalLayerSheets /></>;
+    const view = render(page_(false));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.rerender(page_(true));
+    expect(within(bar()).queryByRole('tab', { name: 'For the band' })).toBeNull();
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Done' }));
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
   it('the page goes away under a word half typed (the editor, another song): the word is kept', () => {
     const view = show();
     take();
