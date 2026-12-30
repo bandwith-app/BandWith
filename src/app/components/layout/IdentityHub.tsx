@@ -675,7 +675,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       .toUpperCase() ||
     'BW';
 
-  // With no signal, or after a read that failed, what was known is said the same way; only "All in order" is not.
+  // With no signal, or after a read that failed, the rows say what was known, the same way; only the page's own "All in order" waits.
   const online = useOnline();
   // Contracts hold the client and the gig price: admins only (migration 075).
   const statusParts = assetStatusParts(entityCounts?.status ?? EMPTY_ASSET_STATUS, {
