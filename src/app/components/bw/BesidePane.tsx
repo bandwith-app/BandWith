@@ -51,7 +51,8 @@ const Over: React.FC<Props & { onClose: () => void }> = ({ label, head, children
       data-testid={testId}
       {...paneMotion(false)}
       {...waitsUnder(waits)}
-      className="bw-pane-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
+      // The Duo as a laptop: its header holds the Display, what is read and typed lies on the Deck (bw-fold-form).
+      className="bw-pane-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
       style={{ overscrollBehavior: 'contain' }}
     >
       <PaneBack.Provider value={close}>{head}</PaneBack.Provider>

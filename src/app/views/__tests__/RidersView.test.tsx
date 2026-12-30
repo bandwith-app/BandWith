@@ -17,8 +17,9 @@ vi.mock('@/lib/offline/keptCopy', () => ({ keptRead: (_n: string, _b: string, re
 vi.mock('@/app/hooks/useBackOnline', () => ({ useBackOnline: () => {} }));
 vi.mock('@/app/components/event/rider/BandRider', () => ({ BandRiderScreen: () => <p>the band rider</p> }));
 vi.mock('@/app/components/event/rider/RiderStage', () => ({ RiderStageScreen: ({ eventTitle }: { eventTitle: string }) => <p>rider of {eventTitle}</p> }));
-const stage = vi.hoisted(() => ({ settled: true, asked: [] as Array<{ preview?: boolean }> }));
-vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: (o: { preview?: boolean }) => (stage.asked.push(o), { settled: stage.settled }) }));
+const stage = vi.hoisted(() => ({ settled: true, error: null as string | null, online: true, asked: [] as Array<{ preview?: boolean }> }));
+vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: (o: { preview?: boolean }) => (stage.asked.push(o), { settled: stage.settled, error: stage.error, reload: () => {} }) }));
+vi.mock('@/lib/offline/networkState', async (orig) => ({ ...(await orig<typeof import('@/lib/offline/networkState')>()), getIsNetworkOnline: () => stage.online }));
 vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () => ({ members: [], loading: false }) }));
 
 import { RidersView } from '../RidersView';
@@ -72,20 +73,31 @@ describe('Riders & stage', () => {
     expect(screen.queryByText('No gigs coming up')).toBeNull();
   });
 
-  it('the next gig’s card keeps the plot’s place while it is read, and only reads', async () => {
+  it('the next gig’s card is drawn once its stage is read, so nothing under it is pushed; it only reads', async () => {
     stage.settled = false;
     stage.asked.length = 0;
-    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
-    const next = await screen.findByTestId('rider-next');
-    expect(within(next).getByTestId('stage-preview')).toBeTruthy();
-    expect(stage.asked.length).toBeGreaterThan(0);
+    await show([gig('g1', 'Rooftop Session', '2099-01-05'), gig('g2', 'Harbor Lights', '2099-01-20')]).catch(() => {});
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId('rider-next')).toBeNull();
+    expect(screen.queryByText('Harbor Lights')).toBeNull();
     expect(stage.asked.every((o) => o.preview)).toBe(true);
     stage.settled = true;
   });
 
-  it('with no plot to draw, the place says so', async () => {
+  it('with no plot, the card says there is none', async () => {
     await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
     expect(within(await screen.findByTestId('rider-next')).getByText('No stage plot yet.')).toBeTruthy();
+  });
+
+  it('not read with no signal, it doesn’t say there is none', async () => {
+    stage.error = 'Could not load the rider & stage.';
+    stage.online = false;
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    const next = await screen.findByTestId('rider-next');
+    expect(within(next).queryByText('No stage plot yet.')).toBeNull();
+    expect(next).toHaveTextContent('You’re offline. The stage plot loads when you’re back online.');
+    stage.error = null;
+    stage.online = true;
   });
 });
 

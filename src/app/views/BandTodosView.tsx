@@ -59,12 +59,14 @@ const dueWords = (todo: ShownTodo, today: string, t: ReturnType<typeof useT>): s
  */
 const TodoPane: React.FC<{ /** Taken off the band's list since it was opened: it says so, with nothing to press. */ removed?: boolean; todo: ShownTodo; who: string; today: string; canEdit: boolean; onToggle: () => void; onOpen: () => void; onClose?: () => void; waits: boolean }> = ({ todo, who, today, canEdit: mayEdit, onToggle, onOpen, onClose, waits, removed = false }) => {
   const t = useT();
-  const canEdit = mayEdit && !removed;
+  const off = removed || ['cancelled', 'canceled'].includes(String(todo.event.status || '').toLowerCase());
+  const canEdit = mayEdit && !off;
   const [foot, setFoot] = useState<HTMLElement | null>(null);
   const due = todo.due_date;
   const days = due ? daysTo(due, today) : null;
   const gig = [todo.event.title || t('Untitled'), todo.day ? shortDay(todo.day) : null].filter(Boolean).join(' · ');
-  const facts = removed ? t('This to-do was removed.') : [todo.required ? t('Required') : null, todo.is_completed ? t('Done') : dueWords(todo, today, t)].filter(Boolean).join(' · ');
+  const calledOff = ['cancelled', 'canceled'].includes(String(todo.event.status || '').toLowerCase());
+  const facts = removed ? t('This to-do was removed.') : calledOff ? t('Canceled') : [todo.required ? t('Required') : null, todo.is_completed ? t('Done') : dueWords(todo, today, t)].filter(Boolean).join(' · ');
   const change = canEdit ? onOpen : undefined;
   return (
     <BesidePane
@@ -90,7 +92,7 @@ const TodoPane: React.FC<{ /** Taken off the band's list since it was opened: it
         <FactRow icon={<Clock />} label={t('Due')} value={!due ? t('No date') : days === 0 ? t('Today') : days === 1 ? t('Tomorrow') : shortDay(due)} onClick={change} />
       </FactRows>
       {todo.waiting && <p className="bw-label-sm text-muted-foreground">{t('Waiting for connection')}</p>}
-      {!removed && (
+      {!off && (
         <InPageAction slot={foot}>
           <PillButton size="main" variant={todo.is_completed ? 'outline' : 'primary'} icon={todo.is_completed ? undefined : <Check />} onClick={onToggle}>
             {todo.is_completed ? t('Open again') : t('Mark as done')}
@@ -233,8 +235,11 @@ export const BandTodosView: React.FC<{
   const all = groups ? [...groups.mine, ...groups.band, ...groups.done] : [];
   const seen = useRef<{ band: string; todo: ShownTodo } | null>(null);
   const was = seen.current?.band === bandId ? seen.current.todo : null;
-  const removed = !!groups && !!was && !all.some((x) => x.id === was.id);
-  const kept = removed ? [...all, was!] : all;
+  // Off the list: taken off the band's to-dos, or its gig called off or gone by. Only the first is "removed".
+  const off = !!groups && !!was && !all.some((x) => x.id === was.id);
+  const still = off ? todos?.find((x) => x.id === was!.id) : undefined;
+  const removed = off && !still;
+  const kept = off ? [...all, still ? { ...was!, ...still } : was!] : all;
   const resting = useRestingId({ on: beside, open: picked, ids: kept.map((x) => x.id), first: (groups?.mine[0] ?? groups?.band[0])?.id, scope: bandId });
   useRestingTouch(!!resting, () => setPicked(resting));
   useLeftOpen('todos', 'picked', picked, setPicked, { scope: bandId, ready: !!todos, inList: true });
@@ -242,7 +247,7 @@ export const BandTodosView: React.FC<{
   if (current) seen.current = { band: bandId, todo: current };
   else if (!beside && !picked) seen.current = null;
   /** A second tap at once on the page's button would undo the first. */
-  const tickedAt = useRef(0);
+  const tickedAt = useRef(new Map<string, number>());
   const litId = beside ? current?.id : undefined;
 
   const whoDoes = (todo: ShownTodo) => {
@@ -403,7 +408,7 @@ export const BandTodosView: React.FC<{
         </div>
       </motion.div>
       )}
-      {current && <TodoPane key={current.id} todo={current} who={whoDoes(current).who} today={today} canEdit={canEdit} removed={removed && current.id === was?.id} onToggle={() => { if (Date.now() - tickedAt.current < 700) return; tickedAt.current = Date.now(); void tick(current); }} onOpen={() => openGig(current)} onClose={beside ? undefined : () => setPicked(null)} waits={!beside && waits} />}
+      {current && <TodoPane key={current.id} todo={current} who={whoDoes(current).who} today={today} canEdit={canEdit} removed={removed && current.id === was?.id} onToggle={() => { if (Date.now() - (tickedAt.current.get(current.id) ?? 0) < 700) return; tickedAt.current.set(current.id, Date.now()); void tick(current); }} onOpen={() => openGig(current)} onClose={beside ? undefined : () => setPicked(null)} waits={!beside && waits} />}
 
       <BwSheet
         open={adding && !!target}

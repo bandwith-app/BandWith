@@ -3,7 +3,7 @@
  * none opens ready from its lineup, and one button saves it and sends the venue the link. The rider pages and
  * the links are the ones of the gig (useEventStage), unchanged.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -31,8 +31,8 @@ import { listRiderGigs, type RiderGig } from '@/lib/services/bandRiders';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import type { LineupPlayer } from '@/lib/stagePlot';
-import { defaultStageSize, stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
-import type { StagePlot } from '@/lib/stagePlot';
+import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { dateName, useT } from '@/lib/i18n';
@@ -103,41 +103,74 @@ const GigRider: React.FC<GigStageProps & { onClose: () => void }> = ({ onClose, 
   );
 };
 
-/**
- * The gig's stage plot, to look at: the one its rider page draws. On a card over the list (`bare`) its place is
- * there from the start, so nothing below moves when it is read, or when there is none to draw.
- */
-const StagePreview: React.FC<GigStageProps & { /** Inside a card already. */ bare?: boolean }> = ({ bare, ...props }) => {
+/** A stage as read, to look at: the plot its rider page draws; none, nothing. */
+const PlotPreview: React.FC<{ state: ReturnType<typeof useEventStage>; reading: boolean; units: StageUnits; /** Inside a card already: it also says why there is none. */ bare?: boolean }> = ({ state, reading, units, bare }) => {
   const t = useT();
-  const { state, reading } = useGigStage({ ...props, preview: true });
-  const read = reading ? undefined : state.stage?.plots?.[0];
-  const plot = read?.items.length ? read : undefined;
-  if (!bare && !plot) return null;
-  /** The stage's usual shape: what the place is made for. */
-  const usual = { ...defaultStageSize(props.units), items: [] } as unknown as StagePlot;
-  const ratio = plotRatio(bare ? usual : plot!);
-  const drawn = plot && <StagePlotView plot={plot} size="sm" units={props.units} inputs={state.stage!.inputs} mixes={state.stage!.monitorMixes} />;
+  const plot = reading ? undefined : state.stage?.plots?.[0];
+  if (!plot?.items.length) {
+    if (!bare || reading) return null;
+    // Not read isn't the same as none.
+    const why = !state.error ? t('No stage plot yet.') : getIsNetworkOnline() ? state.error : t('You’re offline. The stage plot loads when you’re back online.');
+    return (
+      <p className="bw-body-md text-muted-foreground" data-testid="stage-preview">
+        {why}
+      </p>
+    );
+  }
   return (
     <section className="flex flex-col gap-3" aria-label={t('Stage plot')} data-testid="stage-preview">
       <HomeLabel>{t('Stage plot')}</HomeLabel>
       <div className={bare ? undefined : 'rounded-[24px] bg-card p-4'}>
         {/* All of it over the button, on a low window too. */}
-        <div className="relative w-full mx-auto" style={{ maxWidth: `max(240px, calc((100dvh - 320px) * ${ratio}))` }}>
-          {bare ? (
-            <>
-              <div aria-hidden className="invisible">
-                <StagePlotView plot={usual} size="sm" units={props.units} />
-              </div>
-              {/* A deeper stage than usual is drawn narrower, to fit. */}
-              {plot && <div className="absolute inset-y-0 inset-x-0 mx-auto" style={{ width: `${Math.min(1, plotRatio(plot) / ratio) * 100}%` }}>{drawn}</div>}
-              {!plot && !reading && <p className="absolute inset-0 flex items-center justify-center text-center bw-body-md text-muted-foreground">{t('No stage plot yet.')}</p>}
-            </>
-          ) : (
-            drawn
-          )}
+        <div className="w-full mx-auto" style={{ maxWidth: `max(240px, calc((100dvh - 320px) * ${plotRatio(plot)}))` }}>
+          <StagePlotView plot={plot} size="sm" units={units} inputs={state.stage!.inputs} mixes={state.stage!.monitorMixes} />
         </div>
       </div>
     </section>
+  );
+};
+
+/** The gig's stage plot beside the list, under its words: the page's button stands at the foot, nothing to move. */
+const StagePreview: React.FC<GigStageProps> = (props) => {
+  const { state, reading } = useGigStage({ ...props, preview: true });
+  return <PlotPreview state={state} reading={reading} units={props.units} />;
+};
+
+/** How long the card waits for its stage. */
+const STAGE_WAIT_MS = 2000;
+
+/**
+ * The next gig's card over the list. It is drawn once its stage is read, a moment at most, so that the plot, its key
+ * under it too, never pushes what is tapped. Read later than that, the plot goes under the rows.
+ */
+const NextGig: React.FC<GigStageProps & { words: React.ReactNode; label: string; rows: React.ReactNode; /** Changes when the stage was edited. */ drawn: number }> = ({ words, label, rows, drawn, ...props }) => {
+  const { state, reading } = useGigStage({ ...props, preview: true });
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), STAGE_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const [late, setLate] = useState<boolean | null>(null);
+  if (late === null && (!reading || waited)) setLate(reading);
+  const reload = useRef(state.reload);
+  reload.current = state.reload;
+  const was = useRef(drawn);
+  useEffect(() => {
+    if (was.current === drawn) return;
+    was.current = drawn;
+    reload.current?.();
+  }, [drawn]);
+  if (late === null) return <SkeletonRows lead="date" />;
+  const preview = <PlotPreview state={state} reading={reading} units={props.units} bare />;
+  return (
+    <>
+      <section aria-label={label} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
+        {words}
+        {!late && preview}
+      </section>
+      {rows}
+      {late && !reading && <div className="rounded-[24px] bg-card text-card-foreground p-5">{preview}</div>}
+    </>
   );
 };
 
@@ -292,15 +325,8 @@ export const RidersView: React.FC<{
 
   /** Beside the list the next gig is a row like the others; on one column it has its own card on top. */
   const listed = two ? rows : later;
-  const list = (
+  const under = (
     <>
-    <SavedCopyLine savedAt={savedAt} />
-    {next && !laptop && !two && (
-      <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
-        {nextText}
-        <StagePreview key={`${next.g.id} ${drawn}`} gig={next.g} band={band} units={units} isAdmin={isAdmin} userId={userId} bare />
-      </section>
-    )}
     {gigs === null ? (
       failed ? (
         <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} />
@@ -334,6 +360,17 @@ export const RidersView: React.FC<{
         <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} open={litId === 'band'} onClick={tap('band', () => setBandOpen(true))} />
       </HubGroup>
     )}
+    </>
+  );
+
+  const list = (
+    <>
+      <SavedCopyLine savedAt={savedAt} />
+      {next && !laptop && !two ? (
+        <NextGig key={next.g.id} gig={next.g} band={band} units={units} isAdmin={isAdmin} userId={userId} words={nextText} label={t('Next to do')} rows={under} drawn={drawn} />
+      ) : (
+        under
+      )}
     </>
   );
 

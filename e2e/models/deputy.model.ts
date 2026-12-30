@@ -73,7 +73,7 @@ export const deputy = defineLifecycle({
       on: { OK: 'deputyGigs' },
     },
     deputyGigs: {
-      see: 'Deputy gigs: Jazz Brunch "Waiting for your answer" with I\'m in / Not sure yet / I can\'t and no street address; Nutley Wedding "Something changed".',
+      see: 'Deputy gigs: Jazz Brunch, waiting for an answer, with I\'m in / Not sure yet / I can\'t and no street address; Nutley Wedding is a row saying "Something changed".',
       on: { YES: 'saidYes', NOT_SURE: 'saidMaybe', NO: 'saidNo', STILL_OK: 'stillOk' },
     },
     saidYes: {
@@ -115,7 +115,7 @@ export const deputy = defineLifecycle({
     NO: { do: 'Jazz Brunch: tap I can\'t.' },
     CHANGE_ANSWER: { do: 'Tap Change your answer.' },
     CANCEL_CHANGE: { do: 'Tap Cancel.' },
-    STILL_OK: { do: 'Nutley Wedding: tap Still OK.' },
+    STILL_OK: { do: 'Open the Nutley Wedding row and tap Still OK.' },
     NO_BAND: { do: 'The account leaves its band (deputy gigs only), opens the app again.' },
   },
   wide: ['NO_BAND YES CHANGE_ANSWER NO'],

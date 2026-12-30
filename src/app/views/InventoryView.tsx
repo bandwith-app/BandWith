@@ -45,7 +45,7 @@ import { comingGearGigs, NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
-import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
+import { flushDeletes, isDeleting, scheduleDelete, undoDelete } from '@/lib/deferredDelete';
 import { gearSeen, kitSeen } from '@/lib/services/deleteUses';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -172,6 +172,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const [deleting, setDeleting] = useState(false);
   /** 12-20 feedback case 266: a row the user can't change, opened to read (where, notes). */
   const [viewing, setViewing] = useState<InventoryItem | null>(null);
+  /** Deleted from beside the list: the right side stays on it until a row is picked, so no other "Delete item" lands under the finger. */
+  const [gone, setGone] = useState<{ item: InventoryItem; undo: boolean } | null>(null);
+  const goneRef = useRef(gone);
+  goneRef.current = gone;
+  const openRef = useRef<(item: InventoryItem) => void>(() => {});
   /** Case 265: the item just added, shown and selected (the filter that hid it is cleared). */
   const [justAdded, setJustAdded] = useState<string | null>(null);
   /** Two columns, the items: one is always open beside them. The one that opened by itself, until it is touched. */
@@ -484,6 +489,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   });
 
   const openAdd = () => {
+    setGone(null);
     setViewing(null);
     // Case 265: what the app can't tell from the name goes in the category the list is filtered by.
     add.begin(activeCategory === 'All' ? null : activeCategory);
@@ -529,7 +535,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   // Two columns: the first item (or the one just added, or open before) is beside the list without a tap.
   const openItemId = editing && editing !== 'new' ? editing.id : viewing?.id ?? null;
   const restingItem = useRestingId({
-    on: itemsBeside && !isNew && !loading && !loadError,
+    on: itemsBeside && !isNew && !gone && !loading && !loadError,
     open: openItemId,
     // (Gone from the list, the effect under this closes it, unless something is typed in it.)
     keep: true,
@@ -538,11 +544,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     scope: `${bandId} ${justAdded ?? ''}`,
   });
   const showItem = (item: InventoryItem) => {
+    setGone(null);
     if (mayEdit(item)) return openEdit(item);
     setJustAdded(null);
     setEditing(null);
     setViewing(item);
   };
+  openRef.current = showItem;
   useLayoutEffect(() => {
     if (!hubShell) return;
     const item = items.find((i) => i.id === (restingItem ?? openItemId));
@@ -631,11 +639,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       setListError(userMessage(error, t('Could not delete the item.')));
       return;
     }
+    if (itemsBeside && openItemId === item.id) setGone({ item, undo: false });
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setEditing((cur) => (cur && (cur as InventoryItem).id === item.id ? null : cur));
   };
 
   const deleteItemWithUndo = (item: InventoryItem) => {
+    if (itemsBeside && openItemId === item.id) setGone({ item, undo: true });
     // Another one open beside the list, or gear being added, stays as it is.
     setEditing((cur) => (cur && cur !== 'new' && cur.id === item.id ? null : cur));
     setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -649,10 +659,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         if (!out.error) void changeCopy<InventoryItem[]>('gear', bandId, (was) => was.filter((i) => i.id !== item.id));
         return out;
       },
-      restore: () =>
+      restore: () => {
         setItems((prev) =>
           prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),
-        ),
+        );
+        // Back beside the list, where it was deleted from.
+        if (goneRef.current?.item.id === item.id) {
+          setGone(null);
+          setByItself(item.id);
+          openRef.current(item);
+        }
+      },
     });
   };
 
@@ -823,6 +840,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
           </motion.div>
         )}
       </AnimatePresence>,
+      document.body,
+    );
+  const goneDetail =
+    itemsBeside &&
+    gone &&
+    !editing &&
+    !viewing &&
+    !detailInFront &&
+    createPortal(
+      <div className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden" role="region" aria-label={gone.item.name} data-testid="gear-item-gone">
+        <PaneHead title={gone.item.name} />
+        <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full flex flex-col gap-4">
+          <p role="status" className="bw-body-lg [overflow-wrap:anywhere]">{t('{name} deleted', { name: gone.item.name })}</p>
+          {gone.undo && (
+            <PillButton variant="outline" fullWidth={false} className="self-start" onClick={() => undoDelete(`gear:${gone.item.id}`)}>
+              {t('Undo')}
+            </PillButton>
+          )}
+        </div>
+      </div>,
       document.body,
     );
   /** With no gig to pack for, adding gear is the thing to do here; otherwise the kit is, and adding is quiet. */
@@ -1217,7 +1254,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
                   )
               : undefined
           }
-          detailOpen={!!openKit || !!editing || !!viewing || (beside && showNext && comingGearGigs(gigs ?? []).length > 0)}
+          detailOpen={!!openKit || !!editing || !!viewing || (itemsBeside && !!gone) || (beside && showNext && comingGearGigs(gigs ?? []).length > 0)}
           waiting={showNext ? gigs === null : loading || (showKits && kitsLoading && kits.length === 0)}
           onCloseDetail={() =>
             guard.leave(() => {
@@ -1232,6 +1269,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         </HubLayout>
         {itemDetail}
         {viewDetail}
+        {goneDetail}
         {overlays}
       </>
     );

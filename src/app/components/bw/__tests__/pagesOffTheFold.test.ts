@@ -16,7 +16,7 @@ const inside = (src: string) => /bw-fold-form [^"'`\n]*\bflex-1\b[^"'`\n]*\bover
 const ANOTHER_WAY: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'bw-fold-message: a gig that did not load, all on the Deck',
   '/src/app/components/academy/AcademySheet.tsx': 'FoldSplit: the guide lies on the Deck',
-  '/src/app/components/bw/BesidePane.tsx': 'second page of tablet and computer, never as a laptop',
+  '/src/app/components/bw/BesidePane.tsx': 'beside its list only on tablet and computer; over it, a fold form',
   '/src/app/components/bw/Sheets.tsx': 'bw-sheet-head: what stays on top fills the Display',
   '/src/app/components/chat/ChatDetailModal.tsx': 'bw-chat-detail: messages on the Display, writing on the Deck',
   '/src/app/components/dashboard/EventDetail.tsx': 'bw-event-detail: the gig on the Display, its page on the Deck',
