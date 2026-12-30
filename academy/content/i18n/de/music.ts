@@ -1719,16 +1719,26 @@ const music: AreaText = {
             "Jede Notiz zu einem Song kann **Wo im Song** angeben: einen Teil und, wenn du willst, eine seiner Zeilen (**Zeile (optional)**).",
             "Auf dem Song-Bildschirm kannst du auch eine Zeile des Songtexts gedrückt halten und auf **Notiz für die Band** tippen: Die Notiz öffnet sich direkt mit diesem Song, Teil und dieser Zeile. Während du einen Song leitest, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springen soll: Tippe auf **Notizen**, dann auf **Neue Notiz**.",
             "Admins schreiben für die ganze Band oder für jedes Mitglied; Mitglieder für die Band oder für sich selbst. Die ganze Band liest alle Notizen.",
-            "Wer eine Notiz bekommt, tippt nach dem Üben auf **Geübt**; ein Admin tippt auf **Erledigt**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
+            "Wer eine Notiz bekommt, tippt nach dem Üben auf **Als geübt markieren**; ein Admin tippt auf **Erledigt**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
             "**Ändern** öffnet die Notiz; **Löschen** entfernt sie für die Band, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du sie mit Änderungen, fragt die App zuerst „Änderungen speichern?“.",
             "Die Seite der Probe zeigt die Notizen unter **PROBENNOTIZEN**, nach Song. Notizen erscheinen sofort auf den anderen Handys in der Probe; ohne Internet warten sie auf dem Handy und gehen raus, sobald es wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, hat der Bildschirm am Boden einen Notizblock: **Markieren**, ein Preset mit einem Tipp, oder **Schreiben…**.",
           ],
         },
         {
           type: "list",
+          title: "Einen Song zum Üben schicken",
+          items: [
+            "Auf der Seite eines Songs öffnet ein Admin **Optionen** und tippt auf **Zum Üben schicken**: **Die ganze Band** oder nur einige, auf Wunsch mit ein paar Worten. Tippe auf **Senden**, und alle Ausgewählten bekommen eine Mitteilung, die den Song öffnet.",
+            "Der Song bleibt bei ihnen unter **Zum Üben**, auf Start und im Repertoire. Auf seiner Seite sagt eine Zeile im Menü, wer darum bittet und worum es geht: Ein Tipp auf den Song blendet sie mit dem Rest des Menüs aus, ein weiterer holt sie zurück.",
+            "**Als geübt markieren** nimmt ihn von der Liste. Öffne **Zum Üben schicken** noch einmal, um zu sehen, wer ihn geübt hat und wer **Noch nicht**; schickst du ihn erneut, beginnt es für die Ausgewählten von vorn.",
+            "Es braucht weder Probe noch Setlist. Ohne Internet wartet es auf deinem Gerät und geht raus, sobald du wieder online bist.",
+          ],
+        },
+        {
+          type: "list",
           title: "Zum Üben, und die nächste Probe",
           items: [
-            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
+            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Als geübt markieren** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Auf der Seite der nächsten Probe stehen die offenen Notizen aus früheren Proben direkt unter ihrem Song. Admins tippen **Erledigt**, wenn die Band es kann, und die Notiz ist für alle geschlossen. In der Probe öffnet ein Abzeichen am Song dieselben Notizen, unter **Vom letzten Mal**.",

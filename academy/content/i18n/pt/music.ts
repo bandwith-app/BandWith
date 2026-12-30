@@ -1719,16 +1719,26 @@ const music: AreaText = {
             "Qualquer nota sobre uma música pode dizer **Onde na música**: uma seção e, se você quiser, uma das linhas dela (**Linha (opcional)**).",
             "Na tela da música, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha. Enquanto você conduz uma música, segurar uma linha pergunta se é para mover a banda: toque em **Notas** e depois em **Nova nota**.",
             "Admins escrevem para a banda toda ou para qualquer membro; membros, para a banda ou para si mesmos. A banda toda lê todas as notas.",
-            "Quem recebe a nota toca em **Praticado** depois de trabalhar nela; um admin toca em **Feito** quando a banda já tem (o autor também, numa nota para membros).",
+            "Quem recebe a nota toca em **Marcar praticado** depois de trabalhar nela; um admin toca em **Feito** quando a banda já tem (o autor também, numa nota para membros).",
             "**Editar** abre a nota; **Excluir** a remove para a banda com **Nota excluída** e **Desfazer** por 10 segundos. Fechá-la com alterações pergunta antes “Salvar as alterações?”.",
             "A página do ensaio lista as notas em **NOTAS DO ENSAIO**, por música. As notas chegam na hora aos outros celulares que estão na tela da música; sem internet ficam no celular e vão quando a conexão voltar. Num celular de duas telas dobrado como notebook, a tela no chão tem um bloco de notas: **Marcar**, um preset com um toque, ou **Escrever…**.",
           ],
         },
         {
           type: "list",
+          title: "Pedir para praticar uma música",
+          items: [
+            "Na página de uma música, um admin abre **Opções** e toca em **Pedir para praticar**: **A banda toda** ou só alguns, com algumas palavras se quiser. Toque em **Enviar** e cada um recebe uma notificação que abre a música.",
+            "A música fica em **Para praticar** de cada um, na tela Início e no Repertório. Na página dela, uma linha no menu diz quem pede e para quê: um toque na música a esconde com o resto do menu, outro a traz de volta.",
+            "**Marcar praticado** tira a música da lista. Abra **Pedir para praticar** de novo para ver quem já praticou e quem **Ainda não**; se pedir outra vez, recomeça para quem você escolher.",
+            "Não precisa de ensaio nem de setlist. Sem internet, o pedido espera no seu dispositivo e sai quando você voltar a ficar online.",
+          ],
+        },
+        {
+          type: "list",
           title: "Para praticar, e o próximo ensaio",
           items: [
-            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
+            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Marcar praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
             "Na página **Para praticar**, toque no olho riscado de uma música para **Ocultar do Início**. Ela fica esperando em **Oculto**; **Mostrar no Início** a traz de volta. Só você vê isso, em todos os seus dispositivos, e uma nota nova na música volta a mostrá-la na tela Início.",
             "A página da música mostra **Dos ensaios** acima da música, embaixo da nota da banda. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) ganha um botão: para os admins **Definir na música: …** (diz **Salva: …** e a música mostra o novo valor na hora), para os membros **Sugerir à banda**.",
             "Na página do próximo ensaio, as notas em aberto de ensaios anteriores ficam logo abaixo da música delas. Os admins tocam em **Feito** quando a banda já tem, e a nota se fecha para todos. Na tela da música, um selo na música abre as mesmas notas, em **Da última vez**.",

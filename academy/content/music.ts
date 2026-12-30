@@ -1722,16 +1722,26 @@ const music: AreaModule = {
             "Any note on a song can say **Where in the song**: a section and, if you want, one of its lines (**Line (optional)**).",
             "On the song screen you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line. While you lead a song, holding a line asks to move the band instead: tap **Notes**, then **New note**.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
-            "Whoever a note is for taps **Practiced** after working on it; an admin taps **Done** when the band has it (the author can too, on a note to members).",
+            "Whoever a note is for taps **Mark practiced** after working on it; an admin taps **Done** when the band has it (the author can too, on a note to members).",
             "**Edit** opens the note; **Delete** removes it for the band with **Note deleted** and **Undo** for 10 seconds. Closing it with changes asks “Save your changes?” first.",
             "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones that are playing at once; without internet they wait on the phone and go when back online. On a dual-screen phone folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
           ],
         },
         {
           type: "list",
+          title: "Ask to practice a song",
+          items: [
+            "On a song's page, an admin opens **Options** and taps **Ask to practice**: **The whole band** or only some people, and a few words if you want. **Send**, and each of them gets a notification that opens the song.",
+            "The song waits in their **To practice**, on Home and in the Repertoire. On its page, one line in the menu says who asks and what for: a tap on the song hides it with the rest of the menu, another tap brings it back.",
+            "**Mark practiced** takes it off the list. Open **Ask to practice** again to see who practiced it and who has **Not yet**; asking again starts over for the people you pick.",
+            "It needs no rehearsal and no setlist. Without internet it waits on your device and goes when you're back online.",
+          ],
+        },
+        {
+          type: "list",
           title: "To practice, and the next rehearsal",
           items: [
-            "On Home, the Your turn list has each song with open notes for you or the band (**To practice**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
+            "On Home, the Your turn list has each song with open notes for you or the band (**To practice**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Mark practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "On the next rehearsal's page, the open notes from earlier rehearsals are right under their song. Admins tap **Done** when the band has it, and the note closes for everyone. On the song screen, a badge on the song opens the same notes, under **From last time**.",

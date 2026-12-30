@@ -50,8 +50,8 @@ for (const role of ['admin', 'member'] as const) {
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
       // Practised: mine to tick on the song page.
-      const practised = strip.getByRole('button', { name: app.t('Practiced') }).first();
-      await practised.click();
+      await strip.getByRole('button', { name: app.t('Mark practiced') }).first().click();
+      const practised = strip.getByRole('button', { name: app.t('Practiced'), exact: true }).first();
       await expect(practised).toHaveAttribute('aria-pressed', 'true');
       const what = app.t('{bpm} BPM', { bpm: 96 });
       if (role === 'admin') {

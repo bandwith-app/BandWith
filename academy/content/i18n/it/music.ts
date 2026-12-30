@@ -1719,16 +1719,26 @@ const music: AreaText = {
             "Ogni nota su un brano può dire **Dove nel brano**: una sezione e, se vuoi, una delle sue righe (**Riga (facoltativa)**).",
             "Nella schermata del brano puoi anche tenere premuta una riga del testo e toccare **Nota per la band**: la nota si apre già su quel brano, sezione e riga. Mentre guidi un brano, tenere premuta una riga chiede invece di spostare la band: tocca **Note**, poi **Nuova nota**.",
             "Gli admin scrivono per tutta la band o per qualsiasi membro; i membri per la band o per sé. Tutta la band legge tutte le note.",
-            "Chi riceve una nota tocca **Provato** dopo averci lavorato; un admin tocca **Fatto** quando la band ce l’ha (anche l’autore, per una nota ai membri).",
+            "Chi riceve una nota tocca **Segna provato** dopo averci lavorato; un admin tocca **Fatto** quando la band ce l’ha (anche l’autore, per una nota ai membri).",
             "**Modifica** apre la nota; **Elimina** la toglie per la band con **Nota eliminata** e **Annulla** per 10 secondi. Chiuderla con modifiche chiede prima “Salvare le modifiche?”.",
             "La pagina della prova elenca le note sotto **NOTE DELLA PROVA**, per brano. Le note arrivano subito agli altri telefoni che stanno suonando; senza internet restano sul telefono e partono quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra ha un blocco note: **Segna**, un preset con un tocco, o **Scrivi…**.",
           ],
         },
         {
           type: "list",
+          title: "Chiedere di studiare un brano",
+          items: [
+            "Nella pagina di un brano, un admin apre **Opzioni** e tocca **Chiedi di studiarlo**: **Tutta la band** o solo qualcuno, con due parole se vuoi. Tocca **Invia** e ognuno riceve una notifica che apre il brano.",
+            "Il brano resta nel suo **Da studiare**, nella Home e nel Repertorio. Nella pagina del brano, una riga nel menu dice chi lo chiede e perché: un tocco sul brano la nasconde con il resto del menu, un altro la riporta.",
+            "**Segna provato** lo toglie dall’elenco. Riapri **Chiedi di studiarlo** per vedere chi l’ha provato e chi **Non ancora**; se lo chiedi di nuovo, si riparte da capo per chi scegli.",
+            "Non serve né una prova né una scaletta. Senza internet aspetta sul tuo dispositivo e parte quando torni online.",
+          ],
+        },
+        {
+          type: "list",
           title: "Da studiare, e la prova dopo",
           items: [
-            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Tocca a te** sulla scrivania.",
+            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Segna provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Tocca a te** sulla scrivania.",
             "Nella pagina **Da studiare**, tocca l’occhio barrato su un brano per **Nascondi dalla Home**. Lo ritrovi sotto **Nascosto**; **Mostra nella Home** lo riporta. Lo vedi solo tu, su tutti i tuoi dispositivi, e una nuova nota sul brano lo rimette nella Home.",
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "Nella pagina della prova successiva, le note aperte delle prove precedenti sono subito sotto il loro brano. Gli admin toccano **Fatto** quando la band ci è arrivata, e la nota si chiude per tutti. Nella schermata del brano, un badge sul brano apre le stesse note, sotto **Dall’ultima volta**.",

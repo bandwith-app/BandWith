@@ -75,7 +75,7 @@ describe('To practice page', () => {
     expect(within(page).getByRole('button', { name: /On Home/ })).toHaveAttribute('aria-pressed', 'true');
     const song = within(page).getByRole('region', { name: 'To practice · Superstition' });
     expect(within(song).getAllByRole('listitem')).toHaveLength(2);
-    fireEvent.click(within(song).getByRole('button', { name: /Practiced/ }));
+    fireEvent.click(within(song).getByRole('button', { name: /practiced/i }));
     expect(practised).toHaveBeenCalledWith('m', true);
   });
 
@@ -114,7 +114,7 @@ describe('To practice page: the whole song card opens the song', () => {
     render(<ToPractisePage />);
     act(() => openToPractise());
     const song = screen.getByRole('region', { name: 'To practice · Superstition' });
-    fireEvent.click(within(song).getByRole('button', { name: /Practiced/ }));
+    fireEvent.click(within(song).getByRole('button', { name: /practiced/i }));
     fireEvent.click(within(song).getByRole('button', { name: /Hide Superstition from Home/ }));
     expect(openSongPage).not.toHaveBeenCalled();
     cleanup();

@@ -485,7 +485,7 @@ export const NoteItem: React.FC<{
               controls.practised(note.id, state !== 'practised');
             }}
           >
-            <Check className="w-4 h-4" aria-hidden /> {t('Practiced')}
+            {state === 'practised' && <Check className="w-4 h-4" aria-hidden />} {state === 'practised' ? t('Practiced') : t('Mark practiced')}
           </button>
         )}
         {canMarkOk(note, me, controls.isAdmin) && (
