@@ -255,12 +255,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // opens this screen with its Invite sheet.
   useEffect(() => {
     if (!isAdmin) return;
-    const take = () => {
-      if (takeInviteSheetRequest()) setShowInvite(true);
+    // `opening`: the request is what opened Members (not asked while it was already on screen).
+    const take = (opening: boolean) => {
+      if (!takeInviteSheetRequest()) return;
+      if (opening) onlyTheSheet.current = true;
+      setShowInvite(true);
     };
-    take();
-    window.addEventListener(INVITE_SHEET_EVENT, take);
-    return () => window.removeEventListener(INVITE_SHEET_EVENT, take);
+    take(true);
+    const asked = () => take(false);
+    window.addEventListener(INVITE_SHEET_EVENT, asked);
+    return () => window.removeEventListener(INVITE_SHEET_EVENT, asked);
   }, [isAdmin]);
 
   // Dec 20 feedback 214: someone joins, leaves or changes role while the list
@@ -450,7 +454,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Dec 20 feedback 216: alone in the band (a test band), leaving is deleting it.
   const aloneInBand = !!myRow && myRow.role === 'admin' && members.length === 1;
   const [deleteOpen, setDeleteOpen] = useState(false);
-  // Opened only for that sheet, from Band details: cancelled, the page leaves with it.
+  // Opened only for a sheet asked from another page (Invite, Delete band): cancelled, this page leaves
+  // with it and the person is where they asked.
   const onlyTheSheet = useRef(false);
   // 216 as drawn: Settings' band card asks for the Delete sheet (alone in the band).
   // Re-review N2: the request is for one band, and is used up (or dropped) as
@@ -458,15 +463,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useEffect(() => {
     const bandId = selectedBand?.id;
     if (!bandId || loadedBand !== bandId) return;
-    const take = () => {
-      if (takeDeleteBandSheetRequest(bandId) && aloneInBand) {
-        onlyTheSheet.current = true;
-        setDeleteOpen(true);
-      }
+    const take = (opening: boolean) => {
+      if (!takeDeleteBandSheetRequest(bandId) || !aloneInBand) return;
+      if (opening) onlyTheSheet.current = true;
+      setDeleteOpen(true);
     };
-    take();
-    window.addEventListener(DELETE_BAND_SHEET_EVENT, take);
-    return () => window.removeEventListener(DELETE_BAND_SHEET_EVENT, take);
+    take(true);
+    const asked = () => take(false);
+    window.addEventListener(DELETE_BAND_SHEET_EVENT, asked);
+    return () => window.removeEventListener(DELETE_BAND_SHEET_EVENT, asked);
   }, [aloneInBand, loadedBand, selectedBand?.id]);
   const handleLeave = () => {
     if (aloneInBand) {
@@ -505,7 +510,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setDeleteOpen(false);
     setDeleteName('');
     setDeleteError(null);
-    if (onlyTheSheet.current) onClose();
+    if (onlyTheSheet.current) {
+      onlyTheSheet.current = false;
+      onClose();
+    }
   };
   const confirmDelete = async () => {
     if (!selectedBand?.id || !bandNameTyped || deleting) return;
@@ -762,6 +770,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   }, [members]);
 
   const closeInvite = () => {
+    onlyTheSheet.current = false;
     setShowInvite(false);
     setInviteShare(null);
     setInviteSuccess(null);
@@ -772,6 +781,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setSearchResults([]);
     setError(null);
     setErrorAction(null);
+  };
+
+  // The person closed the sheet: with nothing sent or shared, nothing to see in Members.
+  const cancelInvite = () => {
+    const leave = onlyTheSheet.current && !inviteShare && !inviteSuccess;
+    closeInvite();
+    if (leave) onClose();
   };
 
   // Who the button invites: the one person found, the one picked among more, or the address typed.
@@ -1317,7 +1333,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         )}
       </BwSheet>
 
-      <BwSheet tone="light" open={showInvite} onClose={closeInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}
+      <BwSheet tone="light" open={showInvite} onClose={cancelInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}
         footer={
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">

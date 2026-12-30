@@ -89,7 +89,8 @@ test('@smoke @desktop two columns: a person from Who plays, one Back to The band
   await expect(app.page.getByTestId('band-start')).toBeVisible();
 });
 
-test('@smoke @desktop two columns: Invite, the first Back closes the sheet, the next returns to The band', async ({ app }) => {
+// The sheet lives on Members: cancelled, one Back and the person is where they asked, not left on Members.
+test('@smoke @desktop two columns: Invite cancelled, one Back returns to The band', async ({ app }) => {
   await openHub(app);
   await app.settle();
   test.skip(!(await sideBySide(app)), 'two columns side by side only');
@@ -98,9 +99,9 @@ test('@smoke @desktop two columns: Invite, the first Back closes the sheet, the 
   await expect(field.first()).toBeVisible();
   await back(app);
   await expect(field).toHaveCount(0);
-  await back(app);
   await selected(app, 'The band');
   await expect(app.page.getByTestId('band-start')).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true })).toHaveCount(0);
 });
 
 // Cancelled, the sheet leaves the person where the button is: not on Members.
