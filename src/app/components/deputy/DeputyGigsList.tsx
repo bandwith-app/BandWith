@@ -820,16 +820,20 @@ export const DeputyGigsList: React.FC<{
 function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: string }) {
   const t = useT();
   const many = new Set(songs.map((x) => x.set ?? 1)).size > 1;
+  /** A set's number, the Spares aside. */
+  const nth = (n: number) => 1 + new Set(songs.filter((x) => !x.spare && (x.set ?? 1) < n).map((x) => x.set ?? 1)).size;
   return (
     <section className="flex flex-col gap-2">
       <h3 className="bw-label-md">{title ?? t('Setlist')}</h3>
       <ol className="flex flex-col gap-3" aria-label={title ?? t('Setlist')}>
         {songs.map((song, i) => {
           const n = song.set ?? 1;
-          const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
+          // One set has a head only when it has a name; the Spares are always said (366).
+          const said = song.spare ? t('Spares') : song.set_name || (many ? t('Set {n}', { n: nth(n) }) : '');
+          const head = !!said && (i === 0 || (songs[i - 1].set ?? 1) !== n);
           return (
             <React.Fragment key={`${i}-${song.title}`}>
-              {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
+              {head && <li className="bw-label-sm text-muted-foreground pt-1">{said}</li>}
               <li className="flex min-w-0">
                 <SongWords title={song.title} artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
               </li>
