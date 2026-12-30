@@ -86,13 +86,16 @@ export function useStartCue(song: LineSong | null | undefined, me: CrewMember | 
   return cueWords(song ? playedCue(song, myKey) : null, me, crew, t, myKey !== 0);
 }
 
-/** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
 /** "Last of set 2", or by the set's own name. */
 export const lastOf = (t: ReturnType<typeof useT>, n: number, song: unknown): string => {
   const name = (song as { setName?: string } | undefined)?.setName;
   return name ? t('Last of {name}', { name }) : t('Last of set {n}', { n });
 };
 
+/**
+ * In the last section (or 8 bars): the next song, its key, BPM and how it starts. Its room is there from the song's
+ * start (empty until then), so the words never move when it comes.
+ */
 export const StageUpNext: React.FC<{
   follow: FollowTempo;
   songs: LineSong[];
@@ -108,18 +111,17 @@ export const StageUpNext: React.FC<{
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
   const cue = useStartCue(next, me, crew);
-  if (!follow.v2 || !frame?.upNext || !next) return null;
+  if (!follow.v2 || !follow.available || !follow.ctx || !next) return null;
   const inKey = keyText(next.key) && t('Key {key}', { key: '|' }).split('|');
   const bpm = next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null;
   // One compact row (the strip already names the next song): its key, BPM and how it starts.
   // When the cue is mine it is the lime card, hard to miss on a dark stage.
   if (!inKey && !bpm && !cue?.text) return null;
+  const now = !!frame?.upNext;
   return (
     <div
-      data-up-next
-      role="status"
-      aria-label={t('Up next: {title}', { title: next.title })}
-      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', className)}
+      {...(now ? { 'data-up-next': '', role: 'status', 'aria-label': t('Up next: {title}', { title: next.title }) } : { 'data-up-next-room': '', 'aria-hidden': true })}
+      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', !now && 'invisible', className)}
       style={cue?.mine ? { backgroundColor: accent } : undefined}
     >
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
