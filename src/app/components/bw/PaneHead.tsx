@@ -1,7 +1,10 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
-import { keepHyphenatedWhole, useRoomToPin } from './Screen';
+import { keepHyphenatedWhole, NavBackButton, useRoomToPin } from './Screen';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
+
+/** Set on a page over its list (one column): the head has its Back, on its own row with the buttons. */
+export const PaneBack = React.createContext<(() => void) | null>(null);
 
 /**
  * The head of what is open beside a list on two columns: a song, a setlist, a person, a gig's gear, an item,
@@ -21,19 +24,29 @@ export const PaneHead: React.FC<{
   nameRef?: React.Ref<HTMLDivElement>;
   factsRef?: React.Ref<HTMLDivElement>;
   className?: string;
-}> = ({ title, facts, leading, actions, nameRef, factsRef, className }) => {
+  /** A large leading (a day in dots): on a narrow page the name goes under it, the buttons stay beside it. */
+  stacks?: boolean;
+}> = ({ title, facts, leading, actions, stacks, nameRef, factsRef, className }) => {
   const { headerRef, room } = useRoomToPin(true);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const size = useWordFit(titleRef, WORD_FIT_STEPS.h1);
+  const back = React.useContext(PaneBack);
+  const buttons = actions && <div data-pane-actions className={cn('shrink-0 flex gap-2', stacks && '@max-[500px]:ml-auto')}>{actions}</div>;
   return (
     <header
       ref={headerRef}
       data-pane-head
-      className={cn('shrink-0 w-full px-4 pb-2 flex items-start gap-x-4 gap-y-2 bg-background', room && 'sticky top-0 z-20', className)}
+      className={cn('shrink-0 w-full px-4 pb-2 flex items-start gap-x-4 gap-y-2 bg-background', (back || stacks) && 'flex-wrap', stacks && '@container', room && 'sticky top-0 z-20', className)}
       style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}
     >
+      {back && (
+        <div className="basis-full flex items-center justify-between gap-3">
+          <NavBackButton onClick={back} pane />
+          {buttons}
+        </div>
+      )}
       {leading && <div className="shrink-0 min-h-[60px] flex items-center">{leading}</div>}
-      <div ref={nameRef} data-song-name={nameRef ? '' : undefined} data-pane-name className="flex-1 min-w-0 flex flex-col gap-1">
+      <div ref={nameRef} data-song-name={nameRef ? '' : undefined} data-pane-name className={cn('flex-1 min-w-0 flex flex-col gap-1', stacks && '@max-[500px]:order-last @max-[500px]:basis-full')}>
         <div className="min-h-11 flex items-center">
           <h1 ref={titleRef} className="bw-h1 min-w-0 [overflow-wrap:anywhere]" style={size ? { fontSize: size } : undefined}>
             {keepHyphenatedWhole(title)}
@@ -45,7 +58,7 @@ export const PaneHead: React.FC<{
           </div>
         )}
       </div>
-      {actions && <div data-pane-actions className="shrink-0 flex gap-2">{actions}</div>}
+      {!back && buttons}
     </header>
   );
 };

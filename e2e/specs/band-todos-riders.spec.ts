@@ -30,7 +30,8 @@ test('@smoke To-dos: one tap does it, one tap takes it back', async ({ app }) =>
 test('@smoke Riders & stage: the next gig without a rider starts by making one', async ({ app }) => {
   await openRow(app, 'Riders & stage');
   await app.check('Riders & stage');
-  await riders(app).getByRole('button', { name: app.t('Prepare the rider'), exact: true }).click();
+  // On the page of the next gig, or on two columns the page beside the list.
+  await app.page.getByRole('button', { name: app.t('Prepare the rider'), exact: true }).filter({ visible: true }).click();
   await expect(app.page.getByRole('button', { name: app.t('CREATE RIDER'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   await app.check('the rider of the next gig');
 });
@@ -40,7 +41,7 @@ test.describe('member', () => {
 
   test('@smoke the riders are to read: no button to prepare one, and who does it', async ({ app }) => {
     await openRow(app, 'Riders & stage');
-    await expect(riders(app).getByRole('button', { name: app.t('Prepare the rider'), exact: true })).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: app.t('Prepare the rider'), exact: true }).filter({ visible: true })).toHaveCount(0);
     await expect(riders(app).getByText(app.t('Admins prepare and send the riders: {ask}.', { ask: '§' }).split('§')[0], { exact: false })).toBeVisible();
     await app.check('Riders & stage (member)');
   });
