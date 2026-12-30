@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["detalhes da música", "bpm", "tom", "duração", "gênero", "gravação", "cifra", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Na página da música, abra **Opções** (•••), toque em **Editar música**. O editor tem três abas: **Detalhes**, **Letra e acordes** e **Grade**. Um só **Salvar** salva tudo. No celular, as ferramentas menos usadas ficam em **Mais ferramentas**, no fim de **Detalhes**. **Editar música** abre na última aba que você usou neste aparelho, e em **Detalhes** na primeira vez. Um botão para uma coisa específica, como **Adicionar a letra**, abre onde essa coisa está." },
+        { type: "p", text: "Na página da música, abra **Opções** (•••) e toque em **Editar música**. O editor tem três abas: **Detalhes**, **Letra e acordes** e **Grade**. Um só **Salvar** salva tudo. No celular, as ferramentas menos usadas ficam em **Mais ferramentas**, no fim de **Detalhes**. **Editar música** abre na última aba que você usou neste aparelho, e em **Detalhes** na primeira vez. Um botão para uma coisa específica, como **Adicionar a letra**, abre onde essa coisa está." },
         {
           type: "table",
           head: ["Campo", "Onde", "O que faz"],
@@ -548,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transpor para a banda toda",
           items: [
-            "Na página da música, abra **Opções** (•••), toque em **Editar música**. No celular, abra **Mais ferramentas** no fim de **Detalhes**.",
+            "Na página da música, abra **Opções** (•••) e toque em **Editar música**. No celular, abra **Mais ferramentas** no fim de **Detalhes**.",
             "Em **Transpor**, desça ou suba um semitom por vez. O tom e os acordes mudam juntos.",
             "Toque em **Salvar**. A banda é avisada de que o tom e os acordes mudaram.",
           ],
@@ -577,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sobre a letra",
           items: [
-            "Na página da música, abra **Opções** (•••), toque em **Editar música** e depois em **Letra e acordes**.",
+            "Na página da música, abra **Opções** (•••) e toque em **Editar música** e depois em **Letra e acordes**.",
             "Toque em uma palavra e depois em **Acorde**. Escolha um dos acordes da música ou escreva um novo. Toque em outra palavra para continuar, e em **Pronto** para voltar à letra.",
             "Para mudar ou tirar um acorde, toque nele. Para mover, arraste até outra palavra.",
             "Os mesmos acordes na próxima estrofe? Se uma seção ainda não tem, **Copiar acordes** pega de outra.",
@@ -699,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Na página da música, abra **Opções** (•••), toque em **Editar música** e depois em **Letra e acordes**.",
+            "Na página da música, abra **Opções** (•••) e toque em **Editar música** e depois em **Letra e acordes**.",
             "Selecione as palavras de uma voz. Para uma linha inteira no celular, toque na linha e depois em **Marcar**, acima do teclado; a partir do nome de uma seção, **Marcar** pega a seção toda.",
             "Toque na voz. As palavras ganham o visual dela na hora. **Principal** tira uma marca.",
             "Toque em **Salvar**.",
@@ -1122,7 +1122,7 @@ const music: AreaText = {
           type: "steps",
           title: "Adicionar as páginas",
           items: [
-            "Na página da música, abra **Opções** (•••), toque em **Editar música** e depois em **Detalhes**. Em **Arquivos**, toque em **Partitura** e escolha um PDF ou fotos, até 20 MB cada.",
+            "Na página da música, abra **Opções** (•••) e toque em **Editar música** e depois em **Detalhes**. Em **Arquivos**, toque em **Partitura** e escolha um PDF ou fotos, até 20 MB cada.",
             "**Adicionar páginas**, no fim da fileira, adiciona mais: até 40 por música.",
             "Toque em uma página para **Girar para a direita**, **Mover para antes**, **Mover para depois** ou **Remover página**. Uma foto também tem **Papel mais branco**, que tira as sombras; **Foto como foi tirada** volta atrás.",
             "Para mudar a ordem, segure uma página e arraste até o novo lugar.",
@@ -1893,7 +1893,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, defina o **BPM** (**Tap** pega de você) e o **Compasso**: 4/4, 3/4, 6/8, ou um dos outros: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
+            "Na página da música, abra **Opções** (•••) e toque em **Editar música**. Em **Detalhes**, defina o **BPM** (**Tap** pega de você) e o **Compasso**: 4/4, 3/4, 6/8, ou um dos outros: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "No palco vocês tocam por cima de um arquivo? Em **Faixa**, toque em **Adicionar um playback**: ele fica ao lado da gravação, que continua para estudo. Com **Tocar por cima** ligado, **Tocar** inicia o playback. Ou toque em **Tocar por cima da gravação**.",
             "Toque em **Fazer a letra acompanhar**: abre **Faixa**, onde você confere o andamento e o compasso 1, as seções e onde cada linha entra. Uma música sem arquivo tem os compassos no seu andamento.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**, ou **Já no playback** quando o playback conta sozinho. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
