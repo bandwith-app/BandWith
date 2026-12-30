@@ -87,6 +87,14 @@ export function useAllBandsRows(places: RepertoirePlace | null | undefined, view
   return { found, foundSets, placeIds, length: songs.length + setlists.length, failed: failed.length > 0 || places?.mineState === 'failed', failedBands: failed, read };
 }
 
+/** What the page says beside "All" when it was not read: the one band it is about by name; when only some failed, the list still says which. */
+export function failedWords(failed: { name: string }[], places: Pick<RepertoirePlace, 'mineState' | 'bands'>, t: ReturnType<typeof useT>): { message: string; quiet: string[] } {
+  const named = failed.map((b) => t('Could not load {band}’s songs and setlists', { band: b.name }));
+  const mineToo = places.mineState === 'failed';
+  if (named.length === 1 && !mineToo) return { message: named[0], quiet: [] };
+  return { message: t('Could not load your songs and setlists'), quiet: mineToo && named.length === places.bands.length ? named : [] };
+}
+
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
 export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, onOpen }) => {
   const marks = useBandMarks();

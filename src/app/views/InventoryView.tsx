@@ -28,7 +28,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
-import { besideList, paneMotion, useRestingId, useRestingTouch } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubInFront, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
 import { addDaysLocal } from '@/lib/assetStatus';
@@ -184,6 +184,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const [justAdded, setJustAdded] = useState<string | null>(null);
   /** Two columns, the items: one is always open beside them. The one that opened by itself, until it is touched. */
   const itemsBeside = beside && tab === 'items';
+  /** A page stands in front, on the right. */
+  const inFront = useHubInFront();
   // Left behind (another tab, upright, another band), the "deleted" page is over.
   useLayoutEffect(() => setGone(null), [itemsBeside, bandId]);
   // Back in the list by itself (refused later, the list read again): it was not deleted.
@@ -1181,7 +1183,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     <React.Fragment key="over">
       {gearOverlays}
       {showNext && nextGig.keep(
-        <SaidBeside.Provider value={twoUp && nextFailed ? [t('Couldn’t load your gigs')] : []}>
+        <SaidBeside.Provider value={twoUp && nextFailed && !openKit && !editing && !viewing && !inFront ? [t('Couldn’t load your gigs')] : []}>
         <NextGigGear
           quiet={twoUp}
           bandId={bandId}

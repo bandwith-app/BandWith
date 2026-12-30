@@ -95,8 +95,8 @@ export const DeputyGigsBeside: React.FC<{
         ) : rows.length > 0 && !polls ? (
           <SkeletonRows lead="date" />
         ) : rows.length === 0 ? (
-          // Said on the right; the place stays for the tour.
-          <div data-tour="deputy-requests" className="min-h-11" />
+          // The place stays for the tour also while the right side says it.
+          <div data-tour="deputy-requests" className="min-h-11"><EmptyState>{none}</EmptyState></div>
         ) : (
           <DeputyGigRows groups={groups} polls={polls} lit={current?.id} onPick={(id) => (id === current?.id ? setPicked(id) : pickBeside(() => setPicked(id)))} />
         )}

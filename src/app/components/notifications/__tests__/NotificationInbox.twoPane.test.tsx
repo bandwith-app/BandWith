@@ -97,6 +97,18 @@ describe('inbox on two panes', () => {
     expect(within(start).queryByRole('button')).toBeNull();
   });
 
+  it('on "Unread", the last one opened: the list says nothing is left, the notice being on the right', async () => {
+    const Inbox1: React.FC = () => {
+      const [read, setRead] = React.useState(false);
+      return <NotificationDetailModal isOpen onClose={() => {}} notification={null} onMarkAsRead={() => setRead(true)} notifications={[{ ...notif('n1', 'Lyrics correction'), read }]} />;
+    };
+    render(<Inbox1 />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Unread/ }));
+    fireEvent.click(within(screen.getByTestId('inbox-start')).getByRole('button', { name: 'Open' }));
+    await screen.findByRole('region', { name: 'Lyrics correction' });
+    await waitFor(() => expect(screen.getAllByText('All caught up')).toHaveLength(1));
+  });
+
   it('over a sheet, Tab reaches the second notification in the list and moves on from it', async () => {
     const { rerender } = render(<Inbox open={false} />);
     const sheet = screen.getByRole('dialog', { name: 'Create' });

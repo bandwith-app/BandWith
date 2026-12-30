@@ -129,7 +129,7 @@ import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { withoutSongs } from '@/lib/mySongs/lists';
 import { allSetlists, useRepertoirePlace, type Place, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
-import { AllBandsList, PlaceSongRow, SongOwnerRow, useAllBandsRows } from '@/app/components/mysongs/AllBandsList';
+import { AllBandsList, failedWords, PlaceSongRow, SongOwnerRow, useAllBandsRows } from '@/app/components/mysongs/AllBandsList';
 import { PlaceButton, PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
 import { mySongsChanged, stateOfLink } from '@/lib/services/mySongs';
 import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '@/app/components/mysongs/SongVersions';
@@ -3622,7 +3622,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ? allRows.length
         ? { line: allRows.found.length + allRows.foundSets.length === 0 ? undefined : viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.') }
         : allRows.failed
-          ? { failed: { message: t('Could not load your songs and setlists'), quiet: allRows.failedBands.map((b) => t('Could not load {band}’s songs and setlists', { band: b.name })), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: () => { places!.refresh(); places!.retry(); } } }
+          ? { failed: { ...failedWords(allRows.failedBands, places!, t), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: () => { places!.refresh(); places!.retry(); } } }
           : allRows.read ? { empty: true, title: viewMode === 'songs' ? t('No songs yet') : t('No setlists yet') } : {}
       : listNotRead || (mine && places.mineState === 'failed')
       ? { failed: { message: t('Could not load your songs and setlists'), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: mine && places.failed ? places.retry : () => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData()) } }

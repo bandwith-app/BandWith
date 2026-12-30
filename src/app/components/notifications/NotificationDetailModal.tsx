@@ -870,8 +870,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       </div>
     );
   }
-  /** What the right column says of an empty or unread inbox, so the list doesn't (saidBeside.ts). */
+  /** What the right column says of an empty or unread inbox, so the list doesn't (saidBeside.ts): nothing once a notice or its page stands there. */
   function saidOnRight(): string[] {
+    if (!side || detailNotif || behind) return [];
     if (loadFailed && allNotifications.length === 0) return [t('Couldn’t load your notifications')];
     return displayedRows.length ? [] : [t('All caught up'), t('No notifications yet')];
   }
@@ -1484,7 +1485,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
-              <SaidBeside.Provider value={side ? saidOnRight() : []}>{renderList()}</SaidBeside.Provider>
+              <SaidBeside.Provider value={saidOnRight()}>{renderList()}</SaidBeside.Provider>
             </div>
           </div>
         </motion.div>

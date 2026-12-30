@@ -370,6 +370,12 @@ describe('the right side says what the list knows', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Next gig/ }));
     await waitFor(() => expect(document.querySelector('[data-start-page]')?.textContent).toContain('Couldn’t load your gigs'));
     expect(document.querySelector('[data-start-page]')!.textContent).not.toContain('No gigs coming up');
+    // Something else on the right: the list says it, with its way out.
+    expect(screen.getAllByText('Couldn’t load your gigs')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeNull());
+    expect(screen.getAllByText('Couldn’t load your gigs')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
     vi.mocked(listKitGigs).mockResolvedValue({ data: [], error: null } as never);
   });
 });

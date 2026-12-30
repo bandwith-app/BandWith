@@ -11,7 +11,8 @@ vi.mock('@/lib/deviceRegions', async (orig) => {
   return { ...real, useRailLayout: () => ({ ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const }) };
 });
 vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));
-const h = vi.hoisted(() => ({ todos: {} as Record<string, unknown>, riders: null as unknown }));
+const h = vi.hoisted(() => ({ todos: {} as Record<string, unknown>, riders: null as unknown, front: false }));
+vi.mock('@/lib/restingPane', async (orig) => ({ ...(await orig<typeof import('@/lib/restingPane')>()), useHubInFront: () => h.front }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/services/bandTodos', () => ({ useBandTodos: () => h.todos }));
 vi.mock('@/lib/services/gigTodos', () => ({ useGigTodos: () => ({ tasks: [] }), reloadGigTodos: vi.fn() }));
@@ -23,7 +24,10 @@ vi.mock('@/app/hooks/useBackOnline', () => ({ useBackOnline: () => {} }));
 vi.mock('@/app/components/event/rider/BandRider', () => ({ BandRiderScreen: () => <p>the band rider</p> }));
 vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () => ({ members: [], loading: false }) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  h.front = false;
+});
 
 const right = () => document.querySelector('[data-start-slot]') as HTMLElement | null;
 /** Said on the page once, and announced once. */
@@ -110,6 +114,13 @@ describe('Sub gigs', () => {
     show({ data: none as never });
     expect(right()).toHaveTextContent('No requests right now.');
     expect(within(right()!).queryByRole('button')).toBeNull();
+    once(/No requests right now\./);
+  });
+
+  it('no requests, a gig or a chat in front: the list says it', () => {
+    h.front = true;
+    show({ data: none as never });
+    expect(right()).toBeNull();
     once(/No requests right now\./);
   });
 
