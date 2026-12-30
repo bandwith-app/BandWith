@@ -69,9 +69,10 @@ describe('191: a rehearsal for a gig, as the sub sees it', () => {
     expect(yes.map((b) => b.className.includes('bg-accent'))).toEqual([true, true]);
   });
 
-  it('says new rehearsal, for which gig, and lists its songs', () => {
+  it('says rehearsal (the name Home gives it), for which gig, and lists its songs', () => {
     render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
-    expect(screen.getByText('New rehearsal')).toBeTruthy();
+    expect(screen.getByText('Rehearsal')).toBeTruthy();
+    expect(screen.queryByText('New rehearsal')).toBeNull();
     expect(screen.getByText('For Rooftop Session')).toBeTruthy();
     const list = screen.getByRole('list', { name: 'Songs' });
     expect(within(list).getByText('Superstition')).toBeTruthy();

@@ -526,7 +526,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
                   value={v.seriesEnd}
                   onChange={(end) => set({ seriesEnd: end })}
                   cadenceLabel={rehearsalCadence(true, cadence, v.date)}
-                  countLabel={(count) => t('{count} rehearsals', { count })}
+                  countLabel={(count) => (count === 1 ? t('1 rehearsal') : t('{count} rehearsals', { count }))}
                   accentColor={accent}
                 />
               </div>

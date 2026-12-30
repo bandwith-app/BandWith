@@ -232,7 +232,7 @@ import { bandMoneyStats, dashboardRevenueFallback, feeCurrency, memberPayStats }
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
-import { effectiveStatus, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, waitsForSignature, type Contract } from '@/lib/services/contracts';
 import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
@@ -3826,8 +3826,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
-          ? supabase.from('contracts').select('status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
-          : Promise.resolve({ data: [] as { status: string; expires_at: string | null; event_date: string | null }[] }),
+          ? supabase.from('contracts').select('type, status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
+          : Promise.resolve({ data: [] as { type?: string | null; status: string; expires_at: string | null; event_date: string | null }[] }),
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
           .from('rehearsal_tasks')
@@ -3838,7 +3838,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       ]);
       const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
-      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
+      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'type' | 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
       const tasks = ((taskRows.data || []) as unknown as { due_date: string | null; events: (NightRow & { band_id: string }) | (NightRow & { band_id: string })[] | null }[])
         .map((r) => ({ due_date: r.due_date, ev: Array.isArray(r.events) ? r.events[0] : r.events }))
         .filter((r) => r.ev?.band_id === bandId)
@@ -3862,7 +3862,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         DOCUMENTS: documents === null || failed(contractRows) ? null : {
           total: documents,
           status: {
-            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c))).length,
+            contractsToSign: contracts.filter((c) => waitsForSignature(c)).length,
             contractsDraft: contracts.filter((c) => effectiveStatus(c) === 'draft').length,
           },
         },

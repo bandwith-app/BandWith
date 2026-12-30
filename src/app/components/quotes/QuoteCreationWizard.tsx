@@ -851,7 +851,7 @@ const QuoteWizardForm: React.FC<
       q.vatRate !== undefined && `${q.vatRate}%`,
       q.depositPercentage !== undefined && `${q.depositPercentage}%`,
       money(q.travelFee), money(q.soundFee), money(q.accommodationFee), money(q.mealsFee),
-      q.eventName, eventTypeLabel(q.eventType), q.guestCount && t('{count} guests', { count: q.guestCount }),
+      q.eventName, eventTypeLabel(q.eventType), q.guestCount && (Number(q.guestCount) === 1 ? t('1 guest') : t('{count} guests', { count: q.guestCount })),
       ...(q.quoteOptions ?? []).map((o) => o.name || o.label),
       q.clientNotes, q.internalNotes, q.specialRequests, q.quoteDescription,
     ].filter(Boolean).join(' · ');
@@ -2253,7 +2253,7 @@ const QuoteWizardForm: React.FC<
           id,
           pkg.name,
           pkg.musiciansCount,
-          pkg.description || t('{count} Musicians', { count: pkg.musiciansCount }),
+          pkg.description || (pkg.musiciansCount === 1 ? t('1 musician') : t('{count} Musicians', { count: pkg.musiciansCount })),
           pkg.flatPrice + setsAndExtrasAmount + travelAndProductionAmount,
           optionDiscount
         ),
@@ -4158,7 +4158,7 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
   const proposalSummary = [
-    includeProposalSummary ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
+    includeProposalSummary && quoteOptions.length > 1 ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
     paymentMethods.length > 0
       ? paymentMethods
           .map(p => (p === 'bank_transfer' ? t('bank transfer') : p === 'credit_card' ? t('credit card') : p === 'cash' ? t('cash') : p.replace(/_/g, ' ')))

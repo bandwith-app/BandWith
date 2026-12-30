@@ -358,7 +358,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     kind: isRehearsal ? 'rehearsal' : isGig ? 'gig' : 'past',
                     title: series.row.title,
                     band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
-                    meta: [cadence, t('{count} nights', { count: series.nights.length, context: 'series' })].join(' · '),
+                    meta: [cadence, (series.nights.length === 1 ? t('1 night') : t('{count} nights', { count: series.nights.length, context: 'series' }))].join(' · '),
                     value: '',
                     date: norm ?? undefined,
                     onOpen: () => setNightsOf(series),
@@ -407,7 +407,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 line: t('Your latest past date.'),
                 rows: [
                   ...(latest.event.location ? [{ icon: <MapPin />, title: latest.event.location }] : []),
-                  ...(latest.series ? [{ icon: <Clock />, title: [rehearsalCadence(true, latest.series.row.recurrence_rule, latest.series.row.date), t('{count} nights', { count: latest.series.nights.length, context: 'series' })].join(' · ') }] : []),
+                  ...(latest.series ? [{ icon: <Clock />, title: [rehearsalCadence(true, latest.series.row.recurrence_rule, latest.series.row.date), (latest.series.nights.length === 1 ? t('1 night') : t('{count} nights', { count: latest.series.nights.length, context: 'series' }))].join(' · ') }] : []),
                   ...(latestSaid?.feeText ? [{ icon: <Wallet />, title: latestSaid.feeText }] : []),
                   ...(latestSaid?.statusLabel ? [{ icon: isCancelledGig(latest.event) ? <AlertCircle /> : <CheckCircle />, title: latestSaid.statusLabel }] : []),
                 ],

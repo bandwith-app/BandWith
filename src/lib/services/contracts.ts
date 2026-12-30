@@ -153,6 +153,10 @@ export const effectiveStatus = (c: Pick<Contract, 'status' | 'expires_at' | 'eve
   return gigPlayed(c, now) ? 'expired' : c.status;
 };
 
+/** The one rule for what waits for a signature (the Band page, Home, Contracts & docs): it went out and is still open. A rider asks for none. */
+export const waitsForSignature = (c: Pick<Contract, 'type' | 'status' | 'expires_at' | 'event_date'> & DocNight, now: Date | string = new Date()): boolean =>
+  !isRider(c) && ['sent', 'viewed'].includes(effectiveStatus(c, now));
+
 // ------------------------------------------------------------------ CRUD --
 
 export async function listContracts(bandId: string): Promise<Result<Contract[]>> {

@@ -145,10 +145,14 @@ export function deputyStatus(gig: DeputyGig, waiting: DeputyAnswer | null | unde
                 : { label: t('Waiting for your answer'), tone: 'wait' };
 }
 
+/** Lit from Home, the frame is on the box's edge: room inside it, the words staying where they were. */
+const LIT_ROOM = '-m-3 p-3 rounded-[24px]';
+
 /** What a request is called. */
 export const deputyGigTitle = (gig: DeputyGig, t: ReturnType<typeof useT>): string =>
+  // Waiting for the first answer it is "Rehearsal", as on Home; answered or closed, by its own title.
   gig.event_type === 'rehearsal'
-    ? (gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable' || gig.closed ? gig.event_title || t('Rehearsal') : t('New rehearsal'))
+    ? (gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable' || gig.closed ? gig.event_title : null) || t('Rehearsal')
     : gig.event_title || t('Gig');
 
 export const DeputyGigCard: React.FC<{
@@ -562,7 +566,7 @@ export const DeputyGigCard: React.FC<{
   );
   return (
     // A notification about its poll: the card isn't lit in the poll's place while that is read.
-    <article {...(pollAsked > pollRead ? {} : spot('request', gig.id))} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className="flex flex-col gap-6 min-w-0">
+    <article {...(pollAsked > pollRead ? {} : spot('request', gig.id))} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className={cn('flex flex-col gap-6 min-w-0', LIT_ROOM)}>
       {headed && (
         <div className="flex flex-wrap items-start gap-3 min-w-0">
           {gig.event_date && <div className="shrink-0"><BigDate date={gig.event_date} size={56} plain /></div>}
@@ -926,7 +930,7 @@ function SubPollCard({ token, poll, t, quiet, spotId }: { token: string; poll: S
     setBusy(false);
   };
   return (
-    <section {...spot('request', spotId, `poll:${poll.poll_id}`)} role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
+    <section {...spot('request', spotId, `poll:${poll.poll_id}`)} role="group" aria-label={t('When can you rehearse?')} className={cn('flex flex-col gap-2', LIT_ROOM)}>
       <h3 className="bw-label-md">{t('When can you rehearse?')}</h3>
       <div className="flex flex-col gap-2">
         {poll.options.map((o) => {
