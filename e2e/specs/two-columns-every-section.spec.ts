@@ -137,6 +137,7 @@ for (const lang of ['en', 'de'] as const)
   test.describe(`figures in ${lang}`, () => {
     test.use({ lang });
     test('@smoke @desktop Past events: the three figures fit in their column, also with large text', async ({ app }) => {
+      test.skip(test.info().project.name === 'duo-laptop', 'the half-folded calendar is the month and its day: no way to the past events there');
       await calendar(app, app.t('Past events archive'));
       await app.settle();
       /** Figures that stick out of their own cell (a meter's dots don't wrap). */
