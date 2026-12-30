@@ -76,12 +76,12 @@ const stop = () => {
 };
 
 function leave(pages: Open[], keeps?: () => void) {
-  for (const p of pages) {
-    if (!open.has(p)) continue;
-    // What the question let go has closed itself: closed here only if it is still there a moment later.
-    if (p.typed && hasUnsavedChanges()) runGuarded(() => window.setTimeout(() => open.has(p) && p.close(), 0), keeps);
-    else p.close();
-  }
+  const close = (list: Open[]) => list.forEach((p) => open.has(p) && p.close());
+  const asks = hasUnsavedChanges() ? pages.filter((p) => p.typed) : [];
+  close(pages.filter((p) => !asks.includes(p)));
+  // One question for all of them (a form can be two pages here: the gig form and the rehearsal's in it). What it let
+  // go has closed itself: closed here only if it is still there a moment later.
+  if (asks.some((p) => open.has(p))) runGuarded(() => void window.setTimeout(() => close(asks), 0), keeps);
 }
 
 function onClick(e: MouseEvent) {

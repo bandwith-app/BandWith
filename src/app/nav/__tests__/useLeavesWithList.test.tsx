@@ -161,6 +161,27 @@ describe('useLeavesWithList', () => {
     delete (document as Partial<Document>).elementFromPoint;
   });
 
+  it('two pages of the same form: asked once, and both go', () => {
+    let go: (() => void) | null = null;
+    const ask = vi.fn();
+    const off = registerUnsavedGuard((proceed) => {
+      ask();
+      go = () => { off(); proceed(); };
+      return true;
+    });
+    const outer = vi.fn();
+    const Outer: React.FC = () => {
+      useLeavesWithList(true, outer, { typed: true });
+      return null;
+    };
+    render(<><App typed /><Outer /></>);
+    tap('Row with a page');
+    expect(ask).toHaveBeenCalledTimes(1);
+    act(() => { go!(); vi.advanceTimersByTime(50); });
+    expect(files()).toBeNull();
+    expect(outer).toHaveBeenCalledTimes(1);
+  });
+
   it('something tapped in it after a row that opened nothing: what it opens is its own', () => {
     render(<App />);
     fireEvent.click(screen.getByText('Slow row'));
