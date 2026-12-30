@@ -152,6 +152,29 @@ for (const two of [false, true])
     });
   });
 
+it('a page that comes back shorter than it was: the place is written once, not over every scroll after it', async () => {
+  const real = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;
+  let tall = 3000;
+  Object.defineProperty(Element.prototype, 'scrollHeight', { get: () => tall, configurable: true });
+  try {
+    render(<App />);
+    go(() => nav.openHub('members'));
+    screen.getByTestId('members').scrollTop = 740;
+    go(() => nav.openHub('deputy'));
+    tall = 2000;
+    go(() => nav.back());
+    const page = screen.getByTestId('members');
+    await waitFor(() => expect(page.scrollTop).toBe(740));
+    await new Promise((r) => setTimeout(r, 600));
+    // Scrolled by something that says nothing (a row brought into view): left there.
+    page.scrollTop = 120;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(page.scrollTop).toBe(120);
+  } finally {
+    Object.defineProperty(Element.prototype, 'scrollHeight', real);
+  }
+});
+
 it('two columns: a list scrolled while a page over the place stood beside it stays where it is', async () => {
   document.documentElement.setAttribute('data-bw-two-pane', '');
   const tall = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;

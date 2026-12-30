@@ -138,3 +138,39 @@ describe('publish poll with the phone’s text enlarged', () => {
     }
   });
 });
+
+describe('publish poll: no way back to "New rehearsal" with the same poll', () => {
+  const back = () => act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+  const open = async (onScheduleDirectly: () => void, onClose: () => void) => {
+    render(<RehearsalPollModal isOpen onClose={onClose} bandId="bA" adminId="admin" onShowToast={toast} onScheduleDirectly={onScheduleDirectly} />);
+    await act(async () => {});
+  };
+  const send = async () => {
+    const btn = (screen.getAllByRole('button', { name: /Publish poll/ }) as HTMLButtonElement[]).find((b) => !b.disabled)!;
+    await act(async () => { fireEvent.click(btn); });
+  };
+
+  it('while it is publishing, Back waits', async () => {
+    publish.mockReset();
+    publish.mockReturnValueOnce(new Promise(() => {}) as never);
+    const direct = vi.fn(), close = vi.fn();
+    await open(direct, close);
+    await send();
+    await back();
+    expect(direct).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
+    for (const b of screen.queryAllByRole('button', { name: 'Schedule directly' })) expect((b as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('saved already (nobody told): Back closes, nothing to schedule over it', async () => {
+    publish.mockReset();
+    publish.mockResolvedValueOnce({ data: { id: '0b9a1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d', band_id: 'bA' }, error: Object.assign(new Error('x'), { code: 'poll_notify_failed' }) });
+    const direct = vi.fn(), close = vi.fn();
+    await open(direct, close);
+    await send();
+    expect(screen.queryByRole('button', { name: 'Schedule directly' })).toBeNull();
+    await back();
+    expect(direct).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalled();
+  });
+});
