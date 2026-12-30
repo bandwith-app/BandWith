@@ -20,6 +20,7 @@ import { SongBody } from '@/app/components/ui/SongViews';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { TransposeControl, TransposeProvider } from '@/app/components/ui/Transpose';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
+import { AskedLine } from './AskedLine';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { MyNotesBar, openNoteFor, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { SongOverScope } from '@/app/components/ui/SongOver';
@@ -225,7 +226,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const live = (counting && soon?.state !== 'tap') || phase === 'loading' || phase === 'playing';
   /** The score's list of parts is open. */
   const [partsUp, setPartsUp] = React.useState(false);
-  const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? {});
+  const menus = useSongMenus(over, !!sheet || p.filesOpen || partsUp, phase === 'playing', came ?? (p.practise && over ? { open: true } : {}));
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -757,7 +758,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             {listBeside ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} /> : p.onClose && <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
-            {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
+            {/* The page's heading, also with the menu over the song: the one below is hidden then. */}
+            {over && away ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{nameFacts}</span>
           </div>
           {!empty && (
@@ -770,6 +772,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </span>
         </header>
         )}
+        <AskedLine songId={song.id} bandId={song.band_id} />
         {scoreHead && !(video && over) && <div ref={setHeadInMenu} className={cn(HEAD_ROW, 'px-4')} />}
         {(!video || !over) && frame}
       </SongMenuBar>

@@ -30,7 +30,8 @@ BEGIN
     ('364 bands.gig_not_needed', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'gig_not_needed')),
     ('365 song_band_pencil_marks', to_regclass('public.song_band_pencil_marks') IS NOT NULL),
     ('366 setlist_songs.set_name', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'setlist_songs' AND column_name = 'set_name')),
-    ('369 bw_stage_manager_notify_confirmed', EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_stage_manager_notify_confirmed'))
+    ('369 bw_stage_manager_notify_confirmed', EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_stage_manager_notify_confirmed')),
+    ('370 rehearsal_note_assignees_asked', EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'rehearsal_note_assignees_asked'))
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;

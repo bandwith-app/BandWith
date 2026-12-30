@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n';
 import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
+import { isAsk } from '@/lib/rehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 
@@ -20,7 +21,9 @@ export const ToPractiseRow: React.FC<{ bandId: string | null | undefined; userId
   // What's new (Part N): "New" until the To practice page is opened.
   const badge = useNewBadge('to-practise');
   if (!on || !bandId || (lists.home.length === 0 && lists.hidden.length === 0)) return null;
-  const songs = lists.home.length === 1 ? t('1 song from rehearsals') : t('{count} songs from rehearsals', { count: lists.home.length });
+  const n = lists.home.length;
+  const askedFor = lists.home.some((g) => g.notes.some(isAsk));
+  const songs = askedFor ? (n === 1 ? t('1 song') : t('{count} songs', { count: n })) : n === 1 ? t('1 song from rehearsals') : t('{count} songs from rehearsals', { count: n });
   return (
     <ListRow
       icon={<StickyNote />}

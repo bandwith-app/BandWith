@@ -1719,16 +1719,26 @@ const music: AreaText = {
             "Toute note sur un morceau peut dire **Où dans le morceau** : une section et, si tu veux, une de ses lignes (**Ligne (facultatif)**).",
             "Sur l’écran du morceau, tu peux aussi garder le doigt sur une ligne des paroles et toucher **Note pour le groupe** : la note s’ouvre déjà sur ce morceau, cette section et cette ligne. Quand tu mènes un morceau, garder le doigt sur une ligne propose plutôt de déplacer le groupe : touche **Notes**, puis **Nouvelle note**.",
             "Les admins écrivent pour tout le groupe ou pour n’importe quel membre ; les membres, pour le groupe ou pour eux-mêmes. Tout le groupe lit toutes les notes.",
-            "La personne visée touche **Travaillé** après avoir bossé la note ; un admin touche **Fait** quand le groupe l’a en place (l’auteur aussi, pour une note aux membres).",
+            "La personne visée touche **Marquer travaillé** après avoir bossé la note ; un admin touche **Fait** quand le groupe l’a en place (l’auteur aussi, pour une note aux membres).",
             "**Modifier** ouvre la note ; **Supprimer** la retire pour le groupe avec **Note supprimée** et **Annuler** pendant 10 secondes. La fermer avec des modifications demande d’abord « Enregistrer les modifications ? ».",
             "La page de la répétition liste les notes sous **NOTES DE RÉPÉTITION**, par morceau. Les notes arrivent tout de suite sur les autres téléphones de la répétition ; sans internet elles attendent sur le téléphone et partent au retour du réseau. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol a un bloc-notes : **Marquer**, un preset en un geste, ou **Écrire…**.",
           ],
         },
         {
           type: "list",
+          title: "Demander de travailler un morceau",
+          items: [
+            "Sur la page d’un morceau, un admin ouvre **Options** et touche **Demander de le travailler** : **Tout le groupe** ou seulement certains, avec quelques mots si tu veux. Touche **Envoyer** et chacun reçoit une notification qui ouvre le morceau.",
+            "Le morceau reste dans leur liste **À travailler**, sur l’accueil et dans le Répertoire. Sur sa page, une ligne du menu dit qui le demande et pourquoi : toucher le morceau la masque avec le reste du menu, toucher encore la ramène.",
+            "**Marquer travaillé** le retire de la liste. Rouvre **Demander de le travailler** pour voir qui l’a travaillé et pour qui c’est **Pas encore** ; si tu le demandes de nouveau, tout repart de zéro pour ceux que tu choisis.",
+            "Pas besoin de répétition ni de setlist. Sans internet, la demande attend sur ton appareil et part quand tu es de nouveau en ligne.",
+          ],
+        },
+        {
+          type: "list",
           title: "À travailler, et la répétition suivante",
           items: [
-            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À toi** sur le bureau.",
+            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Marquer travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À toi** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "Sur la page de la répétition suivante, les notes ouvertes des répétitions précédentes sont juste sous leur morceau. Les admins touchent **Fait** quand le groupe l’a, et la note se ferme pour tout le monde. À la répétition, un badge sur le morceau ouvre les mêmes notes, sous **De la dernière fois**.",

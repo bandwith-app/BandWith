@@ -61,6 +61,8 @@ export interface SpotFocus {
   parts?: string[];
   /** A setlist: how many songs were added. */
   added?: number;
+  /** A song somebody asks me to practice (370): it opens with its menu, where that is said. */
+  practise?: true;
 }
 
 export interface SpotAsk extends SpotFocus {

@@ -1658,16 +1658,26 @@ const music: AreaText = {
             "Cualquier nota sobre una canción puede indicar **Dónde en la canción**: una sección y, si quieres, una de sus líneas (**Línea (opcional)**).",
             "En la pantalla de la canción también puedes mantener pulsada una línea de la letra y tocar **Nota para la banda**: la nota se abre ya en esa canción, sección y línea. Mientras diriges una canción, mantener pulsada una línea pregunta en cambio si mover a la banda: toca **Notas** y luego **Nueva nota**.",
             "Los admins escriben para toda la banda o para cualquier miembro; los miembros, para la banda o para sí mismos. Toda la banda lee todas las notas.",
-            "A quien va dirigida una nota toca **Practicado** tras trabajarla; un admin toca **Hecho** cuando la banda la tiene (también el autor, en una nota para miembros).",
+            "A quien va dirigida una nota toca **Marcar practicado** tras trabajarla; un admin toca **Hecho** cuando la banda la tiene (también el autor, en una nota para miembros).",
             "**Editar** abre la nota; **Eliminar** la quita para la banda con **Nota eliminada** y **Deshacer** durante 10 segundos. Cerrarla con cambios pregunta antes “¿Guardar los cambios?”.",
             "La página del ensayo lista las notas en **NOTAS DEL ENSAYO**, por canción. Las notas llegan al momento a los demás teléfonos que están en la pantalla de la canción; sin internet esperan en el teléfono y se envían al volver la conexión. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo tiene un bloc de notas: **Marcar**, un preset con un toque, o **Escribir…**.",
           ],
         },
         {
           type: "list",
+          title: "Pedir que practiquen una canción",
+          items: [
+            "En la página de una canción, un admin abre **Opciones** y toca **Pedir que la practiquen**: **Toda la banda** o solo algunos, con unas palabras si quieres. Toca **Enviar** y cada uno recibe una notificación que abre la canción.",
+            "La canción se queda en su **Para practicar**, en Inicio y en el Repertorio. En la página de la canción, una línea del menú dice quién lo pide y para qué: un toque en la canción la oculta con el resto del menú y otro la trae de vuelta.",
+            "**Marcar practicado** la quita de la lista. Abre otra vez **Pedir que la practiquen** para ver quién la ha practicado y quién **Aún no**; si lo pides de nuevo, vuelve a empezar para quienes elijas.",
+            "No hace falta ni un ensayo ni una setlist. Sin internet espera en tu dispositivo y sale cuando vuelvas a tener conexión.",
+          ],
+        },
+        {
+          type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Marcar practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "En la página del próximo ensayo, las notas abiertas de ensayos anteriores están justo debajo de su canción. Los admins tocan **Hecho** cuando la banda ya lo tiene, y la nota se cierra para todos. En la pantalla de la canción, una insignia en la canción abre las mismas notas, en **De la última vez**.",

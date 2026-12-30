@@ -17,6 +17,7 @@ import {
   canEditNote,
   canMarkOk,
   groupBySong,
+  isAsk,
   isForMe,
   linePart,
   myNoteState,
@@ -82,6 +83,7 @@ export function noteWhere(n: Pick<RehearsalNote, 'section' | 'line'>, t: T, lyri
 /** "Tempo · Verse 3", "Chorus · “Hold on”: too fast", "Bridge too fast", "Marked at 12:34". */
 export function noteHeadline(n: RehearsalNote, t: T, lyrics?: string | null): string {
   if (n.status === 'marked') return n.markedAtS != null ? t('Marked at {time}', { time: formatClock(n.markedAtS) }) : t('Marked');
+  if (isAsk(n)) return n.body || t('Practice this song');
   const where = noteWhere(n, t, lyrics);
   if (n.preset) return [presetLabel(n.preset, t), where].filter(Boolean).join(' · ');
   if (where) return n.body ? `${where}: ${n.body}` : where;
@@ -483,7 +485,7 @@ export const NoteItem: React.FC<{
               controls.practised(note.id, state !== 'practised');
             }}
           >
-            <Check className="w-4 h-4" aria-hidden /> {t('Practiced')}
+            {state === 'practised' && <Check className="w-4 h-4" aria-hidden />} {state === 'practised' ? t('Practiced') : t('Mark practiced')}
           </button>
         )}
         {canMarkOk(note, me, controls.isAdmin) && (
@@ -553,6 +555,7 @@ export const NoteGroups: React.FC<{
 
 /** The words of a note the band couldn't take, to copy: its lyric line too (#296 round 8). */
 const rejectedText = (n: RehearsalNote, t: T) =>
+  isAsk(n) ? [t('Ask to practice'), n.songTitle, n.body].filter(Boolean).join(' · ') :
   [n.songTitle, n.preset ? presetLabel(n.preset, t) : '', n.section ? sectionLabel(n.section, t) : '', n.line ? `“${n.line}”` : '', n.body]
     .filter(Boolean)
     .join(' · ') || noteHeadline(n, t);

@@ -79,7 +79,7 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
     // Without its id (a row from before, a song not saved yet) the list opens as it always did.
     if (kind === 'setlist_updated') return str(d.setlist_id) ? spotOf('setlist', d.setlist_id, Number(d.added) > 0 ? { added: Number(d.added) } : {}) : undefined;
     const parts = list(d.fields);
-    return str(d.song_id) ? spotOf('song', d.song_id, parts ? { parts } : {}) : undefined;
+    return str(d.song_id) ? spotOf('song', d.song_id, { ...(parts ? { parts } : {}), ...(String(d.practise) === 'true' ? { practise: true as const } : {}) }) : undefined;
   }
   if (target.screen === 'quotes' && target.quoteId) {
     if (kind === 'quote_accepted' || kind === 'quote_declined') return spotOf('quote', 'answer');

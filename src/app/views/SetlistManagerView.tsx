@@ -114,6 +114,7 @@ import { KeyTag, SetKeySheet, useSetKeySpoken } from '@/app/components/songs/rea
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
+import { bandNotesChanged } from '@/app/components/event/useBandNotes';
 import { layerIn } from '@/app/nav/navModel';
 import { hubCovered, useNavOptional } from '@/app/nav/useNav';
 import { useBeneath } from '@/app/nav/useBeneath';
@@ -1568,6 +1569,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setSetlistSpot(null);
     if (setPage) closeSetPage();
     if (ask.kind === 'song') {
+      if (ask.practise) bandNotesChanged(bandIdRef.current);
       if (editingSetlistId) closeSetlistEditor();
       setViewMode('songs');
       setOpenSongId(ask.id);
@@ -1580,7 +1582,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     void openSetlistEditor(ask.id, { ask });
   };
   /** Asked for again (Try again): from the start, as when it was tapped. */
-  const askAgain = ({ kind, id, parts, added }: OwnAsk) => askSpot({ kind, id, parts, added }, { scope: 'repertoire' });
+  const askAgain = ({ kind, id, parts, added, practise }: OwnAsk) => askSpot({ kind, id, parts, added, practise }, { scope: 'repertoire' });
   const rereadEditor = () => {
     if (!editingSetlistId) return;
     if (retryAsk.current?.id === editingSetlistId) askAgain(retryAsk.current);
@@ -2990,7 +2992,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         extraActions={canEditSetlists ? setlistAdder.actionFor : undefined}
         over={setPage ? editingSetlistId : null}
         waiting={waitingFor}
-        practise={!!cameFor?.practise && cameFor.id === openSongId}
+        practise={(!!cameFor?.practise && cameFor.id === openSongId) || (!!songSpot?.ask.practise && songSpot.ask.id === openSongId)}
         isAdmin={isAdmin}
         pane={!!hubShell}
         beside={beside && !setPage && !cameFor?.back}

@@ -28,6 +28,7 @@ import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo'
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
+import { isAsk } from '@/lib/rehearsalNotes';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
@@ -74,6 +75,7 @@ import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
+import { useAskedBy } from '@/app/components/songs/useAskedBy';
 import { beforeUndo, cantOn, givenFor, membersOn } from '@/lib/oneNight';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
@@ -690,6 +692,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Live v2 Q4: songs I hid from Home wait on the To practice page (See all).
   const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
   // What's new (Part N): "New" on the way to the To practice page until it is opened.
+  const askedBy = useAskedBy();
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
@@ -888,7 +891,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         suggestions,
         plugAsks,
         owing,
-        practise: practiseGroups,
+        practise: practiseGroups.map((g) => {
+          return isAsk(g.notes[0]) ? { ...g, asked: { by: askedBy(g.notes[0]) ?? t('An admin'), words: g.notes[0].body || t('Practice this song') } } : g;
+        }),
         todos: myTodos,
         accepted: dueReminders
           .filter((r) => r.kind === 'create_gig')

@@ -200,4 +200,7 @@
 368 #833 feat/next-points 9ad5b09f
 # Until 369 the invite to a club or pub gig says "New event" in other languages, and a draft's confirmation tells nobody who runs playback.
 369 #833 fix/small-known 734680e9
+# Until 370 nobody can be asked to practice a song: the app says it wasn't sent.
+# until then: col ~rehearsal_notes.event_id
+370 #833 feat/song-to-band 4a6d5b37
 # == second half: release day (checklist, step 5): nothing in this release

@@ -67,7 +67,7 @@ describe('Home "To practice" (A3, compact since live v2 Q4)', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     expect(within(list).getByRole('button', { name: 'Open Paper Boats' })).toHaveTextContent('Paper Boats · 2 notes');
     expect(within(list).getByRole('button', { name: 'Open Harbor Lights' })).toHaveTextContent('Harbor Lights · 1 note');
-    expect(screen.queryByRole('button', { name: /Practiced/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /practiced/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open Harbor Lights' }));
     expect(onOpen).toHaveBeenCalledWith('s2');
   });

@@ -6,7 +6,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSongBand } from '@/lib/songBand';
 import { useBandFlag } from '@/lib/flags';
 import { songChangeFromNote, songNotes, type SongChange } from '@/lib/toPractise';
-import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { isAsk, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
@@ -49,7 +49,8 @@ export const FromRehearsalStrip: React.FC<{
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, practised } = useBandNotes(bandId, userId, on);
   const [applied, setApplied] = useState<Record<string, 'saving' | 'done' | 'error'>>({});
-  const list = songNotes(notes, songId, userId);
+  // Asked from the song's page, not left by a rehearsal: in the song's menu (AskedLine).
+  const list = songNotes(notes, songId, userId).filter((n) => !isAsk(n));
   if (!on || list.length === 0) return null;
 
   const change = (n: RehearsalNote, c: SongChange) => {
