@@ -41,9 +41,10 @@ test('nothing playing, a tap; a song playing, held; keyboard and setlist as ever
   await expect(hint(app)).toHaveText(app.t('Hold to change song'));
   await shot(app, app.page, 'hold-hint');
   await expectSong(app.page, first);
+  // (Measured at once: the words stay 2 s, less than the screen checks take.)
+  const words = (await hint(app).boundingBox())!;
   await app.check('Live, held Next');
   // A tap aimed at what lies under the words reaches that, never the words: nothing changes song.
-  const words = (await hint(app).boundingBox())!;
   await app.page.mouse.click(words.x + words.width / 2, words.y + words.height / 2);
   await app.settle();
   await expectSong(app.page, first);
@@ -129,6 +130,8 @@ test('larger text: the bar with the beat light and the hint keep their words who
   expect(await brokenWords(liveTransport(phone))).toEqual([]);
   expect(await cutText(liveTransport(phone))).toEqual([]);
   await play(app);
+  // Until the member's phone knows the song plays, a tap there still steps.
+  await expect(next(app, phone)).toHaveAccessibleDescription(app.t('While a song plays, hold to change song, or pick it in the setlist.'));
   await next(app, phone).click();
   await expect(hint(app, phone)).toBeVisible();
   await shot(app, phone, 'large-hint');

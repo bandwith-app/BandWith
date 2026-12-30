@@ -94,6 +94,15 @@ function keepTab(tab: EditorTab): void {
   }
 }
 
+/** A draft that is back: the part used last if something of it is there, else the first part that has some. */
+function draftTab(edit: SongEdit, note: string, last: EditorTab): EditorTab {
+  if (!edit.keptBack) return last;
+  const has = new Set<EditorTab>(edit.changed.map((f) => (f === 'lyrics' || f === 'marks' ? 'words' : f === 'chart' ? 'chart' : 'details')));
+  // (A file to choose again is asked for in Details.)
+  if (note || edit.keptBack.fileLost) has.add('details');
+  return has.has(last) ? last : ((['words', 'chart', 'details'] as const).find((t) => has.has(t)) ?? last);
+}
+
 /** The phone's other tools, once opened, stay open for the visit. */
 let toolsOpen = false;
 /** Tests: a new visit. */
@@ -177,9 +186,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   React.useEffect(() => void keepEngraver(), []);
   // A member's suggestion may have no Details: what can't be had falls back to the first there is.
   const tabs: EditorTab[] = suggest && !suggest.details ? ['words', 'chart'] : ['details', 'words', 'chart'];
-  // Asked for a place (Add lyrics, Track…): there. "Edit song": where the person was last. A new song: its title.
+  // Asked for a place (Add lyrics, Track…): there. "Edit song": where the person was last, or where their kept draft
+  // is. A new song: its title.
   const [tab, setTab] = React.useState<EditorTab>(() => {
-    const at = step ? placeOf(step).tab : isNew ? 'details' : lastTab();
+    const at = step ? placeOf(step).tab : isNew ? 'details' : draftTab(edit, (suggest?.details?.note || suggest?.details?.message || '').trim(), lastTab());
     return tabs.includes(at) ? at : tabs[0];
   });
   // Kept once it is a part that was asked for or gone to, never the one fallen back on.

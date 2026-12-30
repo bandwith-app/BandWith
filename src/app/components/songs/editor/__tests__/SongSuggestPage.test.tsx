@@ -165,6 +165,25 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
 });
 
 describe('nothing written is lost', () => {
+  it.each([
+    ['the words only, another part used since: the words', false, 'chart', 'words'],
+    ['the words and a note, the note’s part used last: there', true, 'details', 'details'],
+    ['the words and a note, a part with neither used last: the words', true, 'chart', 'words'],
+  ])('a draft is back where it is (%s)', (_, noted, last, lands) => {
+    open({}, 'lyrics');
+    write('bridge', 'river');
+    if (noted) {
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+      fireEvent.change(note(), { target: { value: 'Twice' } });
+    }
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    localStorage.setItem('bw-editor-tab', last);
+    open();
+    expect(root().dataset.editor).toBe(lands);
+    expect(screen.getByText('Your draft is back. Not sent yet.')).toBeTruthy();
+  });
+
   it('closed before it is sent: kept, said, and back when it is opened again', async () => {
     const { unmount } = open({}, 'lyrics');
     write('bridge', 'river');
