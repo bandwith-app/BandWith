@@ -2075,12 +2075,71 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
   // The setlist drawn, while reading it. Not on the Duo as a laptop: its Display has the song playing (SetGlance).
   const strongSet = !editMode && editorRows.length > 0 && !(laptop && songPages);
+  const editDeck = laptop && editMode;
   const editorDrawn = strongSet
     ? editorBlocks.flatMap((b, i) => (b.spare ? [] : b.songs).flatMap((it) => {
         const song = songsById.get(it.songId);
         return song ? [{ title: song.title, seconds: song.duration_seconds || 0, setNumber: i + 1, setName: b.name }] : [];
       }))
     : [];
+  const editName = (
+    <PillField
+      label={t('Setlist name')}
+      value={editingSetlistName}
+      onChange={(e) => setEditingSetlistName(e.target.value)}
+      placeholder={t('Setlist name')}
+    />
+  );
+  // Setlist order: nothing to say about one that couldn't be loaded.
+  const editSummary = !editorLoadFailed && <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorTotals.count} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} opens={songPages} />;
+  const editSave = (
+    <div className="max-w-[40rem] w-full flex flex-col gap-3">
+      {editorError && <FormError>{editorError}</FormError>}
+      {editorConflict ? (
+        <div className="flex flex-col gap-3" data-bar-panel>
+          <p role="alert" className="bw-body-md flex gap-3 items-start">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+            <span className="min-w-0">
+              {t('Someone else changed this setlist while you were editing. Your changes are still here, not saved yet.')}
+            </span>
+          </p>
+          <p className="bw-body-sm text-muted-foreground">
+            {t('Load the latest version to see their changes (yours are dropped), or save yours over theirs.')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PillButton
+              size="md"
+              variant="outline"
+              fullWidth={false}
+              disabled={setlistEditorSaving}
+              onClick={() => editingSetlistId && void openSetlistEditor(editingSetlistId, { keepDraftUntilLoaded: true, edit: true })}
+            >
+              {t('Load the latest version')}
+            </PillButton>
+            <PillButton
+              size="md"
+              variant="dark"
+              fullWidth={false}
+              loading={setlistEditorSaving}
+              onClick={() => void saveSetlist(editorConflict)}
+            >
+              {t('Save mine instead')}
+            </PillButton>
+          </div>
+        </div>
+      ) : (
+      <PillButton spoken={t('Save setlist')}
+        onClick={handleSaveSetlist}
+        loading={setlistEditorSaving}
+        idle={!editorDirty}
+        disabled={!editingSetlistName.trim() || editorLoadFailed || setlistEditorSaving || editorLoadedId !== editingSetlistId}
+        icon={<Save className="w-[18px] h-[18px]" />}
+      >
+        {t('Save')}
+      </PillButton>
+      )}
+    </div>
+  );
   /** The website's lines under the title, as far as they still hold. */
   const aboutText = fromSite && fromSite.id === editingSetlistId
     ? siteAboutText(fromSite.about, editorBlocks.filter((b) => b.songs.length).length)
@@ -3374,6 +3433,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {...waitsUnder(waits)}
             ref={setlistPaneRef}
             data-under-song={setPage ? '' : undefined}
+            data-setlist-editing={editMode ? '' : undefined}
             // As a song's page, under a chat (z-80) opened since: one opened over the chat is lifted (raiseSetlist).
             className="bw-pane-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col"
             style={{
@@ -3424,6 +3484,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     }
                   >
+                    {/* As a laptop, editing: what is typed and pressed stands upright, the list has the whole flat half (walk A7). */}
+                    {editDeck && (
+                      <div className="flex flex-col gap-3 max-w-[40rem] w-full">
+                        {editName}
+                        {editSummary}
+                        {editorRows.length > 1 && <p className="bw-label-xs text-muted-foreground">{songPages ? t('Tap a song to open it, long-press and drag to reorder') : t('Long-press a song and drag to reorder')}</p>}
+                        {editSave}
+                      </div>
+                    )}
                     {laptop && songPages && !editMode && editorRows.length > 0 && (
                       <SetGlance
                         songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url, spare: !!editorBlocks[(editorSets[editorRows.findIndex((r) => r.item.uid === item.uid)] ?? 1) - 1]?.spare }))}
@@ -3436,14 +3505,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                   {/* Under its name, on a wide pane too: never in the middle with the name at the edge. */}
                   <div className={cn('bw-pane-col px-4 pb-8 flex flex-col gap-6 max-w-2xl w-full', strongSet ? 'pt-3' : 'pt-6')}>
-                    {editMode && (
-                      <PillField
-                        label={t('Setlist name')}
-                        value={editingSetlistName}
-                        onChange={(e) => setEditingSetlistName(e.target.value)}
-                        placeholder={t('Setlist name')}
-                      />
-                    )}
+                    {editMode && !editDeck && editName}
 
                     {aboutText && !editorLoadFailed && (
                       <div className="flex flex-col items-start gap-1" data-testid="setlist-about">
@@ -3480,7 +3542,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorTotals.count} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} opens={songPages} />
+                      {!editDeck && editSummary}
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
@@ -3501,6 +3563,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onReorder={(setUid, list) => setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: list } : b)))}
                         onRemoveSong={handleEditorRemoveSong}
                         onMoveSong={(songUid, to) => setEditorBlocks((prev) => moveSongToSet(prev, songUid, to, () => ({ uid: newEditorKey(), songs: [] })))}
+                        noHint={editDeck}
                         onAddSongs={openEditorPicker}
                         onNewSet={handleEditorNewSet}
                         onNameSet={(uid, name) => setEditorBlocks((prev) => prev.map((b) => (b.uid === uid ? { ...b, name } : b)))}
@@ -3583,53 +3646,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     </div>
                   </div>
                 )}
-                {editMode && <div className="bw-setlist-bar bw-pane-col shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-                  <div className="max-w-[40rem] w-full flex flex-col gap-3">
-                    {editorError && <FormError>{editorError}</FormError>}
-                    {editorConflict ? (
-                      <div className="flex flex-col gap-3" data-bar-panel>
-                        <p role="alert" className="bw-body-md flex gap-3 items-start">
-                          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                          <span className="min-w-0">
-                            {t('Someone else changed this setlist while you were editing. Your changes are still here, not saved yet.')}
-                          </span>
-                        </p>
-                        <p className="bw-body-sm text-muted-foreground">
-                          {t('Load the latest version to see their changes (yours are dropped), or save yours over theirs.')}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <PillButton
-                            size="md"
-                            variant="outline"
-                            fullWidth={false}
-                            disabled={setlistEditorSaving}
-                            onClick={() => editingSetlistId && void openSetlistEditor(editingSetlistId, { keepDraftUntilLoaded: true, edit: true })}
-                          >
-                            {t('Load the latest version')}
-                          </PillButton>
-                          <PillButton
-                            size="md"
-                            variant="dark"
-                            fullWidth={false}
-                            loading={setlistEditorSaving}
-                            onClick={() => void saveSetlist(editorConflict)}
-                          >
-                            {t('Save mine instead')}
-                          </PillButton>
-                        </div>
-                      </div>
-                    ) : (
-                    <PillButton spoken={t('Save setlist')}
-                      onClick={handleSaveSetlist}
-                      loading={setlistEditorSaving}
-                      idle={!editorDirty}
-                      disabled={!editingSetlistName.trim() || editorLoadFailed || setlistEditorSaving || editorLoadedId !== editingSetlistId}
-                      icon={<Save className="w-[18px] h-[18px]" />}
-                    >
-                      {t('Save')}
-                    </PillButton>
-                    )}
-                  </div>
+                {editMode && !editDeck && <div className="bw-setlist-bar bw-pane-col shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                  {editSave}
                 </div>}
               </>
             )}

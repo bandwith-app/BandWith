@@ -37,8 +37,8 @@ export function useKeptOnTheWayOut({
 
   /** Added, sent or thrown away: nothing waits. */
   const done = React.useRef(false);
-  const latest = React.useRef({ keeps, store, message });
-  if (open) latest.current = { keeps, store, message };
+  const latest = React.useRef({ keeps, message });
+  if (open) latest.current = { keeps, message };
 
   // A move elsewhere while it is open: it goes, and the move goes on.
   useUnsavedGuard(open && keeps, (proceed) => {
@@ -56,8 +56,9 @@ export function useKeptOnTheWayOut({
       gone.current = true;
       // After the commit: a page only drawn again is not gone.
       queueMicrotask(() => {
-        const { keeps: kept, store: write, message: say } = latest.current;
-        if (gone.current && kept && !done.current && write()) left = showAppToast(say(), 'info');
+        // Already on the device, stored as it was typed: nothing is written after the form has gone.
+        const { keeps: kept, message: say } = latest.current;
+        if (gone.current && kept && !done.current) left = showAppToast(say(), 'info');
       });
     };
   }, [open]);

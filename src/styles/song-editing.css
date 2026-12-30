@@ -518,3 +518,30 @@
   outline: 2px solid var(--ring);
   border-radius: 12px;
 }
+
+/* A short screen held sideways, narrow with it (the closed Duo): one row of head, Save in it (walk A11).
+   The name gives way, the room kept for Undo goes where there is nothing to undo, Save keeps its check. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  @container (max-width: 700px) {
+    .bw-song-editing:not([data-wide]) [data-editor-head] {
+      flex-wrap: nowrap;
+    }
+    .bw-song-editing:not([data-wide]) [data-head-name] {
+      min-width: 0;
+    }
+    .bw-song-editing:not([data-wide]) [data-head-name] h1 {
+      min-width: 0;
+    }
+    .bw-song-editing:not([data-wide]) [data-undo="away"] {
+      display: none;
+    }
+    .bw-song-editing:not([data-wide]) [data-save-word] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}

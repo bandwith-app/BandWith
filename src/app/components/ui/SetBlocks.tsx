@@ -52,6 +52,8 @@ interface SetBlocksProps<S extends SortableSong> {
   songEnd?: (song: S) => React.ReactNode;
   /** Adding is not possible yet (the setlist is still loading). */
   addDisabled?: boolean;
+  /** The line on how to open and move a song is said elsewhere on the page. */
+  noHint?: boolean;
   /** Stacking of the set menu (above the sheet that holds the list). */
   layerZ?: number;
   className?: string;
@@ -68,6 +70,7 @@ export function SetBlocks<S extends SortableSong>({
   onNameSet,
   onMoveSet,
   onRemoveSet,
+  noHint = false,
   setMeta,
   renderRow,
   onOpenSong,
@@ -99,7 +102,7 @@ export function SetBlocks<S extends SortableSong>({
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      {canEdit && total > 1 && (
+      {canEdit && total > 1 && !noHint && (
         <p className="bw-label-xs text-muted-foreground">{opens ? t('Tap a song to open it, long-press and drag to reorder') : t('Long-press a song and drag to reorder')}</p>
       )}
 
