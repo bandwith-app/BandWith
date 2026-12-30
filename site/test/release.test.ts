@@ -9,12 +9,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { V2_PAGES, finalizePage } from '../tools/i18n';
 import { INDEXED, PAGE_LD_APP, WEB_APP, llmsTxt } from '../tools/seo';
 import { PAGES, englishPage } from '../tools/pages';
-import { STORE_HAS_V2, V2, V2_FEATURES, updateV2, whereV2, type StoreHas } from '../src/content/release';
+import { STORE_HAS_V2, STORE_HAS_V21, V2, V21, V2_FEATURES, updateV2, whereV21, type StoreHas } from '../src/content/release';
 import { LANGS, type Lang } from '../src/i18n/langs';
 
 const STATES: StoreHas[] = [{ ios: false, android: false }, { ios: true, android: false }, { ios: false, android: true }, { ios: true, android: true }];
 const now = { ...STORE_HAS_V2 };
-afterEach(() => { Object.assign(STORE_HAS_V2, now); });
+const now21 = { ...STORE_HAS_V21 };
+afterEach(() => { Object.assign(STORE_HAS_V2, now); Object.assign(STORE_HAS_V21, now21); });
 const name = (s: StoreHas) => `App Store ${s.ios ? 'has' : 'waits for'} 2.0, Google Play ${s.android ? 'has' : 'waits for'} it`;
 type Node = Record<string, unknown>;
 const read = (rel: string, lang: Lang) => {
@@ -33,7 +34,9 @@ const SAYS: Record<keyof StoreHas, RegExp> = {
 
 describe('where 2.0 is', () => {
   for (const s of STATES) it(`${name(s)}: every page, the schema and llms.txt say so, in three languages`, () => {
+    // What's new speaks of 2.1: its stores in the same state.
     Object.assign(STORE_HAS_V2, s);
+    Object.assign(STORE_HAS_V21, s);
     const both = s.ios && s.android;
     for (const rel of INDEXED) for (const lang of LANGS) {
       const p = read(rel, lang), at = `${lang} ${rel}`;
@@ -42,12 +45,12 @@ describe('where 2.0 is', () => {
       expect(!!p.doc.querySelector('.v2n'), at).toBe(!both && V2_PAGES.test(rel));
       expect(p.doc.querySelector('[data-v2]'), at).toBeNull();
       const app = p.graph.find((n) => n['@id'] === PAGE_LD_APP)!, web = p.graph.find((n) => n['@id'] === WEB_APP)!;
-      expect([app.softwareVersion, app.datePublished], at).toEqual(both ? [V2.version, V2.day] : [undefined, undefined]);
-      expect([web.softwareVersion, web.datePublished], at).toEqual([V2.version, V2.day]);
+      expect([app.softwareVersion, app.datePublished], at).toEqual(both ? [V21.version, V21.day] : [undefined, undefined]);
+      expect([web.softwareVersion, web.datePublished], at).toEqual([V21.version, V21.day]);
       expect((web.featureList as string[]).length).toBe(V2_FEATURES.length);
       expect((app.featureList as string[]).length === V2_FEATURES.length, at).toBe(both);
     }
-    expect(llmsTxt()).toContain(whereV2());
+    expect(llmsTxt()).toContain(whereV21());
     if (!both) expect(llmsTxt()).not.toMatch(/same number on phones/);
     for (const rel of ['index.html', 'whats-new/index.html', 'get/index.html']) expect(read(rel, 'en').text).toMatch(both && rel === 'get/index.html' ? /Every feature, Live offline/ : both ? /is out in the App Store, on Google Play and on the web/ : /as an update/);
   }, 120_000);

@@ -20,7 +20,7 @@ import { DEFINITION } from '../src/content/answers';
 import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME } from '../src/content/site';
-import { V2, STORE_NAME, V2_FEATURES, dayIn, featuresEverywhere, inBothStores, v2News, whereV2 } from '../src/content/release';
+import { STORE_HAS_V21, V2, V21, STORE_NAME, V2_FEATURES, dayIn, featuresEverywhere, inBothStores, v21News, v2News, whereV21 } from '../src/content/release';
 import { CHAPTERS, FILM_DAY, FILM_SECONDS, FILM_YOUTUBE, OPENING, filmFile, filmThumb } from '../src/content/film';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
@@ -63,7 +63,7 @@ export const ROUND_PUBLISHED = '2026-12-24';
 /** The day 2.0 and its site go online: one place for the whole site (content/release.ts). */
 export const V2_PUBLISHED = V2.day;
 export const PUBLISHED: Record<string, string> = {
-  [WHATS_NEW]: V2_PUBLISHED, 'free-tools/index.html': V2_PUBLISHED, 'guides/index.html': V2_PUBLISHED, 'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
+  [WHATS_NEW]: V21.day, 'free-tools/index.html': V2_PUBLISHED, 'guides/index.html': V2_PUBLISHED, 'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
   'stage-plot-maker/index.html': '2026-12-24',
   ...Object.fromEntries(['setlist-maker', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong', 'bring-your-band'].map((p) => [`${p}/index.html`, ROUND_PUBLISHED])),
 };
@@ -179,8 +179,8 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
-    // The mobile app is 2.0 once both stores give 2.0; the web app (below) from the day of the release.
-    ...(inBothStores() ? { softwareVersion: V2.version, datePublished: V2.day } : {}), releaseNotes: urlOf(WHATS_NEW, lang),
+    // The mobile app is the version both stores give; the web app (below) is the new one from the day of its release.
+    ...(inBothStores(STORE_HAS_V21) ? { softwareVersion: V21.version, datePublished: V21.day } : inBothStores() ? { softwareVersion: V2.version, datePublished: V2.day } : {}), releaseNotes: urlOf(WHATS_NEW, lang),
     installUrl: [APP_STORE_URL, PLAY_URL],
     downloadUrl: [APP_STORE_URL, PLAY_URL, APP_URL],
     featureList: featuresEverywhere().map(tr),
@@ -190,11 +190,11 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     publisher: { '@id': ORG },
   };
 
-  // The same app in a browser: 2.0 from the day the site says so.
+  // The same app in a browser: the new version from the day the site says so.
   const web = {
     '@type': 'WebApplication', '@id': WEB_APP, name: 'BandWith', url: APP_URL, isPartOf: { '@id': APP },
     applicationCategory: 'BusinessApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
-    softwareVersion: V2.version, datePublished: V2.day, releaseNotes: urlOf(WHATS_NEW, lang), inLanguage: APP_LANGS,
+    softwareVersion: V21.version, datePublished: V21.day, releaseNotes: urlOf(WHATS_NEW, lang), inLanguage: APP_LANGS,
     isAccessibleForFree: true, offers: free, featureList: V2_FEATURES.map(tr), publisher: { '@id': ORG },
   };
 
@@ -316,7 +316,7 @@ const PAGE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entrie
   'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
   'templates/index.html': 'Free templates', 'free-tools/index.html': 'Free tools', 'guides/index.html': 'Guides',
   'guides/how-to-start-a-band/index.html': 'How to start a band', 'sheet-music-app/index.html': 'Sheet music app', 'guides/transpose-a-song/index.html': 'How to transpose a song',
-  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band', 'whats-new/index.html': 'What’s new in 2.0', [FILM_PAGE]: 'The film',
+  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band', 'whats-new/index.html': 'What’s new in 2.1', [FILM_PAGE]: 'The film',
  };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
@@ -416,10 +416,14 @@ const theFacts = () => [
   '## Facts',
   '',
   `- Name in the stores: ${STORE_NAME}`,
-  `- Version: ${V2.version}, on the web since ${dayIn(V2.day, 'en')}. ${whereV2()}`,
+  `- Version: ${V21.version}, on the web since ${dayIn(V21.day, 'en')}. ${whereV21()}`,
   '- Runs on: iPhone, iPad, Android phones and tablets, any web browser',
   `- Price: the Free plan costs $0, has everything you need to play and doesn’t expire. From ${dayIn(PLANS_START, 'en')} its limits are 1 new client event a month, 1 admin and 1 GB of storage per band; Pro and Bandleader are optional. One admin pays for the band: members and subs never pay. Amounts: ${SITE_ORIGIN}/pricing/`,
   '- Languages of the app and of the guide: English, Italian, Spanish, French, German, Portuguese. This site: English, Italian, Spanish',
+  '',
+  `## What’s new in BandWith 2.1`,
+  '',
+  ...v21News().map((x) => `- ${x}`),
   '',
   `## What’s new in BandWith 2.0`,
   '',
