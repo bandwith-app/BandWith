@@ -260,7 +260,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
 
   const footer = !loaded ? undefined : received && changing ? (
     <div className="flex flex-col gap-2">
-      <PillButton variant="primary" loading={busy === 'save'} disabled={value == null || over === 'far'} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
+      <PillButton variant="primary" loading={busy === 'save'} disabled={!value || over === 'far'} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
         {t('Save')}
       </PillButton>
       <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
@@ -277,7 +277,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       {t('Change')}
     </PillButton>
   ) : cancelled ? undefined : (
-    <BottomAction words={t('Mark received')} spoken={t('Mark deposit received')} loading={busy === 'save'} disabled={value == null || over === 'far'} icon={<Check />} onClick={() => void save(true)} />
+    <BottomAction words={t('Mark received')} spoken={t('Mark deposit received')} loading={busy === 'save'} disabled={!value || over === 'far'} icon={<Check />} onClick={() => void save(true)} />
   );
 
   return (

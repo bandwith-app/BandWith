@@ -33,6 +33,14 @@ describe('A deposit over the total (F11)', () => {
     expect(save().hasAttribute('disabled')).toBe(true);
   });
 
+  it('nothing came in: there is no deposit to record', async () => {
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: '0' } });
+    expect(save().hasAttribute('disabled')).toBe(true);
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '100' } });
+    expect(save().hasAttribute('disabled')).toBe(false);
+  });
+
   it('a little more asks first: the amount can be changed, or saved with its tips', async () => {
     render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '3700' } });

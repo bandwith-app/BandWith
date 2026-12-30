@@ -11,6 +11,7 @@ import { Toggle } from '@/app/components/bw/Toggle';
 import { cn } from '@/app/components/ui/utils';
 import { useT, dateName, intlLocale, languageName, loadLocale, localDecimal, translate, useLocaleReady, type Locale } from '@/lib/i18n';
 import { amountField, amountKeys } from '@/lib/amount';
+import { paymentOver } from '@/lib/paymentLimit';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { openExternal } from '@/lib/nativeFiles';
 import { whatsappUrl } from '@/lib/whatsapp';
@@ -317,6 +318,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // 10 #2/#3: the amount as the admin writes it ("1.250,00"); text that is no amount blocks sending.
   const otherField = amountField(other);
   const otherNum = otherField.value ?? 0;
+  // As everywhere money is written down: far more than the price is a slip of the keys.
+  const otherFar = paymentOver(total, otherNum) === 'far';
   const gigDate = gig?.event_date || quote.eventDate || null;
   const dueDate = balanceDueDate(rule, gigDate, today, customDate);
   const setup = balanceSetup(settings);
@@ -360,7 +363,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   };
   const plan = planBalance(facts);
   // Codex r3 #11: every send needs the client's link (the balance is published on it).
-  const ready = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
+  const ready = plan.canSend && !otherField.invalid && !otherFar && !!link && !link.revoked_at;
   // What they accepted is read first: the amount never leaves before its warning.
   const canSend = ready && theirYes.status !== 'loading';
 
@@ -932,7 +935,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     ) : plan.mode === 'paid' ? (
       undo
     ) : plan.mode === 'settle' ? (
-      <PillButton variant="primary" loading={busy === 'paid'} icon={<Check className="w-4 h-4" />} onClick={() => void setPaid(true)}>
+      <PillButton variant="primary" loading={busy === 'paid'} disabled={otherFar} icon={<Check className="w-4 h-4" />} onClick={() => void setPaid(true)}>
         {t('Mark as paid')}
       </PillButton>
     ) : asking && plan.canEmail ? (
@@ -1008,7 +1011,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     placeholder="0"
                     value={other}
                     onChange={(e) => { touch(); setOther(amountKeys(e.target.value)); }}
-                    error={otherField.invalid ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : undefined}
+                    error={otherField.invalid ? t('Enter an amount, like {example}.', { example: localDecimal('1250.50') }) : otherFar ? t('That’s far more than the price. Check the amount.') : undefined}
                     trailing={<span className="bw-label-sm text-muted-foreground">{currency}</span>}
                   />
                 )}
@@ -1221,7 +1224,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               {(asking || plan.mode === 'blocked') && plan.mode !== 'blocked' && (
                 <div className="flex flex-col gap-2 pt-2 border-t border-foreground/10">
                   <span className="bw-body-sm text-muted-foreground">{t('Got the money another way?')}</span>
-                  <PillButton size="md" variant="outline" loading={busy === 'paid'} icon={<Wallet className="w-4 h-4" />} onClick={() => void setPaid(true)}>
+                  <PillButton size="md" variant="outline" loading={busy === 'paid'} disabled={otherFar} icon={<Wallet className="w-4 h-4" />} onClick={() => void setPaid(true)}>
                     {t('Mark as paid')}
                   </PillButton>
                 </div>
