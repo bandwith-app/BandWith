@@ -1404,7 +1404,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setWarningPopoverId(open ? null : event.id); }}
-          aria-label={`${t('Missing info')}: ${t('{count} details missing', { count: issues.length })}`}
+          aria-label={`${t('Missing info')}: ${issues.length === 1 ? t('1 detail missing') : t('{count} details missing', { count: issues.length })}`}
           aria-expanded={open}
           className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1.5 bw-label-xs whitespace-nowrap cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
         >

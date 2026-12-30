@@ -1133,7 +1133,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       <HubRow icon={<Bell />} title={t('Notifications')} line={notificationStatus} onClick={() => openSettings('notifications')} />
       <HubRow icon={<Calendar />} title={t('Calendar sync')} line={t('Apple or Google Calendar')} onClick={() => openSettings('calendar')} />
       <HubRow icon={<IconSettings />} title={t('App settings')} line={t('Theme, language, units, offline')} onClick={() => openSettings('main')} />
-      <HubRow icon={<Lock />} title={t('Privacy & account')} line={t('App lock, your data, delete account')} onClick={() => openSettings('privacy')} />
+      <HubRow icon={<Lock />} title={t('Privacy & account')} line={appLockSupported() ? t('App lock, your data, delete account') : t('Your data, delete account')} onClick={() => openSettings('privacy')} />
       <HubRow icon={<Mail />} title={t('Help & support')} line={t('Guides, the tour, write to us')} trailing={tourBadge.shown ? <NewBadge /> : undefined} onClick={() => openSettings('help')} />
       <HubRow icon={<Star />} title={t('Leave a review')} line={review.line} onClick={review.open} />
     </HubGroup>
