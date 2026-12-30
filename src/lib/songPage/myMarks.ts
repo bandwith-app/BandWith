@@ -5,7 +5,7 @@ import { flushLiveOutbox, isDefiniteRefusal, keepRefused, LIVE_OUTBOX_EVENT, LIV
 import { keepCopy, keptRead } from '../offline/keptCopy';
 import { readAllPages } from '../services/allPages';
 import { newLocalId } from '../sessionUser';
-import type { PencilMark } from './pencil';
+import { sameMark, type PencilMark } from './pencil';
 
 /**
  * The pencil on the songs, one row a mark: mine (334, only mine) and the band's (365, written by its
@@ -55,8 +55,10 @@ interface Store {
   saves: number;
   shown: Map<string, KeptMark[]>;
   reading: Promise<void> | null;
+  /** Asked again while it was being read: what came meanwhile may not be in it. */
+  again: boolean;
 }
-const store = (band: boolean): Store => ({ band, table: band ? 'song_band_pencil_marks' : 'song_personal_marks', copy: band ? 'band-marks' : 'marks', server: new Map(), whole: false, readAt: 0, waiting: new Map(), onlyHere: new Map(), saves: 0, shown: new Map(), reading: null });
+const store = (band: boolean): Store => ({ band, table: band ? 'song_band_pencil_marks' : 'song_personal_marks', copy: band ? 'band-marks' : 'marks', server: new Map(), whole: false, readAt: 0, waiting: new Map(), onlyHere: new Map(), saves: 0, shown: new Map(), reading: null, again: false });
 const MINE = store(false);
 const BAND = store(true);
 const BOTH = [MINE, BAND];
@@ -131,7 +133,12 @@ function inStore(s: Store, songId: string | null | undefined): KeptMark[] {
   const set: MarksOp['set'] = { ...s.onlyHere.get(songId), ...s.waiting.get(songId) };
   const rows = s.server.get(songId) ?? [];
   const known = new Set(rows.map((r) => r.id));
-  const as = (m: Omit<PencilMark, 'id'>, id: string): KeptMark => (s.band ? { ...m, id, band: true } : { ...m, id });
+  const as = (m: Omit<PencilMark, 'id'>, id: string): KeptMark => {
+    if (!s.band) return { ...m, id };
+    // Not taken, and not on its way again: drawn as not sent.
+    const unsent = !!s.onlyHere.get(songId)?.[id] && !(id in (s.waiting.get(songId) ?? {}));
+    return unsent ? { ...m, id, band: true, unsent: true } : { ...m, id, band: true };
+  };
   const out = [
     ...rows.flatMap((r) => (set[r.id] === null ? [] : [as(set[r.id] ?? r.mark, r.id)])),
     ...Object.entries(set).flatMap(([id, m]) => (m && !known.has(id) ? [as(m, id)] : [])),
@@ -167,6 +174,19 @@ export function sendAgain(songId: string, band = false): void {
   refused.forEach((o) => removeRefusedLiveOp(me, refusedId(o)));
   void sendMarks();
 }
+/** What the band didn't take from me on this song goes: what it has comes back. */
+export function dropUnsent(songId: string): void {
+  const me = deviceAccount();
+  if (!me) return;
+  refusedMarks(me, true).filter((o) => o.songId === songId).forEach((o) => removeRefusedLiveOp(me, refusedId(o)));
+}
+/** It is written again as my own, and then goes from the band's. False: this device can't keep it. */
+export function unsentToMine(songId: string): boolean {
+  const copies = bandMarksOf(songId).flatMap(({ id: _id, band: _band, unsent, ...m }) => (unsent ? [m as PencilMark] : []));
+  if (!writeMarks(songId, [...marksOf(songId), ...copies])) return false;
+  dropUnsent(songId);
+  return true;
+}
 
 const keepAll = (s: Store) => {
   if (s.whole) void keepCopy(s.copy, null, [...s.server.values()].flat());
@@ -174,10 +194,13 @@ const keepAll = (s: Store) => {
 
 /** All of them: when the app opens, the signal is back, it comes to the front, a song opens. `within`: not again this soon (ms). */
 function read(s: Store, within = 0): Promise<void> {
-  if (s.reading) return s.reading;
+  if (s.reading) {
+    if (!within) s.again = true;
+    return s.reading;
+  }
   if (within && s.readAt && Date.now() - s.readAt < within) return Promise.resolve();
   const epoch = accountEpoch();
-  const run = async () => {
+  const once = async () => {
     for (let time = 0; time < 3; time++) {
       const before = s.saves;
       const res = await keptRead<{ data: MarkRow[]; error: unknown }>(
@@ -200,6 +223,12 @@ function read(s: Store, within = 0): Promise<void> {
       changed();
       return;
     }
+  };
+  const run = async () => {
+    do {
+      s.again = false;
+      await once();
+    } while (s.again && epoch === accountEpoch());
   };
   const mine = run().finally(() => {
     if (s.reading === mine) s.reading = null;
@@ -228,11 +257,6 @@ export async function copiedMarksHere(): Promise<void> {
   for (let time = 0; time < 2 && behind; time++) await readMyMarks();
 }
 
-const same = (a: Omit<PencilMark, 'id'>, b: Omit<PencilMark, 'id'>) => {
-  const text = (m: PencilMark) => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && k !== 'band' && v !== undefined).sort(([x], [y]) => x.localeCompare(y)));
-  return text(a) === text(b);
-};
-
 let timer: ReturnType<typeof setTimeout> | undefined;
 /** Sent now: the pencil put down, the page left. */
 export async function sendMarks(): Promise<void> {
@@ -258,8 +282,8 @@ export function writeMarks(songId: string, next: PencilMark[], band = false): Ke
   for (const m of now) {
     const old = was.get(m.id);
     was.delete(m.id);
-    if (old && same(old, m)) continue;
-    const { id, band: _band, ...mark } = m;
+    if (old && sameMark(old, m)) continue;
+    const { id, band: _band, unsent: _unsent, ...mark } = m;
     set[id] = mark;
     any = true;
   }

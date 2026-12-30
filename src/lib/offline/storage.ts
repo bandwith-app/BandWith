@@ -634,7 +634,7 @@ export const clearOtherAccounts = (me: string): Promise<void> =>
  * queues without an account (legacy, `anonymous`) go too, since the next
  * account to sign in would adopt them.
  */
-export const PENDING_WRITE_PREFIXES = ['bw:offline_queue:', 'bw:rehearsal_notes_outbox:', 'bw:live_outbox:'] as const;
+export const PENDING_WRITE_PREFIXES = ['bw:offline_queue:', 'bw:rehearsal_notes_outbox:', 'bw:live_outbox:', 'bw:live_outbox:band:'] as const;
 const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isPendingWriteKey = (key: string): boolean =>
   PENDING_WRITE_PREFIXES.some((p) => key.startsWith(p) && ACCOUNT_ID.test(key.slice(p.length)));

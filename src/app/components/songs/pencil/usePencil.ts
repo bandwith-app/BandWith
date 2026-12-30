@@ -2,7 +2,7 @@ import React from 'react';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { MARKS_MAX, TEXT_MAX, undone, type Kind, type PencilMark } from '@/lib/songPage/pencil';
-import { bandMarksOf, marksOf, readBandMarks, sendAgain, sendMarks, useBandPencil, useMyMarks, useOnlyHere, writeMarks } from '@/lib/songPage/myMarks';
+import { bandMarksOf, dropUnsent, marksOf, readBandMarks, sendAgain, sendMarks, unsentToMine, useBandPencil, useMyMarks, useOnlyHere, writeMarks } from '@/lib/songPage/myMarks';
 import type { Color } from './ink';
 
 /** What the page under the pencil says back: the bar's words come from it. */
@@ -21,9 +21,11 @@ export interface Under {
 export interface Asked {
   m: PencilMark;
   was: PencilMark | null;
+  /** The song it is being typed on. */
+  song: string;
 }
 /** What was being typed, as the device keeps it. */
-type Draft = Asked & { typed: string; forBand: boolean };
+type Draft = Asked & { typed: string };
 const UNDO_MAX = 50;
 /** The marks with the words being typed, or the one being moved, already in their place. */
 export function withTyped(marks: PencilMark[], ask: Asked | null | undefined, typed: string | undefined, shift: PencilMark | null): PencilMark[] {
@@ -68,21 +70,23 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   const [ask, setAsk] = React.useState<Asked | null>(null);
   const [typed, setTyped] = React.useState('');
   const [under, setUnder] = React.useState<Under | null>(null);
-  const [no, setNo] = React.useState<'full' | 'many' | null>(null);
+  const [no, setNo] = React.useState<'full' | 'many' | 'gone' | null>(null);
 
-  const put = (next: PencilMark[]): PencilMark[] | null => {
-    if (next.length > MARKS_MAX && next.length > read().length) {
+  const listOf = (band: boolean): PencilMark[] => (band ? bandMarksOf(songId) : marksOf(songId));
+  const put = (next: PencilMark[], band = forBand): PencilMark[] | null => {
+    if (next.length > MARKS_MAX && next.length > listOf(band).length) {
       setNo('many');
       return null;
     }
-    const kept = writeMarks(songId, next, forBand);
+    const kept = writeMarks(songId, next, band);
     setNo(kept ? null : 'full');
     return kept || null;
   };
-  const change = (next: PencilMark[]) => {
-    const before = read();
-    const after = put(next);
-    if (after) setPast((p) => [...p.slice(1 - UNDO_MAX), { before, after }]);
+  const change = (next: PencilMark[], band = forBand) => {
+    const before = listOf(band);
+    const after = put(next, band);
+    const list: Who = band ? 'band' : 'me';
+    if (after) setSteps((all) => ({ ...all, [list]: [...all[list].slice(1 - UNDO_MAX), { before, after }] }));
     return !!after;
   };
   const undo = () => {
@@ -91,16 +95,28 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   };
   const askFor = (m: PencilMark, was: PencilMark | null) => {
     setTyped(was?.t ?? '');
+    setNo(null);
     // Drawn as what it will be while it is typed.
-    setAsk({ m: forBand ? { ...m, band: true } : m, was });
+    setAsk({ m: forBand ? { ...m, band: true } : m, was, song: songId });
   };
-  /** False: it couldn't be kept, and what was typed is still there. */
+  /** False: it couldn't be kept, or the word it corrects is gone; what was typed is still there. */
   const write = (): boolean => {
     if (!ask) return true;
     const t = typed.trim().slice(0, TEXT_MAX);
     const { m, was } = ask;
-    const now = read();
-    if (t !== (was?.t ?? '') && !change(!t ? now.filter((x) => x.id !== was?.id) : was ? now.map((x) => (x.id === was.id ? { ...x, t } : x)) : [...now, { ...m, t }])) return false;
+    // To the list it was begun on, whatever I am by now: the band's says so if it doesn't take it.
+    const band = !!m.band;
+    const now = listOf(band);
+    if (t !== (was?.t ?? '')) {
+      if (was && t && !now.some((x) => x.id === was.id)) {
+        // Rubbed out meanwhile: said, and the words stay, to be written as new ones.
+        const { id: _id, unsent: _unsent, ...anew } = was;
+        setAsk({ ...ask, m: anew, was: null });
+        setNo('gone');
+        return false;
+      }
+      if (!change(!t ? now.filter((x) => x.id !== was?.id) : was ? now.map((x) => (x.id === was.id ? { ...x, t } : x)) : [...now, { ...m, t }], band)) return false;
+    }
     setAsk(null);
     return true;
   };
@@ -113,8 +129,9 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   };
   // The words being typed are kept on the device as other half-written things are: the app closed under them, they are back.
   const draftKey = formDraftKey('pencil', deviceAccount(), songId);
-  const dirty = !!ask && typed.trim() !== (ask.was?.t ?? '');
-  useFormDraft<Draft | null>(draftKey, ask && { ...ask, typed, forBand }, dirty, 0, true);
+  // Only under its own song: the page turns to another one before the word is put down.
+  const dirty = ask?.song === songId && typed.trim() !== (ask.was?.t ?? '');
+  useFormDraft<Draft | null>(draftKey, ask && { ...ask, typed }, dirty, 0, true);
   // Another song, or the page gone under it (the editor, another song in the list): the word being typed is kept,
   // it is put down, and what was written on this one goes.
   const keep = React.useRef<() => void>(undefined);
@@ -153,6 +170,10 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     /** Not taken by the account: they stay on this device, drawn as the others. */
     onlyHere,
     again: () => sendAgain(songId, forBand),
+    /** No admin any more: what the band didn't take from me, to be mine or to go. */
+    unsent: forAll ? 0 : onlyBands,
+    toMine: () => void unsentToMine(songId),
+    dropUnsent: () => dropUnsent(songId),
     start: () => {
       setTool(start);
       // Asked for again from Options while in hand: as it was.
@@ -160,11 +181,12 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
         setHeld(canBand);
         const left = readFormDraft<Draft>(draftKey)?.value;
         if (left) {
-          // For whom it was begun; the band's only while I still write for it.
-          const band = left.forBand && canBand;
+          // For whom it was begun, whatever I am by now.
+          const band = !!left.m.band;
           setChosen(band ? 'band' : 'me');
-          const was = (band ? bandMarksOf(songId) : marksOf(songId)).find((x) => x.id === left.was?.id) ?? null;
-          setAsk({ m: { ...left.m, band: band || undefined }, was });
+          const was = listOf(band).find((x) => x.id === left.was?.id) ?? null;
+          if (left.was && !was) setNo('gone');
+          setAsk({ m: left.m, was, song: songId });
           setTyped(left.typed);
         }
       }
@@ -192,7 +214,10 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     setWhole,
     ask,
     askFor,
-    dropAsk: () => setAsk(null),
+    dropAsk: () => {
+      setAsk(null);
+      setNo(null);
+    },
     typed,
     setTyped,
     write,
