@@ -241,7 +241,14 @@ const PaperWords: React.FC<{ b: Rect; text?: string; line?: React.SVGProps<SVGLi
   const [drawn, setDrawn] = React.useState(0);
   // Told when the text size changes, to measure again.
   useTextScale();
-  React.useLayoutEffect(() => setDrawn(ref.current?.getComputedTextLength?.() ?? 0));
+  const measure = () => setDrawn(ref.current?.getComputedTextLength?.() ?? 0);
+  React.useLayoutEffect(measure);
+  // Measured again when their font arrives after them.
+  React.useEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined;
+    fonts?.addEventListener?.('loadingdone', measure);
+    return () => fonts?.removeEventListener?.('loadingdone', measure);
+  }, []);
   const want = b.w - 6;
   const k = drawn > want * 1.02 ? want / drawn : 1;
   const [x, y] = [b.x, b.y + 28];
