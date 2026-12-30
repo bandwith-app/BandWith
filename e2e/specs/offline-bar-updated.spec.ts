@@ -71,12 +71,13 @@ test('@smoke the signal goes and comes back: no row moves on the page that is op
   await context.setOffline(false);
   await expect(bar).toContainText(app.t('Back online · up to date'), { ignoreCase: true });
   expect(await places(app), 'the Inbox, back online').toEqual(inbox);
-  await app.page.waitForTimeout(4500);
+  // Everything sent: the bar goes by itself, and its room stays until the page changes.
+  await expect(bar).toBeHidden({ timeout: 8000 });
   expect(await places(app), 'the Inbox, later').toEqual(inbox);
 });
 
 // Antonio's Samsung, 12-29: "Back online" stayed from a song to its setlist and to the list, until Home.
-test('@smoke back online, a section’s own pages are pages: the bar goes with the next one', async ({ app, context }) => {
+test('@smoke back online, the bar goes by itself; its room goes with the section’s next page', async ({ app, context }) => {
   // (On the Duo it is on the rail.)
   const back = async () => {
     await app.page.locator('.bw-pane-detail').or(app.page.getByRole('toolbar', { name: app.t('Screen actions, search and profile') })).getByRole('button', { name: new RegExp(`^(${app.t('Back')}|${app.t('Go back')})`) }).filter({ visible: true }).last().click();
@@ -92,8 +93,7 @@ test('@smoke back online, a section’s own pages are pages: the bar goes with t
   await expect(bar).toBeVisible();
   await context.setOffline(false);
   await expect(bar).toContainText(app.t('Back online · up to date'), { ignoreCase: true });
-  await app.page.waitForTimeout(4000);
-  await expect(bar).toBeVisible();
+  await expect(bar).toBeHidden({ timeout: 8000 });
   await back();
   await expect(bar).toHaveCount(0);
 });

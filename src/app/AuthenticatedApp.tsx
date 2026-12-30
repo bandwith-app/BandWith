@@ -31,7 +31,7 @@ import { MEMBERS_LIST, forgetLeft, hasLeftOpen, useLeftScroll } from '@/app/nav/
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { useProfileBeside } from '@/app/nav/useProfileBeside';
 import { useBandDetailsPage } from '@/app/nav/useBandDetailsPage';
-import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { useLeavesWithList, leaveForNotice } from '@/app/nav/useLeavesWithList';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -2659,6 +2659,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         // Let the switched band render before opening a band screen.
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
+      // A form or sheet still drawn over the app would cover what opens (a poll is a sheet of its own, on top).
+      if (d.screen !== "poll") leaveForNotice();
       reopen = pageInFrontRef.current;
       // Another page takes Quotes or the Repertoire off screen: Back opens the quote, or the suggestions, again.
       // One that only waited beneath is there as it was left.

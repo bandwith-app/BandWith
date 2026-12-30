@@ -1027,6 +1027,20 @@ const withReplies = async (chatId: string, rows: Message[], clearedAt?: string |
   }
 };
 
+/**
+ * A quoted message as the server has it now, for a reply kept on the device: 'gone' when it was deleted for
+ * everyone, null when there is no answer (offline).
+ */
+export const getQuotedNow = async (chatId: string, id: string): Promise<{ content: string } | 'gone' | null> => {
+  try {
+    const { data, error } = await supabase.from('messages').select('*').eq('chat_id', chatId).eq('id', id).maybeSingle();
+    if (error) return null;
+    return !data || data.deleted === true ? 'gone' : { content: data.content };
+  } catch {
+    return null;
+  }
+};
+
 export const getMessages = async (
   chatId: string,
   options?: {

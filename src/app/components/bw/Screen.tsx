@@ -15,6 +15,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
@@ -717,6 +718,8 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   const guardRef = React.useRef(guard.leave);
   guardRef.current = guard.leave;
   const onClose = React.useCallback(() => guardRef.current(() => closeRef.current()), []);
+  // A form's sheet goes when a notification opens its page (asked first, when something was typed).
+  useLeavesForNotice(open && !!leaveGuard, () => closeRef.current());
   // Tablet-sized window: a centred card (or a popover above the nav) that
   // fades in, instead of a sheet rising from the bottom edge.
   const { wide, rail } = useRailLayout();

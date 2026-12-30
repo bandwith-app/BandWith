@@ -149,6 +149,16 @@ const bracket = (bs: ChartBar[], i: number) => {
   return { all, first: s === i, last: closed || i === bs.length - 1 || !!bs[i + 1].ending || !!bs[i + 1].repeatStart || (n > 1 && !bs[i + 1].ending && i - s >= 1), closed };
 };
 
+/**
+ * The free words of the file, by measure, in every part. Each part's page has its own drawn by the engraver, so the
+ * same words that reached the chart (read off one part) are not written again over the bars, in that part or another.
+ */
+function wordsInFile(xml: string): (m: number) => Set<string> {
+  const plain = (w: string) => w.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').trim();
+  const parts = tagsOf(xml.replace(/<!--[\s\S]*?(?:-->|$)/g, ' '), 'part').map((p) => tagsOf(p.inner, 'measure').map((x) => tagsOf(strip(x.inner), 'words').map((w) => plain(w.inner)).filter(Boolean)));
+  return (m) => new Set(parts.flatMap((p) => (p[m]?.length ? [...p[m], p[m].join(' ')] : [])));
+}
+
 /** One part, dressed for one reader. `full`: every bar in playing order. `room`: the filler that holds a row of signs its place. */
 export function dress(xml: string, l: Linked, part: string, o: { full: boolean; signs: boolean; room: (px: number) => string }): Sheet | null {
   const src = partXml(xml, part); if (!src) return null;
@@ -161,7 +171,7 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
   const codas = bs.flatMap((b, i) => (b.coda ? [i] : [])), over = new Map<number, Over>(), out: string[] = [];
   // The chord that holds, and for whom it was written: an instrument that changes under it needs its name again.
   let was = '', held: string[] = [], heldUp = 0;
-  const silent = new Set<number>();
+  const silent = new Set<number>(), written = wordsInFile(xml);
   shown.chart.sections.forEach((s, si) => s.bars.forEach((b, bi) => {
     const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i], inner = strip(all[m] ?? ''), ups = notesOf(all[m] ?? '').map((n) => -(hands[m]?.(n.from)?.chromatic ?? 0) % 12);
     let { attrs, rest } = headOf(inner);
@@ -176,7 +186,7 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
     const rests = !/<(?:pitch|unpitched)>/.test(rest);
     if (rests) was = '';
     if (pitched && !rests) rest = withChords(rest, held, { all: !same, from, ups, read });
-    const ends = marksOf(b), end = ends.filter((t) => /^(d[cs]|fine|repeat-times|comment)/.test(t.id)).map((t) => (t.id === 'repeat-times' ? `${t.n}×` : t.text ?? ROAD[t.id] ?? '')).filter(Boolean);
+    const theirs = written(m), ends = marksOf(b), end = ends.filter((t) => /^(d[cs]|fine|repeat-times|comment)/.test(t.id) && !(t.id === 'comment' && theirs.has(t.text ?? ''))).map((t) => (t.id === 'repeat-times' ? `${t.n}×` : t.text ?? ROAD[t.id] ?? '')).filter(Boolean);
     const leaves = (codas.includes(i) && codas.indexOf(i) < codas.length - 1) || hasMark(b, /^to-coda$/);
     const v: Over = { label: bi ? undefined : s.label ?? undefined, symbols: [...(b.segno ? ['segno' as const] : []), ...(b.coda && !leaves ? ['coda' as const] : [])], cues: o.signs ? [...(bi ? [] : cuesOf(s, o.full ? 1 : times.get(`${si}`) ?? 1)), ...cuesOf(b, plays)] : [], end, toCoda: leaves || undefined };
     let head: string[] = [], tail: string[] = [];

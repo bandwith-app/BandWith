@@ -41,6 +41,8 @@ interface OfflineBannerProps {
 const NOT_LEAVING_MS = 30_000;
 /** With the signal back, what waits goes by itself: the first moments, before its first change is on its way. */
 const STARTS_MS = 1_500;
+/** Online with everything sent for this long: the bar goes by itself. */
+const GONE_MS = 4_000;
 /** A tap on Send now is seen, even when the answer comes at once. */
 const TAPPED_MS = 600;
 
@@ -145,13 +147,25 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const bannerRef = useRef<HTMLDivElement>(null);
   const waits = !online || waiting;
 
+  // Everything sent: the green bar fades by itself a few seconds later. Its room stays until the page changes,
+  // so nothing moves (12-30). In Live it isn't shown at all: somebody is playing.
+  const settled = online && pendingCount === 0;
+  const [rested, setRested] = useState(false);
+  if (!settled && rested) setRested(false);
+  useEffect(() => {
+    if (!settled) return;
+    const timer = setTimeout(() => setRested(true), GONE_MS);
+    return () => clearTimeout(timer);
+  }, [settled, sent?.at]);
+  const gone = online && !waiting && (inLive || (settled && rested));
+
   // The black bar runs under the phone's clock, over whatever page is open: light icons on it.
   // On the iPhone Duo's two pages it covers only one, so the page keeps the icons.
   useEffect(() => {
     const el = bannerRef.current;
-    if (!visible || !el || el.getBoundingClientRect().left > 0) return;
+    if (!visible || gone || !el || el.getBoundingClientRect().left > 0) return;
     return setStatusBarTone(toneForForeground(getComputedStyle(el).color), true);
-  }, [visible, waits]);
+  }, [visible, waits, gone]);
 
   // While the banner shows, publish the height of its strip below the status
   // bar as --offline-h. theme.css adds it to --safe-top, so top bars and back
@@ -239,12 +253,16 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           transition={{ duration: 0.22, ease: 'easeOut' }}
           role="status"
           aria-live="polite"
+          data-gone={gone || undefined}
           className={cn(
             // Figma "State / Offline + toast" → Offline banner: full-width strip under the status bar.
             // iPhone Duo open: only on the trailing page (bw-pane-trailing-bar).
             // bw-offline-bar: Stage mode keeps it above its own layers (src/styles/stage.css).
             'bw-offline-bar bw-rail-clear bw-pane-trailing-bar fixed inset-x-0 top-0 z-[120] flex flex-wrap items-center gap-3 px-4 pb-3 bw-status-clear',
-            waits ? 'bg-black text-white' : 'bg-success text-success-foreground'
+            waits ? 'bg-black text-white' : 'bg-[color-mix(in_srgb,var(--color-success)_16%,var(--color-background))] text-foreground',
+            // Faded, then out of the way of fingers and screen readers: its room is still there.
+            'transition-[opacity,visibility] duration-500 motion-reduce:transition-none',
+            gone && 'invisible opacity-0'
           )}
           style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)', boxSizing: 'content-box' }}
         >
@@ -311,7 +329,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             </>
           ) : (
             <>
-              <Wifi className="w-[18px] h-[18px] shrink-0" aria-hidden />
+              <Wifi className="w-[18px] h-[18px] shrink-0 text-success" aria-hidden />
               <span className="flex-1 min-w-0 bw-label-sm">{onlineWords}</span>
               {pendingCount > 0 && <RefreshCw className="w-4 h-4 shrink-0 animate-spin" aria-hidden />}
             </>

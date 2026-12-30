@@ -141,7 +141,7 @@ export function useLeftScroll(nav: Nav): void {
   }, [state]);
   const keys = front.join();
   useEffect(() => {
-    const wanted = new Map<string, LeftScroll & { since?: number }>();
+    const wanted = new Map<string, LeftScroll & { since?: number; el?: HTMLElement; seen?: number; changed?: number }>();
     // Also of a page that stayed in front: beside a gig on two columns, what it had open there left the screen.
     for (const key of keys.split(',').filter(Boolean).map(Number))
       left.get(key)?.forEach(({ value }, name) => {
@@ -156,9 +156,12 @@ export function useLeftScroll(nav: Nav): void {
       for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
         const want = wanted.get(el.dataset.leftScroll!);
         if (!want || (!late && el.scrollHeight - el.clientHeight < want.at - 1)) continue;
-        if (Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
+        if (want.el !== el || want.seen !== el.scrollHeight) Object.assign(want, { el, seen: el.scrollHeight, changed: now });
+        const short = el.scrollHeight < want.tall - 1;
+        // Shorter than it was, it is held a moment after each change, and no longer: what scrolls it then is left to.
+        if ((!short || now - want.changed! <= HOLD_MS) && Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
         // Still shorter than it was: what is read last (their gigs, over the rest) would push the place away.
-        if (el.scrollHeight < want.tall - 1) continue;
+        if (short) continue;
         want.since ??= now;
         if (now - want.since > HOLD_MS) wanted.delete(el.dataset.leftScroll!);
       }
