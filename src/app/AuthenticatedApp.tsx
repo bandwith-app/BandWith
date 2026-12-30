@@ -7728,7 +7728,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           entityCounts={entityCounts}
           onEditProfile={() => fromBand('profile', 'you', () => setShowEditProfile(true))}
           onEditBand={() => fromBand(null, 'band', () => withBand(() => setShowBandMembers(true)))}
-          onDeleteBand={(id) => fromBand(null, 'band', () => { requestDeleteBandSheet(id); setShowBandMembers(true); })}
+          // Band details stays as it is underneath: the sheet cancelled, that is where the person is again.
+          onDeleteBand={(id) => { requestDeleteBandSheet(id); setShowBandMembers(true); }}
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
           onOpenBandSettings={() => fromBand('pricing', 'band', () => withBand(() => openPricingOver('branding')))}
           onAddEntity={() => fromBand('newBand', null, handleRequestCreateBand)}

@@ -103,20 +103,25 @@ test('@smoke @desktop two columns: Invite, the first Back closes the sheet, the 
   await expect(app.page.getByTestId('band-start')).toBeVisible();
 });
 
-test('@smoke @desktop alone in the band: Delete band, Back closes the sheet, the next returns to The band', async ({ app }) => {
+// Cancelled, the sheet leaves the person where the button is: not on Members.
+test('@smoke @desktop alone in the band: Delete band, Back closes the sheet onto Band details, the next returns to The band', async ({ app }) => {
   await app.editDb((db, { me }) => {
     db.band_members = db.band_members.filter((m) => m.user_id === me);
   });
   await openHub(app);
   await app.settle();
   await hubRow(app, 'Edit band details').click();
-  await app.page.getByRole('button', { name: app.t('Delete band'), exact: true }).filter({ visible: true }).first().click();
+  const button = app.page.getByRole('button', { name: app.t('Delete band'), exact: true }).filter({ visible: true }).first();
+  await button.click();
   const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Delete {band}?', { band: 'Velvet Static' }))) }).filter({ visible: true });
   await expect(sheet).toHaveCount(1);
   await back(app);
   await expect(sheet).toHaveCount(0);
-  for (let i = 0; i < 2 && !(await hub(app).getByRole('tab').first().isVisible()); i++) await back(app);
+  await expect(app.page.getByRole('textbox', { name: app.t('Band name') }).filter({ visible: true })).toHaveValue('Velvet Static');
+  await expect(button).toBeVisible();
+  await back(app);
   await selected(app, 'The band');
+  await expect(app.page.getByRole('textbox', { name: app.t('Band name') }).filter({ visible: true })).toHaveCount(0);
 });
 
 test('@smoke turned with a tab and a page open: both kept, and what was typed', async ({ app }) => {

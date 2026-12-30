@@ -450,6 +450,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Dec 20 feedback 216: alone in the band (a test band), leaving is deleting it.
   const aloneInBand = !!myRow && myRow.role === 'admin' && members.length === 1;
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Opened only for that sheet, from Band details: cancelled, the page leaves with it.
+  const onlyTheSheet = useRef(false);
   // 216 as drawn: Settings' band card asks for the Delete sheet (alone in the band).
   // Re-review N2: the request is for one band, and is used up (or dropped) as
   // soon as that band's roster is here.
@@ -457,7 +459,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     const bandId = selectedBand?.id;
     if (!bandId || loadedBand !== bandId) return;
     const take = () => {
-      if (takeDeleteBandSheetRequest(bandId) && aloneInBand) setDeleteOpen(true);
+      if (takeDeleteBandSheetRequest(bandId) && aloneInBand) {
+        onlyTheSheet.current = true;
+        setDeleteOpen(true);
+      }
     };
     take();
     window.addEventListener(DELETE_BAND_SHEET_EVENT, take);
@@ -500,6 +505,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     setDeleteOpen(false);
     setDeleteName('');
     setDeleteError(null);
+    if (onlyTheSheet.current) onClose();
   };
   const confirmDelete = async () => {
     if (!selectedBand?.id || !bandNameTyped || deleting) return;
