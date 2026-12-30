@@ -408,7 +408,7 @@ describe('Options', () => {
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
     for (const c of ['E♭m', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
-    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');
     const rest = more(sheet);
     expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
@@ -440,12 +440,12 @@ describe('Options', () => {
     localStorage.setItem('bw-live-v2', 'on');
     render(<SongPage {...props({ song: { ...song, bpm: undefined } as Song })} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^Ready to play/ }).textContent).toMatch(/things? to fix/);
     cleanup();
     render(<SongPage {...props({ song: { ...song, audio_url: undefined, lyrics: '## Verse\n♪ [C] [F]\nHarbor lights are\nburning low' } as Song })} />);
     const fine = await options();
-    expect(rows(fine)).toEqual(['pencil', 'edit', 'notes', 'files', 'more']);
+    expect(rows(fine)).toEqual(['pencil', 'edit', 'ask-practise', 'notes', 'files', 'more']);
     expect(within(more(fine)).getByRole('button', { name: /^Ready to play/ }).textContent).toContain('Ready');
   });
 
@@ -495,7 +495,7 @@ describe('Options', () => {
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['pencil', 'suggest', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'suggest', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));

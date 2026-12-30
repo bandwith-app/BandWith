@@ -45,7 +45,7 @@ const home = read('index.html') + read('src/content/homeData.ts') + read('partia
 
 describe('finding 1: the Live page and its demo are the new Live (live_v2, on in production)', () => {
   // What the demo's phones write, as StageV2.tsx writes it.
-  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · band via Bluetooth'];
+  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · Bluetooth'];
 
   it('every label of the demo is a label of the app', () => {
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
@@ -64,7 +64,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect([memberStatus(look, look.members[0]).label, memberButton(look.members[0])]).toEqual(['Looking', 'Back now']);
     const own = memberOwn(look, 'sara');
     expect([memberStatus(own, own.members[0]).label, memberButton(own.members[0])]).toEqual(['On your own', 'Follow']);
-    expect(leaderStatus(setOnline(s0, false)).label).toBe('Offline · band via Bluetooth');
+    expect(leaderStatus(setOnline(s0, false)).label).toBe('Offline · Bluetooth');
   });
 
   for (const lang of ['it', 'es'] as const) {
@@ -72,7 +72,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
       // "Play" is Play in every language of the app (key "Play|live"): the demo leaves it alone.
       expect(APP[lang]['Play|live']).toBe('Play');
       expect(stageDemo).toContain('<b data-i18n-skip>Play</b>');
-      for (const l of ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Last song', 'Offline · band via Bluetooth']) {
+      for (const l of ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Last song', 'Offline · Bluetooth']) {
         expect(DICT[lang][l], l).toBe(APP[lang][l]);
       }
       expect(DICT[lang]['Auto in {n} s']).toBe(APP[lang]['Auto in {n} s']);

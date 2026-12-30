@@ -131,14 +131,14 @@ export const memberOwn = (s: StageState, id: string) => patch(s, id, (m) => ({ .
 export type Status = { label: string; tone: 'live' | 'bt' | 'off' | 'peek' };
 
 export function leaderStatus(s: StageState): Status {
-  return s.online ? { label: 'Leading', tone: 'live' } : { label: 'Offline · band via Bluetooth', tone: 'bt' };
+  return s.online ? { label: 'Leading', tone: 'live' } : { label: 'Offline · Bluetooth', tone: 'bt' };
 }
 
 export function memberStatus(s: StageState, m: Member): Status {
   if (!reachable(s, m)) return { label: 'Offline', tone: 'off' };
   if (m.mode === 'own') return { label: 'On your own', tone: 'off' };
   if (m.mode === 'peeking') return { label: 'Looking', tone: 'peek' };
-  return s.online ? { label: 'Following', tone: 'live' } : { label: 'Offline · band via Bluetooth', tone: 'bt' };
+  return s.online ? { label: 'Following', tone: 'live' } : { label: 'Offline · Bluetooth', tone: 'bt' };
 }
 
 /** A member's middle button: Following (a tap: on your own), Back now while looking, Follow when on their own. */

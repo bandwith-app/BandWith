@@ -28,7 +28,7 @@ describe('former member', () => {
   // a suggestion's author in SongSuggestionsView.details.test.
   it('message search and the suggestions list use it', () => {
     expect(chats).toMatch(/!msg\.sender_id \? t\('Former member'\)/);
-    expect(suggestions.match(/authorName\(s\.created_by, s\.author, t\('Member'\), t\('Former member'\)\)/g)?.length).toBe(2);
+    expect(suggestions.match(/authorName\([sx]\.created_by, [sx]\.author, t\('Member'\), t\('Former member'\)\)/g)?.length).toBe(2);
   });
 
   it('is translated in every locale', () => {
