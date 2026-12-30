@@ -123,6 +123,9 @@ interface NotificationGroup {
 }
 
 /** The Band page's two tabs: the band's, and the person's own with the app's settings. */
+/** A band's name too long for one line goes on two or three smaller ones, as in iPad's column: never cut. */
+const HEAD_LINES = [{ size: 20, lines: 2 }, { size: 16, lines: 3 }] as const;
+
 export type BandHalf = 'band' | 'you';
 
 export interface IdentityHubProps {
@@ -1214,7 +1217,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       style={{ willChange: 'transform' }}
       className="block origin-top-left"
     >
-      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
+      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} thenLines={HEAD_LINES} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
     </motion.span>
   );
 
