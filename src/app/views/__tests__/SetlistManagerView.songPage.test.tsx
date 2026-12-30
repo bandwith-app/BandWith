@@ -64,7 +64,7 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { MiniPlayer } from '@/app/components/ui/MiniPlayer';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
-import { __resetPracticeSession, practiceSession, returnToPractice, setlistGoesOn, startPractice } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession, returnToPractice, setlistGoesOn, setSongGoesOn, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 import { handleBackFromStack } from '@/lib/backStack';
 import { setDeviceAccount } from '@/lib/deviceAccount';
@@ -227,6 +227,23 @@ describe('from the setlist', () => {
         delete (s as { backing_track?: boolean }).backing_track;
         Object.assign(s, keep[i]);
       });
+    }
+  });
+
+  it('set to wait and then moved to the end: its page says what the setlist does, not a choice no row shows', async () => {
+    const last = songs.find((s) => s.id === 's3')!;
+    const keep = { ...last };
+    try {
+      Object.assign(last, { audio_url: 'sb://song-files/b/track/s3.m4a', backing_track: true });
+      setSongGoesOn('sl-1', { ...last, rowId: 'ss-2' }, false);
+      await openSet();
+      fireEvent.click(screen.getByRole('button', { name: /^\d+\s*Valerie/ }));
+      fireEvent.click(within(await page()).getByRole('button', { name: 'Show the menu' }));
+      fireEvent.click(await within(await page()).findByRole('button', { name: 'My setup' }));
+      expect((await screen.findByRole('switch', { name: 'Next song starts by itself' })).getAttribute('aria-checked')).toBe('true');
+    } finally {
+      delete (last as { backing_track?: boolean }).backing_track;
+      Object.assign(last, keep);
     }
   });
 

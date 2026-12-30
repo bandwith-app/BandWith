@@ -2251,7 +2251,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
-      goesOn: songGoesOn(setlistId, list[index]),
+      // A choice kept from when something came after it says nothing here.
+      goesOn: ownAfter ? songGoesOn(setlistId, list[index]) : setlistGoesOn(setlistId),
       goesOnIsIts: ownAfter,
       setGoesOn: (on) => (ownAfter ? setSongOn(setlistId!, list[index], on) : setGoesOn(setlistId, on)),
     };
