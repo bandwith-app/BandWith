@@ -56,6 +56,28 @@ test('@smoke @desktop two columns: what was read without signal is read again on
   await expect(column.getByRole('heading', { name: app.t('All in order') })).toBeVisible();
 });
 
+test('@smoke @laptop going offline changes no words of the rows, on the Band page and under it', async ({ app }) => {
+  await openHub(app);
+  await app.settle();
+  const rows = () => app.page.locator('.bw-pane-hub button').allInnerTexts();
+  const before = await rows();
+  await app.page.context().setOffline(true);
+  await app.page.waitForTimeout(1500);
+  expect(await rows()).toEqual(before);
+  await app.page.context().setOffline(false);
+});
+
+test('@smoke @laptop what the Band page covers is out of reach; its own Switch band works', async ({ app }) => {
+  await openHub(app);
+  await app.settle();
+  const name = new RegExp(app.t('Switch band'));
+  const all = app.page.getByRole('button', { name, includeHidden: true });
+  const reach = await all.evaluateAll((els) => els.map((el) => ({ page: !!el.closest('.bw-pane-hub'), inert: !!el.closest('[inert]') })));
+  expect(reach.filter((r) => !r.inert)).toEqual([{ page: true, inert: false }]);
+  await app.page.locator('.bw-pane-hub').getByRole('button', { name }).click();
+  await expect(app.page.getByRole('dialog', { name: app.t('Your bands') })).toBeVisible();
+});
+
 /** Whether anything in `testId` can take the focus or be read out. */
 const reachable = (app: App, testId: string) =>
   app.page.getByTestId(testId).evaluate((el) => {

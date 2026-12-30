@@ -56,7 +56,7 @@ export interface AssetCounts {
   bandId?: string;
   /** Tools whose count could not be read: unknown, not zero. */
   unread?: AssetId[];
-  /** Tools whose numbers are from an earlier read, not this one: shown, never taken for "all in order". */
+  /** Tools whose numbers are from an earlier read, not this one: said the same way, never taken for "all in order". */
   stale?: AssetId[];
 }
 
@@ -99,8 +99,6 @@ export function mergeAssetCounts(prev: AssetCounts, bandId: string, reads: Asset
 export function assetStatusParts(
   c: AssetStatusCounts,
   totals: { repertoire: number; inventory: number; documents: number; templates: number },
-  /** Numbers from an earlier read: nothing is called fine from them, and "due this week" is not worked out. */
-  stale: readonly AssetId[] = [],
 ): Record<AssetId, StatusPart[]> {
   const repertoire: StatusPart[] = [];
   if (c.songsReady > 0 && c.songsReady === totals.repertoire) repertoire.push({ key: 'allReady' });
@@ -122,13 +120,7 @@ export function assetStatusParts(
   if (c.tasksDue > 0) templates.push({ key: 'due', count: c.tasksDue });
   if (templates.length === 0 && totals.templates > 0) templates.push({ key: 'nothingDue' });
 
-  const all = { REPERTOIRE: repertoire, INVENTORY: inventory, DOCUMENTS: documents, TEMPLATES: templates };
-  for (const id of stale) {
-    all[id] = all[id]
-      .filter((p) => !['allGood', 'nothingToSign', 'nothingDue', 'due'].includes(p.key))
-      .map((p) => (p.key === 'allReady' ? { key: 'ready' as const, count: c.songsReady } : p));
-  }
-  return all;
+  return { REPERTOIRE: repertoire, INVENTORY: inventory, DOCUMENTS: documents, TEMPLATES: templates };
 }
 
 /**

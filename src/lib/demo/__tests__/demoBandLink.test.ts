@@ -70,7 +70,7 @@ describe('demo: whoever opens it', () => {
 
   it('off or expired: says so, and nobody asks with it', async () => {
     const off = await otherBand('b-off', { ended_at: new Date().toISOString() });
-    expect(await lookBandLink(off)).toMatchObject({ state: 'off' });
+    expect(await lookBandLink(off)).toMatchObject({ state: 'off', bandName: '', inviterName: null, bandLogoUrl: null });
     await expect(askByBandLink(off)).rejects.toMatchObject({ code: 'invite_not_found' });
     const old = await otherBand('b-old', { expires_at: new Date(Date.now() - day).toISOString() });
     expect(await lookBandLink(old)).toMatchObject({ state: 'expired' });
@@ -80,8 +80,10 @@ describe('demo: whoever opens it', () => {
   it('is not an invitation; the app from before is told to ask', async () => {
     const token = await otherBand('b-before');
     expect(await lookBandLink('nothing')).toBeNull();
-    expect((await previewInvitation(token)).email).toBe('');
-    await expect(acceptInvitation({ token })).rejects.toMatchObject({ code: 'invite_email_mismatch' });
+    expect((await previewInvitation(token)).email).toBe('any email');
+    await acceptInvitation({ token });
+    expect(await lookBandLink(token)).toMatchObject({ me: 'pending' });
+    expect((await rows('band_members')).filter((m) => m.band_id === 'b-before')).toHaveLength(1);
   });
 });
 

@@ -1094,6 +1094,25 @@ describe('"Edit song" opens on the part used last on this device', () => {
     expect(shown()).toBe('words');
   });
 
+  /** A draft kept on the device, made by writing and closing the app. */
+  const keep = (write: () => void, step: SongStep) => {
+    open({}, step);
+    write();
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+  };
+  const band = () => fireEvent.change(screen.getByRole('textbox', { name: 'Band note' }), { target: { value: 'Slow the bridge' } });
+
+  it('a kept draft is back: where it is, not on a part used since that has none of it', () => {
+    keep(band, 'notes');
+    localStorage.setItem('bw-editor-tab', 'chart');
+    open();
+    expect(shown()).toBe('details');
+    expect(screen.getByText('Your unsaved changes are back.')).toBeTruthy();
+    // Landed there for the draft, not gone there: the part used last is as it was.
+    expect(localStorage.getItem('bw-editor-tab')).toBe('chart');
+  });
+
   it('something unreadable kept on the device: Details', () => {
     localStorage.setItem('bw-editor-tab', 'voices');
     open();

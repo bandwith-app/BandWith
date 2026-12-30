@@ -84,7 +84,7 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       // Run-4 #7: its invitation was cancelled (deleted with its requests).
       return t('This request ended: its invite was used or canceled.');
     case 'too_many_requests':
-      return t('Too many requests for now. Try again tomorrow.');
+      return t('Too many requests for now. Try again tomorrow, or ask an admin to invite you by email.');
     case 'not_band_admin':
       return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':
