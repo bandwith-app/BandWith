@@ -436,6 +436,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const hubShell = useHubShell();
+  const twoUp = hubShell === 'rail' || hubShell === 'book';
   const waits = useHubWaits('contracts');
   /** Two columns: a document is always beside the list (restingPane.ts), the first that waits for the band, or for the client. */
   const beside = hubShell === 'rail';
@@ -1896,7 +1897,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         ) : loadError ? (
           <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
-          <EmptyState title={t('No documents yet')}>{t('Pick a gig and the contract fills itself in. You read it and send it.')}</EmptyState>
+          twoUp ? null : <EmptyState title={t('No documents yet')}>{t('Pick a gig and the contract fills itself in. You read it and send it.')}</EmptyState>
         ) : filteredContracts.length === 0 ? null : (
           <div className="flex flex-col gap-6" data-testid="docs-list">
           {PLACES.map((place) => {
@@ -2657,7 +2658,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               setViewingId(null);
             })
           }
-          emptyDetail={t('Pick a document to see it, send it or mark it signed.')}
+          start={
+            loadError
+              ? { line: t('Couldn\'t load documents') }
+              : contracts.length
+                ? { line: t('Pick a document to see it, send it or mark it signed.') }
+                : { title: t('No documents yet'), line: t('Pick a gig and the contract fills itself in. You read it and send it.') }
+          }
         >
           {docList}
         </HubLayout>

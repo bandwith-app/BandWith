@@ -55,11 +55,13 @@ export const NextGigGear: React.FC<{
   foot: HTMLElement | null;
   /** Two columns: the gigs are the list, the one picked and what goes with it stand beside it. */
   beside?: boolean;
+  /** No coming gig is said on the right (HubLayout's start), not here. */
+  quiet?: boolean;
   /** The item open there instead (one of the broken ones): its row is the lit one. */
   openItemId?: string | null;
   /** Another gig is picked: what is open over it closes first (`pick` runs when it may). */
   onPickGig?: (pick: () => void) => void;
-}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display, foot, beside = false, openItemId = null, onPickGig }) => {
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display, foot, beside = false, quiet = false, openItemId = null, onPickGig }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const [besideFoot, setBesideFoot] = useState<HTMLElement | null>(null);
@@ -142,7 +144,7 @@ export const NextGigGear: React.FC<{
         failed ? (
           <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} />
         ) : (
-          <EmptyState title={t('No gigs coming up')}>{t('When there is one, what to take shows here.')}</EmptyState>
+          quiet ? null : <EmptyState title={t('No gigs coming up')}>{t('When there is one, what to take shows here.')}</EmptyState>
         )
       ) : (
         beside ? <BesidePane label={gig.title} head={besideHead} foot={setBesideFoot}>{taken}</BesidePane> : taken

@@ -335,7 +335,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     : loadFailed
       ? t('Could not load your chats')
       : noMatch
-        ? t('No match for “{query}”', { query: chatSearch.trim() })
+        ? undefined // said by the list
         : noChats
           ? t('No chats yet')
           : filteredChats.length === 0 && chatFilter !== 'all'

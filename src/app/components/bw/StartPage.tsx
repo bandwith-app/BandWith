@@ -88,11 +88,11 @@ export const StartPage: React.FC<StartProps & { column?: boolean }> = ({ title, 
 };
 
 /** The right column of two, over the page's ground and under everything that is opened there (z 72 and up). */
-export const StartColumn: React.FC<StartProps & { testId?: string }> = ({ testId, ...start }) => {
+export const StartColumn: React.FC<StartProps & { testId?: string; /** Above a page that covers both halves (the Inbox). */ className?: string }> = ({ testId, className, ...start }) => {
   const side = useSideBySide();
   if (!side) return null;
   return createPortal(
-    <div role="region" aria-label={start.title} data-testid={testId} data-bw-pane-empty="" className="bw-pane-start bg-background text-foreground overflow-y-auto overflow-x-hidden">
+    <div role="region" aria-label={start.title} data-testid={testId} data-bw-pane-empty="" className={cn('bw-pane-start bg-background text-foreground overflow-y-auto overflow-x-hidden', className)}>
       <StartPage {...start} column />
     </div>,
     document.body,

@@ -80,6 +80,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Two columns: the next gig's kit, or who covers what, beside the list of its page.
   '/src/app/components/bw/BesidePane.tsx': { not: 'page content beside its list (role="region"), under every sheet' },
+  '/src/app/components/bw/StartPage.tsx': { not: 'page content beside its list: what to start (role="region"), under every sheet' },
   // A part of a page kept while the page changes its layout around it (the subs, the next gig's gear): not on <body>.
   '/src/app/components/bw/keptPart.tsx': { not: 'page content, in the place its layout has for it' },
   // Not above a sheet or the composer.

@@ -10633,6 +10633,17 @@ const dict: Dictionary = {
   "Who plays that night, subs too": "Quién toca esa noche, sustitutos incluidos",
   "Or tap a chat to read it here.": "O toca un chat para leerlo aquí.",
   "You’re offline. Tap a chat to read what is kept on this device.": "Estás sin conexión. Toca un chat para leer lo que está guardado en este dispositivo.",
+  "Open|action": "Abrir",
+  "Your latest past date.": "Tu fecha pasada más reciente.",
+  "The next night.": "La próxima noche.",
+  "Your quotes": "Tus presupuestos",
+  "Tap a quote to read it here.": "Toca un presupuesto para leerlo aquí.",
+  "Start from a list": "Empieza con una lista",
+  "Your to-do lists": "Tus listas de tareas",
+  "Tap a list to see what is on it.": "Toca una lista para ver qué incluye.",
+  "Find an event": "Encuentra un evento",
+  "Your result opens here.": "Tu resultado se abre aquí.",
+  "Your inbox": "Tus notificaciones",
 };
 
 export default dict;

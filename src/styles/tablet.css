@@ -256,11 +256,6 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 .bw-hub-column {
   width: calc(var(--bw-pane-leading-w) - var(--bw-nav-left));
 }
-/* Nothing to open beside it: one page, as wide as To-dos and Riders & stage. */
-.bw-hub-shell[data-bw-hub-alone] .bw-hub-column {
-  width: 100%;
-  padding-inline: max(0px, calc((100% - 760px) / 2));
-}
 /* What is shown by itself beside the list is under every page opened there (a suggestion, from its notice). */
 [data-bw-beside='resting'] {
   z-index: 71 !important;

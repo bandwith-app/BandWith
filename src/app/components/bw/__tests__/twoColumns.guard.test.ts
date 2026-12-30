@@ -46,13 +46,11 @@ it('a song, a setlist, a person, gear and a contract open under the same head', 
   expect(code['/src/app/components/bw/PaneHead.tsx'].match(/<h1[^>]*className="([^"]*)"/)![1]).toMatch(/\bbw-h1\b/);
 });
 
-/** "Tap a song…" on an empty page is for the open Duo, whose second page is there anyway. */
+/** A bare sentence in an empty half: only what stands behind the app's own pages on the open Duo. */
 const SENTENCE: Record<string, string> = {
-  '/src/app/components/bw/HubLayout.tsx': 'the open Duo, held like a book',
   '/src/app/AuthenticatedApp.tsx': 'the open Duo; on a wide screen Home, the calendar and Chat hide it (tablet.css)',
-  '/src/app/components/notifications/NotificationDetailModal.tsx': 'the open Duo; on a wide screen the inbox is one page',
 };
-it('no other page has an empty column with a sentence', () => {
+it('no other page has an empty column with a sentence: it says what to start (bw/StartPage.tsx)', () => {
   expect(using(/<EmptyPane\b/).filter((f) => !/\/EmptyPane\.tsx$/.test(f))).toEqual(Object.keys(SENTENCE).sort());
 });
 

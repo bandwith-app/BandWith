@@ -10,7 +10,9 @@ import { leftScroll } from '@/app/nav/leftOpen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
-import { Repeat, ArrowRight } from '@/app/components/icons';
+import { Repeat, ArrowRight, Clock, MapPin } from '@/app/components/icons';
+import { StartColumn } from '@/app/components/bw/StartPage';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -82,6 +84,8 @@ export interface ResidencyScreenProps {
   names: Record<string, string>;
   onClose: () => void;
   onOpenNight?: (eventId: string) => void;
+  /** Nothing is open beside it: the next night stands there (bw/StartPage.tsx). */
+  resting?: boolean;
   /** A message for the app's toast, with an action (Undo) when there is one. */
   onNotify?: (message: string, action?: { label: string; onClick: () => void | Promise<void> }) => void;
   /** A night changed here (cancelled): the app reloads the events its calendar and search read. */
@@ -94,7 +98,7 @@ export interface ResidencyScreenProps {
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, front = false, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp, bandName }) => {
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, front = false, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp, bandName, resting = false }) => {
   const t = useT();
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
@@ -255,8 +259,28 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     </div>
   );
 
+  const next = upcoming.find(live);
+  const nextTime = next ? timeText(next.start_time, next.end_time) : '';
+
   return (
     <Shell front={front} onClose={onClose} title={s.title} summary={summary}>
+      {resting && !front && (
+        <StartColumn
+          testId="residency-start"
+          {...(next
+            ? {
+                title: s.title,
+                head: <BigDate date={next.date} size={96} plain />,
+                line: t('The next night.'),
+                rows: [
+                  ...(next.venue_name ? [{ icon: <MapPin />, title: next.venue_name }] : []),
+                  ...(nextTime ? [{ icon: <Clock />, title: nextTime }] : []),
+                ],
+                action: onOpenNight ? <PillButton size="main" onClick={() => onOpenNight(next.id)}>{t('Open', { context: 'action' })}</PillButton> : undefined,
+              }
+            : { title: t('No upcoming nights.') })}
+        />
+      )}
 
       {past.length > 0 && (
         <Selector size="sm" selected={showPast} onClick={() => setShowPast((v) => !v)}>

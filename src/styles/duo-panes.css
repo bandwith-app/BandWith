@@ -319,19 +319,19 @@
 
 /* ── Part U · U1.5 (d) hubs as a book (designs a/19 a/23) ───────────────
    HubLayout "book": the hub is the leading page (.bw-pane-hub); its detail
-   is the trailing page. While nothing is open there, the trailing page shows
-   the hub's caption at its foot, like the iPad's empty detail column. */
+   is the trailing page. While nothing is open there, the trailing page says
+   what to start (bw/StartPage.tsx), as the iPad's right column does. */
 .bw-hub-book-empty {
   display: none;
 }
 [data-bw-two-pane]:not([data-bw-wide]) .bw-hub-book-empty {
   display: flex;
+  flex-direction: column;
   top: 0;
   bottom: 0;
   left: var(--bw-pane-trailing-x);
   right: 0;
-  padding-right: calc(var(--bw-rail-w) + 2rem);
-  padding-bottom: calc(var(--safe-bottom, 0px) + 32px);
+  padding-right: var(--bw-rail-w);
 }
 /* The primary beside the search keeps its own width (a/19 a/23). */
 .bw-hub-book-primary.shrink-0 > button {

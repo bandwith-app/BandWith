@@ -55,6 +55,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
 import { newUuid } from '@/lib/uuid';
 import { PageAction } from '@/app/components/bw/PageAction';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
@@ -442,6 +443,10 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
   const countText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const detailsText = [formCategory !== 'other' ? categoryLabel[formCategory] : null, formDescription.trim() || null].filter(Boolean).join(' · ');
   const adds = canEdit && !loading && !loadError;
+  // Two columns with no list being written: the right one says how to start one (bw/StartPage.tsx).
+  const side = useSideBySide();
+  const resting = side && !showCreateModal;
+  const none = !loading && !loadError && templates.length === 0;
   const nameInput = (
     <PillField
       ref={nameField}
@@ -485,7 +490,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
         ) : loadError ? (
           <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
-          find ? null : (
+          find || (side && none) ? null : (
             <EmptyState
               title={t('No to-do lists yet')}
               actions={canEdit ? [{ label: t('Add starter lists'), icon: <Sparkles className="w-4 h-4" />, loading: seeding, onClick: () => void handleAddStarters() }] : undefined}
@@ -546,9 +551,28 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
           </ul>
         )}
         {/* As on Gear and Band members: the way to add one is the lime button at the bottom, with an empty list too. */}
-        {adds && (
+        {resting && !loading && (
+          <StartColumn
+            testId="templates-start"
+            title={loadError ? t('To-do lists') : none ? t('No to-do lists yet') : canEdit ? t('Start from a list') : t('Your to-do lists')}
+            line={
+              loadError
+                ? t("Couldn't load the to-do lists")
+                : canEdit
+                  ? t('Write once what every gig needs, then add it to a gig in one tap.')
+                  : none ? t('Your band’s checklists show here once an admin adds them.') : t('Tap a list to see what is on it.')
+            }
+            rows={canEdit && none ? [{ icon: <Sparkles />, title: t('Add starter lists'), onClick: seeding ? undefined : () => void handleAddStarters() }] : undefined}
+            action={adds ? (
+              <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
+                {t('New list')}
+              </PillButton>
+            ) : undefined}
+          />
+        )}
+        {adds && !resting && (
           <PageAction>
-            <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
+            <PillButton variant={side ? 'outline' : 'primary'} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
               {t('New list')}
             </PillButton>
           </PageAction>

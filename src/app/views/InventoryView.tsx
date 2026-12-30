@@ -122,6 +122,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
   // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
   const hubShell = useHubShell();
+  /** Two columns: an empty list says so on the right (bw/StartPage.tsx), not in the list. */
+  const twoUp = hubShell === 'rail' || hubShell === 'book';
   /** Two columns: a gig's kit, an item or a kit is always beside the list (restingPane.ts). */
   const beside = hubShell === 'rail';
   const [tab, setTab] = useState<GearTab>('next');
@@ -857,7 +859,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             ) : kitsError ? (
               <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
-              <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
+              twoUp ? null : <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-3">
                 {kits.map((kit) => {
@@ -917,7 +919,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : noMatch ? null : filteredItems.length === 0 ? (
-          <EmptyState title={t('What do you take to a gig?')}>
+          twoUp && items.length === 0 ? null : <EmptyState title={t('What do you take to a gig?')}>
             {canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
           </EmptyState>
         ) : (
@@ -1137,6 +1139,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       {gearOverlays}
       {showNext && nextGig.keep(
         <NextGigGear
+          quiet={twoUp}
           bandId={bandId}
           canEdit={canEdit}
           gigs={gigs ?? []}
@@ -1226,7 +1229,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               setOpenKitId(null);
             })
           }
-          emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
+          start={
+            (showKits ? kitsError : loadError)
+              ? { line: showKits ? t('Couldn’t load your kits') : t('Couldn’t load your gear') }
+              : showKits
+                ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
+                : showNext
+                  ? { title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
+                  : items.length
+                    ? { line: t('Tap an item to edit it.') }
+                    : { title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
+          }
         >
           {gearBody}
         </HubLayout>

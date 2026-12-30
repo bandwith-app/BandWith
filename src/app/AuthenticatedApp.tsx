@@ -7956,6 +7956,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               // Its own filters: the calendar's (Drafts, a search) would empty it.
               allEvents={visibleEvents}
               onEventClick={handleEventCardClick}
+              resting={!nav.top.detail}
               isAdmin={isAdmin}
               isAdminOfBand={isAdminOfBand}
               bands={formattedBands}
@@ -7969,6 +7970,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               key={`residency-${openResidency.seriesId}`}
               seriesId={openResidency.seriesId}
               front={nav.top.over?.id === 'residency'}
+              resting={!nav.top.detail}
               isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
               bandName={realBands?.find((b) => b.id === openResidency.bandId)?.name ?? realBand?.name}
               currentUserId={user?.id}

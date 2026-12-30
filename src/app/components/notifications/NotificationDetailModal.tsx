@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { EmptyPane } from '@/app/components/bw/EmptyPane';
+import { StartColumn, StartPage, useSideBySide } from '@/app/components/bw/StartPage';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -461,6 +461,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { twoPane, wide } = useRailLayout();
   const laptop = useLaptopPose();
   const split = twoPane && !notification;
+  const side = useSideBySide() && !notification;
   // Behind a page opened from it: one pane shows that page only (18).
   const shown = isOpen && !(behind && !split);
   // The list has no menu and no bar under it: a message ("4 cleared. Undo") sits at its foot.
@@ -655,6 +656,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
   const isPollType = detailNotif?.type === 'rehearsal_poll' || detailNotif?.type === 'rehearsal_proposal';
   const detailTarget = detailNotif ? notificationTarget(detailNotif.type, detailNotif.data) : null;
+
+  /** The right half while nothing is picked. */
+  const inboxStart =
+    loadFailed && allNotifications.length === 0
+      ? { title: t('Your inbox'), line: t('Couldn’t load your notifications') }
+      : retrying || allNotifications.length > 0
+        ? { title: t('Your inbox'), line: t('Tap a notification to open it here.') }
+        : { title: t('No notifications yet'), line: t("We'll ping you for invites, polls and payments.") };
 
   const renderListHeader = () => (
             <header className={cn('shrink-0 px-4 pb-3 bg-background', laptop && 'flex flex-col')} style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
@@ -907,7 +916,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
         <SkeletonRows lead="circle" count={5} />
       ) : displayedRows.length === 0 ? (
-        <EmptyState title={allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}>
+        side && allNotifications.length === 0 ? null : <EmptyState title={allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}>
           {filter === 'unread' ? t("No unread notifications. We'll ping you for invites, polls and payments.") : t("We'll ping you for invites, polls and payments.")}
         </EmptyState>
       ) : (
@@ -1445,13 +1454,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           </div>
         </motion.div>
         <AnimatePresence>
+      {/* Nothing picked yet: the right half says so (bw/StartPage.tsx). Opening one by itself would mark it read. */}
       {!detailNotif && !behind && !wide && (
-        // The open Duo, nothing picked yet: what is picked opens here, the real page. On a tablet or a computer the
-        // list is one page until then (tablet.css): opening one by itself would mark it read.
-        <div key="notifications-none" data-bw-pane-empty="" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
-          <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
+        // The open Duo, nothing picked yet: what is picked opens here, the real page.
+        <div key="notifications-none" data-bw-pane-empty="" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground overflow-y-auto">
+          <StartPage column {...inboxStart} />
         </div>
       )}
+      {!detailNotif && !behind && wide && <StartColumn key="notifications-start" testId="inbox-start" className="z-[101]" {...inboxStart} />}
       {detailNotif && !behind && (
         <motion.div
           key={"notifications-detail"}
