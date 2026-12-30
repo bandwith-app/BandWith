@@ -1,5 +1,6 @@
 import { CRASH_REPORTS_KEY } from './crashReports';
 import { ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY } from './appAnalytics';
+import { REVIEW_MEMORY_KEY } from './reviewMemory';
 
 /**
  * The device's privacy choices: kept when local storage is cleared (a
@@ -7,7 +8,8 @@ import { ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY } from './appAnaly
  * default of a new install, so losing an opt-out would turn reports back on
  * without asking.
  */
-const KEPT = [CRASH_REPORTS_KEY, ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY];
+// And when the store was last asked for its review card: forgotten, the same phone would be asked again.
+const KEPT = [CRASH_REPORTS_KEY, ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY, REVIEW_MEMORY_KEY];
 /** The same keys, for a wipe that keeps more than these (signOutWipe.ts, a sign-out that failed). */
 export const PRIVACY_CHOICE_KEYS: readonly string[] = KEPT;
 
