@@ -23,6 +23,14 @@ import { takeBackMark } from '@/lib/backStack';
 export type Guard = (proceed: () => void, cancel: () => void) => boolean;
 
 const guards = new Set<Guard>();
+const kept = new Set<() => void>();
+/** Told whenever a leave question is answered "Keep editing": what was waiting for that move is off. */
+export function onLeaveCancelled(fn: () => void): () => void {
+  kept.add(fn);
+  return () => {
+    kept.delete(fn);
+  };
+}
 /** When each guard's screen opened (backStack's marks): which page it is on. */
 const marks = new WeakMap<Guard, number>();
 
@@ -53,7 +61,11 @@ export function hasUnsavedChanges(): boolean {
  * what is beneath it stays as it is.
  */
 export function runGuarded(action: () => void, onCancel?: () => void, answered?: Set<Guard>, floor = 0): void {
-  runFrom([...guards].reverse().filter((g) => (marks.get(g) ?? 0) >= floor), 0, action, onCancel ?? (() => {}), answered);
+  const cancel = () => {
+    kept.forEach((fn) => fn());
+    onCancel?.();
+  };
+  runFrom([...guards].reverse().filter((g) => (marks.get(g) ?? 0) >= floor), 0, action, cancel, answered);
 }
 
 /**

@@ -99,6 +99,7 @@ import { datesWithANo, withCovers, type CoveredBy } from "@/lib/covers";
 import { myAnswerOf } from "@/app/components/calendar/DateRow";
 import { DeclinedDateSheet, type DeclinedDate } from "@/app/components/calendar/DeclinedDateSheet";
 import { keptSongCounts } from "@/lib/offline/repertoire";
+import { useOnline } from "@/lib/offline/useOnline";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { contactOfQuote } from "@/lib/quoteContacts";
@@ -175,7 +176,7 @@ import type { NewChatTab } from "@/app/components/chat/ChatStart";
 import { PastEventsView as PastEventsPage } from "@/app/views/PastEventsView";
 import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
-import { requestDeleteBandSheet, requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
+import { requestDeleteBandSheet, useSheetRequestsEnd, requestInviteSheet } from "@/app/components/notifications/InviteNoticeActions";
 import { goneNotice, leftBandOf } from "@/lib/leftBandNotice";
 import { withLeftMembers } from "@/lib/lineupLeft";
 import { onChatsGone, isGone } from "@/lib/chatsGone";
@@ -665,6 +666,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // (src/app/nav/navModel.ts). The tab, the hubs and the details below are
   // views of it, so they can never disagree.
   const nav = useNavStore("Home");
+  useSheetRequestsEnd(nav.top);
   const navGo = nav.go;
   const activeTab = nav.top.tab;
   /** A tab: a fresh section (callers ask about unsaved edits themselves). */
@@ -3736,6 +3738,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // Effects
   useBodyScrollLock([!!expandedCard, isIdentityOpen, isControlDeckOpen]);
 
+  // Back online: what was read without signal is counted again, wherever the person is.
+  const countsOnline = useOnline();
   // The last true numbers, for the menu with no signal ("0 songs" there was never counted).
   useEffect(() => {
     if (entityCounts.bandId && !entityCounts.unread?.length && !entityCounts.stale?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
@@ -3807,7 +3811,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager, countsOnline]);
 
   // Handlers
   const openIdentity = (half: BandHalf) => { setBandHalf(half); setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };

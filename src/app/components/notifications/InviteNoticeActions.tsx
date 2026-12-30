@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
+import { onLeaveCancelled } from '@/lib/unsavedGuard';
 import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
@@ -14,13 +15,10 @@ export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknow
 
 const OPEN_INVITE_KEY = 'bw:members-open-invite';
 
-/** A request whose page did not come at once is dropped: the sheet never opens on a later visit. */
-const INVITE_REQUEST_MS = 5_000;
-
 /** Band members opens with its Invite sheet (from "Invite someone else"). */
 export function requestInviteSheet() {
   try {
-    sessionStorage.setItem(OPEN_INVITE_KEY, String(Date.now()));
+    sessionStorage.setItem(OPEN_INVITE_KEY, '1');
   } catch {
     /* storage blocked: Members just opens */
   }
@@ -30,10 +28,9 @@ export function requestInviteSheet() {
 /** Band members: asked to open its Invite sheet? Asks once. */
 export function takeInviteSheetRequest(): boolean {
   try {
-    const at = Number(sessionStorage.getItem(OPEN_INVITE_KEY));
-    if (!at) return false;
+    if (sessionStorage.getItem(OPEN_INVITE_KEY) !== '1') return false;
     sessionStorage.removeItem(OPEN_INVITE_KEY);
-    return Date.now() - at < INVITE_REQUEST_MS;
+    return true;
   } catch {
     return false;
   }
@@ -42,13 +39,10 @@ export const INVITE_SHEET_EVENT = OPEN_INVITE_KEY;
 
 const OPEN_DELETE_KEY = 'bw:members-open-delete-band';
 
-/** A request older than this was not followed to Band members (re-review N2). */
-const DELETE_REQUEST_MS = 30_000;
-
 /** Band members opens with its Delete band sheet (Settings, alone in the band: 216). */
 export function requestDeleteBandSheet(bandId: string) {
   try {
-    sessionStorage.setItem(OPEN_DELETE_KEY, JSON.stringify({ bandId, at: Date.now() }));
+    sessionStorage.setItem(OPEN_DELETE_KEY, bandId);
   } catch {
     /* storage blocked: Members just opens */
   }
@@ -58,16 +52,49 @@ export function requestDeleteBandSheet(bandId: string) {
 /** Band members: asked to open this band's Delete sheet? Asks once: any request is used up. */
 export function takeDeleteBandSheetRequest(bandId: string): boolean {
   try {
-    const raw = sessionStorage.getItem(OPEN_DELETE_KEY);
-    if (!raw) return false;
+    const asked = sessionStorage.getItem(OPEN_DELETE_KEY);
+    if (!asked) return false;
     sessionStorage.removeItem(OPEN_DELETE_KEY);
-    const asked = JSON.parse(raw) as { bandId?: string; at?: number } | null;
-    return asked?.bandId === bandId && Date.now() - (asked.at ?? 0) < DELETE_REQUEST_MS;
+    return asked === bandId;
   } catch {
     return false;
   }
 }
 export const DELETE_BAND_SHEET_EVENT = OPEN_DELETE_KEY;
+
+/*
+ * A request waits for Members however long that takes (a slow load, "Save changes?" left up). It ends with
+ * what makes it moot, never by the clock: "Keep editing", another page or tab opened, Members closed.
+ */
+const dropSheetRequests = () => {
+  try {
+    sessionStorage.removeItem(OPEN_INVITE_KEY);
+    sessionStorage.removeItem(OPEN_DELETE_KEY);
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+};
+onLeaveCancelled(dropSheetRequests);
+
+type Shown = { id: string; key: number } | null;
+/** The place on screen, as far as a request cares (nav/navModel.Place). */
+interface Front { tab: string; hub: Shown; detail: Shown; over?: Shown }
+
+/** Run where the app's navigation is: ends the requests as the person goes elsewhere. */
+export function useSheetRequestsEnd(front: Front) {
+  const before = useRef<Front | null>(null);
+  useEffect(() => {
+    const prev = before.current;
+    before.current = front;
+    const layers = (p: Front) => [p.hub, p.detail, p.over ?? null].filter((l): l is NonNullable<Shown> => !!l);
+    const members = (p: Front) => layers(p).some((l) => l.id === 'members');
+    // Left over from before a reload.
+    if (!prev) return dropSheetRequests();
+    if (members(front)) return;
+    const opened = layers(front).some((l) => !layers(prev).some((was) => was.key === l.key));
+    if (members(prev) || opened || front.tab !== prev.tab) dropSheetRequests();
+  }, [front]);
+}
 
 /**
  * The buttons of an invite notice's page:
