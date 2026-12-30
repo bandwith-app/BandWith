@@ -1740,7 +1740,7 @@ const music: AreaText = {
           "type": "list",
           "title": "Qué sigue abierto",
           "items": [
-            "Live: Play y Stop, la canción anterior y la siguiente, la lista, saltar y reordenar, el tamaño del texto y tus notas sobre la canción.",
+            "Live: Play y Stop, la canción anterior y la siguiente, la lista, saltar y reordenar, el tamaño del texto. Tus notas sobre la canción se pueden leer; escribir o cambiar una pide el desbloqueo. Cuando la banda cuenta, toca o pasa a otra canción, Live vuelve solo.",
             "**Todas las canciones**, al final de la lista: el repertorio de la banda, para leer y tocar. Allí no se edita nada, y no se ven tus notas, archivos ni **Mis canciones**.",
             "Lo que quien dirige envía a todos sigue llegando."
           ]

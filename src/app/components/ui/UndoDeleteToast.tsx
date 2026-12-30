@@ -18,6 +18,7 @@ import {
 } from '@/lib/deferredDelete';
 import { NoteText } from '@/app/components/ui/Accidentals';
 import { LOCK_OK } from '@/lib/liveLockLayer';
+import { lockGate } from '@/lib/liveLock';
 import { onStageNow } from '@/lib/onStage';
 
 const FAILURE_MS = 8_000;
@@ -78,6 +79,8 @@ export const UndoDeleteToast: React.FC = () => {
             aria-label={t('Undo')}
             onClick={() => {
               haptic.tap();
+              // Locked in Live, a note of mine comes back after the unlock.
+              if (latest.key.startsWith('personal-note:') && lockGate(() => void undoDelete(latest.key))) return;
               undoDelete(latest.key);
             }}
             className="shrink-0 h-11 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"

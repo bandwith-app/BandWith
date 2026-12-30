@@ -88,7 +88,7 @@ import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
-import { enterLive, bandForRepertoire } from '@/lib/liveLock';
+import { enterLive, bandForRepertoire, placeMoved } from '@/lib/liveLock';
 import { LiveLayerContext } from '@/lib/liveLockLayer';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
@@ -1308,6 +1308,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => ({ date: event.date, start: event.timeSet === false ? undefined : event.time, end: event.endTime, band: event.band_id }),
     [event.date, event.timeSet, event.time, event.endTime, event.band_id],
   );
+  // Another date of it, or new times, while Live is open.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    placeMoved({ eventId: event.eventId, date: occurrenceDate(event.date) ?? undefined, start: gigTimes.start, end: gigTimes.end });
+  }, [isStageOpen, event.eventId, event.date, gigTimes.start, gigTimes.end]);
   // Past once its day is over, or once a show that runs past midnight ends, here and on the band's clock.
   const isPast = isGigOver(gigTimes);
   // First review L2: the delete question says who is told, and the server decides

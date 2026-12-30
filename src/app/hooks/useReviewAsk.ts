@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAutoTurn } from '@/lib/autoOpen';
 import { reviewDue, type ReviewEvent } from '@/lib/reviewAsk';
+import { isLiveLocked, useLiveLocked } from '@/lib/liveLock';
+import { onStageNow, useStageBusy } from '@/lib/onStage';
 import { noteAsk, noteSeen, readReviewMemory } from '@/lib/reviewMemory';
 import { askStoreForReview, reviewApp } from '@/lib/storeReview';
 
@@ -61,11 +63,15 @@ export function useReviewAsk(p: {
     if (userId) noteSeen(userId);
   }, [userId]);
 
-  const alone = useLeftAlone(onHome && ready && !blocked);
+  // Never over Live or a song being played, nor with the lock up: the store's card is no part of our page, so
+  // nothing else would keep it off.
+  const stage = useStageBusy();
+  const locked = useLiveLocked();
+  const alone = useLeftAlone(onHome && ready && !blocked && !stage && !locked);
   const due = useMemo(() => {
     const isDue = () => {
       const memory = readReviewMemory();
-      return !!memory && reviewDue({
+      return !!memory && !onStageNow() && !isLiveLocked() && reviewDue({
         now: new Date(), userId, accountCreatedAt, events, version, memory,
         platform: app.platform, fromStore: app.fromStore, demo: app.demo, online: navigator.onLine,
       });
