@@ -20,7 +20,8 @@ export async function largeText(app: App, factor = 2): Promise<void> {
     document.head.append(still);
     const own = new Map<HTMLElement, [string, string]>();
     const hasWords = (el: Element) =>
-      el.matches('input, textarea, select') || Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim());
+      // (A room kept for words that may come is written by its style, and Live's next line measures itself in letters: both grow with them.)
+      el.matches('input, textarea, select, [data-room], [data-v2-strip-next]') || Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && !!n.nodeValue?.trim());
     const apply = () => {
       seen.disconnect();
       // Small again for a moment, a long list would lose its place.

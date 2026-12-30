@@ -324,7 +324,7 @@ export const StageV2TitleRow: React.FC<{
             {facts.shown}
           </span>
         )}
-        <LiveStatus text={offline ?? status?.text ?? (removed && mode !== 'peeking' ? t('Removed from the setlist') : roleChip(mode, leader, t))} offline={!!offline} lit={status ? status.lit : lit} accent={accent} room={t('Offline · Bluetooth')} start className="min-h-9" />
+        <LiveStatus text={offline ?? status?.text ?? (removed && mode !== 'peeking' ? t('Removed from the setlist') : roleChip(mode, leader, t))} offline={!!offline} lit={status ? status.lit : lit} accent={accent} room={t('Offline · Bluetooth')} start className="min-h-9 min-w-min" />
         <span role="status" className="sr-only">{offline ?? ''}</span>
         {mode === 'peeking' && onStay && (
           <button

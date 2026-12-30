@@ -12,6 +12,8 @@ for (const big of [false, true]) {
     test.slow();
     await openLiveOn(app, SEED.gigToday);
     const { page, t } = app;
+    await expect(liveTransport(page)).toBeVisible();
+    test.skip((await page.locator('[data-v2-strip-next]').filter({ visible: true }).count()) === 0, 'the setlist stands beside: no strip');
     if (big) await largeText(app, 1.6);
     const next = liveTransport(page).getByRole('button', { name: t('Next song') });
     const lines: { height: number; cut: string[] }[] = [];

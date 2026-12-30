@@ -39,8 +39,8 @@ function brokenWidth(el: Element): number {
   // Long texts are read, not looked at: they wrap between words, and a whole message would be measured word by word.
   if ((el.textContent?.length ?? 0) > LONG) return 0;
   const edge = el.getBoundingClientRect().right + 1.5;
-  // What is only read aloud has a box of 1 px: every word of it would be broken.
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.parentElement?.closest('.sr-only') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+  // What is only read aloud has a box of 1 px: every word of it would be broken. What is meant to be cut never makes what is around it smaller.
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.parentElement?.closest('.sr-only, [data-preview]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
   const range = document.createRange();
   let widest = 0;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
