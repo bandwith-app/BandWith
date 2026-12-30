@@ -15,7 +15,9 @@ const shot = async (app: App, name: string) => {
 const wizard = (app: App) => app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
 const link = async (app: App) => (await app.readDb()).quote_links.find((l) => l.quote_id === GALA)!;
 
-async function renameClient(app: App, name: string) {
+const note = (app: App) => wizard(app).getByText(app.t('The client gets a new link. The old one stops working.'));
+
+async function renameClient(app: App, name: string, said = false) {
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), GALA);
   await expect(quotePage(app)).toBeVisible();
   await app.settle();
@@ -23,13 +25,19 @@ async function renameClient(app: App, name: string) {
   await expect(wizard(app)).toBeVisible();
   await app.settle();
   await wizard(app).getByLabel(app.t('Client'), { exact: true }).filter({ visible: true }).first().fill(name);
+  // Said on the spot, before the save.
+  await expect(note(app)).toHaveCount(said ? 1 : 0);
+  if (said) {
+    await note(app).scrollIntoViewIfNeeded();
+    await shot(app, 'quote-new-link-said');
+  }
   await wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save'))}$`) }).last().click();
   await expect(wizard(app)).toBeHidden();
 }
 
 test('@smoke another client name on a sent quote: a new link, still to send', async ({ app }) => {
   const before = await link(app);
-  await renameClient(app, 'Harbor Events');
+  await renameClient(app, 'Harbor Events', true);
   await expect(app.page.getByText(app.t('New client, new link: the old one no longer works. Send the quote to the new client.')).first()).toBeVisible();
   await app.settle();
   await shot(app, 'quote-new-link');

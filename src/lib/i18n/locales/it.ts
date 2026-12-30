@@ -10721,6 +10721,7 @@ const dict: Dictionary = {
   "To join {band}": "Di entrare in {band}",
   "Too many requests for now. Try again tomorrow, or ask an admin to invite you by email.": "Troppe richieste per ora. Riprova domani, o chiedi a un admin di invitarti per email.",
   "Ask the person who sent it for a new one.": "Chiedine uno nuovo a chi te l’ha mandato.",
+  "The client gets a new link. The old one stops working.": "Il cliente riceve un nuovo link. Quello vecchio smette di funzionare.",
   "Hi! Your BandWith link no longer works. Can you send me a new one?": "Ciao! Il tuo link BandWith non funziona più. Me ne mandi uno nuovo?",
   "Turn off the link": "Disattiva il link",
   "Turn off the link?": "Disattivare il link?",
