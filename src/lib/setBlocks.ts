@@ -73,8 +73,8 @@ export function addSongsToSet<S extends BlockSong, B extends SetBlock<S>>(
 /**
  * Moves one song (by its row uid) to the end of another set, keeping its own
  * entry; `toSetUid` null makes a new set at the end for it (owner 12-12:
- * songs move between sets often). Unknown song or set, or the same set:
- * unchanged.
+ * songs move between sets often); NEW_SPARES moves it to the Spares, made if
+ * there are none (366). Unknown song or set, or the same set: unchanged.
  */
 export function moveSongToSet<S extends BlockSong, B extends SetBlock<S>>(
   sets: B[],
@@ -84,6 +84,12 @@ export function moveSongToSet<S extends BlockSong, B extends SetBlock<S>>(
 ): B[] {
   const from = sets.find((s) => (s.songs || []).some((sg) => sg.uid === songUid));
   if (!from || toSetUid === from.uid) return sets;
+  if (toSetUid === NEW_SPARES) {
+    const spares = sets.find((s) => s.spare);
+    if (spares) return moveSongToSet<S, B>(sets, songUid, spares.uid, newSet);
+    const made = { ...newSet(), songs: [] as S[], spare: true };
+    return moveSongToSet<S, B>([...sets, made], songUid, made.uid, newSet);
+  }
   const target = toSetUid ? sets.find((s) => s.uid === toSetUid) : undefined;
   if (toSetUid && !target) return sets;
   const song = (from.songs || []).find((sg) => sg.uid === songUid)!;

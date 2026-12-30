@@ -28,6 +28,8 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
         <button type="button" onClick={() => p.onSelectMultiple([{ id: 'S', title: 'Superstition', artist: 'Stevie Wonder' }])}>
           picker: add Superstition
         </button>
+        <button type="button" onClick={() => p.onSelect({ id: 'C', title: 'Canal Street', artist: 'Trad.' })}>picker: one more</button>
+        <button type="button" onClick={() => p.onRemoveSelected(['C'])}>picker: untick it</button>
       </div>
     ) : null,
 }));
@@ -76,6 +78,24 @@ describe('the gig setlist editor', () => {
     expect(screen.getByText('elsewhere: S=Set 1,V=Set 1')).toBeTruthy();
     fireEvent.click(screen.getByText('picker: add Superstition'));
     expect(setIds(sets)).toEqual([['V'], ['S']]);
+  });
+
+  it('Add spares, a song one by one, then unticked: in and out of the Spares (366)', () => {
+    let sets: any[] = [];
+    render(<Harness songs={oneSet} onSets={(s) => (sets = s)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add spares' }));
+    fireEvent.click(screen.getByText('picker: one more'));
+    expect(sets.map((s) => [!!s.spare, s.songs.map((x: any) => x.songId)])).toEqual([[false, ['S', 'V']], [true, ['C']]]);
+    fireEvent.click(screen.getByText('picker: untick it'));
+    expect(setIds(sets).flat()).toEqual(['S', 'V']);
+  });
+
+  it('a song is moved to the Spares from its row when there are none yet (366)', () => {
+    let sets: any[] = [];
+    render(<Harness songs={oneSet} onSets={(s) => (sets = s)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Valerie to another set' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Spares/ }));
+    expect(sets.map((s) => [!!s.spare, s.songs.map((x: any) => x.songId)])).toEqual([[false, ['S']], [true, ['V']]]);
   });
 
   it('each set adds its own songs, no "Which set?" question', () => {

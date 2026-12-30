@@ -44,6 +44,8 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
         <button type="button" onClick={() => p.onSelectMultiple([{ id: 'A', title: 'Autumn in New York', artist: 'Vernon Duke' }])}>
           picker: add Autumn in New York
         </button>
+        <button type="button" onClick={() => p.onSelect({ id: 'C', title: 'Canal Street', artist: 'Trad.' })}>picker: one more</button>
+        <button type="button" onClick={() => p.onRemoveSelected(['C'])}>picker: untick it</button>
       </div>
     ) : null,
 }));
@@ -107,6 +109,20 @@ describe('the sets of a new gig', () => {
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentSets(onCreate)).toEqual([['B'], ['A']]);
+  });
+
+  it('a spare added one by one and unticked, the picker still open, is out again (366)', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draft as any} currentUserId="me" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Setlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add spares' }));
+    fireEvent.click(screen.getByText('picker: one more'));
+    expect(screen.getByText('Canal Street')).toBeTruthy();
+    fireEvent.click(screen.getByText('picker: untick it'));
+    expect(screen.queryByText('Canal Street')).toBeNull();
+    fireEvent.click(screen.getByText('Create gig'));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sentSets(onCreate).flat()).toEqual(['A', 'B']);
   });
 
   it('a song or a set taken out has an Undo, and a song picked again keeps the key it had here', async () => {

@@ -1332,7 +1332,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** One opening of the editor: reloading the same setlist goes on in it, closing it (or another one) ends it. */
   const openingRef = useRef(0);
   /** While the latest version is on its way: songs added meanwhile, put in it when it comes. */
-  const addedMeanwhileRef = useRef<{ item: EditorItem; set: number }[] | null>(null);
+  const addedMeanwhileRef = useRef<{ item: EditorItem; set: number | typeof NEW_SPARES }[] | null>(null);
   const namesRef = useRef(new Map<string, string>());
   namesRef.current = new Map(shownSetlists.map((x) => [x.id, x.name]));
   /** Opens a setlist in the editor; true once it has loaded and is still the one open. */
@@ -1353,7 +1353,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         return false;
       }
       applyLoadedSetlist(setlistId, data);
-      for (const { item, set } of meanwhile) addToSet([item], null, set);
+      for (const { item, set } of meanwhile) addToSet([item], set === NEW_SPARES ? set : null, set === NEW_SPARES ? -1 : set);
       setEditorConflict(null);
       return true;
     }
@@ -1404,8 +1404,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** Into the set `uid`; reloading the setlist renames its sets: then the one in the same place. */
   function addToSet(items: EditorItem[], uid: string | null, index: number) {
     setEditorBlocks((prev) => {
-      const into = prev.some((b) => b.uid === uid) ? uid : prev[index]?.uid ?? null;
-      return addSongsToSet<EditorItem, EditorBlock>(prev, into, asBeforeInSet(prev, items), () => ({ uid: newEditorKey(), songs: [] }));
+      let list = prev;
+      let into = uid;
+      if (uid !== NEW_SPARES && !prev.some((b) => b.uid === uid)) {
+        // By its place among the sets, never the Spares; a set they don't have is made again (366).
+        const sets = prev.filter((b) => !b.spare);
+        if (index >= sets.length && sets.length) {
+          into = newEditorKey();
+          list = addBlock<EditorBlock>(prev, { uid: into, songs: [] });
+        } else into = sets[index]?.uid ?? null;
+      }
+      return addSongsToSet<EditorItem, EditorBlock>(list, into, asBeforeInSet(prev, items), () => ({ uid: newEditorKey(), songs: [] }));
     });
   }
 
@@ -1958,7 +1967,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (picked.length === 1 && fresh.length) void readNewSong(fresh[0].id);
     if (openingRef.current !== opening) return;
     const items = picked.filter((p) => p.id).map((p) => ({ uid: newEditorKey(), songId: p.id }));
-    addedMeanwhileRef.current?.push(...items.map((item) => ({ item, set: editorPickerIndex })));
+    const meant = editorPickerSet === NEW_SPARES || editorBlocks[editorPickerIndex]?.spare ? NEW_SPARES : editorPickerIndex;
+    addedMeanwhileRef.current?.push(...items.map((item) => ({ item, set: meant })));
     addToSet(items, editorPickerSet, editorPickerIndex);
     // Just added to the library: its title now, the rest of it (lyrics, recording) when it's read.
     if (fresh.length) setEditorOwnSongs((prev) => [...prev, ...fresh.map((p) => ({ ...p, band_id: editorBandRef.current.id }) as unknown as Song)]);

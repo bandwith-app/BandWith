@@ -1678,7 +1678,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const handleRemovedSongs = (songIds: string[]) => {
     setSetlist(prev => {
-      const target = prev.find((s: any) => s.uid === songPickerTargetSet) || prev[0];
+      const target = songPickerTargetSet === NEW_SPARES ? prev.find((s: any) => s.spare) : prev.find((s: any) => s.uid === songPickerTargetSet) || prev[0];
       return target ? prev.map((s: any) => (s.uid === target.uid ? removeSongsFromSets([s], songIds)[0] : s)) : prev;
     });
   };

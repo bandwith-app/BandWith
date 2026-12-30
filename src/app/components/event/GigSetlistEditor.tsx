@@ -233,7 +233,7 @@ export function useGigSetlistDraft(opts: {
       if (songIds.length === 0) return;
       const gone = new Set(songIds);
       update((prev) => {
-        const target = (setUid && prev.find((s) => s.uid === setUid)) || prev[0];
+        const target = setUid === NEW_SPARES ? prev.find((s) => s.spare) : (setUid && prev.find((s) => s.uid === setUid)) || prev[0];
         if (!target) return prev;
         return prev.map((s) => (s.uid === target.uid ? { ...s, songs: s.songs.filter((sg) => !gone.has(sg.songId)) } : s));
       });

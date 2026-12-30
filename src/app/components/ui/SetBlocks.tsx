@@ -241,6 +241,17 @@ export function SetBlocks<S extends SortableSong>({
               />
             )
           )}
+          {!spares && onNameSet && total > 1 && (
+            <ListRow
+              icon={<Plus />}
+              title={t('Spares')}
+              subtitle={t('Not in the total')}
+              onClick={() => {
+                if (moving) onMoveSong?.(moving.songUid, NEW_SPARES);
+                setMoving(null);
+              }}
+            />
+          )}
           {canMoveToNew && (
             <ListRow
               icon={<Plus />}
@@ -301,7 +312,8 @@ export function SetBlocks<S extends SortableSong>({
               title={sets[menuIndex].spare ? t('Remove spares') : t('Remove set')}
               subtitle={
                 sets[menuIndex].songs.length > 0
-                  ? t('Its songs leave the setlist and stay in the library.')
+                  ? // Said whole: the row's line would cut it.
+                    <span className="whitespace-normal">{t('Its songs leave the setlist and stay in the library.')}</span>
                   : undefined
               }
               className="text-destructive"
