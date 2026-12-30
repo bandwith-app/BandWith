@@ -134,7 +134,7 @@ for (const [kind, line, tab] of [
     await inView(app.page.getByText(app.t(line), { exact: true }).filter({ visible: true }).first(), 'the line');
     await expect(app.page.getByRole('button', { name: new RegExp(tab) }).filter({ visible: true }).first()).toBeVisible();
     // On two columns the first song of the list is beside it, as always.
-    if (!(await app.page.locator('[data-bw-hub-shell="rail"]').count())) await expect(songPage(app)).toHaveCount(0);
+    if (!(await app.page.locator('[data-bw-hub-shell="rail"], [data-bw-hub-shell="book"]').count())) await expect(songPage(app)).toHaveCount(0);
     await shot(app, `notify-${kind}-gone`);
   });
 

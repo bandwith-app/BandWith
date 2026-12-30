@@ -115,6 +115,7 @@ export const NextGigGear: React.FC<{
       title={gig.title}
       facts={day(gig)}
       leading={<BigDate date={gig.date} size={56} plain />}
+      stacks
       actions={onOpenGig && <IconButton label={t('Open gig')} icon={<ArrowUpRight />} onClick={() => onOpenGig(gig.id)} />}
     />
   );

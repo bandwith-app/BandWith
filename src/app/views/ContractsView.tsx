@@ -439,7 +439,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const twoUp = hubShell === 'rail' || hubShell === 'book';
   const waits = useHubWaits('contracts');
   /** Two columns: a document is always beside the list (restingPane.ts), the first that waits for the band, or for the client. */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   const restingId = useRestingId({
     on: beside && !loading,
     open: viewingId,

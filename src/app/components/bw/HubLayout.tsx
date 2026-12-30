@@ -185,7 +185,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   /** Two columns with nothing on the right: it says what to start. */
   const nothing = (rail || book) && !detailOpen && !waiting && !inFront;
   /** Two columns: the next step is on the page beside, so the list's own button is outlined. */
-  const two = rail && !nothing;
+  const two = (rail || book) && !nothing;
   const pickTab = (key: string) => {
     if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
     onTab?.(key);
@@ -265,7 +265,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               // Search with the one primary beside it (a/19 a/23).
               <div data-hub-find className="flex items-center gap-3">
                 {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
-                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary('primary')}</div>}
+                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary(two ? 'outline' : 'primary')}</div>}
               </div>
             )}
             {tabList}

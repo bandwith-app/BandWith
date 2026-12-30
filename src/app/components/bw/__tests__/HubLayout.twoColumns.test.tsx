@@ -240,3 +240,12 @@ describe('hub page in one column (iPad upright)', () => {
     expect(row.contains(screen.getByRole('heading', { name: 'Band members' }))).toBe(false);
   });
 });
+
+describe('the open Duo held like a book', () => {
+  afterEach(() => Object.assign(layout, { wide: true, rail: false }));
+  it('one lime at a time: with something on the right page, the list’s own button is outlined', () => {
+    Object.assign(layout, { wide: false, rail: true });
+    render(<Page detailOpen />);
+    expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('outline');
+  });
+});

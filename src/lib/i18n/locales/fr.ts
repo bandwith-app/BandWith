@@ -9082,7 +9082,6 @@ const dict: Dictionary = {
   "Also that day: {what}": "Ce jour-là aussi : {what}",
   "You’re away that day": "Tu n’es pas là ce jour-là",
   "You’re away: {days}": "Tu n’es pas là : {days}",
-  "Tap a notification to open it here.": "Touche une notification pour l’ouvrir ici.",
   "Tap a chat to read it here.": "Touche une discussion pour la lire ici.",
   "Tap a past event to open it here.": "Touche un événement passé pour l’ouvrir ici.",
   "Upcoming rehearsals": "Prochaines répétitions",

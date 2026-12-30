@@ -125,7 +125,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   /** Two columns: an empty list says so on the right (bw/StartPage.tsx), not in the list. */
   const twoUp = hubShell === 'rail' || hubShell === 'book';
   /** Two columns: a gig's kit, an item or a kit is always beside the list (restingPane.ts). */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   const [tab, setTab] = useState<GearTab>('next');
   /** Picked by hand: it stays. Opened by itself, with no gig coming the list comes first. */
   const tabPicked = useRef(false);
@@ -301,14 +301,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const openSummary = openKit ? kitSummaries.get(openKit.id) : undefined;
   const kitItemIds = (kitId: string) => links.filter((l) => l.kit_id === kitId).sort((a, b) => a.position - b.position).map((l) => l.inventory_id).filter((id) => inventoryById.has(id));
 
-  // iPhone Duo open (Figma "Duo Next / Gear – kits"): kits on the left, the
-  // first kit's detail on the right.
-  useEffect(() => {
-    if (tab === 'kits' && twoPane && !wide && !openKitId && kits.length > 0 && !loadError) setOpenKitId(kits[0].id);
-  }, [tab, twoPane, wide, openKitId, kits, loadError]);
-  // Android Back and Escape close a kit first, then Inventory (not on the open
-  // Duo, where a kit is always shown beside the list).
-  useSystemBack(!!openKitId && !detailInFront && !beside && !(twoPane && !wide), () => setOpenKitId(null));
+  // Android Back and Escape close a kit first, then Inventory (not on two columns,
+  // where a kit is always shown beside the list).
+  useSystemBack(!!openKitId && !detailInFront && !beside, () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
 
   const openKitEditor = (kit: GearKit | 'new') => {
@@ -1006,10 +1001,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             kit={openKit}
             summary={openSummary}
             canEdit={canEdit}
-            // Open Duo: a kit is always shown beside the list (the first one
-            // comes back at once), so its Back in the rail leaves Gear instead
-            // of doing nothing.
-            onBack={beside ? undefined : twoPane && !wide ? onBack : () => setOpenKitId(null)}
+            onBack={beside ? undefined : () => setOpenKitId(null)}
             onEdit={() => openKitEditor(openKit)}
             onUseForGig={() => {
               setUseError(null);
