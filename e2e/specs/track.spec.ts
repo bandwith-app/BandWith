@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { brokenWords, cutText, largeText } from '../support/largeText';
 import { setBandPlan, switchPlansOn } from '../support/plans';
-import { nearTheEnd, openSetlist, playing, pressPlay, serveTrack, setlistOf } from '../support/practice';
+import { nearTheEnd, openSetlist, playing, pressPlay, serveTrack, setlistOf, steadyClock } from '../support/practice';
 import { editOpenSong, openSongMenus, openRepertoire, openSong, openTrack, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
@@ -220,6 +220,8 @@ test('in a setlist: a song ends and the next one starts; off in its Options or o
       await expect(its).toHaveCount(0);
       await expect(row).toHaveAttribute('aria-checked', 'false');
     }
+    // The recording's clock is the test's: real audio stalls at random on headless Linux (CI #708).
+    await steadyClock(app);
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     await playing(app);
     await nearTheEnd(app);
