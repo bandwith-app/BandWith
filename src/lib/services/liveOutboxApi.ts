@@ -310,7 +310,8 @@ export async function applyMyOrder(
   const marksOf = (list: { set_number?: number | null; set_name?: string | null; spare?: boolean | null }[]) =>
     new Map(list.map((r) => [r.set_number ?? 1, { set_name: r.set_name ?? null, spare: !!r.spare }]));
   const theirs = marksOf(now);
-  const own = marksOf(mine);
+  // A set the setlist no longer has: its name comes along, its Spares don't (in doubt a song is played).
+  const own = marksOf(mine.map((r) => ({ ...r, spare: false })));
   const none = { set_name: null, spare: false };
   const added = now.filter((r) => !taken.has(r.id)).map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 }));
   const merged = [...mine.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 })), ...added].sort((a, b) => a.set_number - b.set_number);

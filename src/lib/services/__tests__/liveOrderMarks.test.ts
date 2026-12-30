@@ -61,6 +61,16 @@ describe('a waiting Live order and the set names (366)', () => {
     expect(JSON.stringify(vi.mocked(replaceSetlistSongs).mock.calls[0][1])).not.toMatch(/spare|set_name/);
   });
 
+  it('and never brings back Spares an admin put into the show meanwhile', async () => {
+    server.rows = [
+      { id: 'a', song_id: 'song-a', set_number: 1, position: 1, set_name: 'Late' },
+      { id: 'b', song_id: 'song-b', set_number: 1, position: 2, set_name: 'Late' },
+      { id: 'c', song_id: 'song-c', set_number: 1, position: 3, set_name: 'Late' },
+    ];
+    await applyMyOrder('u-admin', { kind: 'order', setlistId: 'list-1', rows: MINE, before: [] });
+    expect(vi.mocked(replaceSetlistSongs).mock.calls[0][1]).toMatchObject([{ spare: false }, { spare: false }, { id: 'c', spare: false }]);
+  });
+
   it('a name given meanwhile is not taken for an order of mine that landed', async () => {
     const mine = seenRows(seenOf(MINE));
     const now = mine.map(({ set_name, spare, ...r }) => ({ ...r, ...(set_name ? { set_name: 'Late' } : {}), ...(spare ? { spare } : {}) }));
