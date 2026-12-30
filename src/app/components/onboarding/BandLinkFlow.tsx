@@ -267,6 +267,16 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
     markInviteAccepted(token);
     markInviteLink(token);
   };
+  // Back from the confirmation email: the account is there, so the main button signs in.
+  const confirmed = !isAuthenticated && confirmReturnNoted();
+  const signIn = () => {
+    taken();
+    onSignIn();
+  };
+  const create = () => {
+    taken();
+    goToStep(1);
+  };
   return (
     <AuthScreen
       className={PINNED_FOOT}
@@ -288,31 +298,18 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
             />
           ) : (
             <>
-              <PillButton
-                variant="outline"
-                onClick={() => {
-                  taken();
-                  onSignIn();
-                }}
-              >
-                {t('Sign in')}
+              <PillButton variant="outline" onClick={confirmed ? create : signIn}>
+                {confirmed ? t('Create account') : t('Sign in')}
               </PillButton>
-              <BottomAction
-                words={t('Create account')}
-                about={t('To join {band}', { band })}
-                onClick={() => {
-                  taken();
-                  goToStep(1);
-                }}
-              />
+              <BottomAction words={confirmed ? t('Sign in') : t('Create account')} about={t('To join {band}', { band })} onClick={confirmed ? signIn : create} />
             </>
           )}
         </>
       }
     >
       {!isAuthenticated && (
-        <p className="bw-h3" role={confirmReturnNoted() ? 'status' : undefined}>
-          {confirmReturnNoted()
+        <p className="bw-h3" role={confirmed ? 'status' : undefined}>
+          {confirmed
             ? t('Your email is confirmed. Go back to the page where you started, or sign in here.')
             : t('Already on BandWith? Sign in with the same email.')}
         </p>

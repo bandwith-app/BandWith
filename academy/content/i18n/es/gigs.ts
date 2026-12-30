@@ -1551,7 +1551,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cómo responde",
           items: [
-            "En **¿Te apuntas?**, el sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
+            "El sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
             "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**. El sustituto también recibe el aviso: un push en la app, o un email si no tiene cuenta.",
             "El día antes del concierto, un sustituto que dijo que sí recibe un recordatorio con el montaje, la hora de inicio y el lugar (por email si no tiene cuenta).",

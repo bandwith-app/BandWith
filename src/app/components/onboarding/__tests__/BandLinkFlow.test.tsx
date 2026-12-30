@@ -83,8 +83,14 @@ describe('the band’s link, opened', () => {
 
   it('back from the confirmation email on another device: the email is confirmed, sign in here', () => {
     noteConfirmReturn('https://app.bandwith.fun/join?band=x&code=abc');
-    open();
+    const onSignIn = vi.fn();
+    render(<BandLinkFlow look={LOOK} onIn={onIn} onLeave={onLeave} onMeanwhile={() => {}} onForgotPassword={() => {}} onSignIn={onSignIn} />);
     expect(screen.getByText('Your email is confirmed. Go back to the page where you started, or sign in here.')).toBeTruthy();
+    // The main button does what the page says: Sign in, never a second account.
+    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Create account' }).getAttribute('aria-describedby')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(onSignIn).toHaveBeenCalled();
   });
 
   it('a link just opened says nothing about an email', () => {
