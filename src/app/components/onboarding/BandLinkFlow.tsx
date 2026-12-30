@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { SITE_URL } from '@/lib/appUrl';
 import { InviteError, joinRequestStatus } from '@/lib/services/invitations';
 import { askByBandLink, lookBandLink, type BandLinkLook } from '@/lib/services/bandLink';
-import { markInviteAccepted } from '@/lib/pendingInvite';
+import { markInviteAccepted, markInviteLink } from '@/lib/pendingInvite';
 import { shareText } from '@/lib/shareText';
 import { AuthScreen, BackButton, FormError, PillButton, PINNED_FOOT, WholeTitle } from '@/app/components/bw/Form';
 import { BottomAction } from '@/app/components/bw/BottomAction';
@@ -278,6 +278,7 @@ export const BandLinkFlow: React.FC<BandLinkFlowProps> = ({ look: opened, onIn, 
               words={t('Join')}
               onClick={() => {
                 markInviteAccepted(token);
+                markInviteLink(token);
                 goToStep(1);
               }}
             />

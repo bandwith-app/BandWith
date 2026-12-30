@@ -82,7 +82,7 @@ export type AuthScreenTarget = 'sign-in' | 'forgot-password';
  */
 export const START_PARAM = 'start';
 /** Links that already say where to go (a band invite, a deputy request): they win over `start`. */
-const INVITE_LINK_PARAMS = ['invite', 'deputy'];
+const INVITE_LINK_PARAMS = ['invite', 'band', 'deputy'];
 
 /**
  * The screen the address asks the signed-out flow to open on, or null for

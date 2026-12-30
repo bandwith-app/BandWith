@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { bandLinkReturn } from './pendingInvite';
 import { planAwareFetch } from './planLimit';
 import { Capacitor } from '@capacitor/core';
 import { createDemoClient } from './demo/demoClient';
@@ -158,7 +159,8 @@ export const signUp = async (
       data: { ...metadata, ...signupSourceMeta(), language: getLocale() },
       // With email confirmation on, the link brings the person back to the
       // app (deep link on iOS/Android), not to the web page.
-      emailRedirectTo: getAuthCallbackUrl(),
+      // Who came by a band's link gets it back, also confirming on another device.
+      emailRedirectTo: getAuthCallbackUrl(bandLinkReturn()),
     },
   });
   return { data, error };

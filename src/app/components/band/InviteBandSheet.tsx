@@ -7,7 +7,7 @@ import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { bandLinkMessage, getBandLink, newBandLink, turnOffBandLink, type BandLink } from '@/lib/services/bandLink';
-import { inviteLink, InviteError } from '@/lib/services/invitations';
+import { bandLinkUrl, InviteError } from '@/lib/services/invitations';
 import { canShareText, copyText, shareText } from '@/lib/shareText';
 import { dateName, useT } from '@/lib/i18n';
 
@@ -34,7 +34,7 @@ export function useBandLink(bandId: string | undefined, on: boolean): [BandLinkR
 
 const day = (iso: string | null) => (iso ? dateName(new Date(iso), { day: 'numeric', month: 'long' }) : '');
 /** What fits on a line of it: people read the address, not the token. */
-const shortLink = (token: string) => inviteLink(token).replace(/^https?:\/\//, '');
+const shortLink = (token: string) => bandLinkUrl(token).replace(/^https?:\/\//, '');
 
 /**
  * "Invite the band" (349): one link for everyone, shared where the band already talks. Whoever taps it asks to come in and an
@@ -177,7 +177,7 @@ export const InviteBandSheet: React.FC<{
               <Card className="gap-3">
                 <p className="bw-label-sm text-muted-foreground">{t('What they get')}</p>
                 {/* The link has its own line below. */}
-                <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]" data-testid="band-link-message">{message.split('\n').filter((l) => l !== inviteLink(token)).join('\n')}</p>
+                <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]" data-testid="band-link-message">{message.split('\n').filter((l) => l !== bandLinkUrl(token)).join('\n')}</p>
                 <p className="flex items-center gap-2 min-w-0 bw-body-sm">
                   <Link className="w-4 h-4 shrink-0" aria-hidden />
                   <span className={error ? 'min-w-0 break-all select-all' : 'truncate'} data-testid="band-link-url">{shortLink(token)}</span>

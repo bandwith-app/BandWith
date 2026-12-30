@@ -19,6 +19,8 @@ export interface KeptInvite {
   at: number;
   /** They tapped Accept: what is left is their account. */
   accepted?: boolean;
+  /** The band's link (368), not one person's invitation. */
+  link?: boolean;
   /** "Not now", or they started something else, with this account: it isn't shown to it again by itself. */
   setAsideBy?: string;
   /** They asked the band to let this account in (another address than the invited one). */
@@ -73,7 +75,7 @@ export function openInvite(token: string): void {
   const before = keptInvite();
   const again = before?.token === token ? before : null;
   if (!(again && opened?.token === token && now - opened.at < SAME_TAP_MS)) opened = { token, at: now, count: ++openings };
-  write({ token, at: now, ...(again?.accepted && { accepted: true }), ...(again?.asked && { asked: again.asked }) });
+  write({ token, at: now, ...(again?.accepted && { accepted: true }), ...(again?.link && { link: true }), ...(again?.asked && { asked: again.asked }) });
 }
 
 const change = (token: string | null | undefined, patch: Partial<KeptInvite>) => {
@@ -81,7 +83,13 @@ const change = (token: string | null | undefined, patch: Partial<KeptInvite>) =>
   if (e && token && e.token === token) write({ ...e, ...patch });
 };
 export const markInviteAccepted = (token: string | null | undefined): void => change(token, { accepted: true });
+export const markInviteLink = (token: string | null | undefined): void => change(token, { link: true });
 export const markInviteAsked = (token: string | null | undefined, by: string, request: string): void => change(token, { asked: { by, request } });
+/** What the address of a confirmation email carries, so that it opens the band's link wherever it is tapped. */
+export function bandLinkReturn(): { band: string } | undefined {
+  const e = keptInvite();
+  return e?.link ? { band: e.token.replace(/-/g, '') } : undefined;
+}
 /** This account isn't shown it again by itself; another one, or nobody signed in, is. */
 export const setInviteAside = (userId: string | null | undefined): void => {
   const e = keptInvite();

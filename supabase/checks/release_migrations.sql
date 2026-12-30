@@ -746,14 +746,12 @@ marker(m, f, txt) AS (VALUES
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
   ('368', 'bw_band_link_look', '''band_id'', CASE WHEN v_me = ''member'' THEN l.band_id END'),
-  ('368', 'bw_band_link_preview', 'WHERE l.token = p_token AND l.ended_at IS NULL AND l.expires_at > now();'),
   ('368', 'bw_band_link_ask', 'RAISE EXCEPTION ''too_many_requests'''),
-  ('368', 'bw_band_link_decide', 'SET is_active = true, left_at = NULL, role = ''member''::user_role'),
+  ('368', 'bw_band_link_decide', 'RETURN jsonb_build_object(''status'', r.status, ''band_id'', r.band_id, ''by_itself'', r.decided_by IS NULL);'),
   ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
   ('368', 'bw_trg_band_link_members', 'VALUES (v_band, v_user, coalesce(auth.uid() <> v_user, false))'),
-  ('368', 'bw_band_link_accept', 'a := public.bw_band_link_ask(p_token);'),
   ('368', 'bw_my_join_requests', 'WHERE r.user_id = auth.uid()'),
-  ('368', 'bw_368_lines', 'UNION ALL SELECT * FROM public.bw_band_link_preview(p_token);'),
+  ('368', 'bw_368_lines', 'RETURN public.bw_band_link_decide(p_request_id, p_approve); END IF; -- 368'),
   ('367', 'bw_trg_quote_recipient_changed', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
@@ -2046,7 +2044,7 @@ FROM (VALUES
   -- 367: another client name on a sent quote makes a new link.
   ('367', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_quote_recipient_changed' AND strpos(src, 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);') > 0),
           'bw_trg_quote_recipient_changed: a new client name on a quote already sent, a new link'),
-  -- 368: the band's link, closed to every app but through its functions; one line in four live bodies (above).
+  -- 368: the band's link, closed to every app but through its functions; one line in one live body (above).
   ('368', (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.band_invite_links'))
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND to_regclass('public.band_link_asks') IS NOT NULL

@@ -41,7 +41,7 @@ describe('Invite the band', () => {
     expect(text).toMatch(/Velvet Static on BandWith/);
     expect(text).toMatch(/any email/);
     expect(text).toMatch(/Leo lets you in/);
-    expect(text).toMatch(/invite=tok-1\n/);
+    expect(text).toMatch(/join\?band=tok1\n/);
     expect(screen.getByText(/Works until .*January/)).toBeTruthy();
   });
 
@@ -50,7 +50,7 @@ describe('Invite the band', () => {
     render(<Page />);
     fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
     expect(await screen.findByText('Copied. Paste it in your band’s chat.')).toBeTruthy();
-    expect(written.mock.calls[0][0]).toContain('invite=tok-1');
+    expect(written.mock.calls[0][0]).toContain('/join?band=tok1');
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   });
 
@@ -74,7 +74,7 @@ describe('Invite the band', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'New link' }));
     expect(await screen.findByText('New link ready. The old one no longer works.')).toBeTruthy();
     expect(api.make).toHaveBeenCalledWith('b1', 'tok-1');
-    expect(screen.getByTestId('band-link-url').textContent).toContain('tok-2');
+    expect(screen.getByTestId('band-link-url').textContent).toContain('band=tok2');
   });
 
   it('turned off it stays off until somebody makes a new one', async () => {
@@ -88,7 +88,7 @@ describe('Invite the band', () => {
     expect(screen.queryByTestId('band-link-url')).toBeNull();
     expect(api.make).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'New link' }));
-    await waitFor(() => expect(screen.getByTestId('band-link-url').textContent).toContain('tok-3'));
+    await waitFor(() => expect(screen.getByTestId('band-link-url').textContent).toContain('band=tok3'));
   });
 
   it('not turned off: it says that it still works', async () => {

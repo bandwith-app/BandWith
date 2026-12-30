@@ -40,6 +40,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="app.bandwith.fun" android:path="/invite" />
+                <data android:scheme="https" android:host="app.bandwith.fun" android:path="/join" />
             </intent-filter>
 
             <!-- MusicXML chord charts opened from other apps ("Open with BandWith"): src/lib/chartInbox.ts -->

@@ -57,6 +57,9 @@ const answer = (app: App, status: 'approved' | 'declined') =>
     ),
   );
 
+/** The address the band's link has: not the one the older apps take. */
+const JOIN = `/join?band=${TOKEN.replace(/-/g, '')}`;
+
 test('349: an admin shares one link, makes a new one, turns it off, and lets in who asked @smoke', async ({ app }) => {
   await app.page.addInitScript(() => {
     const shared: string[] = [];
@@ -85,7 +88,7 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
   const [text] = await app.page.evaluate(() => (window as unknown as { __shared: string[] }).__shared);
   const live = async () => (await app.readDb()).band_invite_links.find((l) => !l.ended_at)?.token as string | undefined;
   const first = await live();
-  expect(text).toContain(`invite=${first}`);
+  expect(text).toContain(`/join?band=${first!.replace(/-/g, '')}`);
   expect(text).toContain('Velvet Static');
 
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Make a new link')}`) }).click();
@@ -101,7 +104,7 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
 
 test('349: whoever taps it signs up with any email, says who they are, waits, and is in once an admin says yes @smoke', async ({ app }) => {
   await newcomer(app);
-  await app.page.goto(`/invite?invite=${TOKEN}`);
+  await app.page.goto(JOIN);
   await expect(app.page.getByRole('heading', { name: BAND })).toBeVisible({ timeout: 30_000 });
   await app.check('the link, opened');
   await shot(app, 'band-link-opened');
@@ -136,13 +139,13 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
 
 test('349: turned down it says so and never asks again; a link turned off says whom to ask', async ({ app }) => {
   await newcomer(app, { ended_at: new Date().toISOString() });
-  await app.page.goto(`/?invite=${TOKEN}`);
+  await app.page.goto(JOIN);
   await expect(app.page.getByRole('heading', { name: app.t('This link no longer works') })).toBeVisible({ timeout: 30_000 });
   await expect(button(app, 'Join')).toBeHidden();
   await shot(app, 'band-link-dead');
 
   await newcomer(app);
-  await app.page.goto(`/invite?invite=${TOKEN}`);
+  await app.page.goto(JOIN);
   await button(app, 'Join').click({ timeout: 30_000 });
   await app.page.getByPlaceholder('you@email.com').fill('ana.ruiz@example.com');
   await app.page.getByPlaceholder(app.t('Password'), { exact: true }).fill('correct horse battery');
@@ -152,7 +155,7 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await app.page.getByRole('button', { name: `${app.t('Send')}: ${app.t('Your request to {band}', { band: BAND })}` }).click();
   await expect(words(app, 'Waiting for an admin')).toBeVisible();
   await answer(app, 'declined');
-  await app.page.goto(`/invite?invite=${TOKEN}`);
+  await app.page.goto(JOIN);
   await expect(app.page.getByRole('heading', { name: app.t('Not this time') })).toBeVisible({ timeout: 30_000 });
   await expect(button(app, 'Join')).toBeHidden();
 });

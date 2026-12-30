@@ -321,7 +321,7 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
     return { label: t('Finance'), icon: CurrencyIcon, fill: 'bg-accent-quote text-accent-quote-foreground', onDark: false };
   }
   // Walk I4: who joined, left, was removed or asks to join is about the band's people, not an invite.
-  if (kind === 'member_joined' || kind === 'member_left' || data?.kind === 'join_request') {
+  if (kind === 'member_joined' || kind === 'member_left' || data?.kind === 'join_request' || data?.kind === 'join_requests_many') {
     return { label: t('Members'), icon: Users, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
   }
   if (kind.includes('invite') || kind.includes('member')) {
