@@ -131,6 +131,7 @@ import { bandWithFooter } from '@/lib/planText';
 import { notePlanUse } from '@/lib/planNudge';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
@@ -1138,6 +1139,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // Escape, the Duo rail) leaves the form like its own Back, not the screen,
   // and asks first when something was typed.
   useSystemBack(!!picking && !showCreateModal, () => setPicking(null));
+  // Both: the picker waits under the form it started.
+  useLeavesForNotice(!!picking || showCreateModal, () => { setPicking(null); closeForm(); });
   useSystemBack(showCreateModal, () => formGuard.leave(closeForm));
 
   /** The documents on screen are the copy kept on this device, from then (no signal). */

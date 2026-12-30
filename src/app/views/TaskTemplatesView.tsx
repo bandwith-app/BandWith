@@ -51,6 +51,7 @@ import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { patchedFormTodo } from '@/lib/todos';
 import { UserError } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
 import { newUuid } from '@/lib/uuid';
@@ -277,6 +278,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
     guard.leave(closeFormNow);
   };
   // Back closes only the form (after asking), never the whole To-do lists page.
+  useLeavesForNotice(showCreateModal, closeFormNow);
   useSystemBack(showCreateModal, () => {
     closeForm();
     return true;
