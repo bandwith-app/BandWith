@@ -3582,6 +3582,7 @@ const dict: Dictionary = {
   "Date updated": "Datum aktualisiert",
   "Fee & payment: the fee is {fee}, due on the event date.": "Gage und Zahlung: Die Gage beträgt {fee}, fällig am Tag der Veranstaltung.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung; der Restbetrag von {balance} ist bis zum {date} fällig.",
+  "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung; der Restbetrag von {balance} ist am Tag der Veranstaltung fällig.",
   "Flexible, as in the quote": "Flexibel, wie im Angebot",
   "From the quote": "Aus dem Angebot",

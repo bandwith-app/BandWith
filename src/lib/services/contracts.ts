@@ -1553,9 +1553,11 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
 
   // Signature block for contracts.
   if (!rider) {
-    y -= 24;
-    ensure(80);
-    y -= 40;
+    // Room to sign, and less of it on a full page: two lines alone on the next page belong to nothing.
+    const under = 17;
+    const room = Math.min(64, y - (MARGIN + 18) - under);
+    if (room < 34) newPage();
+    y -= room < 34 ? 40 : room;
     const half = (CONTENT_W - 32) / 2;
     ops.push(`0.6 G 0.75 w ${n(MARGIN)} ${n(y)} m ${n(MARGIN + half)} ${n(y)} l S`);
     ops.push(`0.6 G 0.75 w ${n(MARGIN + half + 32)} ${n(y)} m ${n(PAGE_W - MARGIN)} ${n(y)} l S`);

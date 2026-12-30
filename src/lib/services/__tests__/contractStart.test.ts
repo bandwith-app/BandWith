@@ -41,6 +41,20 @@ describe('quoteTermsByGig', () => {
     expect((await quoteTermsByGig('b-1'))['g-1'].notes).not.toContain('Received as of');
   });
 
+  it('more than the deposit came in: only what is left is due, and no balance is asked once it is all there', async () => {
+    h.quotes.mockResolvedValue({ data: [quote('q-1', 'g-1', 3600)], error: null });
+    const with_ = async (amount: number) => {
+      h.priv.mockResolvedValue({ data: [{ event_id: 'g-1', private: { deposit_paid: true, deposit_amount: amount } }], error: null });
+      return (await quoteTermsByGig('b-1'))['g-1'].notes;
+    };
+    expect(await with_(2000)).toContain('A deposit of 30% ($1,080) confirms the booking; the balance of $1,600 is due');
+    for (const all of [3600, 3800]) {
+      const notes = await with_(all);
+      expect(notes).toContain('A deposit of 30% ($1,080) confirms the booking.');
+      expect(notes).not.toContain('balance');
+    }
+  });
+
   it('not read: it throws', async () => {
     h.quotes.mockResolvedValue({ data: null, error: new Error('offline') });
     await expect(quoteTermsByGig('b-1')).rejects.toThrow('offline');
