@@ -68,6 +68,11 @@ vi.mock('@/lib/regiaAudio', async () => ({
 }));
 vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => {} }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { useStageRegia, type RegiaSong } from '../useStageRegia';
 import type { StageRegiaBridge } from '../useStageLive';
 import type { RegiaPlayer } from '@/lib/regiaAudio';
@@ -132,6 +137,18 @@ beforeEach(() => {
 });
 
 describe('Regia: a song off the setlist added on stage', () => {
+  it('picked in the sheet already open when the lock came: nothing is added until the unlock', async () => {
+    const { result } = setup();
+    act(() => result.current.turnOn());
+    lockNow.on = true;
+    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Juicy', audio: 'sb://song-files/b/audio/d.mp3' })));
+    expect(db.rows.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
+    expect(jumpTo).not.toHaveBeenCalled();
+    lockNow.on = false;
+    await act(async () => void lockNow.waiting!());
+    await waitFor(() => expect(db.rows).toHaveLength(4));
+  });
+
   it('a song another admin removed meanwhile does not come back, nothing is written, pick again', async () => {
     const { result } = setup();
     act(() => result.current.turnOn());

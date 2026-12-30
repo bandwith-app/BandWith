@@ -33,7 +33,7 @@ vi.mock('@/lib/haptics', () => ({
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }), useOptionalBand: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
-  useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
+  useEventMembers: () => ({ reload: vi.fn(async () => {}), members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
 }));
 vi.mock('@/lib/services/eventTasks', () => ({
   useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }),
@@ -44,6 +44,9 @@ globalThis.ResizeObserver = class {
   unobserve() {}
   disconnect() {}
 } as unknown as typeof ResizeObserver;
+
+const placed = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/liveLock', async (orig) => ({ ...(await orig<object>()), placeMoved: placed }));
 
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
@@ -77,6 +80,14 @@ describe('EventDetail Go live', () => {
     expect(stage()).toBeNull();
     rerender(<EventDetail {...props} event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(stage()).not.toBeNull());
+  });
+
+  it('the lock is told when the Live on screen is of another date', async () => {
+    const props = { onClose: vi.fn(), isAdmin: false, currentUserId: 'u-1', startInStage: true };
+    const { rerender } = render(<EventDetail {...props} event={gig('evt-a', 'sl-a')} />);
+    await waitFor(() => expect(stage()).not.toBeNull());
+    rerender(<EventDetail {...props} event={{ ...gig('evt-a', 'sl-a'), date: '2099-12-19' }} />);
+    await waitFor(() => expect(placed).toHaveBeenLastCalledWith(expect.objectContaining({ eventId: 'evt-a', date: '2099-12-19' })));
   });
 
   it('still opens Stage mode on the first render', async () => {

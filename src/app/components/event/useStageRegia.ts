@@ -1,4 +1,5 @@
 import { drumsToken } from '@/lib/track/plan';
+import { lockGate } from '@/lib/liveLock';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nextSeq, stepOver } from '@/lib/stageLive';
@@ -1606,8 +1607,10 @@ export function useStageRegia({
    * the stored rows; written in the live order (a move here not saved yet is
    * saved with it, so its own pending save is dropped).
    */
-  const playExtra = useCallback(
+  const playExtra: (song: RegiaExtraSong) => Promise<boolean | 'changed'> = useCallback(
     async (song: RegiaExtraSong): Promise<boolean | 'changed'> => {
+      // Locked in Live, the setlist is not added to: the pick waits for the unlock (the sheet may be open already).
+      if (lockGate(() => void playExtra(song))) return false;
       const { setlistId: list, songs: ordered, stored, pendingOrder: pendingNow, clearPendingOrder: dropPending, currentId: cur, jumpTo: jump } = ctx.current;
       if (!on || !list) return false;
       if (!leadsRef.current) {

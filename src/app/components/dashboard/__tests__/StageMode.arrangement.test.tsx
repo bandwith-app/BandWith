@@ -13,6 +13,11 @@ vi.mock('@/lib/services/arrangements', () => ({
   },
 }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
@@ -172,6 +177,26 @@ describe('Stage mode, live v2: the admin changes the arrangement from Options (p
     await new Promise((r) => setTimeout(r, 0));
     expect(saved.calls).toEqual([{ scope: 'gig', rowId: 'r1', songId: 's1', value: { v: 1, order: [{ at: 1, label: 'Chorus' }, { at: 3, label: 'Chorus' }] } }]);
     expect(screen.getByRole('button', { name: /^Arrangement/ })).toHaveTextContent('Chorus · Chorus');
+  });
+
+  it('locked in Live: the order does not open, and one open already is not saved', async () => {
+    saved.calls = [];
+    vi.useRealTimers();
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={admin(null)} onClose={vi.fn()} />);
+    openSong();
+    const row = options().getByRole('button', { name: /^Arrangement/ });
+    lockNow.on = true;
+    fireEvent.click(row);
+    expect(screen.queryByRole('dialog', { name: 'Arrangement' })).toBeNull();
+    lockNow.on = false;
+    fireEvent.click(row);
+    const sheet = within(screen.getByRole('dialog', { name: 'Arrangement' }));
+    fireEvent.click(sheet.getAllByRole('button', { name: /^Remove Verse/ })[0]);
+    lockNow.on = true;
+    fireEvent.click(sheet.getByRole('button', { name: 'Save' }));
+    await act(async () => {});
+    expect(saved.calls).toEqual([]);
+    lockNow.on = false;
   });
 
   // Live-ready songs (D4): the song's track is a cut that plays the chorus, then the verse.

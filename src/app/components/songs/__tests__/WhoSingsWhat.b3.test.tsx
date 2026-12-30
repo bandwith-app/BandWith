@@ -46,9 +46,14 @@ vi.mock('@/lib/services/vocalParts', () => ({
   saveSetlistVocalParts: (...a: unknown[]) => svc.saveRow(...a),
 }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { VoiceAssignmentScope, WhoSingsWhatSheet, clearVocalPartsCache } from '../WhoSingsWhat';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
-import { VoiceAssignmentProvider } from '@/app/components/ui/VoiceParts';
+import { VoiceAssignmentProvider, useVoiceAssignment } from '@/app/components/ui/VoiceParts';
 import { lineKey, withSingers } from '@/lib/voiceParts';
 import { runGuarded } from '@/lib/unsavedGuard';
 
@@ -486,5 +491,31 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       expect(screen.getByText(/Filled in from each member/)).toBeTruthy();
       expect(saveOff()).toBe(false);
     });
+  });
+});
+
+describe('who sings, while locked in Live', () => {
+  const Give = () => {
+    const onAssign = useVoiceAssignment()?.onAssign;
+    return onAssign ? <button type="button" onClick={onAssign}>Give the parts</button> : null;
+  };
+  it('does not open; open already, it saves nothing', async () => {
+    svc.save.mockClear();
+    svc.fetchSong = async () => ({ s1: { lead: [LEO], v2: [MARTA], bv: [SAM] } });
+    render(<VoiceAssignmentScope songId="s1" songTitle="Ferry Lights" lyrics={LYRICS}><Give /></VoiceAssignmentScope>);
+    const give = await screen.findByRole('button', { name: 'Give the parts' });
+    lockNow.on = true;
+    fireEvent.click(give);
+    expect(screen.queryByRole('group', { name: 'Singers' })).toBeNull();
+    lockNow.on = false;
+    fireEvent.click(give);
+    const singers = await screen.findByRole('group', { name: 'Singers' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled());
+    fireEvent.click(singers.querySelectorAll('button[data-singer-color]')[1]);
+    fireEvent.click(await screen.findByText('Hold the rail and sing it'));
+    lockNow.on = true;
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Save' })));
+    expect(svc.save).not.toHaveBeenCalled();
+    lockNow.on = false;
   });
 });

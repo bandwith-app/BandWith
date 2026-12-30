@@ -207,10 +207,6 @@ export function enterLive(place: LivePlace): () => void {
   if (!liveLockSupported()) return () => {};
   live += 1;
   gone = false;
-  if (live === 1) {
-    playing = false;
-    songNow = null;
-  }
   kept = { ...place, at: kept?.locked ? kept.at : Date.now(), locked: !!kept?.locked };
   write();
   tell();
@@ -225,6 +221,9 @@ export function enterLive(place: LivePlace): () => void {
     held = false;
     live = Math.max(0, live - 1);
     if (live === 0) {
+      // (Not at the next entry: Live's screen says what is on before this hears it is there.)
+      playing = false;
+      songNow = null;
       // Closed by the app itself after a minute away: it locks all the same.
       if (kept && !kept.locked && armed && Date.now() - kept.at >= idleMs()) kept.locked = true;
       if (!kept?.locked) kept = null;

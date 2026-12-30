@@ -12,6 +12,11 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { NoteEditorSheet } from '../RehearsalNotes';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
@@ -75,5 +80,21 @@ describe('Deleting a rehearsal note: it goes, with Undo (case 62)', () => {
     fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(controls.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('the note editor, open when the lock came', () => {
+  it('neither saves nor deletes until the unlock', async () => {
+    const { controls } = setup();
+    const sheet = screen.getByRole('dialog', { name: /Edit note/ });
+    fireEvent.change(within(sheet).getByRole('textbox'), { target: { value: 'Start on the drums' } });
+    lockNow.on = true;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save note' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
+    await act(() => flushDeletes());
+    expect(controls.save).not.toHaveBeenCalled();
+    expect(controls.remove).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('undo-delete-toast')).toBeNull();
+    lockNow.on = false;
   });
 });
