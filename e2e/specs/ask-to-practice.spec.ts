@@ -199,6 +199,28 @@ test('@smoke @desktop Not now: nobody is asked, and Back from the sheet leaves i
   expect(await asks(app)).toHaveLength(0);
 });
 
+test('@smoke @desktop asked by an admin, and kept for me too: both lines, each marked by itself, no words under them', async ({ app }) => {
+  await app.setRole('member');
+  await askedByMarta(app);
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await openFor(app);
+  await forSheet(app).getByLabel(app.t('A few words (optional)')).fill('My solo');
+  await forSheet(app).getByRole('button', { name: app.t('Add'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  const marks = asked(app).getByRole('button', { name: app.t('Mark practiced'), exact: true });
+  await expect(marks).toHaveCount(2);
+  await app.check('Asked, and mine');
+  await expect.poll(() => app.page.evaluate(() => {
+    const line = [...document.querySelectorAll('[data-asked]')].pop()!;
+    const page = line.closest('[data-testid="song-reading"]')!;
+    page.querySelector('[data-song-body]')!.scrollTop = 0;
+    return page.querySelector('[data-took-place]')!.getBoundingClientRect().top - line.getBoundingClientRect().bottom;
+  })).toBeGreaterThanOrEqual(-1);
+  await marks.last().click();
+  await expect.poll(async () => (await asks(app)).map((n) => [!!(n as Record<string, unknown>).only_me, !!n.people[0].practised_at]).sort()).toEqual([[false, false], [true, true]]);
+});
+
 test('@smoke @desktop a member with no signal: both wait on the device, and go when it is back', async ({ app }) => {
   await app.setRole('member');
   await openRepertoire(app);

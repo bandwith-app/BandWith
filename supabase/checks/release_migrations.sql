@@ -748,6 +748,8 @@ marker(m, f, txt) AS (VALUES
   ('370', 'bw_trg_practice_asked', 'WHERE w.song_id = n.song_id AND w.user_id = NEW.user_id AND w.kind = ''new'''),
   ('370', 'bw_trg_note_kind_stays', '(OLD.event_id IS NULL) <> (NEW.event_id IS NULL)'),
   -- 371: a member keeps a song to practice, or suggests it to the band
+  ('371', 'bw_report_content', 'AND (NOT n.only_me OR n.created_by = v_me);'),
+  ('371', 'bw_account_deletion_notifications', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
   ('371', 'bw_trg_practice_asked', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
   ('371', 'bw_trg_note_kind_stays', 'NEW.idea_by := '),
   ('371', 'bw_trg_song_suggestion_fill', 'PERFORM public.bw_practice_ideas_off(NEW.song_id, NEW.created_by, NEW.id);'),

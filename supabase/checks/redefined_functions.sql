@@ -119,6 +119,8 @@ FROM (VALUES
   ('bw_personal_band_tables', '336', '325', '''song_scores'', ''song_pages'','),
   ('bw_place_upload_ok', '336', '325', '(''song-files'', ''song-scores'', ''song-pages'')'),
   ('bw_propose_song', '333', '327', 's.id, public.bw_link_base(s, m.id))'),
+  ('bw_report_content', '371', '314', 'AND (NOT n.only_me OR n.created_by = v_me);'),
+  ('bw_account_deletion_notifications', '371', '180', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
   ('bw_trg_practice_asked', '371', '370', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
   ('bw_trg_note_kind_stays', '371', '370', 'NEW.idea_by := '),
   ('bw_trg_song_suggestion_fill', '371', '108, 327', 'PERFORM public.bw_practice_ideas_off(NEW.song_id, NEW.created_by, NEW.id);'),

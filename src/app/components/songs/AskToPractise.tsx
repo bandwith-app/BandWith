@@ -68,6 +68,26 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const [first, setFirst] = React.useState(false);
   const givenNow = React.useRef(given);
   givenNow.current = given;
+  /** As they are on the screen now: the people, the ideas, and whether they were read since it opened. */
+  const now = React.useRef<{ people: Person[]; ideas: SongSuggestion[]; ready: boolean; busy: boolean }>({ people: [], ideas: [], ready: false, busy: false });
+  now.current.busy = !!busy;
+  /** The ideas waiting on the song. What was picked or written here stays. False: nothing new. */
+  const take = React.useCallback((next: SongSuggestion[]) => {
+    const was = now.current.ideas;
+    if (was.length === next.length && next.every((s) => was.some((w) => w.id === s.id))) return false;
+    now.current.ideas = next;
+    setIdeas(next);
+    if (touched.current) return true;
+    setFirst(next.length > 0);
+    setPicked(new Set(next.length ? now.current.people.map((p) => p.id) : []));
+    setWords([...new Set(next.map((s) => s.message?.trim()).filter(Boolean))].join(' · ').slice(0, 300));
+    return true;
+  }, []);
+  /** Null: couldn't be read. */
+  const readIdeas = React.useCallback(
+    () => listSongSuggestions(song.band_id, { status: 'pending', songId: song.id }).then(({ data }) => data?.filter((s) => s.kind === 'practice') ?? null, () => null),
+    [song.band_id, song.id],
+  );
   /** Null: couldn't be read. */
   const read = React.useCallback(
     () => getBandMembersForChat(song.band_id).then(({ data, error }) => (error || !data ? null : (data as Person[])), () => null),
@@ -78,6 +98,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     setPicked(new Set());
     setWords('');
     setIdeas([]);
+    now.current = { people: [], ideas: [], ready: false, busy: false };
     touched.current = false;
     setFirst(false);
     let alive = true;
@@ -86,26 +107,29 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       (known.current?.id === song.band_id ? known.current?.members ?? [] : []).flatMap((m) => (m.user_id && m.user_id !== userId ? [{ ...m.profile, id: m.user_id, instrument: m.instrument }] : []));
     // Who practiced since this page was opened.
     bandNotesChanged(song.band_id);
-    const waiting = givenNow.current
-      ? Promise.resolve(givenNow.current)
-      : listSongSuggestions(song.band_id, { status: 'pending', songId: song.id }).then(({ data }) => (data ?? []).filter((s) => s.kind === 'practice'), () => []);
+    const waiting = givenNow.current ? Promise.resolve(null) : readIdeas();
     const here = read().then((all) => {
-      const now = all ?? kept();
-      if (alive) setPeople(now);
-      return now;
+      const band = all ?? kept();
+      if (alive) {
+        now.current.people = band;
+        setPeople(band);
+      }
     });
-    void Promise.all([here, waiting]).then(([now, asked]) => {
-      if (!alive || !asked.length) return;
-      setIdeas(asked);
-      if (touched.current) return;
-      setFirst(true);
-      setPicked(new Set(now.map((p) => p.id)));
-      setWords([...new Set(asked.map((s) => s.message?.trim()).filter(Boolean))].join(' · ').slice(0, 300));
+    void Promise.all([here, waiting]).then(([, asked]) => {
+      if (!alive) return;
+      take(givenNow.current ?? asked ?? []);
+      now.current.ready = true;
     });
     return () => {
       alive = false;
     };
-  }, [open, song.band_id, song.id, userId, read]);
+  }, [open, song.band_id, song.id, userId, read, readIdeas, take]);
+  const changed = () => showAppToast(t('The suggestions changed meanwhile. Check before you send.'));
+  // Another idea on the song, one taken back or answered by somebody else, while it is open.
+  const givenIds = given?.map((s) => s.id).join();
+  React.useEffect(() => {
+    if (open && now.current.ready && !now.current.busy && givenNow.current && take(givenNow.current)) changed();
+  }, [givenIds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mine = notes.filter((n) => isAsk(n) && !n.onlyMe && n.songId === song.id);
   const list = people ?? [];
@@ -129,12 +153,18 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const send = async () => {
     if (busy || !chosen.length || !userId || lockGate()) return;
     setBusy('send');
-    const now = new Date();
+    // Sent for ideas nobody waits on any more, their authors would never hear. No signal: with those on the screen.
+    const fresh = ideas.length ? await Promise.race([readIdeas(), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]) : null;
+    if (fresh && take(fresh)) {
+      setBusy(null);
+      return changed();
+    }
+    const at = new Date();
     const note: RehearsalNote = {
-      id: crypto.randomUUID(), bandId: song.band_id, eventId: '', date: now.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
+      id: crypto.randomUUID(), bandId: song.band_id, eventId: '', date: at.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
       // A note says something: with no words, the plain "Review", never shown (noteHeadline).
       preset: words.trim() ? null : 'review', section: null, body: words.trim() || null, scope: 'members', status: 'open', markedAtS: null, createdBy: userId, okBy: null, okAt: null,
-      createdAt: now.toISOString(), assignees: chosen.map((p) => ({ userId: p.id, practisedAt: null })),
+      createdAt: at.toISOString(), assignees: chosen.map((p) => ({ userId: p.id, practisedAt: null })),
       ...(ideas.length ? { ideas: ideas.map((s) => s.id) } : {}),
     };
     const { error, status, people: went } = await saveNote(note, [], { isNew: true }).catch((e: unknown): Awaited<ReturnType<typeof saveNote>> => ({ error: e }));
@@ -156,25 +186,37 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     }
     showAppToast(userMessage(error, t('Not sent. Try again.')), 'error');
     // Refused: maybe the people picked are no longer in the band. They are read again.
-    void read().then((now) => {
-      if (!now) return;
-      setPeople(now);
-      setPicked((was) => new Set([...was].filter((id) => now.some((p) => p.id === id))));
+    void read().then((band) => {
+      if (!band) return;
+      now.current.people = band;
+      setPeople(band);
+      setPicked((was) => new Set([...was].filter((id) => band.some((p) => p.id === id))));
     });
   };
 
-  const by = listWords([...new Set(ideas.map((s) => authorName(s.created_by, s.author, t('Member'), t('Former member'))))]);
+  const names = (of: SongSuggestion[]) => listWords([...new Set(of.map((s) => authorName(s.created_by, s.author, t('Member'), t('Former member'))))]);
+  const by = names(ideas);
   const notNow = async () => {
     if (busy || lockGate()) return;
     setBusy('no');
+    const told: SongSuggestion[] = [];
+    let left = ideas;
+    let failed: unknown = null;
     for (const s of ideas) {
       const { error } = await reviewSongSuggestion(s, 'reject');
-      if (!error) continue;
-      setBusy(null);
-      return showAppToast(userMessage(error, t('Could not save the review.')), 'error');
+      // Answered or taken back meanwhile (55000): nothing left to say to that one.
+      if (error && (error as { code?: string }).code !== '55000') {
+        failed = error;
+        continue;
+      }
+      if (!error) told.push(s);
+      left = left.filter((x) => x !== s);
     }
     setBusy(null);
-    showAppToast(t('{name} will see your answer.', { name: by }), 'success');
+    now.current.ideas = left;
+    setIdeas(left);
+    if (failed) return showAppToast(userMessage(failed, t('Could not save the review.')), 'error');
+    showAppToast(told.length ? t('{name} will see your answer.', { name: names(told) }) : t('Another admin already answered this request.'), told.length ? 'success' : 'info');
     onClose();
   };
 

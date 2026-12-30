@@ -31,7 +31,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1'
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: db.me } }), useOptionalAuth: () => ({ user: { id: db.me } }) }));
 
 import { SongSuggestionsView } from '../SongSuggestionsView';
-import { closeSongSuggestions, openSongSuggestions, songSuggestionsOpen } from '@/lib/services/songSuggestions';
+import { closeSongSuggestions, notifySuggestionsChanged, openSongSuggestions, songSuggestionsOpen } from '@/lib/services/songSuggestions';
 
 const idea = (id: string, by: string, name: string, over: Row = {}): Row => ({
   id, band_id: 'b1', song_id: 's1', song_title: 'Ferry Lights', kind: 'practice', proposed: {}, original: {}, message: 'The ending', status: 'pending', reason: null, applied: null,
@@ -66,6 +66,22 @@ describe('a member suggests the band practices a song (371)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Ask to practice/ })).toBeNull());
     expect(db.rows.map((r) => r.status)).toEqual(['rejected', 'rejected']);
     expect(songSuggestionsOpen()).toBe(true);
+  });
+
+  it('answered by another admin, or replaced, while it is open: the sheet stays, with what is there now', async () => {
+    db.rows = [idea('g1', 'u-sam', 'Sam Ortiz')];
+    openAll();
+    fireEvent.click(within(await screen.findByRole('list', { name: 'Suggestions' })).getByRole('button'));
+    const s = await sheet();
+    await within(s).findByDisplayValue('The ending');
+    db.rows = [idea('g2', 'u-sam', 'Sam Ortiz', { message: 'The bridge' })];
+    act(() => notifySuggestionsChanged());
+    expect(await within(await sheet()).findByDisplayValue('The bridge')).toBeTruthy();
+    db.rows = [{ ...db.rows[0], status: 'accepted' }];
+    act(() => notifySuggestionsChanged());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull());
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('Nothing to review')).toBeTruthy();
   });
 
   it('from its notification: the sheet at once, and closing it goes back to where it was tapped', async () => {

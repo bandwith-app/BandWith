@@ -34,13 +34,15 @@ describe('the line in the song’s menu (370, 371)', () => {
     expect(line()).toBe('The ending Mark practiced');
   });
 
-  it('mine and the band’s on the same song: one line, the newest, and Mark practiced is for both', () => {
+  it('mine and an admin’s on the same song: both lines, theirs first, and each is marked by itself', () => {
     s.notes = [ask('1'), ask('2', { createdBy: 'me', onlyMe: true, body: 'The bridge' })];
     show();
-    expect(line()).toContain('The bridge');
-    expect(line()).not.toContain('The ending');
-    fireEvent.click(screen.getByRole('button', { name: 'Mark practiced' }));
-    expect(practised.mock.calls).toEqual([['2', true], ['1', true]]);
+    expect(line()).toMatch(/^Leo Marsh: The ending.*For you: The bridge/);
+    const marks = screen.getAllByRole('button', { name: 'Mark practiced' });
+    fireEvent.click(marks[1]);
+    expect(practised.mock.calls).toEqual([['2', true]]);
+    fireEvent.click(marks[0]);
+    expect(practised.mock.calls[1]).toEqual(['1', true]);
   });
 
   it('somebody else’s ask is no line of mine', () => {

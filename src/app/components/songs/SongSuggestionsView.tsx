@@ -73,7 +73,7 @@ import { Facts } from '@/app/components/strong/Facts';
 import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
 import { DiffView } from './DiffView';
 import { listWords } from '@/lib/listWords';
-import { AskToPractiseSheet } from './AskToPractise';
+import { AskToPractiseSheet, type Asked } from './AskToPractise';
 import { SongDiff } from './SongDiff';
 import { canDraw, ChartPair } from './ChartPair';
 import { SongReviewPage } from './editor/SongReviewPage';
@@ -337,6 +337,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   React.useEffect(() => {
     if (!open) return;
     setSelectedId(screen?.suggestionId ?? null);
+    setAsking(null);
     setTab('pending');
   }, [open, screen]); // eslint-disable-line react-hooks/exhaustive-deps
   // Opening (also again, from a notification), another band: (re)load.
@@ -360,19 +361,25 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   }, [open, bandId, load]);
 
   const selected = items?.find((s) => s.id === selectedId) ?? null;
+  /** To practice (371): the sheet stays on its song while its ideas are replaced, taken back or answered by another admin. */
+  const [asking, setAsking] = React.useState<{ id: string; song: Asked } | null>(null);
+  if (isAdmin && selected?.kind === 'practice' && selected.status === 'pending' && selected.song_id && asking?.id !== selected.id)
+    setAsking({ id: selected.id, song: { id: selected.song_id, band_id: selected.band_id, title: selected.song_title } });
+  const ask = asking && asking.id === selectedId ? asking.song : null;
   // Opened from a notification on a suggestion that is no longer listed (once
   // the items were loaded for it: before that it is still being fetched).
   React.useEffect(() => {
     if (!items || !selectedId || loadedFor?.focus !== focusId || focusError === selectedId) return;
-    if (!items.some((s) => s.id === selectedId)) setSelectedId(null);
-  }, [items, selectedId, loadedFor, focusId, focusError]);
+    if (!ask && !items.some((s) => s.id === selectedId)) setSelectedId(null);
+  }, [items, selectedId, loadedFor, focusId, focusError, ask]);
 
   // The open suggestion's own Back first: edits made in "Accept with changes" are asked about (case 61).
   const detailLeave = React.useRef<(() => boolean) | null>(null);
   const back = () => {
     const leave = screen?.leave;
     // Opened from a notification: back to where it was tapped, not through a list nobody opened.
-    if (selected && !(leave && selected.id === focusId)) return setSelectedId(null);
+    setAsking(null);
+    if ((selected || ask) && !(leave && selectedId === focusId)) return setSelectedId(null);
     closeSongSuggestions();
     leave?.();
   };
@@ -393,7 +400,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const rows = pending.filter((s) => together(s)[0] === s);
   const shown = tab === 'pending' ? rows : reviewed;
   /** Answered on the same sheet that asks the band, over the list. */
-  const ideas = selected?.kind === 'practice' && selected.song_id && isAdmin && selected.status === 'pending' ? together(selected) : null;
+  const ideas = ask && pending.filter((x) => x.kind === 'practice' && x.song_id === ask.id);
   // The list as read from the server (not while loading, nor after a failed first read).
   const ready = !!items && !listFailed;
   const songStatus = (s: SongSuggestion): SongStatus =>
@@ -518,9 +525,9 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           {!(selected && !ideas && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
           {ideas && (
             <AskToPractiseSheet
-              key={selected!.id}
+              key={ask!.id}
               open
-              song={{ id: selected!.song_id!, band_id: selected!.band_id, title: selected!.song_title }}
+              song={ask!}
               ideas={ideas}
               onClose={() => {
                 back();
