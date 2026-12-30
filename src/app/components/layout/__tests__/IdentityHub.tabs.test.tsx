@@ -182,11 +182,16 @@ describe('beside the band’s tab', () => {
     expect(screen.getByText(/are the admins’/)).toBeTruthy();
   });
 
-  it('gone on "You & settings" and while a page stands beside the list', () => {
-    const view = render(hub({ half: 'you' }));
+  it('gone on "You & settings"', () => {
+    render(hub({ half: 'you' }));
     expect(screen.queryByTestId('band-start')).toBeNull();
-    view.rerender(hub({ openBeside: 'files' }));
-    expect(screen.queryByTestId('band-start')).toBeNull();
+  });
+
+  // Taken away while the page was still on its way, the list took the whole width for a frame and lost its place.
+  it('stays under a page that stands beside the list', () => {
+    const view = render(hub());
+    view.rerender(hub({ openBeside: 'pricing' }));
+    expect(screen.getByTestId('band-start')).toBeTruthy();
   });
 });
 

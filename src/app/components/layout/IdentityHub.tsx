@@ -1128,7 +1128,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     </HubGroup>
   );
 
-  // Beside the band's half while nothing is open: what needs a look, who plays, and the way to add somebody.
+  // Beside the band's half, under whatever is opened there: what needs a look, who plays, and the way to add somebody.
   const lookText = (p: StatusPart) => {
     const n = p.count ?? 0;
     if (p.key === 'learning') return n === 1 ? t('1 song to learn') : t('{count} songs to learn', { count: n });
@@ -1167,7 +1167,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     openMembers();
   };
   const nothingWaiting = counted && !notAllRead && looks.length === 0;
-  const besideTheBand = isOpen && half === 'band' && !openBeside && !isEditingBandDetails && (
+  const besideTheBand = isOpen && half === 'band' && !isEditingBandDetails && (
     <StartColumn
       title={nothingWaiting ? t('All in order') : t('Needs a look')}
       line={
