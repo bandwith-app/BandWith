@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openHubPage } from '../support/hub';
+import { textZoom } from '../support/textZoom';
 
 /**
  * To-dos, Riders & stage and Sub gigs as every other list (owner, Dec 29): on two columns a list and, beside it,
@@ -125,4 +126,20 @@ test('@smoke @desktop Sub gigs: a rehearsal poll waiting is said on its row, unt
   if (!(await two(app))) await button(app, 'Back').last().click();
   await expect(row).not.toContainText(app.t('When can you rehearse?'));
   await expect(row).toContainText(app.t('Something changed'));
+});
+
+test('@smoke To-dos at 320 px with the largest text: the words keep the row’s padding when the box stands over them', async ({ app }, info) => {
+  test.skip(!['phone-portrait', 'android'].includes(info.project.name), 'the narrowest phone');
+  await app.page.setViewportSize({ width: 320, height: 640 });
+  await textZoom(app.page, 2);
+  await app.page.reload();
+  await openHubPage(app, 'To-dos');
+  const row = app.page.getByTestId('band-todo').filter({ visible: true }).first();
+  await expect(row).toHaveAttribute('data-wrap-row', /.*/);
+  const inset = await row.evaluate((li) => {
+    const words = li.querySelector('[data-hub-row] span span')!;
+    return words.getBoundingClientRect().left - li.getBoundingClientRect().left;
+  });
+  expect(inset).toBeGreaterThanOrEqual(12);
+  expect((await row.getByRole('checkbox').boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });

@@ -106,6 +106,7 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
   const gig = [todo.day ? whole(shortDay(todo.day)) : null, todo.event.title || t('Untitled')].filter(Boolean).join(' · ');
   const meta = [who || null, dueText].filter(Boolean).join(' · ');
   return (
+    // At large text the words may take the whole row, under the box: they keep its padding then.
     <li className={cn('flex items-stretch', lit && 'bw-row-open')} data-testid="band-todo">
       <button
         type="button"
@@ -113,7 +114,7 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
         aria-checked={todo.is_completed}
         aria-label={todo.title}
         onClick={onToggle}
-        className="w-[60px] shrink-0 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="w-[60px] shrink-0 flex items-center justify-center [[data-wrap-row]>&]:min-h-14 [[data-wrap-row]>&]:pt-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <DotCheckbox checked={todo.is_completed} activeColor={lit ? 'var(--fg)' : 'var(--surface-inverse)'} inactiveColor="var(--muted-fg)" />
       </button>
@@ -123,7 +124,7 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
         data-hub-row=""
         aria-current={lit ? 'true' : undefined}
         aria-label={`${todo.title}. ${[meta, gig].filter(Boolean).join('. ')}. ${t('Open')}`}
-        className="flex-1 min-w-0 min-h-[72px] flex items-center gap-3 py-3 pr-4 text-left cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex-1 min-w-0 min-h-[72px] flex items-center gap-3 py-3 pr-4 [[data-wrap-row]>&]:pl-4 text-left cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className={cn(LIST_TITLE, todo.is_completed && 'text-muted-foreground line-through')}>{todo.title}</span>
