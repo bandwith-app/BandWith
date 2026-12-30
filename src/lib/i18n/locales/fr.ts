@@ -10748,7 +10748,7 @@ const dict: Dictionary = {
   "The band is playing": "Le groupe joue",
   "BandWith is locked": "BandWith est verrouillé",
   "Money, chats and gigs stay private. The music stays open.": "L’argent, les chats et les concerts restent privés. La musique reste ouverte.",
-  "Money, chats and gigs stay private. Unlock to open BandWith.": "L’argent, les chats et les concerts restent privés. Déverrouillez pour ouvrir BandWith.",
+  "Money, chats and gigs stay private. Unlock to open BandWith.": "L’argent, les chats et les concerts restent privés. Déverrouille pour ouvrir BandWith.",
   "Locked|live": "Verrouillé",
   "All songs": "Tous les morceaux",
   "The band’s repertoire, to read and play": "Le répertoire du groupe, à lire et jouer",
