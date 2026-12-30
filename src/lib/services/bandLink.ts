@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { inviteLink, toInviteError, type JoinRequestStatus } from './invitations';
 import { t } from '@/lib/i18n';
+import { whereTheAppIs } from '../inviteMessage';
 
 /**
  * One link for the whole band (migration 349). An admin shares it where the band already talks; whoever opens it signs in
@@ -162,5 +163,6 @@ export function bandLinkMessage(band: string, token: string, admin?: string | nu
     t('Join {band} on BandWith: gigs, rehearsals and setlists in one app.', { band }),
     admin ? t('Sign up with any email and ask to join. {name} lets you in.', { name: admin }) : t('Sign up with any email and ask to join.'),
     inviteLink(token),
+    ...whereTheAppIs(),
   ].join('\n');
 }

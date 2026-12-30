@@ -41,7 +41,7 @@ describe('Invite the band', () => {
     expect(text).toMatch(/Velvet Static on BandWith/);
     expect(text).toMatch(/any email/);
     expect(text).toMatch(/Leo lets you in/);
-    expect(text).toMatch(/invite=tok-1$/);
+    expect(text).toMatch(/invite=tok-1\n/);
     expect(screen.getByText(/Works until .*January/)).toBeTruthy();
   });
 

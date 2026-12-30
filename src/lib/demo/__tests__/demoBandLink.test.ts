@@ -51,7 +51,7 @@ describe('demo: the band link, for its admins', () => {
     expect(text).toContain('Velvet Static');
     expect(text).toContain('Leo');
     expect(text).toContain('invite=abc');
-    expect(text.length).toBeLessThan(260);
+    expect(text.split('\n').slice(0, 3).join('\n').length).toBeLessThan(260);
   });
 });
 

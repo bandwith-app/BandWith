@@ -176,7 +176,8 @@ export const InviteBandSheet: React.FC<{
               {!said && <p className="bw-body-lg text-pretty">{t('One link for everyone, no emails needed. Each person asks to join and you let them in.')}</p>}
               <Card className="gap-3">
                 <p className="bw-label-sm text-muted-foreground">{t('What they get')}</p>
-                <p className="bw-body-md whitespace-pre-line" data-testid="band-link-message">{message.slice(0, message.lastIndexOf('\n'))}</p>
+                {/* The link has its own line below. */}
+                <p className="bw-body-md whitespace-pre-line [overflow-wrap:anywhere]" data-testid="band-link-message">{message.split('\n').filter((l) => l !== inviteLink(token)).join('\n')}</p>
                 <p className="flex items-center gap-2 min-w-0 bw-body-sm">
                   <Link className="w-4 h-4 shrink-0" aria-hidden />
                   <span className={error ? 'min-w-0 break-all select-all' : 'truncate'} data-testid="band-link-url">{shortLink(token)}</span>
