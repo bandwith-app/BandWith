@@ -71,7 +71,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Öffne **Band** (den letzten Tab). Admins sehen die Zeile **Tarif** unter **Die Band** › **Nur die Admins**, mit dem Tarif der Band, in der sie sind. Mitglieder sehen dort eine Zeile: den Tarif der Band und dass der Admin ihn verwaltet.",
-          "Tippe auf die Karte. Für einen Admin einer Free-Band zeigt sie **Zu Pro wechseln**.",
+          "Tippe auf die Zeile **Tarif**. Bei einer Free-Band steht in der Zeile auch **Zu Pro wechseln**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "Der Tarif für einen Admin auf Free: die Testphase, der Kauf und was die Band nutzt." },
