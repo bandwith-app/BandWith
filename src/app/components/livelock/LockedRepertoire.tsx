@@ -18,7 +18,7 @@ import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { playTrack, stopPlayer, usePlayer } from '@/lib/audioPlayer';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useSystemBack } from '@/lib/backStack';
-import { backToLive, type LivePlace } from '@/lib/liveLock';
+import { backToLive, holdRepertoire, useLiveLock, type LivePlace } from '@/lib/liveLock';
 import { onQuietChange, soundNow } from '@/lib/liveMode';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { songShape } from '@/lib/songShape';
@@ -63,6 +63,9 @@ function useShelf(place: LivePlace) {
   return { shelf, failed: failed && !shelf, again: () => setAsked((n) => n + 1) };
 }
 
+/** Touched this recently, the repertoire is in somebody's hands. */
+const HANDS_ON_MS = 5_000;
+
 const length = (seconds?: number | null) => (seconds ? `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` : '');
 
 export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
@@ -77,6 +80,21 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
     };
     window.addEventListener('keydown', pedal, true);
     return () => window.removeEventListener('keydown', pedal, true);
+  }, []);
+  // Somebody typing in the search, or who scrolled or touched just now, is not taken away when the band starts.
+  const { playing: bandPlays, songNow } = useLiveLock();
+  const touched = React.useRef(Date.now());
+  React.useEffect(() => {
+    const at = () => {
+      touched.current = Date.now();
+    };
+    const kinds = ['pointerdown', 'pointermove', 'touchmove', 'wheel', 'scroll', 'keydown'];
+    kinds.forEach((k) => document.addEventListener(k, at, { capture: true, passive: true }));
+    const off = holdRepertoire(() => Date.now() - touched.current < HANDS_ON_MS || !!document.activeElement?.matches('[data-bw-lock-rep] input'));
+    return () => {
+      kinds.forEach((k) => document.removeEventListener(k, at, { capture: true }));
+      off();
+    };
   }, []);
   // The band's own sound (the stage manager's track, a click) is never talked over: no Play to press then.
   const sounding = React.useSyncExternalStore(onQuietChange, soundNow, soundNow);
@@ -178,6 +196,14 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
             <span className="min-w-0 truncate">{[t('Locked', { context: 'live' }), place.bandName].filter(Boolean).join(' · ')}</span>
           </span>
         </div>
+        {bandPlays && (
+          <div role="status" data-band-plays="" className="flex items-center gap-3 rounded-2xl border border-accent px-4 py-2">
+            <p className="flex-1 min-w-0 bw-body-md">{t('The band is playing')}</p>
+            <button type="button" onClick={backToLive} className="shrink-0 min-h-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-xs">
+              {t('Back to Live')}
+            </button>
+          </div>
+        )}
         <h1 className="bw-display-lg">{openSetlist ? openSetlist.name : t('Repertoire')}</h1>
         {night && <p className="bw-label-sm text-muted-foreground">{songCount(inSetCount(night))}</p>}
         {shelf && !openSetlist && (
@@ -277,8 +303,8 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
                 )}
                 <li className="flex items-center gap-3 border-b border-border last:border-b-0">
                   {(!wide || laptop) && playButton(s)}
-                  <button type="button" data-locked-song={s.id} aria-current={song?.id === s.id && wide ? true : undefined} onClick={() => setPicked(s.id)} className={cn(songRow(wide && song?.id === s.id), 'flex-1 min-w-0')}>
-                    <SongWords title={s.title} artist={s.artist} songKey={s.key} bpm={s.bpm} state={s.status === 'learning' ? t('Learning') : null} on={wide && song?.id === s.id} />
+                  <button type="button" data-locked-song={s.id} data-on-now={s.id === songNow ? '' : undefined} aria-current={song?.id === s.id && wide ? true : undefined} onClick={() => setPicked(s.id)} className={cn(songRow(wide && song?.id === s.id), 'flex-1 min-w-0')}>
+                    <SongWords title={s.title} artist={s.artist} songKey={s.key} bpm={s.bpm} state={s.id === songNow ? t('Now') : s.status === 'learning' ? t('Learning') : null} on={wide && song?.id === s.id} />
                     <span className="bw-num !text-[14px] shrink-0">{length(s.duration_seconds)}</span>
                     <ChevronRight aria-hidden className="w-5 h-5 shrink-0" />
                   </button>

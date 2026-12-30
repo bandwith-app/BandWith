@@ -1,3 +1,4 @@
+import type { CountsIn } from '@/lib/services/countsIn';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtistKey, StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { SetHead, StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout, type SetlistRowsProps } from './StageV2Wide';
@@ -50,7 +51,7 @@ import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSon
 import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { useBeOnStage } from '@/lib/onStage';
 import { LiveLayerContext } from '@/lib/liveLockLayer';
-import { liveMoved, lockGate } from '@/lib/liveLock';
+import { bandNow, lockGate } from '@/lib/liveLock';
 import { AllSongsRow, LockOfferRow, LockSign, useLockOffer } from '@/app/components/livelock/LiveLockBits';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -400,6 +401,10 @@ const StageScreen: React.FC<StageModeProps> = ({
   }, [regia?.on, setRegiaFullPref]);
   const regiaFull = regiaOn && regiaFullPref && songs.length > 0;
   const [extraOpen, setExtraOpen] = useState(false);
+  // Locked in Live, what changes the band's things in the person's name asks for the unlock.
+  const askExtra = useCallback(function ask() {
+    if (!lockGate(ask)) setExtraOpen(true);
+  }, []);
   // The pick wasn't added (the setlist changed meanwhile): the sheet says so,
   // and opens again once the setlist reloaded (or after a moment, if the
   // reload brings nothing new).
@@ -560,7 +565,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   const arrangementRow = (ui: ReturnType<typeof arrangementOf>) =>
     ui && {
       words: ui.words,
-      open: () => {
+      open: function openOrder() {
+        if (lockGate(openOrder)) return;
         setArrOf(ui.song.id ?? null);
         setArrOpen(true);
       },
@@ -1100,7 +1106,7 @@ const StageScreen: React.FC<StageModeProps> = ({
       }}
       onAddSong={live.canReorder && bandId ? () => {
         setOptionsOpen(false);
-        setExtraOpen(true);
+        askExtra();
       } : undefined}
       onPlayNow={live.v2 && currentSong?.audio && !rowFailure(regia!, currentSong) && regia!.status !== 'playing' && regia!.status !== 'loading' ? () => {
         setOptionsOpen(false);
@@ -1156,16 +1162,11 @@ const StageScreen: React.FC<StageModeProps> = ({
   // (A follower's own beat light plays nothing for the band: it holds nothing.)
   const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
   const songPlays = countUi.counting || trackOn || ((playheadHere || bandClick) && !songEnded && !follow.paused);
-  // Locked, with the repertoire or "BandWith is locked" over Live: when the band counts in, plays or goes on to
-  // another song, Live comes back by itself.
+  // Locked, with the repertoire or "BandWith is locked" over Live: the band counting in or pressing Play brings Live
+  // back (not another song alone). The repertoire is told what is on, and whether it plays.
   const bandMoves = countUi.counting || songPlays || regiaPlaying;
-  const bandSong = `${songs[current]?.id ?? ''}|${live?.playhead?.state?.songId ?? ''}`;
-  const bandWas = useRef({ moves: bandMoves, song: bandSong });
-  useEffect(() => {
-    const was = bandWas.current;
-    bandWas.current = { moves: bandMoves, song: bandSong };
-    if ((bandMoves && !was.moves) || bandSong !== was.song) liveMoved();
-  }, [bandMoves, bandSong]);
+  const onNow = (bandMoves ? songs.find((s) => s.id === live?.playhead?.state?.songId)?.songId : undefined) ?? songs[current]?.songId ?? null;
+  useEffect(() => bandNow(bandMoves, onNow), [bandMoves, onNow]);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
   const stepHint = useStepHint(songPlays);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
@@ -2696,7 +2697,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         open={countSheet}
         onClose={() => setCountSheet(false)}
         force={countForce}
-        who={live?.v2 && bandId ? { value: countsIn, set: live.isLeader && (live.canEdit ?? true) ? setCountsIn : undefined, failed: countsInFailed } : null}
+        who={live?.v2 && bandId ? { value: countsIn, set: live.isLeader && (live.canEdit ?? true) ? function who(by: CountsIn) { if (!lockGate(() => who(by))) setCountsIn(by); } : undefined, failed: countsInFailed } : null}
       />
       <AnimatePresence>
         {summary && session && (
@@ -2800,7 +2801,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           renderSong={renderRegiaSong}
           wordsFor={(song, i) => wordsOnce.has(wordsKey(song, i))}
           canAddSongs={live.canReorder && !!bandId}
-          onAddSong={() => setExtraOpen(true)}
+          onAddSong={askExtra}
           onExit={() => setRegiaFullPref(false)}
           accent={accentColor}
           removed={!!live.removed}
@@ -2845,6 +2846,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           backingTrack={!!arrSheet.song.backingTrack}
           gigScope={!rehearsal && !!arrSheet.song.id}
           onSave={async (scope, value) => {
+            if (lockGate()) return { error: new Error('locked') };
             const res = await saveArrangement({ scope, rowId: arrSheet.song.id, songId: arrSheet.song.songId, value });
             if (!res.error) {
               const key = scope === 'gig' ? arrSheet.song.id : arrSheet.song.songId;

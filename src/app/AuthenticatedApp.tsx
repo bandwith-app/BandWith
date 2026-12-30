@@ -2405,6 +2405,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   // The live_pack_ready push: open the event with the offline consent sheet.
   const [livePackOnOpen, setLivePackOnOpen] = useState<string | null>(null);
+  const [livePackDate, setLivePackDate] = useState<string | null>(null);
+  const livePackIsFor = (e: { eventId?: string; date?: string } | null) =>
+    !!livePackOnOpen && e?.eventId === livePackOnOpen && (!livePackDate || occurrenceDate(e.date) === livePackDate);
 
   // "Review payouts" (Home's payouts due): open the gig on its Fee & payouts sheet.
   const [feeOnOpen, setFeeOnOpen] = useState<string | null>(null);
@@ -2666,6 +2669,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (d.livePack && isFlagOn("live_pack")) {
           const id = String(d.eventId);
           setLivePackOnOpen(id);
+          setLivePackDate(typeof d.date === 'string' ? d.date : null);
           window.setTimeout(() => setLivePackOnOpen((cur) => (cur === id ? null : cur)), 5000);
         }
         closeLayersFor("view");
@@ -5595,7 +5599,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   useEffect(() => {
     if (stageIsFor(selectedEvent)) setStageOnOpen(null);
     if (feeOnOpen && selectedEvent?.eventId === feeOnOpen) setFeeOnOpen(null);
-    if (livePackOnOpen && selectedEvent?.eventId === livePackOnOpen) setLivePackOnOpen(null);
+    if (livePackIsFor(selectedEvent)) setLivePackOnOpen(null);
   }, [stageOnOpen, feeOnOpen, livePackOnOpen, selectedEvent]);
 
   // The offline bar pushes the page down: it comes and goes with the next one. With two pages side by
@@ -8663,7 +8667,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
-            startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
+            startOnLivePack={livePackIsFor(selectedEvent)}
             currentUserId={user?.id}
             // This page only: asked twice (a decline kept with no signal), the one beneath stays.
             onClose={() => { if (layerIn(topOf(nav.now()), 'event')?.key === openEventLayerKey) closeSelectedEventRef.current(); }}

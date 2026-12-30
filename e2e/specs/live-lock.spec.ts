@@ -786,6 +786,8 @@ test.describe('the lock in Live, whatever is going on', () => {
     await idle(theirs);
     await toRepertoire(theirs);
     await rep(theirs).locator('[data-locked-song]').nth(1).click();
+    // Left alone for a while: a repertoire just touched stays, and says the band is playing.
+    await page.waitForTimeout(5_500);
     await lead.bringToFront();
     await big(lead).click();
     await state(lead, 'going');

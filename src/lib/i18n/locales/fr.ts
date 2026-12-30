@@ -10674,6 +10674,7 @@ const dict: Dictionary = {
   "Open again": "Rouvrir",
   "Other answers": "Autres réponses",
   // The lock in Live
+  "The band is playing": "Le groupe joue",
   "BandWith is locked": "BandWith est verrouillé",
   "Money, chats and gigs stay private. The music stays open.": "L’argent, les chats et les concerts restent privés. La musique reste ouverte.",
   "Locked|live": "Verrouillé",
