@@ -389,8 +389,8 @@ describe('two columns: someone is always there beside the list (owner, Dec 27)',
       const { container } = render(<BandMembersView onClose={() => {}} />);
       fireEvent.click(await screen.findByRole('tab', { name: /^Subs/ }));
       const failed = (await screen.findByText('Could not load the subs.')).closest('[role="alert"]') as HTMLElement;
-      // The column is the whole page: nothing is waited for beside it.
-      await waitFor(() => expect(container.querySelector('[data-bw-hub-alone]')).toBeTruthy());
+      // Nothing is waited for beside it: the right column says what to do.
+      await waitFor(() => expect(container.querySelector('.bw-hub-detail-slot [data-start-page]')).toBeTruthy());
       subs.list.mockResolvedValue({ data: [{ id: 'd1', name: 'Nora Bell', instrument: 'Bass' }], error: null });
       fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
       expect(await screen.findByTestId('subs-coverage')).toBeTruthy();

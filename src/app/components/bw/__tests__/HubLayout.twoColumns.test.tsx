@@ -75,19 +75,21 @@ describe('hub page on a wide window (rail layout)', () => {
     expect(screen.queryByTestId('section-back')).toBeNull();
   });
 
-  it('nothing to open: one page, with the action in lime; something open: outlined, the lime one is beside', () => {
-    const { rerender } = render(<Page />);
-    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(true);
-    expect(hub().children).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('primary');
+  it('nothing to open: the list keeps its column, the right one says what to start, with the one action', () => {
+    const { rerender } = render(<Page emptyDetail="Pick someone to see their gigs." />);
+    const slot = () => document.querySelector<HTMLElement>('.bw-hub-detail-slot')!;
+    expect(hub().children).toHaveLength(2);
+    expect(slot().querySelector('[data-start-page]')!.textContent).toContain('Pick someone to see their gigs.');
+    const add = screen.getByRole('button', { name: 'Add' });
+    expect(add.dataset.variant).toBe('primary');
+    expect(slot().contains(add)).toBe(true);
     rerender(<Page detailOpen />);
-    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(false);
+    expect(slot().querySelector('[data-start-page]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('outline');
   });
 
   it('the list still being read: its shape beside it, never a sentence', () => {
     render(<Page waiting emptyDetail="Pick someone to see their gigs." />);
-    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(false);
     expect(screen.queryByText('Pick someone to see their gigs.')).toBeNull();
     expect(document.querySelector('.bw-hub-detail-slot')!.children.length).toBeGreaterThan(0);
   });
@@ -236,5 +238,14 @@ describe('hub page in one column (iPad upright)', () => {
     expect(row.classList.contains('sticky')).toBe(true);
     expect(row.textContent).toContain('Band members');
     expect(row.contains(screen.getByRole('heading', { name: 'Band members' }))).toBe(false);
+  });
+});
+
+describe('the open Duo held like a book', () => {
+  afterEach(() => Object.assign(layout, { wide: true, rail: false }));
+  it('one lime at a time: with something on the right page, the list’s own button is outlined', () => {
+    Object.assign(layout, { wide: false, rail: true });
+    render(<Page detailOpen />);
+    expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('outline');
   });
 });

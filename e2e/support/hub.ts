@@ -70,7 +70,7 @@ export async function goBack(app: App) {
 }
 
 /** Two columns (a tablet on its side, a computer): what is open stands beside its list, so Back and Escape leave the page, not it. */
-export const besideList = async (app: App) => (await app.page.locator('[data-bw-hub-shell="rail"]').filter({ visible: true }).count()) > 0;
+export const besideList = async (app: App) => (await app.page.locator('[data-bw-hub-shell="rail"], [data-bw-hub-shell="book"]').filter({ visible: true }).count()) > 0;
 
 /** A filter over a hub's list: on its row, or (a mouse, which can't push the row) behind More. */
 export async function pickFilter(app: App, group: string, label: string) {

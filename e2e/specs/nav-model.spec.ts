@@ -211,7 +211,8 @@ test.describe('navigation model', () => {
     await expect(paneWith(app, /Marta C/)).toHaveCount(1);
     await app.page.getByRole('tab', { name: new RegExp(`^${app.t('Subs')}`) }).filter({ visible: true }).first().click();
     await app.settle();
-    await expect(paneWith(app, /Marta C/)).toHaveCount(0);
+    // Their page is gone; on the right is what the tab itself shows (who covers what).
+    await expect(app.page.locator('.bw-member-detail').filter({ visible: true })).toHaveCount(0);
   });
 
   test('1: a song picked after a setlist replaces it on the right', async ({ app }) => {

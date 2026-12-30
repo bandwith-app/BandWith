@@ -333,9 +333,12 @@ describe('two columns: an item is always there beside the list (owner, Dec 27)',
     expect(await screen.findByRole('region', { name: /Snare/ })).toBeTruthy();
     await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
     cleanup();
+    rail.on = true;
     svc.list.mockResolvedValue({ data: [], error: null });
     renderGear();
+    // Said once, beside the list.
     await screen.findByText('What do you take to a gig?');
+    expect(document.querySelector('.bw-hub-detail-slot [data-start-page]')).toBeTruthy();
     expect(document.querySelector('[data-bw-beside]')).toBeNull();
   });
   it('Add gear is outlined beside an open item, and the one main button when there is nothing', async () => {

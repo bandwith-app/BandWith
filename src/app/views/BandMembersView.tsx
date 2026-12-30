@@ -178,7 +178,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [detailId, setDetailId] = useState<string | null>(null);
   const hubShell = useHubShell();
   /** Two columns: somebody's page is always beside the list (restingPane.ts), and Back leaves Members. */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
   useSystemBack(!!detailId && !beside, () => runGuarded(() => setDetailId(null)));
