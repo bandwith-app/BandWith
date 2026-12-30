@@ -9,6 +9,10 @@ const BAND = 'Hudson Street Band';
 const BAND_ID = 'e2e00000-0000-4000-8000-0000000a1349';
 const TOKEN = 'e2e00000-0000-4000-8000-0000000c1349';
 
+/** Pictures, only when asked for. */
+const shot = async (app: App, name: string) => {
+  if (process.env.POINT_SHOTS) await app.page.screenshot({ path: `${process.env.POINT_SHOTS}/${name}-${test.info().project.name}.png` });
+};
 const button = (app: App, source: string, vars?: Record<string, string | number>) =>
   app.page.getByRole('button', { name: app.t(source, vars), exact: true }).filter({ visible: true }).first();
 const words = (app: App, source: string, vars?: Record<string, string | number>) => app.page.getByText(app.t(source, vars)).filter({ visible: true }).first();
@@ -66,6 +70,8 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
   });
   // Whoever asked is on Home at once: who, what they play, one tap.
   await expect(app.page.getByRole('heading', { name: app.t('{name} wants to join {band}', { name: 'Ana Ruiz', band: 'Velvet Static' }) })).toBeVisible();
+  await app.settle();
+  await shot(app, 'band-link-request');
   await button(app, 'Approve').click();
   await expect.poll(async () => (await app.readDb()).band_members.find((m) => m.user_id === 'ana-349')?.role).toBe('member');
 
@@ -73,6 +79,7 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
   await button(app, 'Invite the band').click();
   await expect(app.page.getByTestId('band-link-url')).toBeVisible();
   await app.check('the band link');
+  await shot(app, 'band-link-sheet');
   await button(app, 'Share').click();
   await expect(words(app, 'You get a notification when someone asks to join.')).toBeVisible();
   const [text] = await app.page.evaluate(() => (window as unknown as { __shared: string[] }).__shared);
@@ -88,6 +95,7 @@ test('349: an admin shares one link, makes a new one, turns it off, and lets in 
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Turn off the link')}`) }).click();
   await button(app, 'Turn off').click();
   await expect(words(app, 'The link is off')).toBeVisible();
+  await shot(app, 'band-link-off');
   expect(await live()).toBeUndefined();
 });
 
@@ -96,6 +104,7 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
   await app.page.goto(`/invite?invite=${TOKEN}`);
   await expect(app.page.getByRole('heading', { name: BAND })).toBeVisible({ timeout: 30_000 });
   await app.check('the link, opened');
+  await shot(app, 'band-link-opened');
   await button(app, 'Join').click();
   await app.page.getByPlaceholder('you@email.com').fill('ana.ruiz@example.com');
   await app.page.getByPlaceholder(app.t('Password'), { exact: true }).fill('correct horse battery');
@@ -104,9 +113,11 @@ test('349: whoever taps it signs up with any email, says who they are, waits, an
   await app.page.getByPlaceholder(app.t('Your name')).fill('Ana Ruiz', { timeout: 30_000 });
   await button(app, 'Bass').click();
   await app.check('name and instrument');
+  await shot(app, 'band-link-name');
   await app.page.getByRole('button', { name: `${app.t('Send')}: ${app.t('Your request to {band}', { band: BAND })}` }).click();
   await expect(words(app, 'Waiting for an admin')).toBeVisible();
   await app.check('waiting');
+  await shot(app, 'band-link-waiting');
   const db = await app.readDb();
   expect(db.band_join_requests).toMatchObject([{ user_id: DEMO_USER_ID, status: 'pending', band_id: BAND_ID }]);
   expect(db.profiles.find((p) => p.id === DEMO_USER_ID)).toMatchObject({ full_name: 'Ana Ruiz', instrument: 'bass' });
@@ -128,6 +139,7 @@ test('349: turned down it says so and never asks again; a link turned off says w
   await app.page.goto(`/?invite=${TOKEN}`);
   await expect(app.page.getByRole('heading', { name: app.t('This link no longer works') })).toBeVisible({ timeout: 30_000 });
   await expect(button(app, 'Join')).toBeHidden();
+  await shot(app, 'band-link-dead');
 
   await newcomer(app);
   await app.page.goto(`/invite?invite=${TOKEN}`);

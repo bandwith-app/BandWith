@@ -8,7 +8,7 @@ vi.mock('@/lib/services/bandLink', async (orig) => ({ ...(await orig<object>()),
 vi.mock('@/lib/services/invitations', async (orig) => ({ ...(await orig<object>()), previewInvitation: m.preview }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'ana', email: 'ana@example.com' }, profile: { full_name: 'Ana Ruiz', instrument: 'bass' } }) }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ refreshBands: vi.fn(async () => {}), selectBand: m.select }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ refreshBands: vi.fn(async () => {}), selectBand: m.select }), useOptionalBand: () => undefined }));
 
 import InviteLinkNotice from '../InviteLinkNotice';
 
