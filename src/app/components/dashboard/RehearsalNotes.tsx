@@ -630,7 +630,7 @@ const RejectedNotesList: React.FC<{ notes: RejectedNote[]; onRemove: (id: string
                 >
                   {copied === n.id ? t('Copied') : t('Copy')}
                 </button>
-                <button type="button" className={pill} aria-label={t('Remove note: {note}', { note: short })} onClick={() => onRemove(n.id)}>
+                <button type="button" className={pill} aria-label={t('Remove note: {note}', { note: short })} onClick={() => { const gone = () => onRemove(n.id); if (!lockGate(gone)) gone(); }}>
                   {t('Remove')}
                 </button>
               </span>

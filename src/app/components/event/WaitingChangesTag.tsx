@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useWaitingChanges } from '@/app/hooks/useLiveOutbox';
+import { lockGate, useLiveLocked } from '@/lib/liveLock';
 import { useOnline } from '@/app/components/event/useLivePack';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -84,6 +85,15 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
   const online = useOnline();
   const refused = useLiveRefused(userId);
   const [open, setOpen] = useState(false);
+  // It can show notes and fees, and changes what the band has: locked in Live it asks first, and an open one goes.
+  const locked = useLiveLocked();
+  useEffect(() => {
+    if (locked) setOpen(false);
+  }, [locked]);
+  const ask = () => {
+    const show = () => setOpen(true);
+    if (!lockGate(show)) show();
+  };
   // Case 256: each button says what it did. `undo`: the last one removed, to put back.
   const [said, setSaid] = useState<{ rid: string; text: string } | null>(null);
   const [undo, setUndo] = useState<{ item: RefusedLiveOp; index: number } | null>(null);
@@ -97,7 +107,10 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     return () => clearTimeout(timer);
   }, [undo]);
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => {
+      const up = () => setOpen(true);
+      if (!lockGate(up)) up();
+    };
     window.addEventListener(OPEN_NOT_SAVED_EVENT, show);
     return () => window.removeEventListener(OPEN_NOT_SAVED_EVENT, show);
   }, []);
@@ -211,7 +224,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
       {refused.length > 0 && (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={ask}
           className={cn(pill, 'relative border-destructive/70 after:absolute after:-inset-y-2.5 after:inset-x-0 after:content-[\'\']', stage ? 'text-white' : 'text-foreground', n > 0 ? '' : className)}
         >
           <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0 bg-destructive" />
@@ -220,7 +233,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           </span>
         </button>
       )}
-      <BwSheet open={open} onClose={() => setOpen(false)} overline={t('Offline & sync')} title={t('Not saved')} closeLabel={t('Close')} zIndex={200}>
+      <BwSheet open={open && !locked} onClose={() => setOpen(false)} overline={t('Offline & sync')} title={t('Not saved')} closeLabel={t('Close')} zIndex={200}>
         <div className="flex flex-col gap-4">
           {refused.length > 0 && (
             <p className="bw-body-sm text-sheet-foreground/80">{t('These changes couldn’t be saved. Copy what you need, then remove them.')}</p>

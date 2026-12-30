@@ -17,6 +17,9 @@ vi.mock('../livePackFiles', () => ({ packFilesAvailable: () => st.native, openPa
 vi.mock('../pages/store', () => ({ keptScore: async () => st.copy }));
 vi.mock('../nativeFiles', () => ({ openFile: async (_: Blob, name: string) => (st.shown.push(name), 'opened') }));
 
+const lock = vi.hoisted(() => ({ on: false }));
+vi.mock('../liveLock', () => ({ lockGate: () => lock.on }));
+
 import { openBandChart } from '../bandChartOpen';
 
 const song = { id: 'song1', chart_url: 'sb://song-files/b1/chart/x-paper-boats.pdf' };
@@ -59,5 +62,18 @@ describe('Open chart (D-21)', () => {
     Object.assign(st, { online: false, native, copy: new Blob(['%PDF']) });
     expect(await openBandChart('u1', { id: 'song1', chart_url: 'sb://band-files/b1/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-real-book.pdf' })).toBe('opened');
     expect(st.shown).toEqual(['real-book.pdf']);
+  });
+});
+
+describe('locked in Live', () => {
+  it('no file leaves the app, the copy on this device neither', async () => {
+    lock.on = true;
+    st.online = false;
+    st.kept = { id: 'chart-song1', local: { path: 'p', directory: 'd' } };
+    st.copy = new Blob(['x']);
+    keptAsked.length = 0;
+    await openBandChart('u1', song);
+    expect([keptAsked.length, st.shown.length, st.onlineAsked]).toEqual([0, 0, 0]);
+    lock.on = false;
   });
 });

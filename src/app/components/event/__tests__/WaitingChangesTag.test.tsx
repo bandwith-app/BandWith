@@ -1,7 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
 import { WaitingChangesTag } from '../WaitingChangesTag';
+import { OPEN_NOT_SAVED_EVENT } from '../WaitingChangesTag';
 import { flushLiveOutbox, keepRefused, queueLiveOp, readRefusedLiveOps, type LiveOutboxApi } from '@/lib/liveOutbox';
+
+const lock = vi.hoisted(() => ({ on: false, after: null as null | (() => void), tell: () => {}, subs: new Set<() => void>() }));
+vi.mock('@/lib/liveLock', async (orig) => {
+  const React = await import('react');
+  return {
+    ...(await orig<object>()),
+    lockGate: (then?: () => void) => (lock.on ? ((lock.after = then ?? null), true) : false),
+    useLiveLocked: () => React.useSyncExternalStore((l) => (lock.subs.add(l), () => void lock.subs.delete(l)), () => lock.on),
+  };
+});
+const setLocked = (on: boolean) => act(() => ((lock.on = on), lock.subs.forEach((l) => l())));
 
 const note = (id: string, body = 'capo 2') => ({ kind: 'note' as const, id, songId: 's1', anchor: { type: 'song' as const }, body, isNew: true });
 
@@ -100,5 +112,39 @@ describe('a change that was not saved', () => {
       expect(cls, name).toContain('relative');
       expect(cls, name).toMatch(/after:-inset(-y)?-1\.5(\s|$)/);
     }
+  });
+});
+
+describe('the changes not saved, locked in Live', () => {
+  afterEach(() => void (lock.on = false));
+  const refused = async () => {
+    render(<WaitingChangesTag userId="u-1" />);
+    queueLiveOp('u-1', note('n1', 'Fee is 300'));
+    await act(async () => {
+      await flushLiveOutbox('u-1', { note: async () => ({ error: { message: 'Forbidden', code: '42501' } }) } as unknown as LiveOutboxApi);
+    });
+  };
+
+  it('the list asks for the unlock, by the tag or from elsewhere, and then opens', async () => {
+    await refused();
+    setLocked(true);
+    fireEvent.click(screen.getByRole('button', { name: /wasn’t saved/ }));
+    act(() => void window.dispatchEvent(new CustomEvent(OPEN_NOT_SAVED_EVENT)));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.body.textContent).not.toContain('Fee is 300');
+    setLocked(false);
+    act(() => lock.after!());
+    expect(screen.getByRole('dialog')).toHaveTextContent('Fee is 300');
+  });
+
+  it('a list already open goes when the lock comes, and stays closed after it', async () => {
+    await refused();
+    fireEvent.click(screen.getByRole('button', { name: /wasn’t saved/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    setLocked(true);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 600))));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    setLocked(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
