@@ -9318,6 +9318,7 @@ const dict: Dictionary = {
   "Prepare the rider": "Prepara il rider",
   "See what the venue asks": "Vedi cosa chiede il locale",
   "Next to do": "Da fare adesso",
+  "Not saved yet. We start from who plays: check it and save it.": "Non ancora salvato. Partiamo da chi suona: controllalo e salvalo.",
   "No rider yet. We start from who plays: check it and send it.": "Ancora nessun rider. Partiamo da chi suona: controllalo e invialo.",
   "The rider is ready. The venue hasn’t got it yet.": "Il rider è pronto. Il locale non ce l’ha ancora.",
   "Couldn’t load the riders": "Impossibile caricare i rider",
