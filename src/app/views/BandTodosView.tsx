@@ -66,7 +66,7 @@ const TodoPane: React.FC<{ /** Taken off the band's list since it was opened: it
   const days = due ? daysTo(due, today) : null;
   const gig = [todo.event.title || t('Untitled'), todo.day ? shortDay(todo.day) : null].filter(Boolean).join(' · ');
   const calledOff = ['cancelled', 'canceled'].includes(String(todo.event.status || '').toLowerCase());
-  const facts = removed ? t('This to-do was removed.') : calledOff ? t('Canceled') : [todo.required ? t('Required') : null, todo.is_completed ? t('Done') : dueWords(todo, today, t)].filter(Boolean).join(' · ');
+  const facts = removed ? t('This to-do was removed.') : calledOff ? t('Canceled') : [todo.required ? t('Required') : null, todo.is_completed ? t('Done', { context: 'todo' }) : dueWords(todo, today, t)].filter(Boolean).join(' · ');
   const change = canEdit ? onOpen : undefined;
   return (
     <BesidePane
@@ -333,14 +333,14 @@ export const BandTodosView: React.FC<{
           </>
         )}
         {groups.done.length > 0 && (
-          <section className="flex flex-col gap-3" aria-label={t('Done')}>
+          <section className="flex flex-col gap-3" aria-label={t('Done', { context: 'todos' })}>
             <button
               type="button"
               aria-expanded={showDone}
               onClick={() => setShowDone((v) => !v)}
               className="min-h-11 flex items-center gap-2 text-left bw-label-md text-foreground"
             >
-              <span className="flex-1">{t('Done')}</span>
+              <span className="flex-1">{t('Done', { context: 'todos' })}</span>
               <span className="bw-label-sm text-muted-foreground">{groups.done.length}</span>
               <ChevronDown aria-hidden className={cn('w-5 h-5 transition-transform motion-reduce:transition-none', showDone && 'rotate-180')} />
             </button>

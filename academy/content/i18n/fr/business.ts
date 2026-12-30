@@ -670,6 +670,10 @@ const business: AreaText = {
         },
         { type: "p", text: "Les devis figurent aussi dans le calendrier comme événements provisoires. Utilise-y le filtre **Devis**." },
         { type: "p", text: "Un devis ouvert montre la date, le client, son état et le total, puis où en est le client ([[client-confirmation]]), **Prix** avec les lignes, le sous-total, la remise, les taxes et l’acompte, et **Client et événement**. La prochaine étape est le grand bouton en bas ; le reste est sous **Options**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "La liste reste à gauche et le devis que tu touches s’ouvre à droite. Tant que tu n’en as touché aucun, **Nouveau devis** s’y trouve." }],
+        },
       ],
     },
     {
@@ -715,7 +719,7 @@ const business: AreaText = {
           items: [
             "**Rechercher des documents** par titre, client ou événement.",
             "Les onglets **Tout**, **Contrats** et **Fiches techniques**, chacun avec son compteur.",
-            "Les documents sont en trois groupes : **À toi** (à finir ou à envoyer), **En attente du client** et **OK**.",
+            "Les documents sont en trois groupes : **À toi** (à finir ou à envoyer), **En attente du client** et **Terminés**.",
             "Une carte par document dit en toutes lettres où il en est, avec le client, la date de l’événement et le concert lié. Ouvre-la pour les dates d’envoi, de consultation et de signature, ce qu’il faut faire ensuite, le document et un bouton lime pour cette étape ; **⋯** a ses actions.",
             "**Nouveau contrat** en bas ; dans l’onglet Fiches techniques, il devient **Nouvelle fiche technique**.",
           ],
@@ -732,7 +736,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, la liste avec les trois totaux à la fin et, en bas, **Nouveau contrat** (**Nouvelle fiche technique** dans l’onglet des fiches). Un document est toujours ouvert à côté de la liste, d’abord celui qui t’attend, et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Nouveau contrat** à côté. Le document que tu touches s’ouvre sur la page de droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Nouveau contrat** à côté. Un document est ouvert sur la page de droite dès le départ, le premier qui a besoin de toi ; touche une ligne pour en changer." },
             { devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." },
           ],
         },
@@ -1291,7 +1295,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Une liste de tâches est un ensemble de tâches qui porte un nom, écrit une fois et utilisé souvent : ce qu’il faut faire, qui s’en charge et quand, en comptant depuis le jour de l’événement. Utiliser une liste sur un concert, une répétition ou un devis copie ses tâches sur cet événement, avec de vraies dates. Elles appartiennent ensuite à l’événement : les modifier là ne change pas la liste." },
-        { type: "p", text: "Ouvre **Listes de tâches** depuis Accueil > **Outils du groupe** > **Tâches** > **Listes de tâches**, ou depuis la page **Groupe** > **Tâches**." },
+        { type: "p", text: "Dans la page **Groupe**, touche **Tâches**, ou sur l’accueil **Outils du groupe** > **Tâches**. **Listes de tâches** est la ligne sous **Listes prêtes**." },
         {
           type: "list",
           items: [
@@ -1308,6 +1312,12 @@ const business: AreaText = {
             { role: "admin", text: "Crée, modifie, duplique, supprime et utilise les listes, et écrit les tâches des événements." },
             { role: "member", text: "Ouvre les listes de tâches depuis la page **Groupe**, sous **Tâches**, et les consulte, sans **+** ni **⋯** : une ligne dans la liste indique que ce sont les admins qui ajoutent les listes aux concerts. Sur les événements, il coche les tâches." },
             { role: "deputy", text: "Pas de listes de tâches." },
+          ],
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Les listes restent à gauche. Pour les admins, la droite commence par **Nouvelle liste**, et la liste que tu modifies s’ouvre là." },
           ],
         },
         { type: "note", tone: "tip", text: "Les listes types sont écrites en anglais et affichées dans la langue de ton app tant que tu ne les modifies pas." },
@@ -1404,6 +1414,17 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tout le monde sur l’événement voit les mêmes tâches, et les coches se mettent à jour pour tous. Les tâches ouvertes comptent dans la préparation du concert, et dans la page **Groupe** la ligne **Tâches** dit combien arrivent à échéance cette semaine ou sont en retard." },
+        {
+          type: "list",
+          title: "Toutes les tâches du groupe au même endroit",
+          items: [
+            "Dans la page **Groupe**, touche **Tâches** : d’abord **Les tiennes**, puis **Le reste du groupe**, puis **Faites**, replié.",
+            "La case à gauche d’une ligne la coche d’un seul geste, avec **Annuler**.",
+            "Touche le texte pour ouvrir la page de la tâche : **Pour** (son concert ou sa répétition ; touche pour l’ouvrir), **Qui**, **Échéance** et **Marquer comme fait**, ou **Rouvrir** quand elle est faite.",
+            "Les admins la modifient avec le crayon en haut, qui ouvre le concert à cette tâche, et en écrivent une nouvelle avec **Ajouter une tâche**.",
+            "**Listes de tâches** se trouve sous **Listes prêtes** ([[todo-and-task-templates]]).",
+          ],
+        },
         { type: "p", text: "La personne à qui tu confies une tâche reçoit une notification, et la trouve sur l’accueil sous **À toi** ([[home-screen]]). Plusieurs tâches confiées en quelques minutes arrivent en une seule : « 3 tâches pour toi ». T’en confier une à toi n’envoie rien. Sur un devis, les membres sont prévenus une fois qu’il est confirmé." },
         { type: "p", text: "Sans réseau, une tâche indique **En attente de connexion** et part toute seule quand le réseau revient. Si elle n’a pas pu être enregistrée, elle reste sur la page, avec **Réessayer**." },
         {
@@ -1412,6 +1433,10 @@ const business: AreaText = {
             { role: "admin", text: "Ajoute, modifie, retire et coche les tâches." },
             { role: "member", text: "Coche les tâches. Le champ et les flèches ne sont là que pour les admins." },
           ],
+        },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Dans la page **Tâches**, la liste reste à gauche et une tâche est ouverte à droite, au départ la première des tiennes." }],
         },
       ],
     },

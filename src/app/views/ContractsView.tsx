@@ -456,6 +456,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const shownId = restingId ?? viewingId;
   const viewingContract = contracts.find((c) => c.id === shownId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
+  /** The row marked as open: what stands beside the list, none while a new one is started there. */
+  const litId = showCreateModal ? editingId : picking || preparing ? null : shownId;
 
   /** The gig of the document in front, as it is now. */
   const inFrontOf = sendingContract ?? (showCreateModal ? null : viewingContract);
@@ -1903,7 +1905,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           {PLACES.map((place) => {
             const docs = filteredContracts.filter((c) => placeOf(c) === place);
             if (!docs.length) return null;
-            const name = place === 'turn' ? t('Your turn') : place === 'waiting' ? t('Waiting for the client') : t('Done');
+            const name = place === 'turn' ? t('Your turn') : place === 'waiting' ? t('Waiting for the client') : t('Done', { context: 'docs' });
             // A long tail of done ones waits folded, unless it is all there is or it is being looked for.
             const folds = place === 'done' && !q && docs.length > 3 && docs.length < filteredContracts.length;
             const shown = !folds || doneShown;
@@ -1936,7 +1938,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 .join(' · ');
               const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
-              const open = !!hubShell && shownId === contract.id;
+              const open = !!hubShell && litId === contract.id;
               const next = place === 'done' ? null : nextStep(timed(contract), now);
               const step =
                 next === 'send'

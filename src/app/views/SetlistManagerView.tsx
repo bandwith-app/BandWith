@@ -2319,6 +2319,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   });
   useRestingTouch(!!restingSong, () => setOpenSongId(restingSong));
   const shownSongId = restingSong ?? openSongId;
+  /** The suggestions, or a song being added, stand beside the list: no row of it is the one open. */
+  const besideTaken = beside && (!!suggestionsScreen || (addOnPage && showAddSong));
   // Closed from elsewhere (the Repertoire asked for again), it stays beside the list but not as it was left: not its
   // editor, nor playing on the whole window over the list.
   const lastOpen = useRef<string | null>(null);
@@ -2492,6 +2494,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
     const hasChart = !!song.chart_url;
     const open = shownSongId === song.id;
+    const lit = open && !besideTaken;
     return (
       <motion.li
         key={song.id}
@@ -2507,31 +2510,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <button
             type="button"
             onClick={() => openSongRow(song, open)}
-            aria-current={open ? 'true' : undefined}
+            aria-current={lit ? 'true' : undefined}
             data-testid="rep-song-row"
             data-hub-row
             data-repertoire-row={rowState(song.id) ?? ''}
-            className={songRow(open)}
+            className={songRow(lit)}
           >
             {/* In portrait the key, the tempo and the status have their own columns. */}
             <SongWords
-              on={open}
+              on={lit}
               title={song.title}
               artist={song.artist}
               where={mine && <SongStateLine links={linksOf(song.id)} song={song} songKey={hubShell === 'top' ? null : song.key} />}
               {...(hubShell === 'top' ? {} : { songKey: song.key, bpm: mine ? null : song.bpm, state: notReady(song.status) })}
             >
-              <RowState state={rowState(song.id)} on={open} />
+              <RowState state={rowState(song.id)} on={lit} />
             </SongWords>
             {hubShell === 'top' && (
               <>
                 <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag {...farFrom(song.key, mine ? mainLink(linksOf(song.id), song)?.link.song?.key : null)} /> : '—'}</span>
                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
-                <span data-rep-state className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
+                <span data-rep-state className={cn('w-24 shrink-0 text-right bw-label-xs', lit ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
               </>
             )}
             {(hubShell === 'top' || !!song.duration_seconds) && <span className={cn('bw-label-md shrink-0', hubShell === 'top' && 'w-14 text-right')}>{song.duration_seconds ? formatClock(song.duration_seconds) : '—'}</span>}
-            {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+            {lit ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
           </button>
         ) : (
           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
@@ -2598,7 +2601,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {!hubShell && suggestionsRow}
 
         {all ? (
-          <AllBandsList places={places} view={viewMode} query={searchQuery} onClear={() => setSearchQuery('')} openId={viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
+          <AllBandsList places={places} view={viewMode} query={searchQuery} onClear={() => setSearchQuery('')} openId={besideTaken ? null : viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
         ) : mine && places.failed ? (
           <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={places.retry} />
         ) : loading ? (
@@ -2711,15 +2714,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               }))
                       }
                       data-hub-row
-                      aria-current={hubShell && setlist.id === editingSetlistId ? 'true' : undefined}
+                      aria-current={hubShell && !besideTaken && setlist.id === editingSetlistId ? 'true' : undefined}
                       className={cn(
                         'w-full flex items-center gap-3 p-4 rounded-[24px] text-left active:scale-[0.99] transition-transform',
-                        hubShell && setlist.id === editingSetlistId ? 'bw-row-open' : 'bg-card text-card-foreground',
+                        hubShell && !besideTaken && setlist.id === editingSetlistId ? 'bw-row-open' : 'bg-card text-card-foreground',
                       )}
                     >
                       {/* Beside a page the column is narrow: the room goes to the names. */}
                       {!beside && (
-                        <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-current/15' : 'bg-foreground/[0.08]')}>
+                        <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && !besideTaken && setlist.id === editingSetlistId ? 'bg-current/15' : 'bg-foreground/[0.08]')}>
                           <ListMusic className="w-5 h-5" />
                         </span>
                       )}
@@ -2728,7 +2731,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         <span className="bw-label-sm text-muted-foreground">{setlistLine(setlistShown(setlist, songsById), t)}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
-                      {hubShell && setlist.id === editingSetlistId
+                      {hubShell && !besideTaken && setlist.id === editingSetlistId
                         ? <Check className="w-5 h-5 shrink-0" aria-hidden />
                         : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
                     </button>

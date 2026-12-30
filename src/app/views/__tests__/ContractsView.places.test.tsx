@@ -94,6 +94,17 @@ describe('two columns: the paper whose turn it is stands beside the list (owner,
     await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
   });
 
+  it('a new contract for a gig stands there: no other paper is marked as the open one; a paper tapped is', async () => {
+    docs = [sent, doc('d', 'Rooftop agreement', {})];
+    shell.now = 'rail';
+    render(<ContractsView onBack={() => {}} bandId="b-1" prefill={{ eventId: null, eventName: 'Pier Party', clientName: 'Emma Parker', clientEmail: '', eventDate: '2026-11-21' }} />);
+    await screen.findByTestId('contract-form');
+    await screen.findByRole('heading', { level: 3, name: 'Gala agreement' });
+    expect(document.querySelector('.bw-hub-list [aria-current="true"]')).toBeNull();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Gala agreement' }));
+    await waitFor(() => expect(document.querySelector('.bw-hub-list [aria-current="true"]')?.textContent).toContain('Gala agreement'));
+  });
+
   it('no paper yet: nothing beside its next step', async () => {
     draw([]);
     expect(await screen.findByText('No documents yet')).toBeTruthy();

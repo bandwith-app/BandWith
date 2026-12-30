@@ -723,7 +723,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá o botão de baixo leva os admins ao próximo a resolver, com o nome dele em cima: **Preparar**, **Compartilhar link** ou **Ver a resposta**." },
+        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**. Para os admins, o próximo a resolver é o cartão no topo, com o mapa de palco, e o botão de baixo, sob o nome do show, faz o próximo passo: **Preparar**, **Compartilhar link** ou **Ver a resposta**. Os outros shows são linhas: toque em uma para abrir o rider." },
         { type: "p", text: "Um show novo começa pelo rider da banda, quando a banda tem um ([[band-rider]]); um show solo começa pelo equipamento do músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]. Um desenho novo feito da formação põe cada um no lugar de sempre, com ícone e nome, e um monitor de chão logo à frente de cada músico, menos de quem usa in-ear nas mixagens de monitor da banda. Um músico que você adiciona traz um, e o leva quando é removido." },
         {
           type: "steps",
@@ -771,6 +771,7 @@ const gigs: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Rider e palco é uma aba própria no show, organizada como um quadro. Na tela de criação, dá para prepará-lo antes de o show ser criado." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Na página **Riders e palco** cada show é uma linha à esquerda, e o que você escolhe fica à direita com o mapa de palco e o botão." },
           ],
         },
         { type: "note", tone: "tip", text: "Sem sinal, o rider e o mapa de palco já abertos continuam legíveis, e os admins ainda podem mudá-los: **Salvo neste dispositivo, enviado quando você voltar a ficar online.** Se outro admin mudou o mesmo palco nesse meio-tempo, abra e escolha o que manter. Compartilhe o rider depois que suas mudanças forem enviadas." },
@@ -1041,7 +1042,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Preparar (admins)",
           items: [
-            "Na página **Banda**, toque em **Riders e palco**, depois em **Rider da banda** em **Para todo show**. (Também está em **Preços e orçamentos** › **Viagem e som**: **ABRIR RIDER DA BANDA**.)",
+            "Na página **Banda**, toque em **Riders e palco**, depois em **Rider da banda** em **Para todo show**. (Também está em **Preços e orçamentos** › **Viagem e som**: **ABRIR RIDER DA BANDA**.) Com duas colunas, toque em **Abrir** à direita.",
             "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
             "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, montagem. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
           ],
@@ -1407,7 +1408,7 @@ const gigs: AreaText = {
             "Toque na linha para abrir o show: quando, onde, **Seu cachê**, quem mais toca e a setlist.",
             "Se você já tem algo nesse dia, o app avisa antes de você responder.",
             "Perguntaram de novo porque o show mudou? A página mostra como era antes de você responder (**Antes era …**).",
-            "Acima da resposta, toque em **Qual a distância?** e escreva de onde você sai: a partir daí, cada show que espera sua resposta mostra tempo e distância, de carro e sem trânsito. O endereço fica salvo só no seu dispositivo e a banda não vê; para calcular o trajeto, ele vai para o Google ou o OpenStreetMap.",
+            "Abaixo do local, toque em **Qual a distância?** e escreva de onde você sai: a partir daí, cada show que espera sua resposta mostra tempo e distância, de carro e sem trânsito. O endereço fica salvo só no seu dispositivo e a banda não vê; para calcular o trajeto, ele vai para o Google ou o OpenStreetMap.",
             "Na barra de baixo, **Você topa?**, toque em **Estou dentro** ou **Não posso**.",
           ],
         },
@@ -1655,8 +1656,8 @@ const gigs: AreaText = {
           items: [
             "Em **Calendário**, toque em **Arquivo de eventos passados** no final.",
             "Veja os números no alto: **Recebido em {year}**, **Ainda a receber** e **Tocados em {year}**.",
-            "Filtre com **Tudo**, **Pago** ou **Não pago**.",
-            "Toque num evento para abri-lo.",
+            "Filtre com **Tudo**, **Pago pelo cliente** ou **Não pago pelo cliente**. Os membros veem **Recebido** e **Ainda não recebido** no lugar.",
+            "Toque num evento para abri-lo. Um ensaio semanal, ou qualquer data que se repete, é uma linha só: toque nela para ver as noites.",
           ],
         },
         { type: "p", text: "Os eventos ficam agrupados por mês, do mais recente ao mais antigo. Cada linha mostra a data, o título, o lugar e um status: nos shows, **Pago pelo cliente** ou **Não pago pelo cliente** (admins) e **Recebido** ou **A receber** (membros); **Ensaio**, **Orçamento** ou **Rascunho** para o resto. Os filtros acima da lista usam as mesmas palavras; para os membros, **Ainda não recebido** reúne o que é devido e o que foi enviado." },
@@ -1669,6 +1670,10 @@ const gigs: AreaText = {
         },
         { type: "p", text: "Um show salvo em outra moeda que não a da banda nunca entra nesses números: uma linha abaixo mostra o que entrou e o que ainda falta receber em cada outra moeda." },
         { type: "p", text: "Um show vira passado quando o dia dele acaba ou, depois da meia-noite, quando ele termina de fato: até lá está na tela Início, na lista do Calendário e na página dele, não aqui. Um show sem cachê nunca diz **Não pago pelo cliente**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "A lista fica à esquerda. À direita, no início, está a sua última data passada, com **Abrir**; toque numa linha para ver aquele evento ali." }],
+        },
       ],
     },
     {

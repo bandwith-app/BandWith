@@ -634,20 +634,20 @@ const together: AreaText = {
           type: "list",
           items: [
             "Filtre com **TUDO**, **DIRETOS**, **BANDAS** ou **EVENTOS**. Cada filtro mostra o próprio número de não lidas.",
-            "As conversas com mensagens não lidas vêm primeiro. Uma linha mostra o nome (“ · Banda” para a conversa da banda), o horário, a última mensagem e o número de não lidas ou os tiques da sua última mensagem.",
+            "As conversas com mensagens não lidas vêm primeiro. Uma linha mostra o nome, o horário, a última mensagem e o número de não lidas ou os tiques da sua última mensagem. Embaixo, do que trata a conversa: **Banda**, ou o tipo e o dia do evento.",
             "Cada banda em que você está tem a conversa da banda na lista desde o início, mesmo antes de alguém escrever (“Diga olá à banda”): toque nela para abrir.",
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
             "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em uma mensagem para abrir a conversa nessa mensagem, destacada, mesmo que esteja bem para trás. Toque em **Limpar busca** para voltar. Se não há nenhum resultado, a página avisa, e **Limpar** esvazia a busca.",
             "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
-            "Comece uma nova conversa com o botão de lápis (**Nova conversa**) no alto ([[start-a-chat]]).",
+            "Comece uma nova conversa com **Nova conversa** no alto ([[start-a-chat]]). Se ainda não há conversas, a própria página é **Comece uma conversa**.",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "A caixa de conversas com os filtros por tipo." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "A lista e a conversa aberta ficam lado a lado; a conversa aberta fica destacada na lista." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "A lista fica à esquerda e a conversa que você toca abre à direita, com a linha marcada. Até você tocar em uma, à direita está **Comece uma conversa**: **Uma pessoa da banda**, **A banda toda**, **O pessoal de um show** e **Nova conversa**." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Num celular de duas telas, o campo de busca fica na barra lateral." },
           ],
         },
@@ -670,7 +670,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Chat**, toque no botão de lápis (**Nova conversa**) no alto.",
+            "Em **Chat**, toque em **Nova conversa** no alto. Num tablet em paisagem, num computador ou num celular de duas telas aberto, sem conversa aberta, é o botão grande à direita.",
             "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
             "Busque uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
             "Toque na linha: a conversa se abre.",
@@ -795,12 +795,12 @@ const together: AreaText = {
           type: "devices",
           rows: [
             {
-              devices: ["tablet", "duoBook", "duoLand"],
+              devices: ["tablet", "web", "duoBook", "duoLand"],
               text: "Numa tela grande (1400 px de largura ou mais) ou num celular de duas telas aberto, um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento com a faixa do evento. Num tablet, o painel de contexto fica ao lado." },
+        { type: "shot", id: "shot-event-chat", caption: "Uma conversa de evento com a faixa do evento. Numa tela larga, o painel de contexto fica ao lado." },
         {
           type: "note",
           tone: "tip",

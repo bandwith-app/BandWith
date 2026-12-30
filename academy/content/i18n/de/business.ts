@@ -670,6 +670,10 @@ const business: AreaText = {
         },
         { type: "p", text: "Angebote stehen außerdem als vorläufige Termine im Kalender. Nutze dort den Filter **Angebot**." },
         { type: "p", text: "Ein geöffnetes Angebot zeigt Datum, Kunde, Status und Gesamtbetrag, dann, wo der Kunde steht ([[client-confirmation]]), **Preise** mit Positionen, Zwischensumme, Rabatt, Steuer und Anzahlung, und **Kunde und Event**. Der nächste Schritt ist der große Button unten; der Rest steht unter **Optionen**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Die Liste bleibt links, und das Angebot, das du antippst, öffnet sich rechts. Bis dahin steht dort **Neues Angebot**." }],
+        },
       ],
     },
     {
@@ -732,7 +736,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die Liste mit den drei Summen am Ende und unten **Neuer Vertrag** (**Neuer Rider** im Tab der Rider). Neben der Liste ist immer ein Dokument offen, zuerst das, das auf dich wartet, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
-            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und **Neuer Vertrag** daneben. Das Dokument, das du antippst, öffnet sich auf der rechten Seite." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und **Neuer Vertrag** daneben. Rechts ist von Anfang an ein Dokument offen, das erste, das dich braucht; tippe auf eine Zeile, um es zu wechseln." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die drei Summen in der oberen Hälfte." },
           ],
         },
@@ -1291,7 +1295,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Eine To-do-Liste ist eine Gruppe von Aufgaben mit einem Namen, einmal geschrieben und immer wieder verwendet: was zu tun ist, wer es macht und wann, gezählt vom Tag des Termins. Verwendest du eine Liste für einen Gig, eine Probe oder ein Angebot, werden ihre Aufgaben mit echten Daten in diesen Termin kopiert. Ab dann gehören sie zum Termin: Änderst du sie dort, bleibt die Liste, wie sie ist." },
-        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**." },
+        { type: "p", text: "Tippe auf der Seite **Band** auf **Aufgaben** oder auf Start auf **Band-Werkzeuge** > **Aufgaben**. **To-do-Listen** ist die Zeile unter **Fertige Listen**." },
         {
           type: "list",
           items: [
@@ -1308,6 +1312,12 @@ const business: AreaText = {
             { role: "admin", text: "Erstellt, ändert, dupliziert, löscht und verwendet Listen und schreibt die Aufgaben in Terminen." },
             { role: "member", text: "Öffnet die To-do-Listen auf der Seite **Band** unter **Aufgaben** und liest sie, ohne **+** oder **⋯**: Eine Zeile in der Liste sagt, dass Admins Listen zu Gigs hinzufügen. In Terminen hakt es Aufgaben ab." },
             { role: "deputy", text: "Keine To-do-Listen." },
+          ],
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Die Listen bleiben links. Für Admins steht rechts zu Beginn **Neue Liste**, und die Liste, die du änderst, öffnet sich dort." },
           ],
         },
         { type: "note", tone: "tip", text: "Startlisten sind auf Englisch geschrieben und werden in deiner App-Sprache angezeigt, bis du sie bearbeitest." },
@@ -1404,6 +1414,17 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Alle im Termin sehen dieselben Aufgaben, und die Häkchen werden für alle aktualisiert. Offene Aufgaben zählen zur Vorbereitung des Gigs, und auf der Seite **Band** sagt die Zeile **Aufgaben**, wie viele diese Woche fällig oder überfällig sind." },
+        {
+          type: "list",
+          title: "Alle Aufgaben der Band an einem Ort",
+          items: [
+            "Tippe auf der Seite **Band** auf **Aufgaben**: zuerst **Deine**, dann **Der Rest der Band**, dann **Erledigt**, eingeklappt.",
+            "Das Kästchen links in einer Zeile hakt sie mit einem Tippen ab, mit **Rückgängig**.",
+            "Ein Tippen auf den Text öffnet die Seite der Aufgabe: **Für** (ihr Gig oder ihre Probe; tippe darauf, um den Termin zu öffnen), **Wer**, **Fällig** und **Als erledigt markieren** oder, wenn sie erledigt ist, **Wieder öffnen**.",
+            "Admins ändern sie mit dem Stift oben, der den Gig bei dieser Aufgabe öffnet, und schreiben eine neue mit **Aufgabe hinzufügen**.",
+            "Die **To-do-Listen** stehen unter **Fertige Listen** ([[todo-and-task-templates]]).",
+          ],
+        },
         { type: "p", text: "Wer eine Aufgabe bekommt, wird benachrichtigt und findet sie auf Start unter **Du bist dran** ([[home-screen]]). Mehrere innerhalb weniger Minuten kommen als eine Mitteilung: „3 Aufgaben für dich“. Gibst du dir selbst eine, wird nichts gesendet. Bei einem Angebot erfahren Mitglieder davon, sobald es bestätigt ist." },
         { type: "p", text: "Ohne Netz steht bei einer Aufgabe **Warte auf Verbindung**, und sie wird von selbst gesendet, sobald du wieder Netz hast. Eine, die sich nicht speichern ließ, bleibt auf der Seite, mit **Erneut versuchen**." },
         {
@@ -1412,6 +1433,10 @@ const business: AreaText = {
             { role: "admin", text: "Fügt Aufgaben hinzu, ändert, entfernt und hakt sie ab." },
             { role: "member", text: "Hakt Aufgaben ab. Das Feld und die Pfeile gibt es nur für Admins." },
           ],
+        },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Auf der Seite **Aufgaben** bleibt die Liste links, und rechts ist eine Aufgabe offen, zu Beginn die erste von deinen." }],
         },
       ],
     },

@@ -52,6 +52,7 @@ import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
 import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
 import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
+import { closeSongSuggestions, openSongSuggestions } from '@/lib/services/songSuggestions';
 import { REPERTOIRE_LIST, openSongAt, takeSongTarget } from '@/lib/songEdit';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -123,6 +124,19 @@ it('no songs yet: nothing beside the page', async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   await screen.findByText('No songs in library');
   expect(beside()).toHaveLength(0);
+});
+
+it('a suggestion, or a song being added, beside the list: no song or setlist is marked as the open one', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  expect(marked()).toContain('Valerie');
+  act(() => openSongSuggestions({ bandId: 'band-1' }));
+  await waitFor(() => expect(marked()).toBe(''));
+  act(() => closeSongSuggestions());
+  await waitFor(() => expect(marked()).toContain('Valerie'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+  await screen.findByTestId('song-add-page');
+  await waitFor(() => expect(marked()).toBe(''));
 });
 
 it('Add song stays on top with what is typed, turned upright and flat again', async () => {

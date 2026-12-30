@@ -669,6 +669,10 @@ const business: AreaText = {
         },
         { type: "p", text: "Los presupuestos también están en el calendario como eventos provisionales. Usa allí el filtro **Presupuesto**." },
         { type: "p", text: "Un presupuesto abierto muestra la fecha, el cliente, su estado y el total, luego en qué punto está el cliente ([[client-confirmation]]), **Precios** con los conceptos, el subtotal, el descuento, los impuestos y el anticipo, y **Cliente y evento**. El siguiente paso es el botón grande del final; el resto está en **Opciones**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "La lista se queda a la izquierda y el presupuesto que tocas se abre a la derecha. Hasta que toques uno, ahí está **Nuevo presupuesto**." }],
+        },
       ],
     },
     {
@@ -729,7 +733,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, la lista con los tres totales al final y, al pie, **Nuevo contrato** (**Nuevo rider** en la pestaña de los riders). Junto a la lista siempre hay un documento abierto, primero el que te espera, y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Nuevo contrato** al lado. El documento que tocas se abre en la página derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Nuevo contrato** al lado. Hay un documento abierto en la página derecha desde el principio, el primero que te necesita; toca una fila para cambiarlo." },
             { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
           ],
         },
@@ -1282,7 +1286,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una lista de tareas es un conjunto de tareas con un nombre, escrito una vez y usado muchas: qué hay que hacer, quién lo hace y cuándo, contando desde el día del evento. Al usar una lista en un concierto, un ensayo o un presupuesto, sus tareas se copian en ese evento, con fechas reales. Desde entonces son del evento: cambiarlas allí no cambia la lista." },
-        { type: "p", text: "Abre **Listas de tareas** desde Inicio > **Herramientas de la banda** > **Tareas** > **Listas de tareas**, o desde la página **Banda** > **Tareas**." },
+        { type: "p", text: "En la página **Banda** toca **Tareas**, o en Inicio **Herramientas de la banda** > **Tareas**. **Listas de tareas** es la fila de **Listas preparadas**." },
         {
           type: "list",
           items: [
@@ -1299,6 +1303,12 @@ const business: AreaText = {
             { role: "admin", text: "Crea, cambia, duplica, elimina y usa listas, y escribe las tareas de los eventos." },
             { role: "member", text: "Abre las listas de tareas desde la página **Banda**, en **Tareas**, y las lee, sin **+** ni **⋯**: una línea en la lista dice que los admins añaden las listas a los conciertos. En los eventos marca tareas." },
             { role: "deputy", text: "Sin listas de tareas." },
+          ],
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Las listas se quedan a la izquierda. Para los admins, a la derecha está al principio **Nueva lista**, y la lista que cambias se abre ahí." },
           ],
         },
         { type: "note", tone: "tip", text: "Las listas iniciales están escritas en inglés y se muestran en el idioma de tu app hasta que las editas." },
@@ -1395,6 +1405,17 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Todos los del evento ven las mismas tareas, y las marcas se actualizan para todos. Las tareas abiertas cuentan en la preparación del concierto, y en la página **Banda** la fila **Tareas** dice cuántas vencen esta semana o van con retraso." },
+        {
+          type: "list",
+          title: "Todas las tareas de la banda en un sitio",
+          items: [
+            "En la página **Banda**, toca **Tareas**: primero **Tuyas**, luego **El resto de la banda** y luego **Hechas**, plegado.",
+            "La casilla a la izquierda de una fila la marca con un toque, con **Deshacer**.",
+            "Un toque en las palabras abre la página de la tarea: **Para** (su concierto o ensayo; toca para abrirlo), **Quién**, **Plazo** y **Marcar como hecho**, o **Reabrir** cuando ya está hecha.",
+            "Los admins la cambian con el lápiz de arriba, que abre el concierto en esa tarea, y escriben una nueva con **Añadir tarea**.",
+            "**Listas de tareas** está en **Listas preparadas** ([[todo-and-task-templates]]).",
+          ],
+        },
         { type: "p", text: "Quien recibe una tarea tiene una notificación, y la encuentra en Inicio en **Te toca** ([[home-screen]]). Si recibe varias en pocos minutos, llegan en una sola: «3 tareas para ti». Darte una a ti no envía nada. En un presupuesto, los miembros se enteran cuando se confirma." },
         { type: "p", text: "Sin conexión, una tarea dice **Esperando conexión** y se envía sola cuando vuelve la señal. Si no se pudo guardar, se queda en la página, con **Reintentar**." },
         {
@@ -1403,6 +1424,10 @@ const business: AreaText = {
             { role: "admin", text: "Añade, cambia, quita y marca tareas." },
             { role: "member", text: "Marca tareas. El campo y las flechas solo están para los admins." },
           ],
+        },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "En la página **Tareas** la lista se queda a la izquierda y hay una tarea abierta a la derecha, al principio la primera de las tuyas." }],
         },
       ],
     },

@@ -540,20 +540,20 @@ const together: AreaText = {
           type: "list",
           items: [
             "Filtra con **TODO**, **DIRECTOS**, **BANDAS** o **EVENTOS**. Cada filtro muestra su propio número de mensajes sin leer.",
-            "Los chats con mensajes sin leer van primero. Una fila muestra el nombre (« · Banda» para el chat de la banda), la hora, el último mensaje y el número de no leídos o los ticks de tu último mensaje.",
+            "Los chats con mensajes sin leer van primero. Una fila muestra el nombre, la hora, el último mensaje y el número de no leídos o los ticks de tu último mensaje. Debajo, de qué va el chat: **Banda**, o el tipo y el día del evento.",
             "Cada banda en la que estás tiene su chat de la banda en la lista desde el principio, incluso antes de que alguien escriba («Saluda a la banda»): tócalo para abrirlo.",
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
             "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca un mensaje para abrir su chat en ese mensaje, resaltado, aunque esté muy atrás. Toca **Borrar búsqueda** para volver. Si no hay ningún resultado, la página te lo dice y **Borrar** vacía la búsqueda.",
             "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
-            "Empieza un chat nuevo con el botón del lápiz (**Nuevo chat**) de arriba ([[start-a-chat]]).",
+            "Empieza un chat nuevo con **Nuevo chat**, arriba ([[start-a-chat]]). Si aún no hay chats, la página misma es **Empieza una conversación**.",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "La bandeja de chats con los filtros por tipo." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La lista y la conversación abierta están una al lado de la otra; el chat abierto aparece resaltado en la lista." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "La lista se queda a la izquierda y el chat que tocas se abre a la derecha, con su fila marcada. Hasta que toques uno, a la derecha está **Empieza una conversación**: **Alguien de la banda**, **Toda la banda**, **La gente de un concierto** y **Nuevo chat**." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "En un móvil de doble pantalla, el campo de búsqueda está en la barra lateral." },
           ],
         },
@@ -572,7 +572,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Chat**, toca el botón del lápiz (**Nuevo chat**) de arriba.",
+            "En **Chat**, toca **Nuevo chat**, arriba. En una tablet en horizontal, un ordenador o un móvil de doble pantalla abierto, sin ningún chat abierto, es el botón grande de la derecha.",
             "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
             "Busca una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
             "Toca la fila: el chat se abre.",
@@ -680,10 +680,10 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "En una pantalla grande (1400 px de ancho o más) o en un móvil de doble pantalla abierto, un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "En una pantalla grande (1400 px de ancho o más) o en un móvil de doble pantalla abierto, un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },
+        { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una pantalla ancha, el panel de contexto está al lado." },
         { type: "note", tone: "tip", text: "Los conciertos personales no tienen chat: «Los chats de evento están disponibles para eventos de la banda.»" },
       ],
     },

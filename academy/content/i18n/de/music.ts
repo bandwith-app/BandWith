@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Im Querformat stehen links in einer Spalte die Suche, **Songs** und **Setlists**, die Statusfilter und **Song hinzufügen**; neben der Liste ist immer ein Song oder eine Setlist offen, zuerst der Song, den du gerade lernst. Im Hochformat sind die Songs eine Tabelle mit **Tonart**, **Tempo**, **Status** und **Dauer**, und der offene Song schiebt sich darüber." },
-            { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
+            { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Rechts ist von Anfang an ein Song oder eine Setlist offen, zuerst der Song, den du gerade lernst; tippe auf eine Zeile, um zu wechseln." },
             { devices: ["duoLaptop"], text: "Die Karte **Band-Repertoire** wandert in die obere Hälfte (das Display), die Listen bleiben in der unteren Hälfte." },
           ],
         },
