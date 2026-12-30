@@ -10687,7 +10687,7 @@ const dict: Dictionary = {
   "Couldn’t load the band’s link.": "No se pudo cargar el enlace de la banda.",
   "Create your account or sign in, with any email.": "Crea tu cuenta o inicia sesión, con cualquier correo.",
   "For a new link": "Un enlace nuevo",
-  "Get the app": "Descargar la app",
+  "Get the app": "Obtén la app",
   "Hi! Your BandWith link for {band} no longer works. Can you send me a new one?": "¡Hola! Tu enlace de BandWith para {band} ya no funciona. ¿Me mandas uno nuevo?",
   "How you get in": "Cómo entras",
   "It stopped working on {date}. Make a new one and share it again.": "Dejó de funcionar el {date}. Crea uno nuevo y compártelo otra vez.",
