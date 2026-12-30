@@ -71,7 +71,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Abra **Banda** (a última aba). Os admins veem a linha **Plano** em **A banda** › **Só os admins**, com o plano da banda em que estão. Os membros veem ali uma linha: o plano da banda e que o admin cuida dele.",
-          "Toque no cartão. Para um admin de uma banda Free, ele mostra **Mudar para Pro**.",
+          "Toque na linha **Plano**. Numa banda Free, a linha também diz **Mudar para Pro**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "O plano para um admin no Free: o teste, o pagamento e o que a banda usa." },

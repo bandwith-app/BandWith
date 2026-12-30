@@ -3723,7 +3723,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   // The last true numbers, for the menu with no signal ("0 songs" there was never counted).
   useEffect(() => {
-    if (entityCounts.bandId && !entityCounts.unread?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
+    if (entityCounts.bandId && !entityCounts.unread?.length && !entityCounts.stale?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
   }, [entityCounts]);
   useEffect(() => {
     if (!realBand?.id) return;
@@ -3770,7 +3770,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       const kept = notRead ? await readCopy<AssetCounts>('menu-counts', bandId) : null;
       if (!alive) return; // another band is open by now
       setEntityCounts((prev) => mergeAssetCounts(kept && (prev.bandId !== bandId || prev.unread?.length) ? kept.value : prev, bandId, {
-        REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning } },
+        REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning }, kept: songsRead === null },
         INVENTORY: inventory === null || failed(gear) ? null : {
           total: inventory,
           status: {

@@ -11,6 +11,7 @@ import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
+import { useOnline } from '@/lib/offline/useOnline';
 import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
@@ -983,6 +984,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const songCount = useBandSongCount(contextBand?.id, maybeNewBand, pageOpen);
   // With a date the first steps are over, but a band of one still has its band to invite: until somebody
   // joins, or the leader puts it away. An empty roster is one not read.
+  const countsOnline = useOnline();
   const [inviteAway, putInviteAway] = useInviteStepAway(currentUserId, contextBand?.id);
   const inviteAlone = !!isAdmin && !isSolo && !maybeNewBand && !eventsLoadFailed && bandMembers === 1 && !inviteAway;
   const waitingInvites = useWaitingInvites(contextBand?.id, (maybeNewBand && bandMembers <= 1) || inviteAlone, pageOpen);
@@ -1081,7 +1083,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
   // W-4: one live line per band tool, the same counts and words as the menu's band tools.
   const assetParts = assetCounts
-    ? assetStatusParts(assetCounts.status, assetCounts)
+    ? assetStatusParts(assetCounts.status, assetCounts, countsOnline ? assetCounts.stale : ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'])
     : null;
   const bandTools: BandTool[] = filteredQuickActions.map(({ label }) => {
     const base = { key: label, label: QUICK_LABELS[label] ?? label, icon: TOOL_ICONS[label] ?? Music, onOpen: () => onQuickAction?.(label) };

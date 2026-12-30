@@ -14,10 +14,13 @@ export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknow
 
 const OPEN_INVITE_KEY = 'bw:members-open-invite';
 
+/** A request whose page did not come at once is dropped: the sheet never opens on a later visit. */
+const INVITE_REQUEST_MS = 5_000;
+
 /** Band members opens with its Invite sheet (from "Invite someone else"). */
 export function requestInviteSheet() {
   try {
-    sessionStorage.setItem(OPEN_INVITE_KEY, '1');
+    sessionStorage.setItem(OPEN_INVITE_KEY, String(Date.now()));
   } catch {
     /* storage blocked: Members just opens */
   }
@@ -27,9 +30,10 @@ export function requestInviteSheet() {
 /** Band members: asked to open its Invite sheet? Asks once. */
 export function takeInviteSheetRequest(): boolean {
   try {
-    if (sessionStorage.getItem(OPEN_INVITE_KEY) !== '1') return false;
+    const at = Number(sessionStorage.getItem(OPEN_INVITE_KEY));
+    if (!at) return false;
     sessionStorage.removeItem(OPEN_INVITE_KEY);
-    return true;
+    return Date.now() - at < INVITE_REQUEST_MS;
   } catch {
     return false;
   }

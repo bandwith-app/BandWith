@@ -71,7 +71,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Apri **Band** (l’ultima scheda). Gli admin vedono la riga **Piano** in **La band** › **Solo gli admin**, con il piano della band in cui sono. I membri vedono lì una riga: il piano della band e che lo gestisce l’admin.",
-          "Tocca la scheda. Per un admin di una band Free mostra **Passa a Pro**.",
+          "Tocca la riga **Piano**. In una band Free la riga dice anche **Passa a Pro**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "Il piano per un admin su Free: la prova, il pagamento e quello che la band usa." },

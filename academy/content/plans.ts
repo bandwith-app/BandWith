@@ -79,7 +79,7 @@ export const plansArticles: Article[] = [
         type: "steps",
         items: [
           "Open **Band** (the last tab). Admins see the **Plan** row under **The band** › **Admins only**, with the plan of the band they are in. Members see one line there instead: the plan the band is on, and that the admin manages it.",
-          "Tap the card. For an admin of a Free band it carries **Upgrade**.",
+          "Tap the **Plan** row. On a Free band the row also says **Upgrade**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "The plan for an admin on Free: the trial, the checkout and what the band uses." },

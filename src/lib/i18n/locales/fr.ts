@@ -10705,7 +10705,7 @@ const dict: Dictionary = {
   "1 to-do due this week": "1 tâche à faire cette semaine",
   "{count} to-dos due this week": "{count} tâches à faire cette semaine",
   "Not everything could be checked.": "Tout n’a pas pu être vérifié.",
-  "Songs, to-dos, gear and papers: nothing is waiting.": "Morceaux, tâches, matériel et papiers : rien n’attend.",
+  "Nothing to learn, fix or sign, and no to-do due this week.": "Rien à apprendre, à réparer ni à signer, et aucune tâche à faire cette semaine.",
   "What this page shows": "Ce que montre cette page",
   "You & settings": "Toi et réglages",
 };

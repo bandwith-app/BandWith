@@ -85,6 +85,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { StartColumn, StartRows, type StartRow } from '@/app/components/bw/StartPage';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
+import { useOnline } from '@/lib/offline/useOnline';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, type StatusPart, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 import { UserError, userMessage } from '@/lib/userError';
@@ -123,6 +124,9 @@ interface NotificationGroup {
 }
 
 /** The Band page's two tabs: the band's, and the person's own with the app's settings. */
+/** A band's name too long for one line goes on two or three smaller ones, as in iPad's column: never cut. */
+const HEAD_LINES = [{ size: 20, lines: 2 }, { size: 16, lines: 3 }] as const;
+
 export type BandHalf = 'band' | 'you';
 
 export interface IdentityHubProps {
@@ -136,7 +140,7 @@ export interface IdentityHubProps {
   onNotificationClick?: (ids: number[], actionType: string) => void;
   onMarkAsRead?: (id: number) => void;
   onMarkGroupAsRead?: (ids: number[]) => void;
-  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts; unread?: AssetId[]; bandId?: string };
+  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts; unread?: AssetId[]; stale?: AssetId[]; bandId?: string };
   onEntityDetailClick?: (label: string) => void;
   onEditProfile?: () => void;
   onEditBand?: () => void;
@@ -669,13 +673,16 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       .toUpperCase() ||
     'BW';
 
+  // With no signal, or after a read that failed, the numbers are from earlier: shown, never "all in order".
+  const online = useOnline();
+  const stale: AssetId[] = online ? entityCounts?.stale ?? [] : ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'];
   // Contracts hold the client and the gig price: admins only (migration 075).
   const statusParts = assetStatusParts(entityCounts?.status ?? EMPTY_ASSET_STATUS, {
     repertoire: entityCounts?.repertoire ?? 0,
     inventory: entityCounts?.inventory ?? 0,
     documents: entityCounts?.documents ?? 0,
     templates: entityCounts?.templates ?? 0,
-  });
+  }, stale);
   // Counted for this band, or nothing is known yet: not "0 songs", not "All in order".
   const counted = !!entityCounts?.bandId && (!activeBandDetails?.id || entityCounts.bandId === String(activeBandDetails.id));
   /** Could not be counted (no signal, never counted here) or not read yet: no number, never "0 songs". */
@@ -988,7 +995,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   );
 
   const memberFaces = rosterMembers.length > 0 && (
-    <span className="flex items-center shrink-0" aria-hidden>
+    <span data-faces className="flex items-center shrink-0" aria-hidden>
       {rosterMembers.slice(0, 4).map((m) => {
         const mName = m.stage_name || personName(m.profile, 'M');
         const face = 'w-7 h-7 rounded-full -mr-1.5 last:mr-0 ring-2 ring-card shrink-0';
@@ -1138,7 +1145,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     return statusPartText(p);
   };
   // What could not be read (offline, an error) is never taken for "nothing waiting". Contracts are the admins'.
-  const notAllRead = !!entityCounts?.unread?.some((id) => isAdmin || id !== 'DOCUMENTS');
+  const notAllRead = [...(entityCounts?.unread ?? []), ...stale].some((id) => isAdmin || id !== 'DOCUMENTS');
   const looks: StartRow[] = !counted ? [] : ([
     ['REPERTOIRE', t('Repertoire'), <Music key="r" />, () => openTool('REPERTOIRE')],
     ['TEMPLATES', t('To-dos'), <CheckSquare key="t" />, () => openTool('TODOS')],
@@ -1173,7 +1180,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       line={
         !counted ? t('Checking…')
           : notAllRead ? t('Not everything could be checked.')
-          : nothingWaiting ? t('Songs, to-dos, gear and papers: nothing is waiting.')
+          : nothingWaiting ? t('Nothing to learn, fix or sign, and no to-do due this week.')
           : undefined
       }
       rows={looks}
@@ -1214,7 +1221,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       style={{ willChange: 'transform' }}
       className="block origin-top-left"
     >
-      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
+      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} thenLines={HEAD_LINES} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
     </motion.span>
   );
 

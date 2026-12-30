@@ -72,7 +72,7 @@ describe('mergeAssetCounts: a count that was not read is not zero', () => {
 
   it('a recount offline keeps the numbers and the status of this band', () => {
     const before = mergeAssetCounts(none, 'b1', all);
-    expect(mergeAssetCounts(before, 'b1', nothing)).toEqual(before);
+    expect(mergeAssetCounts(before, 'b1', nothing)).toEqual({ ...before, stale: ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'] });
   });
 
   it('never the numbers of another band, nor a zero, when nothing was read', () => {
@@ -82,5 +82,17 @@ describe('mergeAssetCounts: a count that was not read is not zero', () => {
     // Still unknown after a second failure; known once read.
     expect(mergeAssetCounts(c, 'b2', nothing).unread).toHaveLength(4);
     expect(mergeAssetCounts(c, 'b2', { ...nothing, INVENTORY: all.INVENTORY }).unread).not.toContain('INVENTORY');
+  });
+});
+
+describe('assetStatusParts: numbers from an earlier read', () => {
+  const status = { ...EMPTY_ASSET_STATUS, songsReady: 40, tasksDue: 2, tasksOverdue: 1 };
+
+  it('never call anything fine, nor count what is due this week', () => {
+    const parts = assetStatusParts(status, totals, ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES']);
+    expect(parts.REPERTOIRE).toEqual([{ key: 'ready', count: 40 }]);
+    expect(parts.INVENTORY).toEqual([]);
+    expect(parts.DOCUMENTS).toEqual([]);
+    expect(parts.TEMPLATES.map((p) => p.key)).toEqual(['overdue']);
   });
 });

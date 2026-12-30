@@ -71,7 +71,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Ouvre **Groupe** (le dernier onglet). Les admins voient la ligne **Formule** dans **Le groupe** › **Les admins seulement**, avec la formule du groupe où ils se trouvent. Les membres y voient une ligne : la formule du groupe, et que c’est l’admin qui la gère.",
-          "Touche la carte. Pour un admin d’un groupe en Free, elle affiche **Passer à Pro**.",
+          "Touche la ligne **Formule**. Pour un groupe en Free, la ligne affiche aussi **Passer à Pro**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "La formule pour un admin en Free : l’essai, le paiement et ce que le groupe utilise." },
