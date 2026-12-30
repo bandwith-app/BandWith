@@ -38,6 +38,9 @@ const PORTALS: Record<string, Kind> = {
   // APK → Google Play: the farewell screen of the last sideloaded APK (role="alertdialog").
   '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',
+  // The lock in Live (role="alertdialog") and the repertoire that stays open under it.
+  '/src/app/components/livelock/LockScreen.tsx': 'dialog',
+  '/src/app/components/livelock/LockedRepertoire.tsx': 'dialog',
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
   // A band invite asked for now: over whatever is open.
   '/src/app/components/notifications/InviteCard.tsx': 'dialog',

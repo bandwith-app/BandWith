@@ -2,17 +2,20 @@
  * In every list where people tick rows, the rows not ticked are lighter (owner, Dec 30): one shared style,
  * tickWords. A new tick list uses it, or is counted here with the reason it can't.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { UseKitSheet } from '@/app/components/gear/KitSheets';
 
 const FILES = import.meta.glob<string>(['/src/app/**/*.tsx', '!/src/app/**/__tests__/**'], { eager: true, query: '?raw', import: 'default' });
 // Read from disk: the test run gives stylesheets back empty.
-const CSS = readFileSync(resolve(process.cwd(), 'src/styles/unticked.css'), 'utf8');
+let CSS = '';
+beforeAll(async () => {
+  const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+  const { cwd } = (globalThis as unknown as { process: { cwd(): string } }).process;
+  CSS = readFileSync(`${cwd()}/src/styles/unticked.css`, 'utf8');
+});
 
 /** What a row people tick is drawn with: the app's boxes, a box by hand, or the role. */
 const TICK = /<(?:DotCheckbox|DotCheck|DotTick|CheckDot)\b|type="checkbox"|role(?:=\{?|: ?)[^\n]{0,30}?['"](?:menuitem)?checkbox['"]|'checkbox' \| 'radio'|rounded-\[8px\] border-2 flex items-center justify-center/;
@@ -52,9 +55,8 @@ const lum = (hex: string) => {
 const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
 describe('the shared style', () => {
-  const [light, dark, , , darkCard] = [...CSS.matchAll(/--unticked: (#[0-9a-f]{6})/g)].map((m) => m[1]);
-
   it('can be read on every background of a list: 4.5:1 or more', () => {
+    const [light, dark, , , darkCard] = [...CSS.matchAll(/--unticked: (#[0-9a-f]{6})/g)].map((m) => m[1]);
     for (const bg of ['#E5E3E0', '#F2F0ED', '#FFFFFF']) expect(contrast(light, bg), `${light} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     for (const bg of ['#313131', '#1C1C1C', '#050505']) expect(contrast(dark, bg), `${dark} on ${bg}`).toBeGreaterThanOrEqual(4.5);
     expect(contrast(darkCard, '#3B3B3B')).toBeGreaterThanOrEqual(4.5);
@@ -69,7 +71,7 @@ describe('the shared style', () => {
 const words = (row: HTMLElement) => row.querySelector('.bw-unticked');
 
 it('songs to add: a row not ticked has lighter words, a ticked one has not', () => {
-  render(<SongChecklistSheet open onClose={vi.fn()} title="Import song list" rows={[{ id: '1', title: 'Hudson Line', artist: 'The Night Owls', songKey: 'Ebm' }]} actionLabel={(n) => `Add ${n}`} onConfirm={vi.fn()} />);
+  render(<SongChecklistSheet open initiallyChecked={false} onClose={vi.fn()} title="Import song list" rows={[{ id: '1', title: 'Hudson Line', artist: 'The Night Owls', songKey: 'Ebm' }]} actionLabel={(n) => `Add ${n}`} onConfirm={vi.fn()} />);
   const row = screen.getByRole('checkbox', { name: /Hudson Line/ });
   // Nothing ticked yet: the style is on already.
   expect(words(row)?.textContent).toContain('Hudson Line');
