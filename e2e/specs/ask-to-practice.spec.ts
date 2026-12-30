@@ -65,14 +65,16 @@ test('@smoke @desktop who is asked: To practice, the song with one line in its m
   await askedByMarta(app);
   await app.setRole('member');
   await openRepertoire(app);
-  await app.page.getByText(app.t('To practice'), { exact: true }).filter({ visible: true }).first().click();
+  // Home has the words too, under the Repertoire.
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('To practice')}`) }).filter({ visible: true }).last().click();
   const page = app.page.getByRole('dialog', { name: app.t('To practice') });
   await expect(page.getByText(app.t('{name} asks you to practice it', { name: 'Marta C.' }))).toBeVisible();
   await page.getByText(SONG, { exact: true }).first().click();
   await expect(asked(app)).toContainText(WORDS);
   await app.check('The song somebody asked for');
   const mark = asked(app).getByRole('button', { name: app.t('Mark practiced'), exact: true });
-  if (!test.info().project.name.includes('laptop')) {
+  // Beside the list, and on the Laptop pose's Deck, the menu is simply there.
+  if (!/laptop|book/.test(test.info().project.name)) {
     // One tap: only the song. Another: the menu, and the line in it.
     const words = songPage(app).getByText('Leave the porch light', { exact: false }).first();
     await words.click();
@@ -102,9 +104,9 @@ test('@smoke @desktop its notification opens the song with what was asked', asyn
     const at = new Date().toISOString();
     db.notifications.unshift({ id: '00000000-0000-4000-8000-0000000a5c02', user_id: me, band_id: song.band_id, type: 'song_updated', title: `To practice · ${SONG}`, body: `Marta C.: ${WORDS}`, data: { server: true, kind: 'summary', practise: true, song_id: song.id, song_title: SONG }, read: false, created_at: at });
   });
-  await app.page.getByRole('button', { name: /^Notifications|, \d+ unread$/ }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
-  await app.page.getByText(`Marta C.: ${WORDS}`).filter({ visible: true }).first().click();
+  await app.page.locator('[data-inbox-row]').getByText(`Marta C.: ${WORDS}`).filter({ visible: true }).first().click();
   await expect(asked(app)).toContainText(WORDS);
   await expect(songPage(app).getByRole('heading', { level: 1, name: SONG })).toBeVisible();
 });

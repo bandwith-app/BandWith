@@ -14,8 +14,7 @@ const saveNote = vi.fn();
 const add = vi.fn((_n: unknown) => s.kept);
 const toast = vi.fn();
 const changed = vi.fn();
-const deleteNote = vi.fn(async () => ({ error: null }));
-vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), saveNote: (...a: unknown[]) => saveNote(...a), deleteNote: (...a: unknown[]) => deleteNote(...(a as [])) }));
+vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), saveNote: (...a: unknown[]) => saveNote(...a) }));
 vi.mock('@/app/components/event/useBandNotes', () => ({ bandNotesChanged: (b: string) => changed(b), useBandNotes: () => ({ notes: s.notes, add }) }));
 vi.mock('@/lib/services/bands', async (real) => ({ ...(await real<object>()), getBandMembersForChat: async () => s.people }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
@@ -87,7 +86,7 @@ describe('Ask to practice', () => {
     expect(screen.getByRole('checkbox', { name: /Sam/ })).toHaveAttribute('aria-checked', 'true');
   });
 
-  it('somebody left the band meanwhile: nothing half sent stays, the list is read again, the others are still picked', async () => {
+  it('refused: the list is read again, who is still in the band stays picked', async () => {
     saveNote.mockResolvedValue({ error: { code: '42501', message: 'not a member' }, status: 403 });
     render(<Page />);
     open();
@@ -95,8 +94,16 @@ describe('Ask to practice', () => {
     s.people = { data: [{ id: 'u-sam', full_name: 'Sam Ortiz' }], error: null };
     send();
     await waitFor(() => expect(screen.queryByRole('checkbox', { name: /Marta/ })).toBeNull());
-    expect(deleteNote).toHaveBeenCalledWith((saveNote.mock.calls[0][0] as RehearsalNote).id);
     expect(screen.getByRole('checkbox', { name: /Sam/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('somebody left the band meanwhile: it says who it really went to', async () => {
+    saveNote.mockResolvedValue({ error: null, people: ['u-sam'] });
+    render(<Page />);
+    open();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'The whole band' }));
+    send();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Sent to Sam/), 'success'));
   });
 
   it('who practiced and who hasn’t yet, whoever asked', async () => {
