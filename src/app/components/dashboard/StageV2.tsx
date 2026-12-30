@@ -298,11 +298,15 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 {/* One line, the same height for every song: the next title may be cut, the words before it never. */}
-                <span data-v2-strip-next data-one-row className="flex items-center gap-1 min-w-0 max-w-full basis-full @min-[700px]:basis-0 @min-[700px]:grow">
+                <span data-v2-strip-next data-one-row className="flex [container-type:inline-size] items-center gap-1 min-w-0 max-w-full basis-full @min-[700px]:basis-0 @min-[700px]:grow">
                   {line.ends ? (
                     <>
-                      <span className="shrink-0 whitespace-nowrap">{lastOf(t, line.ends, songs[index])}</span>
-                      {line.next && <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+                      {/* Where the line is short of letters (larger text), "Next" is its arrow. */}
+                      <span className="shrink-0 whitespace-pre">
+                        {lastOf(t, line.ends, songs[index])}
+                        {line.next && <span className="@max-[20em]:hidden">{` · ${t('Next', { context: 'song' })} · `}</span>}
+                      </span>
+                      {line.next && <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[20em]:block" aria-hidden />}
                     </>
                   ) : line.next ? (
                     <span className="shrink-0 whitespace-pre">{`${t('Next', { context: 'song' })} · `}</span>
