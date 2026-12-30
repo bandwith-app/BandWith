@@ -14,7 +14,7 @@ export const V2 = { version: '2.0.0', day: '2026-12-27' };
  * Turn a store on in STORE_HAS_V21 when its page says 2.1, then publish the site again: until then the words say
  * it arrives there as an update, which stays true afterwards.
  */
-export const V21 = { version: '2.1.0', day: '2026-12-31' };
+export const V21 = { version: '2.1.0', day: '2026-12-30' };
 
 /**
  * Does the store give 2.0 to who installs today? Turn each one on when its page says 2.0, then publish the site again.

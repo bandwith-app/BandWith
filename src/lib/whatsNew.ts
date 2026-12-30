@@ -129,7 +129,7 @@ export const RELEASES: WhatsNewRelease[] = [
   {
     // 2.1.
     id: '2027-01-app-2-1',
-    shippedAt: '2026-12-31',
+    shippedAt: '2026-12-30',
     items: [
       {
         id: 'words-follow',
