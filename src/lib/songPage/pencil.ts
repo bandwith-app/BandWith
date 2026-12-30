@@ -11,6 +11,17 @@ export type Kind = 'marker' | 'breath' | 'stop' | 'circle' | 'hold' | 'louder' |
 /** `w`, `l`, `o`: the word it is on, its line's number and the lines that read alike, so it is found again when the words are corrected (hooks.ts). */
 export interface PencilMark extends Mark { id?: string; /** One of the band's (365): said by where it is kept, never stored in the mark. */ band?: true; /** Never stored either: the band's only on this device, the account didn't take it. */ unsent?: true; w?: string; l?: number; o?: string[] }
 
+/**
+ * Whose a mark is, as every page that draws marks shows it (words, chords, scores, Live, pages): the band's, the
+ * band's that didn't get there, mine. Told apart by the line under the mark too, never by color alone.
+ */
+export type Whose = 'band' | 'unsent' | 'mine';
+export const WHOSE: readonly Whose[] = ['band', 'unsent', 'mine'];
+export const whoseOf = (m: { band?: true; unsent?: true }): Whose => (m.unsent ? 'unsent' : m.band ? 'band' : 'mine');
+export const INK_OF: Record<Whose, string> = { band: 'var(--accent-rehearsal-ink)', unsent: 'var(--accent-unsent-ink)', mine: 'var(--accent-personal-ink)' };
+/** Whole under the band's, broken under what it didn't take, nothing under mine. */
+export const UNDER_OF: Record<Whose, 'solid' | 'dashed' | null> = { band: 'solid', unsent: 'dashed', mine: null };
+
 /** A few words on the page; longer ones are a note, whole, under their line. */
 export const TEXT_MAX = 28;
 /** For one person on one song (migration 334). */

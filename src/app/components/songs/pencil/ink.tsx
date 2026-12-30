@@ -1,7 +1,8 @@
 import React from 'react';
 import { dotIcon } from '@/app/components/icons/dots';
 import { drawnPath } from '@/lib/songPage/freehand';
-import type { Drawn, Kind } from '@/lib/songPage/pencil';
+import { UNDER_OF, type Drawn, type Kind, type Whose } from '@/lib/songPage/pencil';
+import { cn } from '@/app/components/ui/utils';
 import type { Shape } from '@/lib/songPage/noteShapes';
 
 /** What a mark looks like: a pencil's line, always over the page and in pink; the highlighter alone has its own three colors. */
@@ -75,14 +76,16 @@ export const Again: React.FC<{ letters: Letter[] }> = ({ letters }) => (
   </div>
 );
 /** Everything but the highlighter. */
-export const Ink: React.FC<{ d: Drawn; px: number }> = ({ d, px }) => {
+export const Ink: React.FC<{ d: Drawn; px: number; whose?: Whose }> = ({ d, px, whose = 'mine' }) => {
+  const under = UNDER_OF[whose];
   if (d.pts) return <span data-mark="draw" className="contents"><FreeLine pts={d.pts} /></span>;
   return (
     <>
       {d.shapes.map((s, i) => (
         <span key={i} data-mark={d.k} className="absolute block" style={{ left: s.x, top: s.y }}>
           {d.k === 'text' ? (
-            <span className="block whitespace-nowrap font-semibold italic" style={{ fontSize: px, lineHeight: `${s.h}px` }}>{d.t}</span>
+            // The line of whose it is belongs to the words themselves: under them at any size of text.
+            <span {...(under ? { [`data-${whose}-line`]: '' } : {})} className={cn('block whitespace-nowrap font-semibold italic', under && 'border-b-[3px] border-current')} style={{ fontSize: px, lineHeight: `${s.h}px`, borderBottomStyle: under ?? undefined }}>{d.t}</span>
           ) : s.open ? (
             <Hairpin w={s.w} h={s.h} open={s.open} />
           ) : (

@@ -59,7 +59,7 @@ vi.mock('@/lib/sessionUser', async (orig) => ({ ...(await orig<object>()), sessi
 
 import { __resetDeviceAccount, setDeviceAccount } from '../../deviceAccount';
 import { queueLiveOp, readLiveOutbox, readRefusedLiveOps, waitingChanges } from '../../liveOutbox';
-import { isPendingWriteKey, pendingWriteAccount } from '../../offline/storage';
+import { clearOfflineCache } from '../../offline/storage';
 import { __resetMyMarks, bandMarkChanged, bandMarksOf, dropUnsent, marksOf, readBandMarks, readMyMarks, sendMarks, useOnlyHere, writeMarks } from '../myMarks';
 import { renderHook } from '@testing-library/react';
 import type { PencilMark } from '../pencil';
@@ -181,10 +181,20 @@ describe('the band’s pencil and everything else on the device', () => {
     dropUnsent('s1');
     expect(bandMarksOf('s1')).toEqual([]);
   });
-  it('its waiting changes are kept at sign-out, as the others', () => {
-    const key = 'bw:live_outbox:band:0a000000-0000-4000-8000-00000000000a';
-    expect(isPendingWriteKey(key)).toBe(true);
-    expect(pendingWriteAccount(key)).toBe('0a000000-0000-4000-8000-00000000000a');
+  it('its waiting changes are where a page of the version before keeps them at every wipe, and an account deleted takes them', async () => {
+    const id = '0a000000-0000-4000-8000-00000000000a';
+    online(false);
+    setDeviceAccount(id);
+    writeMarks('s1', [circle], true);
+    const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((k) => (localStorage.getItem(k) ?? '').includes('circle'));
+    expect(keys).toHaveLength(1);
+    // That page's rules (2.1.0): what a sign-out keeps by prefix; its own queues only as `<prefix><account>`.
+    expect(['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:', 'bw:quote-hold:', 'bw:untold_answers:'].some((p) => keys[0].startsWith(p))).toBe(true);
+    // Never one it reads as a list of its own.
+    expect([`bw:live_refused:${id}`, `bw:live_refused:actions:${id}`, `bw:live_refused:queue:${id}`]).not.toContain(keys[0]);
+    expect(keys[0].endsWith(`:${id}`)).toBe(true);
+    await clearOfflineCache('bw:', { keepPendingWrites: true });
+    expect(readLiveOutbox(id)).toHaveLength(1);
   });
   it('before the database has the table (365) it waits, never refused, and holds nothing else back', async () => {
     db.missing = true;

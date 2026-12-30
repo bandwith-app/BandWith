@@ -6,9 +6,9 @@ import { widthOf } from '@/lib/songPage/inkWidth';
 import { useBandPencil, useMyMarks } from '@/lib/songPage/myMarks';
 import { useBandMarks } from '@/lib/songPage/prefs';
 import { anchorOn, applyOnPaper, drawOnPaper, inkOn, lostOn, markOn, PaperInk, PULLED, rubbed, shownAt, textUnderFinger, turnsTo, U, type Pt, type Sheet } from '@/lib/songPage/paperMarks';
-import { isKind, viewOf, type PencilMark } from '@/lib/songPage/pencil';
+import { isKind, viewOf, WHOSE, whoseOf, type PencilMark } from '@/lib/songPage/pencil';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
-import { useToolName } from './toolName';
+import { useToolName, useWhoseName } from './toolName';
 import { PencilContext, withTyped, type Pencil } from './usePencil';
 import { BandPlays, useMarksSong } from './MyMarks';
 
@@ -64,6 +64,7 @@ export function usePagesPencil(sheets: Sheet[] | null): OnPages {
 /** What is written on one page; with the pencil in hand, what a finger writes on it. Laid over the page whole, its margins too. */
 export const PageMarks: React.FC<{ sheet: Sheet; on: OnPages; label: string; dark: boolean }> = ({ sheet, on: { pencil, marks, setShift }, label, dark }) => {
   const nameOf = useToolName();
+  const whoseName = useWhoseName();
   const t = useT();
   const [begun, setBegun] = React.useState<PencilMark | null>(null);
   const [off, setOff] = React.useState<ReadonlySet<PencilMark> | null>(null);
@@ -72,10 +73,10 @@ export const PageMarks: React.FC<{ sheet: Sheet; on: OnPages; label: string; dar
   return (
     <span data-my-marks="">
       <PaperInk marks={shown} sheet={sheet} dark={dark} />
-      {[true, false].map((band) => {
-        const heard = mine.filter((m) => !!m.band === band);
+      {WHOSE.map((whose) => {
+        const heard = mine.filter((m) => whoseOf(m) === whose);
         return heard.length > 0 && (
-          <ul key={String(band)} className="sr-only" aria-label={band ? t('The band’s marks') : t('My pencil')}>
+          <ul key={whose} className="sr-only" aria-label={whoseName(whose)}>
             {heard.map((m, i) => <li key={m.id ?? i}>{m.k === 'text' ? m.t : isKind(m.k) ? nameOf(m.k) : ''}</li>)}
           </ul>
         );
