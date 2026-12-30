@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una nuova band parte con la valuta scelta quando è stata creata. Ogni importo nell’app segue la valuta della band. Ogni preventivo mantiene la valuta con cui è stato creato." },
-        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: **Band › Impostazioni › Unità di misura**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
+        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: **Band › Tu e impostazioni › Impostazioni › Unità di misura**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "Aprirlo",
           items: [
             "Nella Home, i membri toccano **In arrivo** o **Suonato {year}**.",
-            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Solo tu**: è la strada anche per gli admin.",
+            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Tu e impostazioni**: è la strada anche per gli admin.",
             "Oppure, sotto **Tocca a te**, tocca **Apri** su **Ti spettano {amount}**: I miei compensi si apre su quel gig.",
           ],
         },

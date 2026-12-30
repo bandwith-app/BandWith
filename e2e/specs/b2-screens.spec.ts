@@ -290,7 +290,8 @@ test('@smoke 215: New sub, the X asks before what was typed is lost', async ({ a
 
 test('@smoke 215: New band, the arrow asks before what was typed is lost', async ({ app }) => {
   await openHub(app);
-  const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
+  await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+  const entry = app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true }).getByRole('button', { name: app.t('New band') });
   await show(app, entry);
   await entry.click();
   const name = app.page.getByLabel(app.t('Band name')).filter({ visible: true }).last();
@@ -465,7 +466,7 @@ test('@smoke 272: a poll nobody was told about says so, with Send it again', asy
 
 const editBand = async (app: App) => {
   await openHub(app);
-  const band = app.page.getByRole('region', { name: app.t('Current band') });
+  const band = app.page.getByRole('region', { name: app.t('Admins only') });
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
   await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();

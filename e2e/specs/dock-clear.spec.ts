@@ -85,7 +85,7 @@ const revealed = (panel: Locator) =>
 
 test('@smoke Band details: no field or button rests under the dock', async ({ app }) => {
   await openHub(app);
-  const band = app.page.getByRole('region', { name: app.t('Current band') });
+  const band = app.page.getByRole('region', { name: app.t('Admins only') });
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
   await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();

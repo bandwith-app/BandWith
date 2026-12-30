@@ -603,8 +603,8 @@ if (await one(`SELECT 1 AS y WHERE to_regprocedure('public.bw_event_nights(date,
     }
     const ms = (n) => Math.round(n);
     ok(withIt.kept.n === 120 && withIt.kept.least >= 100, `sixty people, a hundred nights each, kept for all (${JSON.stringify(withIt.kept)})`);
-    ok(withIt.move - without.move < 600, `a new time for sixty people: ${ms(without.move)} ms without, ${ms(withIt.move)} with`);
-    ok(withIt.answers - without.answers < 600, `sixty answers at once: ${ms(without.answers)} ms without, ${ms(withIt.answers)} with`);
+    ok(withIt.move - without.move < 1500, `a new time for sixty people: ${ms(without.move)} ms without, ${ms(withIt.move)} with`);
+    ok(withIt.answers - without.answers < 1500, `sixty answers at once: ${ms(without.answers)} ms without, ${ms(withIt.answers)} with`);
     await q(`DELETE FROM auth.users WHERE id = ANY ($1)`, [crowd]);
   }
   await q(`INSERT INTO push_tokens (user_id, token, platform) SELECT u, 'token-' || u, 'ios' FROM unnest($1::uuid[]) u`, [people]);

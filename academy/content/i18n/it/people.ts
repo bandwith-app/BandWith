@@ -264,7 +264,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure nella tua Home se non ne hai. Una riga dice che cosa è rimasto: i tuoi brani sono ancora tuoi, i brani, i gig, le registrazioni e gli spartiti della band non ci sono più. Puoi rientrare solo con un nuovo invito. I tuoi posti nei gig ancora da fare diventano rifiutati, e gli admin sanno quali gig hanno bisogno di qualcuno." },
-        { type: "note", tone: "warning", text: "Eliminare il tuo account (**Band › Privacy e account › Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
+        { type: "note", tone: "warning", text: "Eliminare il tuo account (**Band › Tu e impostazioni › Privacy e account › Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
       ],
     },
     {
@@ -325,7 +325,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membro che apre la propria riga vede “Il tuo compenso abituale in questa band: {fee}” quando ne ha uno." },
-        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: nella pagina **Band**, tocca il tuo nome sotto **Solo tu**, poi sceglilo in **Strumenti / ruoli**. La pagina lo mostra accanto al tuo nome." },
+        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: nella pagina **Band**, tocca il tuo nome sotto **Tu e impostazioni**, poi sceglilo in **Strumenti / ruoli**. La pagina lo mostra accanto al tuo nome." },
         { type: "p", text: "Lo strumento accanto a ogni nome in **Membri** è quello salvato per quella persona in questa band. La scheda **Chi copre cosa** dei sostituti raggruppa la band secondo questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in **Trova un sostituto**." },
         { type: "note", tone: "privacy", text: "I compensi abituali seguono la regola dei soldi: gli admin vedono quelli di tutti, un membro vede solo il proprio." },
       ],
@@ -560,7 +560,7 @@ const people: AreaText = {
           items: [
             "Senza una band, e ancora senza brani o date tue: **Gig da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
             "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**. Anche il tuo **Calendario** li mostra, con il nome della band e il tuo compenso: un gig o una prova a cui hai detto sì, e una richiesta a cui non hai ancora risposto, con **Rispondi**. Un giorno a cui hai detto sì conta come occupato quando guardi altre date; lo vedi solo tu.",
-            "Con una band: nella pagina **Band**, **Gig da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
+            "Con una band: nella pagina **Band**, **Gig da sostituto** è sotto **Tu e impostazioni**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],
         },

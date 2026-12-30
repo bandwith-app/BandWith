@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Un nouveau groupe commence avec la devise choisie à sa création. Chaque montant de l’app suit la devise du groupe. Chaque devis garde la devise avec laquelle il a été créé." },
-        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : **Groupe › Réglages › Unités**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
+        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : **Groupe › Toi et réglages › Réglages › Unités**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "L’ouvrir",
           items: [
             "Sur l’accueil, les membres touchent **À venir** ou **Joué {year}**.",
-            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi seulement** : c’est aussi le chemin pour les admins.",
+            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi et réglages** : c’est aussi le chemin pour les admins.",
             "Ou, sous **À toi**, touche **Ouvrir** sur **On te doit {amount}** : Mon argent s’ouvre sur ce concert.",
           ],
         },

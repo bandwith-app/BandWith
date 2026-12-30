@@ -264,7 +264,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para o seu próprio Início se você não tiver nenhuma. Uma linha ali diz o que ficou: suas músicas continuam suas; as músicas, os shows, as gravações e as partituras da banda não estão mais lá. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
-        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (**Banda › Privacidade e conta › Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
+        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (**Banda › Você e ajustes › Privacidade e conta › Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
       ],
     },
     {
@@ -325,7 +325,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Um membro que abre a própria linha vê “Seu cachê padrão nesta banda: {fee}” quando tem um.' },
-        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: na página **Banda**, toque no seu nome em **Só você** e escolha-o em **Instrumentos / funções**. A página mostra o instrumento ao lado do seu nome.' },
+        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: na página **Banda**, toque no seu nome em **Você e ajustes** e escolha-o em **Instrumentos / funções**. A página mostra o instrumento ao lado do seu nome.' },
         { type: 'p', text: 'O instrumento ao lado de cada nome em **Membros** é o que está guardado para aquela pessoa nesta banda. O cartão **Quem cobre o quê** dos substitutos agrupa a banda por esses instrumentos. Um pequeno ícone mostra cada instrumento (guitarra, baixo, bateria, voz, teclados, sax, trompete, violino, violoncelo, percussão e uma nota para todo o resto) nas linhas dos membros, na página de cada membro, nas listas de substitutos e em **Achar substituto**.' },
         { type: 'note', tone: 'privacy', text: 'Os cachês padrão seguem a regra do dinheiro: os admins veem os de todos, um membro vê só o próprio.' },
       ],
@@ -560,7 +560,7 @@ const people: AreaText = {
           items: [
             'Sem banda, e ainda sem músicas ou datas suas: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
             'No seu próprio Início, um pedido é a primeira linha de **Sua vez**: **Responder** abre o pedido aqui. Um show para o qual você disse sim está em **A seguir** e em **Em breve**. O seu **Calendário** também mostra os dois, com o nome da banda e o seu cachê: um show ou ensaio para o qual você disse sim, e um pedido ainda sem resposta, com **Responder**. Um dia para o qual você disse sim conta como ocupado quando você olha outras datas; só você vê.',
-            'Com uma banda: na página **Banda**, **Shows como substituto** fica em **Só você**, com quantas bandas pediram (“Pedidos de {count} bandas”).',
+            'Com uma banda: na página **Banda**, **Shows como substituto** fica em **Você e ajustes**, com quantas bandas pediram (“Pedidos de {count} bandas”).',
             'Tocar numa notificação de substituto abre direto naquele pedido.',
           ],
         },

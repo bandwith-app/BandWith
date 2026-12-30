@@ -191,7 +191,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Attivare o disattivare il blocco app",
           items: [
-            "Apri **Band** (l’ultima scheda), poi tocca **Impostazioni**.",
+            "Apri **Band** (l’ultima scheda) › **Tu e impostazioni**, poi tocca **Impostazioni**.",
             "Tocca **Privacy e account**.",
             "Attiva o disattiva **Blocco app**. Per disattivarlo, prima ti chiede la stessa verifica con Face ID / impronta.",
           ],
@@ -306,7 +306,7 @@ const basics: AreaText = {
           head: ["Dove", "Agenda solista", "In una band"],
           rows: [
             ["Home", "I tuoi gig personali, senza azioni rapide della band", "Schede della band, Tocca a te, azioni rapide"],
-            ["Menu Crea", "**Nuovo gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Nuovo gig personale**. Membro: **Nuovo gig personale**, **Proponi prova**"],
+            ["Menu Crea", "**Nuovo gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Nuovo gig personale**. Membro: **Nuovo gig personale**, **Proponi prova** Per entrambi: **Nuovo brano** (un membro: **Suggerisci un brano**)."],
             ["Ultima scheda", "**Il mio calendario** con l’etichetta **Agenda solista**", "La tua band, i suoi membri e le sue risorse"],
             ["Scheda Chat", "Solo se hai ancora una chat (non c’è una band con cui chattare)", "Chat della band e chat private"],
           ],
@@ -417,7 +417,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Creare un’altra band",
           items: [
-            "Apri **Cambia band** e tocca **Nuova band**, oppure nella pagina **Band** tocca **Nuova band** (“Suoni in un altro progetto?”).",
+            "Apri **Cambia band** e tocca **Nuova band**.",
             "Scrivi il **Nome della band** e scegli cosa suoni: quello che dice il tuo profilo è già scelto.",
             "**Foto e valuta** apre la foto della band e la valuta, già scelta in base a dove si trova il dispositivo. La città e la bio sono in **Band** › **Dati della band**.",
             "Tocca **Crea band**. Sei l’admin della nuova band, che parte con il piano **Free**, e l’app passa a quella.",
@@ -478,17 +478,17 @@ const basics: AreaText = {
             ["**Calendario**", "Ogni gig, prova, preventivo e gig personale, con ricerca e filtri."],
             ["**+** (**Crea**)", "Apre il menu **Crea**."],
             ["**Chat**", "Chat della band, chat degli eventi e messaggi privati. Un badge conta i messaggi non letti."],
-            ["**Band** (l’ultima scheda)", "Apre la pagina della band: persone e strumenti, poi le tue cose, le impostazioni dell’app ed esci ([[account-menu]])."],
+            ["**Band** (l’ultima scheda)", "Apre la pagina della band, con due schede: **La band** (musica, persone e strumenti) e **Tu e impostazioni** (le tue cose, le impostazioni dell’app ed esci) ([[account-menu]])."],
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Nuovo gig personale**." },
-            { role: "member", text: "**Crea** offre **Nuovo gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band)." },
+            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Nuovo gig personale**. E **Nuovo brano**." },
+            { role: "member", text: "**Crea** offre **Nuovo gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band). E **Suggerisci un brano**." },
           ],
         },
-        { type: "p", text: "L’intestazione in cima alla Home mostra il tuo ruolo, il nome della band e, per tutti quelli che sono in una band, **Cambia band**. A destra ci sono la campanella (**Notifiche**, con il numero di non lette) e la tua foto o le tue iniziali, che aprono anche la pagina **Band**. L’intestazione del Calendario ha **Cerca eventi**; quella della Chat ha **Nuova chat**." },
+        { type: "p", text: "L’intestazione in cima alla Home mostra il tuo ruolo, il nome della band e, per tutti quelli che sono in una band, **Cambia band**. A destra ci sono la campanella (**Notifiche**, con il numero di non lette) e la tua foto o le tue iniziali, che aprono la pagina **Band** su **Tu e impostazioni**. L’intestazione del Calendario ha **Cerca eventi**; quella della Chat ha **Nuova chat**." },
         { type: "p", text: "La barra delle schede si riduce mentre scorri verso il basso e ricompare quando scorri verso l’alto. Si nasconde mentre la tastiera è aperta." },
         {
           type: "devices",
@@ -593,17 +593,16 @@ const basics: AreaText = {
       keywords: ["menu", "profilo", "account", "chi sei", "altro", "scheda impostazioni"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "La pagina **Band**: prima le persone e gli strumenti della band, poi le tue cose e l’app." },
+        { type: "shot", id: "basics-menu", caption: "La pagina **Band**: **La band** e **Tu e impostazioni**, una scheda ciascuna." },
         { type: "p", text: "Tocca l’ultima scheda (**Band**) o la tua foto in alto a destra. Dall’alto in basso:" },
         {
           type: "list",
           items: [
-            "Il tuo ruolo e il nome della band, con **Cambia band** (vedi [[several-bands]]).",
+            "Il tuo ruolo e il nome della band, con **Cambia band** (vedi [[several-bands]]). Per crearne un’altra, aprilo e tocca **Nuova band**.",
             "**Trova uno strumento o un’impostazione**: scrivi quello che ti serve e aprilo da lì. Dove c’è poco spazio il campo dice solo **Cerca**.",
-            "**La band**: **Membri**, **Repertorio**, **Attrezzatura**, **Cose da fare**, **Rider e palco** e **File della band**, ognuno con una riga che dice com’è la situazione, per esempio **Tutto in ordine**. Gli admin vedono anche **Contratti & doc**, **Prezzi e preventivi** e **Dati della band**. **Nuova band** ne crea un’altra.",
-            "**Solo tu**: il tuo profilo, **I miei brani**, **I miei compensi**, **Gig da sostituto** (solo se altre band ti chiedono di suonare come sostituto), **Notifiche**, **Sincronizza calendario** e **Privacy e account**.",
-            "**Il piano della tua band**: una scheda per gli admin e per il membro che paga la band con il suo piano. Toccala per aprire **Piano**. Gli altri membri vedono il piano nell’ultima riga di **Solo tu**.",
-            "**L’app**: **Impostazioni** (tema, lingua, unità, offline: vedi [[settings-overview]]), **Aiuto e assistenza** e **Esporta i miei dati**.",
+            "Scheda **La band**: **Repertorio**, **Cose da fare**, **Rider e palco**, **Attrezzatura**, **Membri** e **File della band**, ognuno con una riga che dice com’è la situazione, per esempio **Tutto in ordine**. Sotto **Solo gli admin**, gli admin vedono anche **Prezzi e preventivi**, **Contratti & doc**, **Dati della band** e **Piano**.",
+            "Scheda **Tu e impostazioni**: il tuo profilo, **I miei brani**, **I miei compensi**, **Gig da sostituto** (solo se altre band ti chiedono di suonare come sostituto), **Notifiche**, **Sincronizza calendario**, **Privacy e account** (con **Esporta i miei dati**), **Impostazioni** (tema, lingua, unità, offline: vedi [[settings-overview]]) e **Aiuto e assistenza**.",
+            "**Il piano della tua band**: gli admin lo aprono con **Piano** in **La band**. Gli altri membri lo vedono lì in una riga; chi paga la band con il suo piano ha anche la riga **Piano**.",
             "**Esci**, con sotto la tua email e la versione dell’app.",
           ],
         },
@@ -761,7 +760,7 @@ const basics: AreaText = {
             "Per gli admin: una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig (con **Annulla**), e le modifiche a stage plot e canali.",
           ] },
         { type: "p", text: "La striscia conta ciò che è in attesa, per esempio **Sei offline · 2 modifiche in attesa di segnale**: toccala per vedere l’elenco. Quando torna la connessione parte tutto, e la striscia dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**. Se qualcosa non parte, dice **Non ancora inviato: 1 modifica**: tocca **Invia ora** per riprovare subito, o le parole per vedere l’elenco. Se eri già online, quella striscia compare dopo mezzo minuto." },
-        { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** per un gig, un brano, una scaletta o una cosa da fare che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin, **Riprova** per quello che non è andato a buon fine. Le trovi anche in **Band** › **Impostazioni** › **Offline e sincronia**." },
+        { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** per un gig, un brano, una scaletta o una cosa da fare che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin, **Riprova** per quello che non è andato a buon fine. Le trovi anche in **Band** › **Tu e impostazioni** › **Impostazioni** › **Offline e sincronia**." },
         { type: "list", title: "Serve la connessione per", items: [
             "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
             "Pagamenti: segnare un compenso pagato o ricevuto. Modificare o togliere una spesa già salvata, e aggiungerne una a un gig creato offline.",
@@ -807,7 +806,7 @@ const basics: AreaText = {
       keywords: ["impostazioni", "preferenze", "opzioni", "impostazioni dell’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Apri **Band** (l’ultima scheda), poi tocca **Impostazioni**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo dispositivo** e **La tua band** (il piano)." },
+        { type: "p", text: "Apri **Band** (l’ultima scheda) › **Tu e impostazioni**, poi tocca **Impostazioni**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo dispositivo** e **La tua band** (il piano)." },
         {
           type: "table",
           head: ["Sezione", "Cosa contiene", "Vale per"],
@@ -826,7 +825,7 @@ const basics: AreaText = {
             ["**Informazioni**", "La versione dell’app", "-"],
           ],
         },
-        { type: "shot", id: "basics-settings-privacy", caption: "Band › Privacy e account." },
+        { type: "shot", id: "basics-settings-privacy", caption: "Band › Tu e impostazioni › Privacy e account." },
         {
           type: "devices",
           rows: [
@@ -848,7 +847,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, poi tocca **Notifiche**.",
+            "Apri **Band** › **Tu e impostazioni**, poi tocca **Notifiche**.",
             "Nell’app per telefono, attiva o disattiva **Notifiche push** (inviti ai gig, sondaggi, messaggi in chat). Sul web le push non ci sono: la pagina dice **Le notifiche push arrivano nell’app per telefono.**",
             "Subito sotto, **Messaggi in chat** spegne solo le push delle chat: inviti, sondaggi e cambiamenti arrivano ancora, e anche un messaggio che ti menziona. Il numero dei non letti resta. Per una sola chat troppo vivace, aprila e usa **Silenzia questa chat**.",
             "Attiva o disattiva **Notifiche email** (inviti e nuovi membri via email).",
@@ -875,7 +874,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Calendario Apple (iPhone, iPad, Mac)",
           items: [
-            "Apri **Band**, poi tocca **Sincronizza calendario**.",
+            "Apri **Band** › **Tu e impostazioni**, poi tocca **Sincronizza calendario**.",
             "Tocca **Calendario Apple**.",
             "Conferma l’abbonamento nell’app Calendario.",
           ],
@@ -926,7 +925,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Tema",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **Aspetto**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **Aspetto**.",
             "Tocca **Chiaro**, **Scuro** o **Sistema** (segue il telefono). La riga sopra dice **Attuale: modalità scura** o **Attuale: modalità chiara**.",
           ],
         },
@@ -934,7 +933,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Distanze",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **Unità di misura**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **Unità di misura**.",
             "Tocca **Chilometri** o **Miglia**.",
           ],
         },
@@ -953,7 +952,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **Lingua**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **Lingua**.",
             "Tocca **Automatica** per usare la lingua del telefono (il suggerimento dice quale), oppure tocca una lingua. Ogni nome è scritto nella sua lingua.",
           ],
         },
@@ -970,7 +969,7 @@ const basics: AreaText = {
       keywords: ["privacy", "occupato", "gig personali", "nascondere dettagli", "termini", "informativa sulla privacy", "statistiche", "analytics", "tracciamento"],
       related: ["app-lock", "export-your-data", "delete-your-account", "personal-gigs", "who-sees-what"],
       body: [
-        { type: "p", text: "Apri **Band**, poi tocca **Privacy e account**." },
+        { type: "p", text: "Apri **Band** › **Tu e impostazioni**, poi tocca **Privacy e account**." },
         {
           type: "list",
           items: [
@@ -998,7 +997,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, poi tocca **Privacy e account**. (Nella pagina trovi **Esporta i miei dati** anche in fondo.)",
+            "Apri **Band** › **Tu e impostazioni**, poi tocca **Privacy e account**.",
             "Tocca **Esporta i miei dati**. Per un attimo compare **Preparo il file…**.",
             "Salva o condividi il file dal foglio di condivisione (sul web viene scaricato).",
           ],
@@ -1030,7 +1029,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, poi tocca **Privacy e account**.",
+            "Apri **Band** › **Tu e impostazioni**, poi tocca **Privacy e account**.",
             "Nella scheda rossa **Elimina account**, tocca **Elimina account**.",
             "In **Eliminare l’account?**, scrivi `DELETE` in **Scrivi DELETE per confermare**.",
             "Tocca **Elimina**. L’app ti fa uscire dall’account.",
@@ -1052,7 +1051,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band** (l’ultima scheda).",
+            "Apri **Band** (l’ultima scheda) › **Tu e impostazioni**.",
             "Scorri fino in fondo e tocca **Esci**.",
           ],
         },
@@ -1071,6 +1070,7 @@ const basics: AreaText = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Aiuto e assistenza** (in **Band**) ha **BandWith Academy** (queste guide, nella tua lingua), **Rivedi il tour** e **Contatti e FAQ**: la pagina di aiuto con accesso, ingresso in una band, uso offline di BandWith, i tuoi dati e come scriverci. È inclusa nell’app, quindi si apre anche offline." },
+        { type: "p", text: "**Lascia una recensione**, sotto nella pagina **Band**, apre la pagina del tuo store per scriverne una (al computer scegli lo store)." },
         { type: "p", text: "Il **?** in alto in Home, Chat e Calendario apre la guida di quella schermata." },
         { type: "p", text: "**Termini di servizio** e **Informativa sulla privacy** sono in **Privacy e account** e collegati dal modulo di registrazione." },
         { type: "p", text: "**Informazioni** mostra il logo di BandWith e la versione (**Versione** seguito dal numero). La pagina Band la mostra anche in fondo. Indica questo numero quando segnali un problema." },
@@ -1174,7 +1174,7 @@ const basics: AreaText = {
             ["Tablet (e browser desktop)", "Layout largo: colonna dell’elenco (320–420 px) con il dettaglio accanto in orizzontale, oppure in verticale da 960 px di larghezza", "Navigazione ancorata con etichette (barra a sinistra in orizzontale, in basso in verticale), fogli centrati, Crea come popover, composer a schermata unica per nuovi gig, prove e preventivi."],
             ["Doppio schermo, chiuso (display esterno)", "Una pagina, la barra laterale nella colonna di sistema", "Indietro, Cerca e il tuo profilo stanno nella barra laterale."],
             ["Doppio schermo, a libro", "Due pagine: elenchi a sinistra, dettagli a destra", "I nuovi gig, prove e preventivi mostrano un’anteprima sulla pagina sinistra."],
-            ["Doppio schermo, posizione laptop", "Metà alta (Display) per leggere, metà bassa (Deck) per toccare", "Layout speciali: Scrivania della band, Planner, Trova una data, Spia da palco, Banco preventivi. Si possono disattivare in **Band › Impostazioni › iPhone Duo**."],
+            ["Doppio schermo, posizione laptop", "Metà alta (Display) per leggere, metà bassa (Deck) per toccare", "Layout speciali: Scrivania della band, Planner, Trova una data, Spia da palco, Banco preventivi. Si possono disattivare in **Band › Tu e impostazioni › Impostazioni › iPhone Duo**."],
             ["Doppio schermo, tutto aperto in orizzontale", "Due pagine uguali da 860 px di larghezza", "Come a libro, con la barra laterale accanto."],
             ["Android", "Come il telefono o il tablet", "Indietro di sistema e gesto indietro, **Tocca di nuovo per uscire**, importazione dei contatti. Si installa da Google Play."],
             ["Web (app.bandwith.fun)", "Layout del telefono in una finestra stretta, layout largo da 744 px", "Niente push, niente Face ID / impronta, niente blocco app, niente sincronizzazione Bluetooth. Esc e Indietro del browser chiudono i livelli."],
@@ -1255,7 +1255,7 @@ const basics: AreaText = {
           items: [
             "Le schede: **Home**, **Calendario**, **Crea** e **Chat**. Si nascondono mentre è aperta una pagina a schermo intero.",
             "Indietro, poi le azioni della schermata attuale (la chiusura di un nuovo gig, **Apri Live** o **In prova**), poi Cerca. **Nuova chat** resta scritto per intero, in alto nella pagina Chat.",
-            "Il tuo profilo, che apre la pagina Band sopra qualsiasi schermata (**Apri profilo**).",
+            "Il tuo profilo, che apre la pagina Band sopra qualsiasi schermata (**Apri Band**).",
           ],
         },
         { type: "p", text: "Cerca apre un campo accanto alla barra laterale. Quando la tastiera è aperta, il campo si posiziona appena sopra." },
@@ -1322,7 +1322,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Disattivare la posizione laptop",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **iPhone Duo**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **iPhone Duo**.",
             "Disattiva **Posizione laptop**. Il telefono piegato a metà mantiene allora il layout normale.",
           ],
         },
@@ -1396,7 +1396,7 @@ const basics: AreaText = {
     { q: "Ho dimenticato la password. Cosa faccio?", a: "Nella schermata di accesso, tocca **Password dimenticata?** e segui il link che ti mandiamo via email. Il link vale per un’ora. Vedi [[forgot-password]]." },
     { q: "Mi sono registrato ma non riesco ad accedere.", a: "Un nuovo account può richiedere prima la conferma dell’indirizzo. In **Controlla la tua email** scrivi il codice di 6 cifre ricevuto per email; oppure apri il link di quell’email sul dispositivo con cui hai creato l’account, poi accedi. Vedi [[confirm-your-email]]." },
     { q: "Face ID (o l’impronta) non funziona più.", a: "Accedi una volta con la password per riattivare l’accesso rapido. Succede dopo un cambio di password o quando l’accesso salvato scade. Vedi [[quick-sign-in]]." },
-    { q: "Perché l’app chiede Face ID a ogni avvio?", a: "È il blocco app. Nelle app per telefono e tablet lo chiede quando l’app si avvia dopo essere stata chiusa. Disattivalo in **Band › Privacy e account › Blocco app**. Vedi [[app-lock]]." },
+    { q: "Perché l’app chiede Face ID a ogni avvio?", a: "È il blocco app. Nelle app per telefono e tablet lo chiede quando l’app si avvia dopo essere stata chiusa. Disattivalo in **Band › Tu e impostazioni › Privacy e account › Blocco app**. Vedi [[app-lock]]." },
     { q: "Come entro nella mia band?", a: "Apri il link d’invito nell’email che ti ha mandato l’admin della band, oppure tocca **Entra in una band** nella schermata di benvenuto e incollalo. Vedi [[join-with-an-invite]]." },
     { q: "Non ho un codice invito.", a: "Tocca **Entra in una band**, poi **Niente codice? Trova l’invito via email**. Poi crea il tuo account o accedi con l’indirizzo a cui è stato inviato l’invito: lo troverai lì. Vedi [[find-my-invite-by-email]]." },
     { q: "Il mio invito non si trova, oppure è scaduto.", a: "Controlla la cartella spam e l’indirizzo che hai scritto. Se ancora non c’è, chiedi all’admin della band di inviarlo di nuovo." },
@@ -1418,7 +1418,7 @@ const basics: AreaText = {
     { term: "Tocca a te", definition: "La lista in cima alla Home con quello che aspetta te: risposte, pagamenti, sondaggi, cose da fare e brani da studiare.", see: "home-screen" },
     { term: "In arrivo", definition: "L’elenco delle tue notifiche, che si apre dalla campanella.", see: "notifications-inbox" },
     { term: "Avviso urgente", definition: "La scheda color lime in cima allo schermo per inviti ai gig e sondaggi sulle prove. Compare anche con le push disattivate.", see: "push-notifications" },
-    { term: "Menu", definition: "La pagina che si apre dall’ultima scheda o dalla tua foto: le persone e gli strumenti della band, poi le tue cose e l’app.", see: "account-menu" },
+    { term: "Menu", definition: "La pagina che si apre dall’ultima scheda o dalla tua foto: **La band** e **Tu e impostazioni**.", see: "account-menu" },
     { term: "Città di base", definition: "La città da cui parte la band. Le spese di viaggio nei preventivi si calcolano da qui.", see: "band-logo-and-details" },
     { term: "Layout largo", definition: "Il layout per tablet usato nelle finestre da 744 px di larghezza in su: elenco e dettaglio affiancati.", see: "ipad-layout" },
     { term: "Barra laterale", definition: "Su un telefono a doppio schermo, la colonna accanto allo schermo che contiene le schede, Indietro, Cerca e il tuo profilo.", see: "duo-closed" },

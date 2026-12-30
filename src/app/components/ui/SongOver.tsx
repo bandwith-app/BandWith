@@ -40,6 +40,9 @@ export const SongOverScope: React.FC<Scope & { children: React.ReactNode }> = ({
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 };
 
+/** What an outer scope already lays over the song: undefined, nothing (null: nothing, on purpose). */
+export const useOuterOver = () => React.useContext(ScopeContext).over;
+
 /** The song's own colors, for everything drawn inside. */
 export const inkStyle = (inks?: Inks) =>
   Object.fromEntries(Object.entries(inks ?? {}).flatMap(([k, v]) => (v ? [[k === 'chords' ? '--chord-ink' : `--voice-${k}`, inkVar(v as Ink)]] : []))) as React.CSSProperties;

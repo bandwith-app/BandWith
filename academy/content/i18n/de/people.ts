@@ -264,7 +264,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zu deinem eigenen Start. Eine Zeile sagt dort, was geblieben ist: Deine Songs gehören weiter dir, die Songs, Gigs, Aufnahmen und Noten der Band sind weg. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
-        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
+        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Du & Einstellungen › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
     {
@@ -325,7 +325,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Ein Mitglied, das die eigene Zeile öffnet, sieht „Deine Standardgage in dieser Band: {fee}“, wenn es eine gibt." },
-        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Nur du** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
+        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Du & Einstellungen** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
         { type: "p", text: "Das Instrument neben jedem Namen bei **Mitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
         { type: "note", tone: "privacy", text: "Standardgagen folgen der Geld-Regel: Admins sehen die aller, ein Mitglied nur die eigene." },
       ],
@@ -560,7 +560,7 @@ const people: AreaText = {
           items: [
             "Ohne Band und noch ohne eigene Songs oder Termine: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
             "Auf deinem eigenen Start ist eine Anfrage die erste Zeile unter **Du bist dran**: **Antworten** öffnet sie hier. Ein Gig, dem du zugesagt hast, steht unter **Als Nächstes** und **Demnächst**. Auch dein **Kalender** zeigt beides, mit dem Namen der Band und deiner Gage: einen Gig oder eine Probe, der du zugesagt hast, und eine noch nicht beantwortete Anfrage, mit **Antworten**. Ein Tag mit Zusage gilt als belegt, wenn du andere Termine ansiehst; das siehst nur du.",
-            "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Nur du**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
+            "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Du & Einstellungen**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
             "Ein Tippen auf eine Vertretungsmitteilung öffnet sie bei dieser Anfrage.",
           ],
         },

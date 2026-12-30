@@ -19,6 +19,8 @@ import { drawnOnTop, drawnOver, fillsWindow, heightOf, isTextEntry, trapPage, tr
  */
 const PAGE = '.bw-pane-hub,.bw-pane-detail,.bw-hub-shell';
 const BARS = '.bw-nav-bar,.bw-mini-player';
+/** What a list shows beside itself at rest (bw/StartPage): under a page opened over it, out of reach. */
+const RESTING = '.bw-pane-start';
 const TITLE = 'h1,h2,[role="heading"]';
 
 interface Held {
@@ -99,7 +101,10 @@ export function watchPages(root: HTMLElement = document.body): () => void {
     frame = 0;
     const list = Array.from(root.querySelectorAll<HTMLElement>(PAGE)).filter((el) => onScreen(el) && !trapsItself(el));
     // First what can be reached again: the focus goes back to a button of it.
-    const under = list.filter((el) => el.matches('.bw-pane-detail') && !covers(el) && list.some((o) => o.matches('.bw-pane-detail') && coversPage(o, el)));
+    const under = [
+      ...list.filter((el) => el.matches('.bw-pane-detail') && !covers(el) && list.some((o) => o.matches('.bw-pane-detail') && coversPage(o, el))),
+      ...Array.from(root.querySelectorAll<HTMLElement>(RESTING)).filter((el) => onScreen(el) && list.some((o) => o.matches('.bw-pane-detail,.bw-pane-hub') && coversPage(o, el))),
+    ];
     root.querySelectorAll(`[${UNDER}]`).forEach((el) => {
       if (under.includes(el as HTMLElement)) return;
       el.removeAttribute(UNDER);
@@ -165,7 +170,7 @@ export function watchPages(root: HTMLElement = document.body): () => void {
   };
   const observer = new MutationObserver((records) => {
     // Only what makes a difference: a live screen changes many times a second.
-    const counts = `${PAGE},${BARS},${TITLE}`;
+    const counts = `${PAGE},${BARS},${TITLE},${RESTING}`;
     let found = false;
     for (const r of records) {
       if (pages.size) for (const n of [...Array.from(r.addedNodes), ...Array.from(r.removedNodes)]) found = found || (n instanceof HTMLElement && (n.matches(counts) || !!n.querySelector(counts)));

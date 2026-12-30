@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto.",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto. Da qualsiasi altra pagina: **+**, poi **Nuovo brano**, oppure **Nuovo brano** sotto **Strumenti della band** in Home. La stessa pagina si apre sopra dove sei, e salvando o chiudendo resti lì.",
             "Scrivi il titolo in **Titolo**. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata.",
             "Aggiungi quello che hai già: tonalità, BPM, durata, testo, accordi, file. [[song-fields]] li spiega uno per uno.",
             "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina. Con il testo e senza base, la pagina dice poi **Per far seguire il testo, aggiungi una base.**",
@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["dettagli brano", "bpm", "tonalità", "durata", "genere", "registrazione", "spartito", "youtube", "note", "testo"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**." },
+        { type: "p", text: "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**. **Modifica** si apre sull’ultima scheda che hai usato su questo dispositivo, e su **Dettagli** la prima volta. Un pulsante per una cosa precisa, come **Aggiungi il testo**, apre il punto in cui sta quella cosa." },
         {
           type: "table",
           head: ["Campo", "Dove", "Cosa fa"],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Aprire il menu",
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
-            "In alto: **Indietro**, **Modifica** (admin) o **La mia matita** (membri), **Le mie impostazioni** e **Opzioni** (•••).",
+            "In alto: **Indietro**, **La mia matita**, **Le mie impostazioni** e **Opzioni** (•••).",
             "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Suona**.",
             "Tocca **Suona**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
@@ -193,6 +193,7 @@ const music: AreaText = {
           head: ["In Options", "Cosa fa", "Chi"],
           rows: [
             ["Lo stato, con **Cambia**", "Scegli **In studio** o **Pronto**. Su un brano suggerito, sceglierne uno lo approva per la band.", "Admin"],
+            ["**La mia matita**", "Scrive sul brano, come la matita in alto: vedi [[my-pencil]].", "Tutti"],
             ["**Modifica**", "Apre l’editor, per tutta la band: vedi [[edit-or-delete-a-song]].", "Admin"],
             ["**Suggerisci una modifica**", "Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi [[suggest-a-change-to-a-song]].", "Membri"],
             ["**Crea la mia versione**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri la mia versione** (vedi [[my-songs]]).", "Tutti"],
@@ -225,7 +226,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modifica un brano",
           items: [
-            "Nella pagina del brano, apri il menu e tocca **Modifica**. In alto dice **Modifichi per tutta la band**, oppure **Solo tu** in **I miei brani**.",
+            "Nella pagina del brano, apri il menu, poi **Opzioni** (•••), e tocca **Modifica**. In alto dice **Modifichi per tutta la band**, oppure **Solo tu** in **I miei brani**.",
             "Scegli una scheda: **Dettagli** ha titolo, tonalità, BPM e file; **Testo e accordi** ha le parole con i loro accordi; **Griglia** ha il brano per battute. [[song-fields]] elenca tutti i campi.",
             "Cambia quello che serve. Passando da una scheda all’altra non si perde nulla, e in **Testo e accordi** e **Griglia** la freccia in alto annulla l’ultimo passo.",
             "Tocca **Salva**, sempre in alto. Torni sul brano, con “Salvato per la band”.",
@@ -290,7 +291,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprirlo e riempirlo",
           items: [
-            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Solo tu** nella pagina **Band**.",
+            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Tu e impostazioni** nella pagina **Band**.",
             "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
@@ -547,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Trasporta per tutta la band",
           items: [
-            "Nella pagina del brano, tocca **Modifica**. Sul telefono, apri **Altri strumenti** in fondo a **Dettagli**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. Sul telefono, apri **Altri strumenti** in fondo a **Dettagli**.",
             "In **Trasponi**, scendi o sali di un semitono alla volta. Tonalità e accordi si spostano insieme.",
             "Tocca **Salva**. La band viene avvisata che tonalità e accordi sono cambiati.",
           ],
@@ -576,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sulle parole",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Testo e accordi**.",
             "Tocca una parola, poi **Accordo**. Scegli uno degli accordi del brano o scrivine uno nuovo. Tocca un’altra parola per continuare, e **Fatto** per tornare alle parole.",
             "Per cambiare o togliere un accordo, toccalo. Per spostarlo, trascinalo su un’altra parola.",
             "Stessi accordi nella strofa dopo? Se una sezione non ne ha ancora, **Copia accordi** li prende da un’altra.",
@@ -698,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Testo e accordi**.",
             "Seleziona le parole di una voce. Per una riga intera sul telefono, tocca la riga e poi **Segna**, sopra la tastiera; dal nome di una sezione, **Segna** prende tutta la sezione.",
             "Tocca la voce. Le parole prendono subito il suo aspetto. **Lead** toglie un segno.",
             "Tocca **Salva**.",
@@ -1074,20 +1075,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Scrivere su un brano con la mia matita",
-      summary: "Segna un respiro, una nota tenuta, una parola da ricordare o disegna a mano sulle parole o sulla griglia: lo vedi solo tu.",
+      summary: "Segna un respiro, una nota tenuta, una parola da ricordare o disegna a mano sulle parole o sulla griglia: per te, oppure, se sei admin, per tutta la band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["matita", "scrivere sul brano", "evidenziare", "evidenziatore", "respiro", "disegnare", "annotazioni", "i miei segni", "gomma"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Quello che scrivi è solo per te: nessun altro nella band lo vede, admin compresi. Il brano della band non cambia." },
+        { type: "note", tone: "privacy", text: "Quello che scrivi per te resta tuo: nessun altro nella band lo vede, admin compresi. Un admin può anche scrivere **Per la band**: quei segni li vedono tutti, in blu, e li cambiano solo gli admin." },
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **La mia matita** in alto. Gli admin, che lì hanno **Modifica**, la trovano in **Opzioni**. Se il brano sta suonando, si ferma.",
+            "Nella pagina del brano, tocca **La mia matita** in alto. Se il brano sta suonando, si ferma.",
             "Scegli uno strumento in fondo allo schermo, poi tocca una parola o una battuta. Con **Evid.**, **Cerchio**, **Cresce** e **Cala** puoi anche trascinare su più parole o battute.",
             "**Testo** scrive una o due parole dove tocchi; trascinale per spostarle. **Disegna** disegna con un dito, e due dita muovono la pagina.",
             "**Gomma** cancella: tocca un segno, o trascina su più segni. **Annulla** torna indietro di un passo.",
+            "Admin: sotto la riga di aiuto scegli **Per la band** (blu) o **Solo per me** (rosa). Si apre su **Per la band**. **Gomma** e **Annulla** toccano solo i segni scelti.",
             "Tocca **Fatto** per posare la matita.",
           ],
         },
@@ -1098,6 +1100,7 @@ const music: AreaText = {
             "L’evidenziatore è **Giallo**, **Blu** o **Viola**. **Respiro** c’è se canti; tutti gli altri hanno **Stop** al suo posto.",
             "Quando un admin corregge le parole, i tuoi segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con **Cancella**.",
             "I tuoi segni sono nel tuo account: li ritrovi sugli altri tuoi dispositivi, anche senza segnale. Mentre suoni li leggi; spegnendo **Le mie note** si nascondono.",
+            "Quello che ha scritto la band è in blu, con una riga blu sotto l’evidenziatore. Ci scrivi sopra i tuoi, e non puoi spostarlo né cancellarlo. **Segni della band** in **Le mie impostazioni** lo nasconde.",
             "Hai altro da dire? Un testo più lungo continua in una nota: vedi [[my-notes-and-files]].",
             "La matita scrive anche sulle pagine di un PDF o di foto: prima tocca **Spartito**. Un segno resta sulla sua pagina, anche se un admin cambia l’ordine. Se la pagina viene tolta, la matita dice quanti segni c’erano.",
           ],
@@ -1117,7 +1120,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aggiungere le pagine",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Dettagli**. Sotto **File**, tocca **Spartito** e scegli un PDF o delle foto, fino a 20 MB ciascuno.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**, poi **Dettagli**. Sotto **File**, tocca **Spartito** e scegli un PDF o delle foto, fino a 20 MB ciascuno.",
             "**Aggiungi pagine**, in fondo alla riga, ne aggiunge altre: fino a 40 per brano.",
             "Tocca una pagina per **Ruota a destra**, **Sposta prima**, **Sposta dopo** o **Togli pagina**. Una foto ha anche **Carta più bianca**, che toglie le ombre; **Foto com’era** torna indietro.",
             "Per cambiare l’ordine, tieni premuta una pagina e trascinala al suo posto nuovo.",
@@ -1420,6 +1423,8 @@ const music: AreaText = {
             "I set funzionano allo stesso modo nel Repertorio, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo **Aggiungi brani al Set …**, e **Nuovo set** sotto l’ultimo crea il set successivo.",
             "Per spostare un brano in un altro set, tocca :move: sulla sua riga e scegli il set, oppure **Nuovo set** per dargli un set tutto suo in fondo. Anche aggiungerlo da **Aggiungi brani al Set …** di un altro set lo sposta: i brani di un altro set mostrano **Nel Set …** e, una volta spuntati, **Si sposta dal Set …**.",
             "Il pulsante ••• di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.",
+            "Lo stesso pulsante ••• ha **Dai un nome al set**: il nome lo legge tutta la band.",
+            "**Aggiungi riserve**, accanto a **Nuovo set**, crea le **Riserve**: brani per quando c’è tempo. Sono segnati con **+**, non contano nel numero dei brani né nella durata, e Play della scaletta e Live si fermano prima. Toccane uno per suonarlo; **Prossimo** ti riporta dov’eri nella scaletta.",
             "Ogni scaletta del Repertorio è una scaletta salvata. Un gig le propone sotto **Parti da una scaletta salvata** (**Sostituisci con una scaletta salvata** quando il gig ha già dei brani): prima quelle create nel Repertorio, poi **Da altri gig**.",
             "Quando carichi una scaletta salvata in un gig, il gig riceve una sua copia, con il nome del gig (per esempio “Scaletta Rooftop Session”). Se poi cambi la scaletta del gig, quella da cui l’hai caricata non cambia.",
             "Ogni scaletta di un gig compare anche nel Repertorio sotto **Scalette**.",
@@ -1728,7 +1733,7 @@ const music: AreaText = {
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "Nella pagina della prova successiva, le note aperte delle prove precedenti sono subito sotto il loro brano. Gli admin toccano **Fatto** quando la band ci è arrivata, e la nota si chiude per tutti. Nella schermata del brano, un badge sul brano apre le stesse note, sotto **Dall’ultima volta**.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte: un tocco ciascuno per aggiungerli. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
-            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Notifiche**, la spegne.",
+            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Tu e impostazioni** › **Notifiche**, la spegne.",
           ],
         },
         {
@@ -1756,6 +1761,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "Il blocco in Live",
+      "summary": "Dopo un minuto senza tocchi Live si blocca: la musica resta aperta, soldi, chat e il resto dell’app chiedono lo sblocco del dispositivo.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "blocco",
+        "bloccato",
+        "sblocca",
+        "BandWith è bloccato",
+        "Accesso Guidato",
+        "leggio",
+        "privacy",
+        "Tutti i brani"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live tiene lo schermo acceso, quindi un telefono o un tablet sul leggio resta aperto. Per questo BandWith blocca da solo tutto ciò che sta oltre Live."
+        },
+        {
+          "type": "list",
+          "title": "Cosa si blocca, e quando",
+          "items": [
+            "Con Live o una prova sullo schermo, dopo un minuto senza tocchi si blocca. Sullo schermo compare **Bloccato**. La musica non si ferma mai, e brano e posizione non cambiano.",
+            "Soldi, chat, gig, impostazioni e tutte le altre pagine chiedono lo sblocco. Anche le notifiche, i link, aggiungere o togliere file e **Suggerisci alla band**.",
+            "Sui telefoni e tablet con un codice, un’impronta o un volto impostati. Un dispositivo senza niente per sbloccare, un computer e la versione web non si bloccano."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Cosa resta aperto",
+          "items": [
+            "Live: Play e Stop, brano precedente e successivo, la scaletta, saltare e riordinare, la dimensione del testo. Le tue note sul brano si leggono; per scriverne o cambiarne una serve lo sblocco. Quando la band conta, suona o passa a un altro brano, Live torna da solo.",
+            "**Tutti i brani**, in fondo alla scaletta: il repertorio della band, da leggere e suonare. Lì non si modifica niente, e le tue note, i file e **I miei brani** non si vedono.",
+            "Quello che chi guida manda a tutti continua ad arrivare."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Sbloccare",
+          "items": [
+            "Chiedi qualcosa oltre Live, per esempio tocca **Esci da Live**. Compare **BandWith è bloccato**.",
+            "Tocca **Sblocca** e usa Face ID, Touch ID, l’impronta o il codice del dispositivo. Si apre quello che avevi chiesto.",
+            "Oppure tocca **Torna a Live**. Senza tocchi per 30 secondi ci torna da solo."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Chiudere l’app o riavviare il dispositivo non toglie il blocco. Live torna da solo finché quella serata è ancora in corso. Quando il gig o la prova sono finiti, cancellati o annullati, o nessuno ha toccato il dispositivo per sei ore, **BandWith è bloccato** offre solo **Sblocca**, e poi la Home."
+        },
+        {
+          "type": "list",
+          "title": "Tenere bloccato il resto del dispositivo",
+          "items": [
+            "**iPhone e iPad, Accesso Guidato.** Apri Impostazioni, poi Accessibilità, poi Accesso Guidato. Attivalo. Tocca Impostazioni codice e scegli un codice. Puoi aggiungere Face ID. Apri BandWith, premi tre volte il tasto laterale e tocca Avvia. Con il tasto Home, usa quello; su un tablet, il tasto in alto. Per uscire, premilo di nuovo tre volte e usa quel codice.",
+            "**Android, Blocco app su schermo.** Apri Impostazioni, cerca “Blocco app su schermo” e attivalo. Se propone di chiedere il PIN prima di sbloccare, attiva anche quello. Apri BandWith, poi le app recenti. Tocca l’icona di BandWith, poi Blocca. Per uscire, scorri in su e tieni premuto, oppure tieni premuti insieme Indietro e Recenti. Poi inserisci il codice. I nomi cambiano un po’ da un dispositivo all’altro."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith può bloccare solo le sue pagine. Non può impedire il gesto Home, le altre app o il pannello delle notifiche, e non può attivare il blocco su un’app che offre il dispositivo né sapere se è attivo. Senza quel blocco, chi ha in mano il dispositivo può uscire da BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Guida la band",
       summary: "Da admin, avvia ogni brano con Play, sposta la band su un altro brano, cambia l’ordine e salta un brano per stasera.",
@@ -1768,7 +1847,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri **Live** sul gig (in prova, **In prova**). Si apre sul primo brano, o su quello dov’eri se stasera hai chiuso la schermata: **Ricomincia dall’inizio** riporta la band al primo. Il tuo pulsante centrale in basso dice **Play**.",
-            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi. Mentre un brano suona, uno scorrimento non sposta la band.",
+            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi. Mentre un brano suona, uno scorrimento non sposta la band. Mentre un brano suona, tieni premuto il pulsante per mezzo secondo per cambiare brano: un tocco dice solo **Tieni premuto per cambiare brano**.",
             "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Per fermarlo per tutti, tieni premuto **Stop**, accanto al pulsante al centro; durante il conteggio basta un tocco (vedi [[count-in]] e [[follow-the-tempo]]).",
             "In prova il pulsante al centro diventa **Pausa** mentre il brano suona. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere la schermata, dimentica la pausa. A un gig c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
@@ -1854,7 +1933,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**).",
+            "Nella schermata del brano, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**). Il membro la trova anche nella barra in basso, sui brani con un tempo: è il pulsante con il tempo del brano.",
             "Un bagliore lampeggia lungo il bordo dello schermo a ogni battito, più forte sul primo della battuta.",
             "Tocca di nuovo **Luce del tempo** (**Ferma la luce del tempo**) per fermarla. Anche nella scaletta (tocca la striscia) è in **Opzioni**, con il BPM del brano.",
           ],
@@ -1894,7 +1973,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **Modifica**. In **Dettagli**, imposta il **BPM** (**Tap** lo prende da te) e il **Metro**: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
+            "Nella pagina del brano, apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, imposta il **BPM** (**Tap** lo prende da te) e il **Metro**: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "Sul palco suonate sopra un file? Sotto **Traccia**, tocca **Aggiungi una base**: sta accanto alla registrazione del brano, che resta per studiare. Con **Suonaci sopra** attivo, **Riproduci** fa partire la base. Oppure tocca **Suona sopra la registrazione**.",
             "Tocca **Fai seguire il testo**: si apre **Traccia**, dove controlli il tempo e la battuta 1, le sezioni e dove entra ogni riga. Un brano senza file ha le battute al suo tempo.",
             "Sotto **Conteggio**, scegli **1 battuta** o **2 battute**, oppure **Già nella base** quando la base conta da sola. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
@@ -2308,7 +2387,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Band**, tocca **Impostazioni**, poi **Offline e sincronia**.",
+            "Apri **Band** › **Tu e impostazioni**, tocca **Impostazioni**, poi **Offline e sincronia**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
@@ -2324,7 +2403,7 @@ const music: AreaText = {
             "Gli admin possono modificare un brano o una scaletta senza segnale: resta sul dispositivo e va alla band quando torna il segnale.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Band › Impostazioni › Offline e sincronia: Download automatico, Solo con Wi-Fi e Spazio occupato." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Tu e impostazioni › Impostazioni › Offline e sincronia: Download automatico, Solo con Wi-Fi e Spazio occupato." },
       ],
     },
     {
@@ -2408,7 +2487,7 @@ const music: AreaText = {
             "Appena torna il campo, quando riapri l’app, e ogni 30 secondi finché c’è qualcosa in attesa.",
             "Chiudere l’app non perde ciò che è in attesa. Parte la prossima volta che apri l’app con il campo.",
             "Se esci dall’account mentre qualcosa è ancora in attesa, l’app chiede prima: **Invia ora** lo invia. Vedi [[sign-out]].",
-            "Una nota di prova che il server rifiuta non viene buttata via. La schermata del brano dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Impostazioni › Offline e sincronia, con **Copia** e **Rimuovi**.",
+            "Una nota di prova che il server rifiuta non viene buttata via. La schermata del brano dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Tu e impostazioni › Impostazioni › Offline e sincronia, con **Copia** e **Rimuovi**.",
           ],
         },
         {
@@ -2479,7 +2558,7 @@ const music: AreaText = {
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
-      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e sincronia.",
+      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Tu e impostazioni › Impostazioni › Offline e sincronia.",
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",

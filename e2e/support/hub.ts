@@ -8,10 +8,26 @@ import { lastTabName, pressItself, tabScreenUp } from './tabs';
  * settings, and the pages it opens (Gear, Members, Contracts, Pricing…).
  */
 
-/** Settings tab → the Account hub. */
-export async function openHub(app: App) {
-  // Phones: the Settings tab. The Duo's rail has no Settings tab; its
-  // avatar (also on phones' Home header) opens the same hub.
+/** The Band page's two tabs. */
+export type BandHalf = 'band' | 'you';
+
+/** The rows of "You & settings"; every other row is on "The band". */
+const YOUR_ROWS = ['Sub gigs', 'Settings & account', 'App settings', 'Notifications', 'Calendar sync', 'Privacy & account', 'Help & support', 'My money', 'My songs', 'Edit profile'];
+export const halfOf = (row: string): BandHalf => (YOUR_ROWS.includes(row) ? 'you' : 'band');
+
+/** One of the Band page's tabs; with no band there are none, and nothing to pick. */
+export async function showHalf(app: App, half: BandHalf) {
+  const tab = app.page.locator('.bw-pane-hub').getByRole('tab', { name: app.t(half === 'band' ? 'The band' : 'You & settings') });
+  if (!(await tab.count()) || (await tab.getAttribute('aria-selected')) === 'true') return;
+  await pressItself(tab);
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await app.settle();
+}
+
+/** Band in the menu → the Band page, on "The band" (or on the tab asked for). */
+export async function openHub(app: App, half: BandHalf = 'band') {
+  // Phones: the Band tab. The Duo's rail has no Band tab; its
+  // face is the way in (also on phones' Home header, which opens "You & settings").
   const settings = app.page.getByRole('button', { name: lastTabName(app.t) }).filter({ visible: true });
   if (await settings.count()) await app.tab('Settings');
   else
@@ -22,12 +38,13 @@ export async function openHub(app: App) {
       app.page
         // Their names start with the initials on their face ("LM, Open profile"), and end with ", offline" while it is.
         .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}(,|$)`) })
-        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}(,|$)`) }))
+        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Band'))}(,|$)`) }))
         .filter({ visible: true })
         .first(),
     );
   // Its search is on top everywhere (no X: the tabs are the way out, 2.0).
   await expect(app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).first()).toBeVisible();
+  await showHalf(app, half);
 }
 
 /**
@@ -48,7 +65,7 @@ export const ROW_NOW: Record<string, string> = {
 
 /** Settings tab → hub → one of its pages. */
 export async function openHubPage(app: App, source: string) {
-  await openHub(app);
+  await openHub(app, halfOf(source));
   await hubRow(app, source).click();
   await app.settle();
   // The ready lists are one row further, under the band's to-dos.

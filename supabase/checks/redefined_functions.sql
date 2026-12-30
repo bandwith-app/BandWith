@@ -40,6 +40,7 @@
 -- 078 → 338, 207 → 338, 212 → 338,
 -- 170 → 339, 178 → 339, 198 → 339, 223 → 339, 235 → 339,
 -- 188 → 340, 330 → 340,
+-- 188 → 366, 340 → 366, 291 → 366, 298 → 366, 326 → 366,
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
@@ -74,6 +75,11 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 366: set names and Spares, a line in each. False: run 366 again.
+  ('bw_save_setlist_songs', '366', '188, 340', 'PERFORM public.bw_setlist_set_marks(p_setlist_id, v_plan, v_prev);'),
+  ('bw_deputy_request_extras', '366', '298, 359', '''set_name'', ss.set_name, ''spare'', ss.spare'),
+  ('bw_deputy_request_rehearsal', '366', '291', '''set_name'', ss.set_name, ''spare'', ss.spare'),
+  ('bw_bring_songs', '366', '326, 333, 334', '''key'', ''set_name'', ''spare'''),
   -- 355: "I can't" on one date of a repeating rehearsal, wherever the next night is counted. One of these false: run 355 again.
   ('bw_event_remind', '355', '301, 341', 'AND NOT public.bw_cant_on(p_event, em.user_id, p_day)'),
   ('bw_unanswered', '355', '350', 'AND NOT public.bw_cant_on(p_id, em.user_id, public.bw_remind_day(p_id))'),
@@ -92,6 +98,9 @@ FROM (VALUES
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
+  -- 365: the band's pencil marks go with a copy. One of these false: run 365 again.
+  ('bw_bring_songs', '365', '326, 333, 334', 'FROM song_band_pencil_marks b WHERE b.song_id = v_id'),
+  ('bw_copy_song_to_band', '365', '284, 333, 360', 'FROM public.song_band_pencil_marks b WHERE b.song_id = p_song_id'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),
   ('bw_bring_songs', '333', '326', 'v_id, public.bw_link_base(src, v_mine), src.'),
   ('bw_copy_song_row', '360', '326, 333, 335', 'track_arrangement, band_marks, track_plan'),

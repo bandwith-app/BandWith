@@ -14,10 +14,11 @@ import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
-import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, tickHushed, type CountFile } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { sayTicks, type Said } from '@/lib/track/countRight';
+import { drumsBeforeBar1 } from '@/lib/track/plan';
 import { followStartOutput } from '@/lib/trackLead';
 import { startsLate } from '@/lib/trackStart';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
@@ -30,6 +31,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { watchSize } from '@/lib/watchSize';
 import { stopMusicForGood } from '@/lib/musicPlace';
 import { pressedAt, usePressMoment } from '@/lib/pressMoment';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -70,6 +72,8 @@ export interface CountInSong {
   tempoMap?: unknown;
   /** The order played (raw, resolved): the count-in runs at the first played section's tempo (case 68). */
   arrangement?: unknown;
+  /** songs.track_plan (raw): whether the file's own drums play before bar 1. */
+  trackPlan?: unknown;
 }
 
 const KEPT = 'bw.countin.by';
@@ -269,7 +273,14 @@ export function useCountInUi(opts: {
       };
       let plan = planPlay(args);
       // Sections in another order than the recording: the Regia plays no file, nothing to wait for.
-      if (regiaOn && song.id && song.firstDownbeatMs && regiaCueOf(plan.playhead, 0, [song as CueSong])) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
+      const filed = regiaOn && !!song.id && !!song.firstDownbeatMs && !!regiaCueOf(plan.playhead, 0, [song as CueSong]);
+      if (filed) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
+      // Some phone plays the file, and its own drums are heard before bar 1: ours would only fight them.
+      if (filed && plan.countIn.on && drumsBeforeBar1(song.trackPlan, song.audio, song)) {
+        // The file is heard from its own start: a count longer than what comes before bar 1 clicks until then.
+        const quietFrom = Math.max(0, Math.round(countInPlan(plan.countIn).endAt - song.firstDownbeatMs!));
+        plan = { ...plan, countIn: { ...plan.countIn, quiet: true, quietFrom } };
+      }
       countIn.set(plan.countIn);
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
@@ -356,6 +367,8 @@ export const StageCountInOverlay: React.FC<React.ComponentProps<typeof CountInOv
 const CountInOverlay: React.FC<{
   state: CountInState;
   offset: number;
+  /** What this phone knows of the recording (a quiet count). */
+  file?: CountFile;
   title?: string;
   accent: string;
   /** Leader: Stop for everyone; others: hide here. */
@@ -367,12 +380,16 @@ const CountInOverlay: React.FC<{
   aside?: boolean;
   /** Live v2: the song's first chord, under the numbers. */
   firstChord?: string | null;
-}> = ({ state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
+}> = ({ file = 'none', state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
   const output = useAudioOutput();
   const audible = countInAudible(prefs, output);
+  // Read as each tick is laid: the file may not start, or its phone be silenced, in the middle of the count.
+  const fileRef = React.useRef(file);
+  fileRef.current = file;
   const [phase, setPhase] = React.useState<'before' | 'count' | 'go' | 'done'>(() => countInAt(plan, state, wallNow(), offset).stage);
   const [beat, setBeat] = React.useState<CountBeat | null>(null);
   const [hiddenSeq, setHiddenSeq] = React.useState<number | null>(null);
@@ -436,6 +453,8 @@ const CountInOverlay: React.FC<{
   if (Math.abs(offset - fileOffset.current) > 20) fileOffset.current = offset;
   const madeFor = startsLate() ? fileOffset.current : 0;
   const countFile = React.useRef<Said | null>(null);
+  // Android's count is a file made ahead: made again as what is known of the recording changes.
+  const madeWith = startsLate() && state.quiet ? file : null;
   // Stopped with its count (not when it is only made again).
   React.useEffect(
     () => () => {
@@ -449,7 +468,10 @@ const CountInOverlay: React.FC<{
     const sounds = countInSounds(plan, state, 0, { voice: null });
     const onContext = () =>
       startAudioScheduler((from, to) =>
-        sounds.map((s) => ({ ...s, at: s.at - offsetRef.current })).filter((s) => s.at >= from - 5 && s.at <= to),
+        sounds
+          .filter((s) => !tickHushed(state, s.at - state.startAt, fileRef.current))
+          .map((s) => ({ ...s, at: s.at - offsetRef.current }))
+          .filter((s) => s.at >= from - 5 && s.at <= to),
       );
     if (!startsLate()) return onContext();
     let off: (() => void) | undefined;
@@ -457,7 +479,9 @@ const CountInOverlay: React.FC<{
     countFile.current = sayTicks(
       sounds.map((s) => {
         const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
-        return { inMs: s.at - madeFor - now, hz: its.hz, level: its.gain, wave: 'triangle' };
+        // (Left unsaid as silence, so every tick keeps its place in the list.)
+        const level = tickHushed(state, s.at - state.startAt, fileRef.current) ? 0 : its.gain;
+        return { inMs: s.at - madeFor - now, hz: its.hz, level, wave: 'triangle' };
       }),
       // Both sides, unless the track is beside it on this phone.
       !clickIsRight(),
@@ -465,7 +489,7 @@ const CountInOverlay: React.FC<{
       countFile.current,
     );
     return () => off?.();
-  }, [plan, state, audible, toCome, madeFor]);
+  }, [plan, state, audible, toCome, madeFor, madeWith]);
 
   // On the one the band plays: nothing left to read.
   const counts = state.on && (phase === 'before' || phase === 'count') && typeof document !== 'undefined';
@@ -545,7 +569,7 @@ const CountInOverlay: React.FC<{
   const lastBar = beat ? beat.last : plan.endAt <= plan.barMs + 1;
   const said = phase === 'before' ? t('Get ready') : beat?.last ? '' : beat?.note;
   return createPortal(
-    <div
+    <div {...lockOk}
       ref={rootRef}
       // Over every Live screen and its sheets (options 140, notes 165: the count is seen whatever is
       // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still.
@@ -735,6 +759,7 @@ export const CountInSheet: React.FC<{
   /** Live v2: who counts the band in, for everyone to read; `set`: an admin, while leading (`failed`: the last change wasn't saved). */
   who?: { value: CountsIn; set?: (by: CountsIn) => void; failed?: boolean } | null;
 }> = ({ open, onClose, force, who }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const output = useAudioOutput();
   const prefs = useCountInPrefs();
@@ -744,7 +769,7 @@ export const CountInSheet: React.FC<{
   useSystemBack(shown, onClose);
   if (!shown || typeof document === 'undefined') return null;
   return createPortal(
-    <div
+    <div {...lockOk}
       className="bw-countin-sheet fixed inset-0 z-[140] flex flex-col bg-black text-white"
       role="dialog"
       aria-modal="true"

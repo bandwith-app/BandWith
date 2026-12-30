@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "I pulsanti in basso",
         items: [
-          "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.",
+          "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce. Mentre un brano suona, tieni premuto il pulsante per mezzo secondo per cambiare brano: un tocco dice solo **Tieni premuto per cambiare brano**.",
           "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**. Mentre il brano suona dice **In riproduzione**; in prova è **Pausa**, poi **Riprendi**. Su un brano senza BPM dice **Guidi tu** (vedi [[live-v2-lead-a-song]]).",
           "**Stop** ha il suo posto lì accanto, per l’admin che guida, ed è spento quando non suona niente. Tienilo premuto per fermare il brano per tutti; durante il conteggio basta un tocco.",
-          "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]).",
+          "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]). Sui brani con un tempo, il membro ha lì accanto anche la luce del tempo: il tempo con scritto **Luce** (**Luce del tempo** sugli schermi larghi), un tocco per avviarla o fermarla (vedi [[stage-click]]).",
         ],
       },
       {
@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche mentre suoni**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva quando suoni e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
           "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate mentre suoni**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
-          "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Notifiche**.",
+          "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Tu e impostazioni** › **Notifiche**.",
         ],
       },
       {
@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Trovare il tempo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
           "**Traccia** si apre su **Tempo**, con il brano disegnato sulle sue battute. Tocca **Riproduci** con **Click** attivo. L’app può sbagliare: il click acuto cade sul primo movimento di ogni battuta? Allora tocca **È a tempo**. Se no, **Non è a tempo** ti porta all’uno.",
           "È sbagliato proprio il tempo, troppo veloce o troppo lento? Apri la riga del tempo e tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**. **Cercalo di nuovo** riascolta il file.",
           "Quando il file si può contare in più modi, scegli tu: **Usa** ne prende uno, **Tieni** lascia quello che c’è, e ognuno ha il suo pulsante per ascoltarlo. Quando il brano dice un BPM diverso dal file, l’app chiede qual è quello giusto: **Tempo base** o **Tempo brano**.",
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Da sapere",
         items: [
           "Le battute, la battuta 1 e i cambi di tempo appartengono a quel file. Metti un altro file sul brano e la riga **Fai seguire il testo** ti chiede di ricontrollare il tempo.",
-          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
+          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click. Se prima della battuta 1 si sente la batteria della registrazione, accendi lì **Batteria prima della battuta 1**: il conteggio mostra i numeri e il nostro click resta muto da quando si sente la registrazione, se il telefono che la suona l’ha pronta. Aggiorna l’app su tutti i telefoni.",
           "Un brano senza cambi di tempo suona a un solo BPM.",
           "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
           "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire il testo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**.",
           "Tocca **Testo**. Il titolo chiede **Il testo segue?** Un puntino su una scheda vuol dire che lì c’è ancora qualcosa da controllare.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Far tornare le sezioni",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**, poi **Sezioni**.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**, poi **Sezioni**.",
           "Ogni sezione ha le sue battute: − e + la accorciano o la allungano. Tocca una sezione per rinominarla, o per toglierla con il cestino quando il file la salta.",
           "Per dividerne una in due, riproduci o tocca il disegno del brano a quella battuta, poi tocca il pulsante che fa iniziare lì una sezione.",
           "Oppure tocca **Toccale mentre suona**: il file suona e tu tocchi **Tap** quando inizia ogni sezione. **Una indietro** annulla un tocco, **Fatto** tiene quello che hai segnato.",

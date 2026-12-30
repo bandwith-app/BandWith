@@ -70,6 +70,7 @@ globalThis.ResizeObserver = class {
 
 import { BandMembersView } from '../BandMembersView';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { registerUnsavedGuard, runGuarded } from '@/lib/unsavedGuard';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 
 const setRoster = (rows: Row[]) => {
@@ -204,12 +205,15 @@ describe('Band members: invites say what happened (H3)', () => {
   it('a Delete request left waiting (the leave was cancelled) lapses', async () => {
     setRoster([me]);
     requestDeleteBandSheet('b1');
-    const later = Date.now() + 60_000;
-    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    const off = registerUnsavedGuard((_proceed, cancel) => {
+      cancel();
+      return true;
+    });
+    runGuarded(() => {});
+    off();
     render(<BandMembersView onClose={() => {}} />);
     await screen.findByRole('button', { name: /^Actions for/ });
     expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
-    now.mockRestore();
   });
 
   it('199: the email did not go, so the sheet says so and keeps the code to share', async () => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react';
 
 /**
  * UX review 12-15, the sheet for one person: the Role picker sat under the Invite button
@@ -54,6 +54,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { BandMembersView } from '../BandMembersView';
+import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeActions';
 
 afterEach(cleanup);
 
@@ -136,5 +137,29 @@ describe('One person by email', () => {
     fireEvent.click(screen.getByRole('button', { name: /One person by email/ }));
     expect(await screen.findByRole('dialog', { name: 'One person by email' })).toBeTruthy();
     linkNow.link = null;
+  });
+});
+
+describe('Invite member asked from another page', () => {
+  // The email sheet's own: the link's sheet, up while the link is read, may still be on its way out.
+  const cancel = async () => fireEvent.click(within(await screen.findByRole('dialog', { name: 'One person by email' })).getByRole('button', { name: /^(close|cancel)$/i }));
+
+  it('cancelled, Members leaves with its sheet', async () => {
+    const onClose = vi.fn();
+    requestInviteSheet();
+    render(<BandMembersView onClose={onClose} />);
+    await screen.findByPlaceholderText('Name or email address…');
+    await cancel();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('asked while Members was already on screen, cancelled, Members stays', async () => {
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    await screen.findByRole('button', { name: /invite the band/i });
+    act(() => requestInviteSheet());
+    await screen.findByPlaceholderText('Name or email address…');
+    await cancel();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

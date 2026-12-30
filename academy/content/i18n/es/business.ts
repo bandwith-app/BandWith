@@ -979,7 +979,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una banda nueva empieza con la moneda elegida al crearla. Todos los importes de la app siguen la moneda de la banda. Cada presupuesto conserva la moneda con la que se creó." },
-        { type: "note", tone: "tip", text: "Kilómetros o millas es un ajuste personal, no de la banda: **Banda › Ajustes › Unidades**. Solo cambia cómo se muestran las distancias y las tarifas en tu dispositivo; los presupuestos y precios guardados no cambian." },
+        { type: "note", tone: "tip", text: "Kilómetros o millas es un ajuste personal, no de la banda: **Banda › Tú y ajustes › Ajustes › Unidades**. Solo cambia cómo se muestran las distancias y las tarifas en tu dispositivo; los presupuestos y precios guardados no cambian." },
       ],
     },
     {
@@ -1026,7 +1026,7 @@ const business: AreaText = {
           title: "Ábrelo",
           items: [
             "En Inicio, los miembros tocan **Próximamente** o **Tocado {year}**.",
-            "O, en la página **Banda**, toca **Mi dinero** en **Solo tú**: también es el camino para los admins.",
+            "O, en la página **Banda**, toca **Mi dinero** en **Tú y ajustes**: también es el camino para los admins.",
             "O, en **Te toca**, toca **Abrir** en **Te deben {amount}**: Mi dinero se abre en ese concierto.",
           ],
         },

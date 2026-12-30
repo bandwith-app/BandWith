@@ -4067,7 +4067,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const exp = args.p_expected as { name?: string; songs?: Row[] } | null | undefined;
       if (exp && typeof exp === 'object') {
         const sl = table('setlists').find((r) => r.id === id);
-        const now = before.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1, vocal_parts: r.vocal_parts ?? null }));
+        const now = before.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1, vocal_parts: r.vocal_parts ?? null, ...(r.set_name ? { set_name: r.set_name } : {}), ...(r.spare ? { spare: true } : {}) }));
         const want = Array.isArray(exp.songs) ? exp.songs : [];
         // Per place: song and set; the row when named; who sings it when sent (188, voicesKey).
         const differs =
@@ -4076,6 +4076,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             w.song_id !== now[i].song_id ||
             (w.set_number ?? 1) !== now[i].set_number ||
             (w.id && w.id !== now[i].id) ||
+            ('set_name' in w && (w.set_name || null) !== (now[i].set_name ?? null)) ||
+            ('spare' in w && !!w.spare !== !!now[i].spare) ||
             ('vocal_parts' in w && voicesKey(w.vocal_parts) !== voicesKey(now[i].vocal_parts)));
         if (('name' in exp && exp.name !== sl?.name) || ('songs' in exp && differs)) {
           data = { saved: false, conflict: true, current: { name: sl?.name ?? '', songs: now } };
@@ -4098,6 +4100,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           set_number: typeof e.set_number === 'number' && e.set_number >= 1 ? Math.floor(e.set_number) : 1,
           notes: 'notes' in e ? (e.notes ?? null) : (old?.notes ?? null),
           key: 'key' in e ? e.key || null : (old?.key ?? null),
+          // 366: as sent; a list that says nothing keeps what the row had.
+          ...('set_name' in e || 'spare' in e ? { set_name: String(e.set_name ?? '').trim().slice(0, 40) || null, spare: e.spare === true ? true : null } : {}),
         };
       });
       const keysSent = list.some((e) => 'key' in e);

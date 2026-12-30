@@ -270,7 +270,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'When you leave, the others get “{name} left {band}”. The app moves you to your other band, or to your own Home if you have none. One line there says what stayed: your own songs are still yours, the band’s songs, gigs, recordings and scores are gone. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.' },
-        { type: 'note', tone: 'warning', text: 'Deleting your account (**Band › Privacy & account › Delete account**) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.' },
+        { type: 'note', tone: 'warning', text: 'Deleting your account (**Band › You & settings › Privacy & account › Delete account**) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.' },
       ],
     },
     {
@@ -331,7 +331,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'A member who opens their own row sees “Your default fee in this band: {fee}” when they have one.' },
-        { type: 'p', text: 'Your own primary instrument is on your profile: on the **Band** page, tap your name under **Only you**, then pick it under **Instruments / roles**. The page shows it next to your name.' },
+        { type: 'p', text: 'Your own primary instrument is on your profile: on the **Band** page, tap your name under **You & settings**, then pick it under **Instruments / roles**. The page shows it next to your name.' },
         { type: 'p', text: 'The instrument next to each name on **Members** is the one stored for that person in this band. The subs’ **Who covers what** card groups the band by these instruments. A small icon shows each instrument (guitar, bass, drums, vocals, keys, sax, trumpet, violin, cello, percussion, and a note for anything else) on member rows, member pages, the sub lists and **Find a sub**.' },
         { type: 'note', tone: 'privacy', text: 'Default fees follow the money rule: admins see everyone’s, a member sees only their own.' },
       ],
@@ -566,7 +566,7 @@ const people: AreaModule = {
           items: [
             'No band, and no songs or dates of your own yet: **Sub gigs** is your home screen. **Playing in a band too?** offers **Set up your band** and **Sign out**.',
             'On your own Home, a request is the first line of **Your turn**: **Answer** opens it here. A gig you said yes to is in **Next up** and **Coming up**. Your **Calendar** has both too, with the band’s name and your fee: a gig or rehearsal you said yes to, and a request you haven’t answered yet, with **Answer**. A day you said yes to counts as taken when you look at other dates; only you are told.',
-            'With a band: on the **Band** page, **Sub gigs** is under **Only you**, with how many bands asked (“Requests from {count} bands”).',
+            'With a band: on the **Band** page, **Sub gigs** is under **You & settings**, with how many bands asked (“Requests from {count} bands”).',
             'Tapping a sub notification opens it at that request.',
           ],
         },
@@ -997,7 +997,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-deputy-gigs',
-      how: 'Enter demo. Tap the last tab, then Sub gigs (the request from The Late Shift).',
+      how: 'Enter demo. Tap the last tab, then You & settings, then Sub gigs (the request from The Late Shift).',
       role: 'admin',
       viewport: 'phone',
     },

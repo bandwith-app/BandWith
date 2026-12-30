@@ -13,7 +13,11 @@ export interface SongInSetlist {
   name: string;
   /** From 0. */
   index: number;
+  /** The setlist's songs, the Spares aside. */
   total: number;
+  /** This one is a spare (366): `prev` and `next` are the setlist's song it was left from, at `backAt`. */
+  spare?: boolean;
+  backAt?: number;
   /** The key this setlist plays the song in, when it isn't the song's own (330); admins can change it. */
   key: string | null;
   changeKey?: () => void;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { putSetBack, putSongBack, removeSet as removeSetFrom, type BlockSong, type SetBlock } from '@/lib/setBlocks';
 import { useT } from '@/lib/i18n';
+import { setLabel } from '@/lib/setMarks';
 
 /** "“Hudson Line” removed", with Undo, as everywhere in the app; closed with the page, or by `close` once there is nothing to put back into. */
 export function useRemovedToast() {
@@ -54,7 +55,7 @@ export function useSetUndo<S extends BlockSong, B extends SetBlock<S>>(sets: B[]
       const at = was.findIndex((s) => s.uid === setUid);
       if (at < 0) return;
       change((prev) => removeSetFrom(prev, setUid));
-      say(t('Set {n} removed', { n: at + 1 }), () => change((prev) => putSetBack<S, B>(prev, setUid, was)));
+      say(t('{set} removed', { set: setLabel(was, at, t) }), () => change((prev) => putSetBack<S, B>(prev, setUid, was)));
     },
     [change, say, t],
   );

@@ -29,6 +29,7 @@ export const hubWords = (t: ReturnType<typeof useT>) => ({
   units: t('km, distance'),
   offline: t('no signal, no internet, download'),
   help: t('contact, problem, question, how to, guide, tour'),
+  review: t('rate, rating, stars, feedback'),
   about: t('version, update'),
   signOut: t('log out, change account, exit'),
 });

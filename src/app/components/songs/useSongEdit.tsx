@@ -126,7 +126,8 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
     // The file goes where it belongs, whichever slot was tapped.
     const kind = classifySongFile(p.file) ?? (pickFor.current === 'score' ? 'chart' : 'audio');
     const slot = pickFor.current === 'track' ? 'track' : 'audio';
-    if (kind === 'audio') setDraft((d) => ({ ...d, [slot]: { ...d[slot], file: p.file } }));
+    // A first backing track is the one played over from the moment it shows, also for a Save right after it.
+    if (kind === 'audio') setDraft((d) => ({ ...d, ...(slot === 'track' && !slotValue(d.track) ? { backingTrack: true } : {}), [slot]: { ...d[slot], file: p.file } }));
     else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file }, pages: null }));
   };
 

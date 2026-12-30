@@ -13,13 +13,21 @@ export function useOnline(): boolean {
   useEffect(() => {
     const read = () => setOnline(getIsNetworkOnline());
     const off = subscribeNetworkStatus(read);
-    window.addEventListener('online', read);
-    window.addEventListener('offline', read);
+    // Again after every listener of the event: the one that writes it down (useNetworkStatus) may come later.
+    let next: ReturnType<typeof setTimeout> | undefined;
+    const changed = () => {
+      read();
+      clearTimeout(next);
+      next = setTimeout(read, 0);
+    };
+    window.addEventListener('online', changed);
+    window.addEventListener('offline', changed);
     read();
     return () => {
       off();
-      window.removeEventListener('online', read);
-      window.removeEventListener('offline', read);
+      clearTimeout(next);
+      window.removeEventListener('online', changed);
+      window.removeEventListener('offline', changed);
     };
   }, []);
   return online;

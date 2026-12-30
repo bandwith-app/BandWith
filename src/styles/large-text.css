@@ -70,6 +70,12 @@
   .bw-large-text [data-band-head] > :first-child {
     position: static;
   }
+  /* On the Band page the name takes the lines it needs. */
+  .bw-large-text [data-band-head] [data-head-name] {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+  }
 
   /* ── The half of an open Duo that is as tall as it is: the times share its width by their length, on one line ── */
   .bw-large-text [data-desk-times] {
@@ -768,6 +774,9 @@
   .bw-large-text [data-faces] > * {
     margin-inline: 0 2px !important;
     font-size: calc(13px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text [data-faces] > * > * {
+    font-size: inherit !important;
   }
   /* A day's number grows by half at most: at twice, a week of past days read "10111213" (walk 3-T). */
   .bw-large-text [data-month-grid] button > span:first-child {

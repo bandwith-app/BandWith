@@ -25,7 +25,7 @@ test('@smoke Band details: Remove logo then Save brings the initials back everyw
   );
   await app.page.reload();
   await openHub(app);
-  const band = app.page.getByRole('region', { name: app.t('Current band') });
+  const band = app.page.getByRole('region', { name: app.t('Admins only') });
   await expect(band.locator('img').first()).toBeVisible();
 
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
@@ -63,5 +63,5 @@ test('@smoke Band details: Remove logo then Save brings the initials back everyw
     await expect(switcher).toBeHidden();
   }
   await openHub(app);
-  await expect(app.page.getByRole('region', { name: app.t('Current band') }).locator('img')).toHaveCount(0);
+  await expect(app.page.getByRole('region', { name: app.t('Admins only') }).locator('img')).toHaveCount(0);
 });

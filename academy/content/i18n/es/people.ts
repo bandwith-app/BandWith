@@ -263,7 +263,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a tu propio Inicio si no tienes ninguna. Una línea dice ahí lo que quedó: tus canciones siguen siendo tuyas; las canciones, los conciertos, las grabaciones y las partituras de la banda ya no están. Solo puedes volver a unirte con una nueva invitación. Tus puestos en los conciertos que quedan pasan a rechazados, y los admins reciben la lista de los que necesitan a alguien." },
-        { type: "note", tone: "warning", text: "Eliminar tu cuenta (**Banda › Privacidad y cuenta › Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
+        { type: "note", tone: "warning", text: "Eliminar tu cuenta (**Banda › Tú y ajustes › Privacidad y cuenta › Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
       ],
     },
     {
@@ -324,7 +324,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un miembro que abre su propia fila ve «Tu caché habitual en esta banda: …» cuando tiene uno." },
-        { type: "p", text: "Tu instrumento principal está en tu perfil: en la página **Banda**, toca tu nombre en **Solo tú** y elígelo en **Instrumentos / roles**. La página lo muestra junto a tu nombre." },
+        { type: "p", text: "Tu instrumento principal está en tu perfil: en la página **Banda**, toca tu nombre en **Tú y ajustes** y elígelo en **Instrumentos / roles**. La página lo muestra junto a tu nombre." },
         { type: "p", text: "El instrumento junto a cada nombre en **Miembros** es el que está guardado para esa persona en esta banda. La tarjeta **Quién cubre qué** de los sustitutos agrupa a la banda según estos instrumentos. Un pequeño icono muestra cada instrumento (guitarra, bajo, batería, voz, teclados, saxo, trompeta, violín, violonchelo, percusión y una nota para todo lo demás) en las filas de miembros, en la página de cada miembro, en las listas de sustitutos y en **Buscar sustituto**." },
         { type: "note", tone: "privacy", text: "Los cachés habituales siguen la regla del dinero: los admins ven los de todos, un miembro solo ve el suyo." },
       ],
@@ -557,7 +557,7 @@ const people: AreaText = {
           items: [
             "Sin banda, y aún sin canciones ni fechas tuyas: **Conciertos como sustituto** es tu pantalla de inicio. **¿También tocas en una banda?** ofrece **Crea tu banda** y **Cerrar sesión**.",
             "En tu propio Inicio, una solicitud es la primera línea de **Te toca**: **Responder** la abre aquí. Un concierto al que dijiste que sí está en **Siguiente** y en **Próximamente**. Tu **Calendario** también los muestra, con el nombre de la banda y tu caché: un concierto o ensayo al que dijiste que sí, y una solicitud que aún no has respondido, con **Responder**. Un día al que dijiste que sí cuenta como ocupado cuando miras otras fechas; solo lo ves tú.",
-            "Con una banda: en la página **Banda**, **Conciertos como sustituto** está en **Solo tú**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
+            "Con una banda: en la página **Banda**, **Conciertos como sustituto** está en **Tú y ajustes**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
             "Al tocar una notificación de sustitución se abre en esa solicitud.",
           ],
         },

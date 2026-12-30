@@ -109,7 +109,9 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return t('Deleting one of my notes');
     case 'marks':
       // What was written with words; a drawing has none to copy.
-      return [titles[op.songId] ? t('Your pencil on “{title}”', { title: titles[op.songId] }) : t('Your pencil on a song'), ...Object.values(op.set).flatMap((m) => (m?.k === 'text' && m.t ? [m.t] : []))].join('\n');
+      return [op.band
+        ? (titles[op.songId] ? t('The band’s pencil on “{title}”', { title: titles[op.songId] }) : t('The band’s pencil on a song'))
+        : (titles[op.songId] ? t('Your pencil on “{title}”', { title: titles[op.songId] }) : t('Your pencil on a song')), ...Object.values(op.set).flatMap((m) => (m?.k === 'text' && m.t ? [m.t] : []))].join('\n');
     case 'suggestion': {
       const proposed = (op.row.proposed ?? {}) as { note?: unknown; lyrics?: unknown; chord_chart?: unknown };
       const parts = [proposed.note, proposed.lyrics, chartText(proposed.chord_chart), op.row.message].filter(
@@ -331,7 +333,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
-              {op.kind === 'marks' && <span className="bw-body-sm text-muted-foreground">{t('Still on the song, but only on this device. Remove takes it off the page.')}</span>}
+              {op.kind === 'marks' && <span className="bw-body-sm text-muted-foreground">{op.band ? t('Not written for the band: only an admin can. It is still on the song on this device only. Remove takes it off the page.') : t('Still on the song, but only on this device. Remove takes it off the page.')}</span>}
               {(actionWhy(op, t) ?? keyWhy(op, t)) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t) ?? keyWhy(op, t)}</span>}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
                 <span className="bw-body-sm text-muted-foreground">{t('This event was canceled meanwhile, so your changes weren’t saved.')}</span>
@@ -346,7 +348,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                   </button>
                 )}
                 {op.kind === 'marks' && (
-                  <button type="button" className={pill} aria-label={`${t('Try again')}: ${short}`} onClick={() => sendAgain(op.songId)}>
+                  <button type="button" className={pill} aria-label={`${t('Try again')}: ${short}`} onClick={() => sendAgain(op.songId, !!op.band)}>
                     {t('Try again')}
                   </button>
                 )}

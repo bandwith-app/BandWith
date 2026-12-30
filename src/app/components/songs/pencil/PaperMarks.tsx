@@ -3,18 +3,20 @@ import { flushSync } from 'react-dom';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { widthOf } from '@/lib/songPage/inkWidth';
-import { useMyMarks } from '@/lib/songPage/myMarks';
+import { useBandPencil, useMyMarks } from '@/lib/songPage/myMarks';
+import { useBandMarks } from '@/lib/songPage/prefs';
 import { anchorOn, applyOnPaper, drawOnPaper, inkOn, lostOn, markOn, PaperInk, PULLED, rubbed, shownAt, textUnderFinger, turnsTo, U, type Pt, type Sheet } from '@/lib/songPage/paperMarks';
 import { isKind, viewOf, type PencilMark } from '@/lib/songPage/pencil';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { useToolName } from './toolName';
 import { PencilContext, withTyped, type Pencil } from './usePencil';
+import { BandPlays, useMarksSong } from './MyMarks';
 
 const NONE: PencilMark[] = [];
 interface OnPages {
   /** In hand: a finger on a page writes. */
   pencil: Pencil | null;
-  /** Mine on these pages, with the words being typed or moved. */
+  /** The band's and mine on these pages, with the words being typed or moved. */
   marks: PencilMark[];
   setShift: (m: PencilMark | null) => void;
 }
@@ -23,16 +25,35 @@ interface OnPages {
 export function usePagesPencil(sheets: Sheet[] | null): OnPages {
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
+  const song = useMarksSong();
+  const songId = scope?.song?.id ?? song;
   const saved = useMyMarks(scope?.song?.id);
+  const bandSaved = useBandPencil(songId);
+  // While the band plays, what comes in waits.
+  const playing = React.useContext(BandPlays);
+  const kept = React.useRef({ songId, marks: bandSaved });
+  if (!playing || kept.current.songId !== songId) kept.current = { songId, marks: bandSaved };
+  const theirs = kept.current.marks;
+  const bandOn = useBandMarks();
   const on = !!pencil?.on;
+  const forBand = on && !!pencil?.forBand;
   const [shift, setShift] = React.useState<PencilMark | null>(null);
-  const mine = React.useMemo(() => (scope?.show || on ? saved.filter((m) => viewOf(m) === 'paper' && isKind(m.k)) : NONE), [saved, scope?.show, on]);
+  const onPaper = (m: PencilMark) => viewOf(m) === 'paper' && isKind(m.k);
+  const all = React.useMemo(
+    () => {
+      const mine = scope?.show || on ? saved.filter(onPaper) : NONE;
+      const band = bandOn || on ? theirs.filter(onPaper) : NONE;
+      return band.length ? [...band, ...mine] : mine;
+    },
+    [saved, theirs, scope?.show, on, bandOn],
+  );
   const { ask, typed } = pencil ?? {};
-  const marks = React.useMemo(() => withTyped(mine, ask, typed, shift), [mine, ask, typed, shift]);
+  const marks = React.useMemo(() => withTyped(all, ask, typed, shift), [all, ask, typed, shift]);
 
   const setUnder = pencil?.setUnder;
-  const lost = React.useMemo(() => (sheets ? lostOn(mine, sheets) : NONE), [mine, sheets]);
-  const drawn = mine.length - lost.length;
+  const reach = React.useMemo(() => (on ? all.filter((m) => !!m.band === forBand) : NONE), [all, on, forBand]);
+  const lost = React.useMemo(() => (sheets ? lostOn(reach, sheets) : NONE), [reach, sheets]);
+  const drawn = reach.length - lost.length;
   React.useEffect(() => {
     if (on && setUnder && sheets) setUnder({ drawn, lost, once: 0, moved: 0, on: 'pages', places: true, notes: false });
   }, [on, setUnder, sheets, drawn, lost]);
@@ -40,23 +61,26 @@ export function usePagesPencil(sheets: Sheet[] | null): OnPages {
   return { pencil: on ? pencil : null, marks, setShift };
 }
 
-/** What I wrote on one page; with the pencil in hand, what a finger writes on it. Laid over the page whole, its margins too. */
+/** What is written on one page; with the pencil in hand, what a finger writes on it. Laid over the page whole, its margins too. */
 export const PageMarks: React.FC<{ sheet: Sheet; on: OnPages; label: string; dark: boolean }> = ({ sheet, on: { pencil, marks, setShift }, label, dark }) => {
   const nameOf = useToolName();
   const t = useT();
   const [begun, setBegun] = React.useState<PencilMark | null>(null);
   const [off, setOff] = React.useState<ReadonlySet<PencilMark> | null>(null);
   const mine = React.useMemo(() => marks.filter((m) => turnsTo(m, sheet) !== null), [marks, sheet]);
-  const shown = [...(off ? mine.filter((m) => !off.has(m)) : mine), ...(begun ? [begun] : [])];
+  const shown = [...(off ? mine.filter((m) => !off.has(m)) : mine), ...(begun ? [pencil?.forBand ? { ...begun, band: true as const } : begun] : [])];
   return (
     <span data-my-marks="">
       <PaperInk marks={shown} sheet={sheet} dark={dark} />
-      {mine.length > 0 && (
-        <ul className="sr-only" aria-label={t('My pencil')}>
-          {mine.map((m, i) => <li key={m.id ?? i}>{m.k === 'text' ? m.t : isKind(m.k) ? nameOf(m.k) : ''}</li>)}
-        </ul>
-      )}
-      {pencil && <PaperHand key={`${pencil.tool} ${pencil.rub}`} {...{ sheet, mine, pencil, label, dark, setBegun, setOff, setShift }} />}
+      {[true, false].map((band) => {
+        const heard = mine.filter((m) => !!m.band === band);
+        return heard.length > 0 && (
+          <ul key={String(band)} className="sr-only" aria-label={band ? t('The band’s marks') : t('My pencil')}>
+            {heard.map((m, i) => <li key={m.id ?? i}>{m.k === 'text' ? m.t : isKind(m.k) ? nameOf(m.k) : ''}</li>)}
+          </ul>
+        );
+      })}
+      {pencil && <PaperHand key={`${pencil.tool} ${pencil.rub} ${pencil.who}`} {...{ sheet, mine: mine.filter((m) => !!m.band === pencil.forBand), pencil, label, dark, setBegun, setOff, setShift }} />}
     </span>
   );
 };
@@ -257,7 +281,7 @@ const PaperHand: React.FC<HandProps> = ({ sheet, mine, pencil: p, label, dark, s
         data-pencil-hand
         role="application"
         tabIndex={0}
-        aria-label={`${label}. ${t('The page, with my pencil. Arrows move, Enter writes.')}`}
+        aria-label={`${label}. ${p.forBand ? t('The page, with the pencil for the band. Arrows move, Enter writes.') : t('The page, with my pencil. Arrows move, Enter writes.')}`}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -275,7 +299,7 @@ const PaperHand: React.FC<HandProps> = ({ sheet, mine, pencil: p, label, dark, s
           const s = shownAt(m, sheet);
           return s && <span key={m.id} aria-hidden data-grab className="absolute cursor-move" style={{ left: `${s.x * 100}%`, top: `${s.y * 100}%`, width: `${widthOf(33)(m.t ?? '') / 10}%`, height: 44, transform: 'translateY(-60%)', touchAction: 'none' }} />;
         })}
-        {cursor && <span ref={point} aria-hidden data-pencil-point className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2" style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%`, borderColor: 'var(--accent-personal-ink)' }} />}
+        {cursor && <span ref={point} aria-hidden data-pencil-point className="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2" style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%`, borderColor: p.forBand ? 'var(--accent-rehearsal-ink)' : 'var(--accent-personal-ink)' }} />}
       </div>
       <span className="sr-only" role="status">
         {cursor ? [`${Math.round(cursor.x * 100)}%, ${Math.round(cursor.y * 100)}%`, ...here.map((m) => (m.k === 'text' ? m.t : isKind(m.k) ? nameOf(m.k) : ''))].join(', ') : ''}

@@ -32,6 +32,7 @@ import { instrumentText } from '@/lib/instruments';
 import { shortWeekday, useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
+import { tickWords } from '@/lib/tickWords';
 
 export interface ResidencyMember {
   user_id: string;
@@ -385,8 +386,8 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
                   className="flex items-center gap-3 min-w-0 flex-1 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 >
                   <DotCheckbox checked={on} inactiveColor="var(--dot-mid)" />
-                  <div className="min-w-0 flex flex-col">
-                    <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{m.name}</span>
+                  <div className={cn('min-w-0 flex flex-col', tickWords(on))}>
+                    <span className={cn(PERSON_NAME, 'text-foreground')}>{m.name}</span>
                     <span className="bw-body-sm text-muted-foreground truncate">
                       {m.user_id === currentUserId ? t('You · {role}', { role }) : role}
                     </span>

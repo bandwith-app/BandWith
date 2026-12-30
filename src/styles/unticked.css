@@ -1,0 +1,21 @@
+/* A row not ticked, in any list where people choose by ticking: all its words are a
+   little lighter than a ticked row's, so it is seen at a glance. A color and never
+   opacity, which here means "can't be used". At least 4.5:1 on what is under it.
+   Put on the row's words only (tickWords in src/lib/tickWords.ts); the box stays. */
+:root { --unticked: #63625f; }
+.dark,
+.bg-sheet,
+.bg-black { --unticked: #a3a2a0; }
+/* A sheet over a page is the page's own color, not a black sheet. */
+.bw-sheet-page { --unticked: #63625f; }
+.dark .bw-sheet-page,
+.bw-sheet-page.dark { --unticked: #a3a2a0; }
+/* The dark theme's cards are lighter than its page: one notch up, to stay readable. */
+.dark :is(.bg-card, .bg-field, .bg-popover),
+.dark .bw-sheet-page .bg-sheet-foreground\/\[0\.08\] { --unticked: #a7a6a4; }
+
+.bw-unticked,
+.bw-unticked * {
+  color: var(--unticked) !important;
+  opacity: 1 !important;
+}

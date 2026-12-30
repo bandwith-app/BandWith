@@ -31,7 +31,9 @@ import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { watchSize } from '@/lib/watchSize';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useNoStrayTaps } from './useNoStrayTaps';
+import { StepButton, StepHint, useStepHint } from './StageStep';
 import { useAtRehearsal } from '@/lib/atRehearsal';
+import { LockSign } from '@/app/components/livelock/LiveLockBits';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -42,6 +44,8 @@ interface StripSong {
   id?: string;
   title: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 /** The words of LiveStatus when it isn't who leads. `elsewhere`: the song shown isn't the one played, so where the band is in it isn't drawn. */
@@ -143,13 +147,19 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
       {room ? (
         <>
           {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge (`start`: at the left). */}
-          <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>{words}</span>
+          <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex flex-wrap w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>
+            {words}
+            {/* Inside the words' own room: a column of its own would narrow it and push the words of the song down. */}
+            {start && <LockSign />}
+          </span>
           {/* `start`: as tall too, where even that wraps (200% text), so Play adds no line. */}
           <span aria-hidden data-room={room} className={cn('invisible pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]', start ? 'text-balance' : 'h-0 overflow-hidden whitespace-nowrap')} />
         </>
       ) : (
         words
       )}
+      {/* Beside the words, not on a line of its own, where they stand in a room of their own. */}
+      {!(room && start) && <LockSign className={room ? '[grid-area:1/2]' : undefined} />}
     </span>
   );
 };
@@ -229,7 +239,7 @@ export const StageV2Strip: React.FC<{
   const titleLines = stripTitleLines(useContentWidth(root, !!line));
   if (!line) return null;
   const peeking = mode === 'peeking' && !!peekUntil;
-  const where = `${pad2(line.position)}/${pad2(line.total)}`;
+  const where = line.spare ? t('Spares') : `${pad2(line.position)}/${pad2(line.total)}`;
   return (
     <div ref={root} data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
       <div data-v2-strip-row className={cn('flex gap-2 min-h-14', sideways ? 'items-start' : 'items-center')}>
@@ -417,6 +427,9 @@ export const StageV2Transport: React.FC<{
   canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  /** A song plays: Prev and Next are held. `at`: the song looked at. */
+  held?: boolean;
+  at?: number;
   onPlay: () => void;
   /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
   onPause?: () => void;
@@ -448,8 +461,9 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, held = false, at, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
+  const step = useStepHint(held);
   const playWraps = !!(beside && onOptions && playRoom);
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
@@ -489,6 +503,7 @@ export const StageV2Transport: React.FC<{
         pointed.current = false;
       }}
     >
+      <StepHint show={step.told} />
       {/* Its room stays while the song goes: nothing above the bar moves. */}
       {onTheOne && (
         <p data-on-the-one className={cn('bw-button-sm text-[14px] @min-[440px]:text-[16px] text-center text-balance text-white/80 px-2 pb-2', state.kind !== 'play' && 'invisible')} style={MONO}>
@@ -508,39 +523,37 @@ export const StageV2Transport: React.FC<{
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
       >
-      {prevAs ?? <button
-        type="button"
+      {prevAs ?? <StepButton
+        held={held}
+        at={at}
         disabled={!canPrev}
-        onClick={() => {
-          haptic.tap();
-          onPrev();
-        }}
-        aria-label={t('Previous song')}
+        onStep={onPrev}
+        onShortPress={step.tell}
+        label={t('Previous song')}
         className={BAR_SIDE}
       >
         <ChevronLeft className="w-6 h-6 shrink-0" />
         <span className={cn('@max-[560px]:hidden', playWraps && PLAY_WRAPS.prev)} style={MONO}>
           {t('Prev')}
         </span>
-      </button>}
+      </StepButton>}
       <MainCell beside={beside} play={playWraps ? playRoom : play?.label} pause={!!onPause} wraps={playWraps}>
       <StateButton byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
-      <button
-        type="button"
+      <StepButton
+        held={held}
+        at={at}
         disabled={!canNext}
-        onClick={() => {
-          haptic.tap();
-          onNext();
-        }}
-        aria-label={t('Next song')}
+        onStep={onNext}
+        onShortPress={step.tell}
+        label={t('Next song')}
         className={BAR_SIDE}
       >
         <span className="@max-[560px]:hidden" style={MONO}>
           {t('Next')}
         </span>
         <ChevronRight className="w-6 h-6 shrink-0" />
-      </button>
+      </StepButton>
       {onOptions && <OptionsButton onPress={onOptions} className="self-end w-16 h-16 @max-[560px]:w-14" />}
       </div>
     </div>

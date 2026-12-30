@@ -29,6 +29,7 @@ import {
   SEQ_AHEAD_MEASURED,
   stageClockTopic,
   stageTopic,
+  marksBySlot,
   stepOver,
   usableOffset,
   type RemovedSong,
@@ -102,6 +103,10 @@ export interface LiveSongRef {
   id?: string;
   songId?: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
+  /** The song the setlist was on when a spare was opened (366). */
+  back?: boolean;
   title?: string;
   artist?: string;
   key?: string;
@@ -537,7 +542,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const gone = (missing && !settling && (guest?.id === shownId ? guest : seenRef.current.rows.find((s) => s.id === shownId))) || null;
   const goneId = gone?.id ?? null;
   const said = !!gone && !unread && !backId;
-  const ordered = useMemo(() => {
+  const asKept = useMemo(() => {
     if (!gone) return inSetlist;
     const placed = order?.includes(gone.id!)
       ? applyOrder([...inSetlist, gone], order)
@@ -546,6 +551,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     // Said where its artist was, on every screen that names it: nothing on them moves.
     return said ? all.map((s) => (s === gone ? { ...s, artist: t('Removed from the setlist') } : s)) : all;
   }, [inSetlist, order, gone, said, backId]);
+  // Set names and the Spares go by place (366).
+  const ordered = useMemo(() => marksBySlot(asKept), [asKept]);
   /** The order on this screen, for `send`. */
   const shownRef = useRef<string[]>([]);
   shownRef.current = ordered.map((s) => s.id).filter((id): id is string => !!id);
@@ -2073,7 +2080,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
   // Prev / Next step over the songs struck off.
-  const go = useCallback((delta: number) => select(stepOver(ordered, index, delta, skippedSet)), [select, ordered, index, skippedSet]);
+  // The setlist's song left for a spare: where Next goes back.
+  const leftRef = useRef<string | null>(null);
+  const onSpare = !!ordered[index]?.spare;
+  if (!onSpare && ordered[index]?.id) leftRef.current = ordered[index].id!;
+  const left = onSpare ? leftRef.current : null;
+  const placed = useMemo(() => (left ? ordered.map((s) => (s.id === left ? { ...s, back: true } : s)) : ordered), [ordered, left]);
+  const go = useCallback((delta: number) => select(stepOver(placed, index, delta, skippedSet)), [select, placed, index, skippedSet]);
 
   /**
    * "Start from the top" after Live opened where it was: the leader takes the
@@ -2407,7 +2420,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   return {
     /** The setlist in its live order. */
-    songs: ordered,
+    songs: placed,
     /** The setlist as stored (its saved order). */
     savedSongs: songs,
     pendingOrder: pendingOrderNow,

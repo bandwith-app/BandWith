@@ -128,7 +128,7 @@ test.describe('176: "Received" can be undone', () => {
       const m = db.event_members.find((x) => x.event_id === id && x.user_id === me)!;
       Object.assign(m, { paid_at: new Date(Date.now() - 86_400_000).toISOString(), paid_method: 'cash', paid_on: null, paid_note: null, received_at: null });
     });
-    await openHub(app);
+    await openHub(app, 'you');
     await hubRow(app, 'My money').click();
     await app.settle();
     const sheet = app.page.getByTestId('my-money');

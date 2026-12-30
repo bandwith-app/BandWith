@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut.",
+            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Depuis n’importe quelle page : **+**, puis **Nouveau morceau**, ou **Nouveau morceau** sous **Outils du groupe** à l’Accueil. La même page s’ouvre par-dessus, et enregistrer ou fermer te laisse où tu étais.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
             "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre. Avec des paroles et sans bande, la page dit ensuite **Pour faire suivre les paroles, ajoute une bande.**",
@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["détails du morceau", "bpm", "tonalité", "durée", "genre", "enregistrement", "grille", "youtube", "notes", "paroles"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Dans la page du morceau, touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**." },
+        { type: "p", text: "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**. L’éditeur a trois onglets : **Détails**, **Paroles et accords** et **Grille**. Un seul **Enregistrer** enregistre tout. Sur téléphone, les outils moins courants sont dans **Plus d’outils**, à la fin de **Détails**. **Modifier** s’ouvre sur le dernier onglet utilisé sur cet appareil, et sur **Détails** la première fois. Un bouton pour une chose précise, comme **Ajouter les paroles**, ouvre l’endroit où elle se trouve." },
         {
           type: "table",
           head: ["Champ", "Où", "Ce qu’il fait"],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Ouvrir le menu",
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
-            "En haut : **Retour**, **Modifier** (admins) ou **Mon crayon** (membres), **Mes réglages** et **Options** (•••).",
+            "En haut : **Retour**, **Mon crayon**, **Mes réglages** et **Options** (•••).",
             "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Jouer**.",
             "Touche **Jouer** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
@@ -193,6 +193,7 @@ const music: AreaText = {
           head: ["Dans Options", "Ce que ça fait", "Qui"],
           rows: [
             ["Le statut, avec **Changer**", "Choisis **À l’étude** ou **Prêt**. Sur un morceau suggéré, en choisir un l’approuve pour le groupe.", "Admins"],
+            ["**Mon crayon**", "Écrit sur le morceau, comme le crayon en haut : voir [[my-pencil]].", "Tous"],
             ["**Modifier**", "Ouvre l’éditeur, pour tout le groupe : voir [[edit-or-delete-a-song]].", "Admins"],
             ["**Suggérer une modification**", "Envoie aux admins une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note : voir [[suggest-a-change-to-a-song]].", "Membres"],
             ["**Créer ma version**", "Ta propre version, toi seul la vois. Quand tu l’as, la ligne dit **Ouvrir ma version** (voir [[my-songs]]).", "Tout le monde"],
@@ -225,7 +226,7 @@ const music: AreaText = {
           type: "steps",
           title: "Modifier un morceau",
           items: [
-            "Dans la page du morceau, ouvre le menu et touche **Modifier**. En haut, il est écrit **Modification pour le groupe**, ou **Toi seulement** dans **Mes morceaux**.",
+            "Dans la page du morceau, ouvre le menu, puis **Options** (•••), et touche **Modifier**. En haut, il est écrit **Modification pour le groupe**, ou **Toi seulement** dans **Mes morceaux**.",
             "Choisis un onglet : **Détails** a le titre, la tonalité, le BPM et les fichiers ; **Paroles et accords** a les paroles avec leurs accords ; **Grille** a le morceau par mesures. [[song-fields]] liste tous les champs.",
             "Change ce qu’il faut. Passer d’un onglet à l’autre ne perd rien, et dans **Paroles et accords** et **Grille** la flèche du haut annule la dernière étape.",
             "Touche **Enregistrer**, toujours en haut. Tu reviens au morceau, avec « Enregistré pour le groupe ».",
@@ -290,7 +291,7 @@ const music: AreaText = {
           type: "steps",
           title: "L’ouvrir et le remplir",
           items: [
-            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
+            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi et réglages** sur la page **Groupe**.",
             "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
@@ -547,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transposer pour tout le groupe",
           items: [
-            "Dans la page du morceau, touche **Modifier**. Sur téléphone, ouvre **Plus d’outils** à la fin de **Détails**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Sur téléphone, ouvre **Plus d’outils** à la fin de **Détails**.",
             "Sous **Transposer**, descends ou monte d’un demi-ton à la fois. La tonalité et les accords bougent ensemble.",
             "Touche **Enregistrer**. Le groupe est prévenu que la tonalité et les accords ont changé.",
           ],
@@ -576,7 +577,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sur les paroles",
           items: [
-            "Dans la page du morceau, touche **Modifier**, puis **Paroles et accords**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Paroles et accords**.",
             "Touche un mot, puis **Accord**. Choisis un des accords du morceau ou écris-en un nouveau. Touche un autre mot pour continuer, et **OK** pour revenir aux paroles.",
             "Pour changer ou retirer un accord, touche-le. Pour le déplacer, fais-le glisser sur un autre mot.",
             "Mêmes accords au couplet suivant ? Si une section n’en a pas encore, **Copier des accords** les prend dans une autre.",
@@ -698,7 +699,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans la page du morceau, touche **Modifier**, puis **Paroles et accords**.",
+            "Dans la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Paroles et accords**.",
             "Sélectionne les mots d’une voix. Pour une ligne entière sur téléphone, touche la ligne puis **Marquer**, au-dessus du clavier ; depuis le nom d’une section, **Marquer** prend toute la section.",
             "Touche la voix. Les mots prennent tout de suite son aspect. **Lead** enlève une marque.",
             "Touche **Enregistrer**.",
@@ -1074,20 +1075,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Écrire sur un morceau avec mon crayon",
-      summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : toi seul le vois.",
+      summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : pour toi ou, si tu es admin, pour tout le groupe.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["crayon", "écrire sur le morceau", "surligner", "surligneur", "respiration", "dessiner", "annotations", "mes repères", "gomme"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Ce que tu écris n’est que pour toi : personne d’autre dans le groupe ne le voit, admins compris. Le morceau du groupe ne change pas." },
+        { type: "note", tone: "privacy", text: "Ce que tu écris pour toi reste à toi : personne d’autre dans le groupe ne le voit, admins compris. Un admin peut aussi écrire **Pour le groupe** : ces marques, tout le groupe les voit, en bleu, et seuls les admins les changent." },
         {
           type: "steps",
           items: [
-            "Sur la page du morceau, touche **Mon crayon** en haut. Les admins, qui ont **Modifier** à cet endroit, le trouvent dans **Options**. Si le morceau joue, il s’arrête.",
+            "Sur la page du morceau, touche **Mon crayon** en haut. Si le morceau joue, il s’arrête.",
             "Choisis un outil en bas de l’écran, puis touche un mot ou une mesure. Avec **Surligner**, **Cercle**, **Plus fort** et **Moins fort**, tu peux aussi glisser sur plusieurs.",
             "**Texte** écrit un mot ou deux là où tu touches ; fais-les glisser pour les déplacer. **Dessin** dessine avec un doigt, et deux doigts déplacent la page.",
             "**Gomme** efface : touche une marque, ou glisse sur plusieurs. **Annuler** revient d’une étape.",
+            "Admins : sous la ligne d’aide, choisis **Pour le groupe** (bleu) ou **Moi seul** (rose). Il s’ouvre sur **Pour le groupe**. **Gomme** et **Annuler** ne touchent que les marques choisies.",
             "Touche **OK** pour ranger le crayon.",
           ],
         },
@@ -1098,6 +1100,7 @@ const music: AreaText = {
             "Le surligneur est **Jaune**, **Bleu** ou **Violet**. **Souffle** est là si tu chantes ; les autres ont **Stop** à la place.",
             "Quand un admin corrige les paroles, tes marques restent sur leurs mots. Si un mot ou une mesure n’existe plus, le crayon dit combien de marques s’y trouvaient, avec **Effacer**.",
             "Tes marques sont dans ton compte : tu les retrouves sur tes autres appareils, même sans réseau. Pendant que tu joues, tu les lis ; si tu coupes **Mes notes**, elles se cachent.",
+            "Ce que le groupe a écrit s’affiche en bleu, avec un trait bleu sous le surlignage. Tu écris le tien par-dessus, sans pouvoir le déplacer ni l’effacer. **Repères du groupe** dans **Mes réglages** le masque.",
             "Plus à dire ? Un texte plus long continue dans une note : voir [[my-notes-and-files]].",
             "Le crayon écrit aussi sur les pages d’un PDF ou de photos : touche d’abord **Partition**. Une marque reste sur sa page, même si un admin change l’ordre. Si la page est retirée, le crayon dit combien de marques s’y trouvaient.",
           ],
@@ -1117,7 +1120,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ajouter les pages",
           items: [
-            "Sur la page du morceau, touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
+            "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
             "**Ajouter des pages**, au bout de la rangée, en ajoute d’autres : jusqu’à 40 par morceau.",
             "Touche une page pour **Tourner à droite**, **Déplacer avant**, **Déplacer après** ou **Retirer la page**. Une photo a aussi **Papier plus blanc**, qui enlève les ombres ; **Photo d’origine** revient en arrière.",
             "Pour changer l’ordre, maintiens une page et fais-la glisser à sa nouvelle place.",
@@ -1420,6 +1423,8 @@ const music: AreaText = {
             "Les sets fonctionnent de la même façon dans le Répertoire, le formulaire du concert et l’aperçu du concert : chaque set est un bloc avec son propre **Ajouter des morceaux au Set …**, et **Nouveau set** sous le dernier crée le set suivant.",
             "Pour déplacer un morceau vers un autre set, touche :move: sur sa ligne et choisis le set, ou **Nouveau set** pour lui donner son propre set à la fin. L’ajouter depuis **Ajouter des morceaux au Set …** d’un autre set le déplace aussi : les morceaux d’un autre set affichent **Dans le Set …**, puis, une fois cochés, **Quitte le Set …**.",
             "Le bouton ••• d’un set le monte, le descend ou le retire. Les sets sont numérotés dans l’ordre ; un set sans morceaux n’est pas enregistré.",
+            "Le même bouton ••• propose **Nommer ce set** : tout le groupe lit ce nom.",
+            "**Ajouter des réserves**, à côté de **Nouveau set**, crée **En réserve** : des morceaux pour quand il reste du temps. Ils sont marqués **+**, ne comptent ni dans les morceaux ni dans la durée, et la lecture de la setlist comme Live s’arrêtent avant. Touche-en un pour le jouer ; **Suivant** te ramène là où en était la setlist.",
             "Chaque setlist du Répertoire est une setlist enregistrée. Un concert les propose sous **Partir d'une setlist enregistrée** (**Remplacer par une setlist enregistrée** quand le concert a déjà des morceaux) : d’abord celles créées dans le Répertoire, puis **D'autres concerts**.",
             "Quand tu charges une setlist enregistrée dans un concert, le concert reçoit sa propre copie, nommée d’après le concert (par exemple « Setlist Rooftop Session »). Changer ensuite la setlist du concert ne change pas celle que tu as chargée.",
             "Chaque setlist de concert apparaît aussi dans le Répertoire sous **Setlists**.",
@@ -1728,7 +1733,7 @@ const music: AreaText = {
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "Sur la page de la répétition suivante, les notes ouvertes des répétitions précédentes sont juste sous leur morceau. Les admins touchent **Fait** quand le groupe l’a, et la note se ferme pour tout le monde. À la répétition, un badge sur le morceau ouvre les mêmes notes, sous **De la dernière fois**.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes : un toucher chacun pour les ajouter. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
-            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Notifications**, la coupe.",
+            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Toi et réglages** › **Notifications**, la coupe.",
           ],
         },
         {
@@ -1756,6 +1761,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "Le verrou dans Live",
+      "summary": "Après une minute sans toucher, Live se verrouille : la musique reste ouverte ; l’argent, les chats et le reste de l’app demandent le déverrouillage de l’appareil.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "verrou",
+        "verrouillé",
+        "déverrouiller",
+        "BandWith est verrouillé",
+        "Accès guidé",
+        "pupitre",
+        "confidentialité",
+        "Tous les morceaux"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live garde l’écran allumé : un téléphone ou une tablette sur un pupitre reste donc ouvert. C’est pourquoi BandWith verrouille tout seul tout ce qui dépasse Live."
+        },
+        {
+          "type": "list",
+          "title": "Ce qui se verrouille, et quand",
+          "items": [
+            "Quand Live ou une répétition est à l’écran, une minute sans toucher le verrouille. **Verrouillé** s’affiche. La musique ne s’arrête jamais, le morceau et ta place ne changent pas.",
+            "L’argent, les chats, les concerts, les réglages et toutes les autres pages demandent le déverrouillage. Les notifications, les liens, l’ajout ou le retrait de fichiers et **Suggérer au groupe** aussi.",
+            "Sur les téléphones et tablettes avec un code, une empreinte ou un visage configurés. Un appareil sans rien pour déverrouiller, un ordinateur et la version web ne se verrouillent pas."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Ce qui reste ouvert",
+          "items": [
+            "Live : Play et Stop, le morceau précédent et suivant, la setlist, sauter et réordonner, la taille du texte. Tes notes sur le morceau se lisent ; en écrire ou en changer une demande le déverrouillage. Quand le groupe compte, joue ou passe à un autre morceau, Live revient tout seul.",
+            "**Tous les morceaux**, en bas de la setlist : le répertoire du groupe, à lire et jouer. On n’y modifie rien, et tes notes, tes fichiers et **Mes morceaux** n’y sont pas.",
+            "Ce que la personne qui mène envoie à tous continue d’arriver."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Déverrouiller",
+          "items": [
+            "Demande autre chose que Live, par exemple touche **Quitter Live**. **BandWith est verrouillé** s’affiche.",
+            "Touche **Déverrouiller** et utilise Face ID, Touch ID, ton empreinte ou le code de l’appareil. Ce que tu avais demandé s’ouvre.",
+            "Ou touche **Retour à Live**. Sans toucher pendant 30 secondes, il y revient tout seul."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Fermer l’app ou redémarrer l’appareil ne retire pas le verrou. Live revient tout seul tant que cette soirée est en cours. Quand le concert ou la répétition est terminé, supprimé ou annulé, ou que personne n’a touché l’appareil depuis six heures, **BandWith est verrouillé** ne propose que **Déverrouiller**, puis l’Accueil."
+        },
+        {
+          "type": "list",
+          "title": "Garder le reste de l’appareil verrouillé",
+          "items": [
+            "**iPhone et iPad, Accès guidé.** Ouvre Réglages, puis Accessibilité, puis Accès guidé. Active-le. Touche Réglages du code et choisis un code. Tu peux ajouter Face ID. Ouvre BandWith, clique trois fois sur le bouton latéral et touche Démarrer. Avec un bouton principal, utilise celui-là ; sur une tablette, le bouton du haut. Pour sortir, clique de nouveau trois fois et utilise ce code.",
+            "**Android, épinglage d’application.** Ouvre les Paramètres, cherche “Épinglage d’application” et active-le. S’il propose de demander le code avant de retirer l’épingle, active-le aussi. Ouvre BandWith, puis les applis récentes. Touche l’icône de BandWith, puis Épingler. Pour sortir, balaie vers le haut et maintiens, ou maintiens Retour et Récents ensemble. Puis saisis ton code. Les noms changent un peu d’un appareil à l’autre."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith ne peut verrouiller que ses propres pages. Il ne peut pas bloquer le geste d’accueil, les autres applis ni le volet des notifications, ni activer le verrouillage d’appli de l’appareil, ni savoir s’il est actif. Sans ce verrouillage, la personne qui tient l’appareil peut sortir de BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Mener le groupe",
       summary: "En tant qu’admin, lance chaque morceau avec Play, fais passer le groupe à un autre morceau, change l’ordre et saute un morceau ce soir.",
@@ -1768,7 +1847,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre **Live** sur le concert (à une répétition, **Répéter**). Il s’ouvre sur le premier morceau, ou sur celui où tu étais si tu as fermé l’écran ce soir : **Reprendre du début** ramène le groupe au premier. Ton bouton du milieu, en bas, indique **Play**.",
-            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes. Pendant qu’un morceau joue, un glissement ne déplace pas le groupe.",
+            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes. Pendant qu’un morceau joue, un glissement ne déplace pas le groupe. Pendant qu’un morceau joue, maintiens le bouton une demi-seconde pour changer : un simple toucher affiche seulement **Maintiens pour changer de morceau**.",
             "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Pour l’arrêter pour tous, maintiens **Arrêter**, à côté du bouton du milieu ; pendant le décompte, un toucher suffit (voir [[count-in]] et [[follow-the-tempo]]).",
             "En répétition, le bouton du milieu devient **Pause** pendant le morceau. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer l’écran, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",
@@ -1850,7 +1929,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**).",
+            "Sur l’écran du morceau, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**). Le membre l’a aussi dans la barre du bas, sur un morceau avec un tempo : c’est le bouton qui porte le tempo.",
             "Une lueur clignote sur le bord de l’écran à chaque temps, plus forte sur le premier temps de la mesure.",
             "Touche de nouveau **Lumière du tempo** (**Arrêter la lumière du tempo**) pour l’arrêter. Dans la setlist (touche le bandeau), elle est aussi dans **Options**, avec le BPM du morceau.",
           ],
@@ -1890,7 +1969,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur la page du morceau, touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
+            "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, règle le **BPM** (**Tap** le prend de toi) et la **Mesure** : 4/4, 3/4, 6/8, ou l’une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
             "Sur scène, vous jouez par-dessus un fichier ? Sous **Piste**, touche **Ajouter une bande** : elle est à côté de l’enregistrement, qui reste pour travailler. Avec **Jouer par-dessus** activé, **Lecture** lance la bande. Ou touche **Jouer par-dessus l’enregistrement**.",
             "Touche **Faire suivre les paroles** : **Piste** s’ouvre, où tu vérifies le tempo et la mesure 1, les sections et l’entrée de chaque ligne. Un morceau sans fichier a ses mesures à son tempo.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**, ou **Déjà dans la bande** quand la bande compte seule. Deux mesures conviennent aux morceaux lents : la première compte à mi-tempo.",
@@ -2304,7 +2383,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre **Groupe**, touche **Réglages**, puis **Hors ligne et synchro**.",
+            "Ouvre **Groupe** › **Toi et réglages**, touche **Réglages**, puis **Hors ligne et synchro**.",
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
@@ -2320,7 +2399,7 @@ const music: AreaText = {
             "Les admins peuvent modifier un morceau ou une setlist sans réseau : la modification reste sur l’appareil et arrive au groupe quand le réseau revient.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Groupe › Réglages › Hors ligne et synchro : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
+        { type: "shot", id: "settings-offline-live", caption: "Groupe › Toi et réglages › Réglages › Hors ligne et synchro : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
       ],
     },
     {
@@ -2404,7 +2483,7 @@ const music: AreaText = {
             "Dès que le réseau revient, quand tu rouvres l’app, et toutes les 30 secondes tant que quelque chose attend.",
             "Fermer l’app garde ce qui attend. Ça part la prochaine fois que tu ouvres l’app avec du réseau.",
             "Si tu te déconnectes alors que quelque chose attend encore, l’app demande d’abord : **Envoyer maintenant** l’envoie. Voir [[sign-out]].",
-            "Une note de répétition que le serveur refuse n’est pas jetée. L’écran indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Groupe › Réglages › Hors ligne et synchro, avec **Copier** et **Retirer**.",
+            "Une note de répétition que le serveur refuse n’est pas jetée. L’écran indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Groupe › Toi et réglages › Réglages › Hors ligne et synchro, avec **Copier** et **Retirer**.",
           ],
         },
         {
@@ -2475,7 +2554,7 @@ const music: AreaText = {
     },
     {
       q: "Mon téléphone télécharge-t-il les setlists sans demander ?",
-      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Groupe › Réglages › Hors ligne et synchro.",
+      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Groupe › Toi et réglages › Réglages › Hors ligne et synchro.",
     },
     {
       q: "Les setlists sur mon téléphone contiennent-elles les cachets ou les contrats ?",

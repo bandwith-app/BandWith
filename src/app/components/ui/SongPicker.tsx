@@ -19,6 +19,7 @@ import { readRepertoire } from '@/lib/offline/repertoire';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { usePendingRepertoire } from '@/lib/offline/repertoireQueue';
 import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
+import { tickWords } from '@/lib/tickWords';
 
 export interface PickedSong {
   id: string;
@@ -366,7 +367,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                       )}
                     >
                       <DotCheck checked={isChecked} />
-                      <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+                      <span className={cn('flex-1 min-w-0 flex flex-col gap-1.5', tickWords(isChecked))}>
                         <span className="flex items-center gap-2 min-w-0">
                           <span className={cn(SONG_TITLE, 'min-w-0')}>{song.title}</span>
                           {inSet && (
@@ -383,7 +384,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                         <SongFactsRow on artist={song.artist} songKey={song.key} state={parseGenres(song.genre).join(', ')} />
                       </span>
                       {song.duration_seconds ? (
-                        <span className="bw-label-sm text-sheet-foreground/85 shrink-0 tabular-nums">
+                        <span className={cn('bw-label-sm text-sheet-foreground/85 shrink-0 tabular-nums', tickWords(isChecked))}>
                           {formatDuration(song.duration_seconds)}
                         </span>
                       ) : null}

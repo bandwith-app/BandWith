@@ -222,28 +222,34 @@ describe('the song opens on the music', () => {
       tap(words);
       expect(away()).toBe(false);
       expect(within(page()).getByRole('button', { name: 'Play' })).toBeTruthy();
-      expect(within(page()).getByRole('button', { name: 'Edit song' })).toBeTruthy();
+      expect(within(page()).getByRole('button', { name: 'My pencil' })).toBeTruthy();
       tap(within(music()).getByRole('tabpanel'));
       expect(away()).toBe(true);
     }
     expect(within(page()).getByRole('button', { name: 'Show the menu' }).textContent).toBe('');
   });
 
-  it('the pencil opens the editor on what is being read; closed with changes, the page says a draft waits and goes back to it', async () => {
+  it('the pencil opens the editor on the part used last, Details the first time; closed with changes, the page says a draft waits and goes back to it', async () => {
     known();
     const chart = { v: 1, title: 'Harbor Lights', sections: [{ label: 'A', bars: [{ chords: ['Eb-7'] }, { chords: ['Ab7'] }] }] };
     const both = { ...song, chord_chart: chart } as unknown as Song;
     render(<SongPage {...props({ song: both })} />);
     const editor = () => screen.getByTestId('song-editor');
-    const open = () => fireEvent.click(within(page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    // Edit song is in Options, under the pencil (365).
+    const open = () => {
+      tap(within(page()).getByRole('button', { name: 'Options', hidden: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Edit song/, hidden: true }));
+    };
     const shut = () => fireEvent.click(within(editor()).getByRole('button', { name: 'Close the editor' }));
+    // Whatever is being read, the first time ever is Details.
     open();
-    expect(editor().dataset.editor).toBe('words');
+    expect(editor().dataset.editor).toBe('details');
+    fireEvent.click(within(editor()).getByRole('tab', { name: 'Lyrics & chords' }));
     shut();
     expect(within(page()).queryByText('Draft kept')).toBeNull();
     fireEvent.click(within(page()).getByRole('tab', { name: 'Chart', hidden: true }));
     open();
-    expect(editor().dataset.editor).toBe('chart');
+    expect(editor().dataset.editor).toBe('words');
     fireEvent.click(within(editor()).getByRole('tab', { name: 'Details' }));
     fireEvent.change(within(editor()).getByLabelText('Artist'), { target: { value: 'June Calloway' } });
     shut();

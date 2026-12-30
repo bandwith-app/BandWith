@@ -11,6 +11,7 @@ import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
 import { dashboardContainerVariants, dashboardItemVariants } from '@/styles/motion';
 import { QUICK_ACTIONS } from '@/app/data/metrics';
+import { useOnline } from '@/lib/offline/useOnline';
 import { assetStatusParts, statusPartText, type AssetCounts, type AssetId } from '@/lib/assetStatus';
 import { EventItem } from '@/app/data/events';
 import { Band } from '@/app/data/bands';
@@ -183,6 +184,8 @@ interface HomeViewProps {
   /** The polls are still being read: what Home asks isn't all there yet. */
   pollsWaiting?: boolean;
   onQuickAction?: (action: string) => void;
+  /** "New song" under Band tools (a member suggests one). */
+  onNewSong?: () => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
@@ -190,7 +193,7 @@ interface HomeViewProps {
   /** 250: open a residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
-  onGoLive?: (eventId: string) => void;
+  onGoLive?: (eventId: string, date?: string) => void;
   isAdmin?: boolean;
   isSolo?: boolean;  // PLG: Solo mode hides collaborative features
   /** "Start here" (alone, no date yet) is above: the first date is added from there, not from an empty Next up too. */
@@ -241,7 +244,7 @@ interface HomeViewProps {
   /** Reopens an unfinished "New gig" saved as a draft. */
   onOpenEventDraft?: (draft: EventDraft) => void;
   /** "Review payouts": opens the gig on its Fee & payouts sheet. */
-  onReviewPayouts?: (eventId: string) => void;
+  onReviewPayouts?: (eventId: string, date?: string) => void;
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   /** `turn`: from a row of "Your turn", the step its button names. */
   onOpenQuote?: (quoteId: string, turn?: QuoteTurn) => void;
@@ -407,6 +410,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   datesWaiting,
   pollsWaiting,
   onQuickAction,
+  onNewSong,
   onViewChange,
   onFilterEvents,
   onSelectEvent: onSelectOwn,
@@ -940,7 +944,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       );
     },
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
-    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
+    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id, date)),
     onVote: (pollId) => {
       const poll = pollOf(pollId);
       if (poll) onOpenPoll?.(poll);
@@ -983,6 +987,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const songCount = useBandSongCount(contextBand?.id, maybeNewBand, pageOpen);
   // With a date the first steps are over, but a band of one still has its band to invite: until somebody
   // joins, or the leader puts it away. An empty roster is one not read.
+  const countsOnline = useOnline();
   const [inviteAway, putInviteAway] = useInviteStepAway(currentUserId, contextBand?.id);
   const inviteAlone = !!isAdmin && !isSolo && !maybeNewBand && !eventsLoadFailed && bandMembers === 1 && !inviteAway;
   const waitingInvites = useWaitingInvites(contextBand?.id, (maybeNewBand && bandMembers <= 1) || inviteAlone, pageOpen);
@@ -1081,7 +1086,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
   // W-4: one live line per band tool, the same counts and words as the menu's band tools.
   const assetParts = assetCounts
-    ? assetStatusParts(assetCounts.status, assetCounts)
+    ? assetStatusParts(assetCounts.status, assetCounts, countsOnline ? assetCounts.stale : ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'])
     : null;
   const bandTools: BandTool[] = filteredQuickActions.map(({ label }) => {
     const base = { key: label, label: QUICK_LABELS[label] ?? label, icon: TOOL_ICONS[label] ?? Music, onOpen: () => onQuickAction?.(label) };
@@ -1247,7 +1252,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             openNext();
             if (nextId) askSpot({ kind: 'readiness' }, { scope: String(nextId) });
           }}
-          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
+          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate) : undefined}
         />
       ) : (
         <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} quiet={startHere} />
@@ -1417,6 +1422,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           progress={setUpProgress}
           onSeeAll={onOpenAllAssets}
           compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
+          // Not twice: while "Get started" asks for the first songs, that is the way.
+          newSong={onNewSong && !(getStartedSteps && !songCount) ? { label: isAdmin ? t('New song') : t('Suggest a song'), onClick: onNewSong } : undefined}
         />
       </motion.div>
     );
@@ -1615,7 +1622,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         lead: (
           <>
             {gigDay && liveTime && onGoLive && nextId && !nextEvent.sub && (
-              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId))}>{t('Live')}</PillButton>
+              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate)}>{t('Live')}</PillButton>
             )}
             {getStartedList}
           </>

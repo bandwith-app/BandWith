@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { inPlay, withSetMarks } from '@/lib/setMarks';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { linkParts } from '@/lib/chatFiles';
 import { TravelLine } from '@/app/components/travel/Travel';
@@ -87,6 +88,8 @@ import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
+import { enterLive, bandForRepertoire, placeMoved } from '@/lib/liveLock';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
@@ -883,6 +886,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (setlistDraft.dirty) setLiveAsks(true);
     else setIsStageOpen(true);
   };
+  // The lock in Live (lib/liveLock.ts) holds while Live is on screen.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    return enterLive({
+      userId: currentUserId,
+      eventId: event.eventId,
+      date: occurrenceDate(event.date) ?? undefined,
+      start: gigTimes.start,
+      end: gigTimes.end,
+      gigBandId: event.band_id,
+      bandId: bandForRepertoire(event.band_id, bands),
+      bandName: event.band_name || bands.find((b) => b.id === event.band_id)?.name,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same Live for as long as it is open
+  }, [isStageOpen, event.eventId]);
   /** Just saved: Live opens on the rows as the setlist has them now (a new song's comes with the next read), or without waiting any longer. */
   const [liveAfterSave, setLiveAfterSave] = useState(false);
   const rowsRead = setlistSongs.every((s) => !!s.id);
@@ -1252,7 +1270,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         setSongsFromPack(null);
         // An empty or failed query clears the list instead of keeping the
         // songs of the setlist shown before.
-        const songs = await waiting(rows.map((r: any) => songFromRow(r, t('Unknown Song'))));
+        const songs = await waiting(withSetMarks(rows.map((r: any) => songFromRow(r, t('Unknown Song')))));
         if (cancelled) return;
         setSetlistSongs(songs);
         if (currentUserId && event.band_id && event.eventId) {
@@ -1290,6 +1308,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => ({ date: event.date, start: event.timeSet === false ? undefined : event.time, end: event.endTime, band: event.band_id }),
     [event.date, event.timeSet, event.time, event.endTime, event.band_id],
   );
+  // Another date of it, or new times, while Live is open.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    placeMoved({ eventId: event.eventId, date: occurrenceDate(event.date) ?? undefined, start: gigTimes.start, end: gigTimes.end });
+  }, [isStageOpen, event.eventId, event.date, gigTimes.start, gigTimes.end]);
   // Past once its day is over, or once a show that runs past midnight ends, here and on the band's clock.
   const isPast = isGigOver(gigTimes);
   // First review L2: the delete question says who is told, and the server decides
@@ -1865,7 +1888,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
-    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={scoredSongs} isAdmin={isAdmin} onOpen={
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={inPlay(scoredSongs)} isAdmin={isAdmin} onOpen={
           onOpenSong
             ? (s, key) => {
                 // Setlist changes not saved: asked first, like Back.
@@ -2601,7 +2624,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const venueTimes = eventType === 'gig' && !isPersonalGig ? { doors: showInfo?.doors, curfew: showInfo?.curfew } : {};
   const showTimeShown = showTime === 'TBD' ? t('TBD') : showTime;
 
-  const numSongs = setlistSongs.length;
+  // The Spares aren't in the song count, nor in the total (366).
+  const numSongs = inPlay(setlistSongs).length;
 
   // Sub-type label (e.g., WEDDING, CORPORATE, FESTIVAL) if distinct from generic 'gig'/'other'
   const subTypeEyebrow = (() => {
@@ -2926,8 +2950,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     timeSet: gigTimes.start != null,
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
-    setlistSongs: setlistSongs.length,
-    lyricsCovered: scoredSongs.filter(hasSomethingToRead).length,
+    setlistSongs: numSongs,
+    lyricsCovered: inPlay(scoredSongs).filter(hasSomethingToRead).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
@@ -2955,8 +2979,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
   const songSeconds = (
     setlistDraft.dirty
-      ? setlistDraft.sets.flatMap((s) => s.songs.map((sg) => (sg.source?.duration as string | undefined) ?? sg.picked?.duration))
-      : setlistSongs.map((s) => s.duration)
+      ? setlistDraft.sets.filter((s) => !s.spare).flatMap((s) => s.songs.map((sg) => (sg.source?.duration as string | undefined) ?? sg.picked?.duration))
+      : inPlay(setlistSongs).map((s) => s.duration)
   ).map((d) => parseDurationSeconds(d));
   const totalSongSeconds = songSeconds.reduce((a, b) => a + b, 0);
   // The total is only of the lengths that are known, and says how many are not.
@@ -2971,7 +2995,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Every row must name its song, or saving would drop it.
     setlistSongs.every((s) => !!s.songId);
   // Song counts in the titles follow the edits while they wait for Save.
-  const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
+  const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + (s.spare ? 0 : s.songs.length), 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
   const songReads = new Map(scoredSongs.map((s) => [
@@ -2982,12 +3006,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
-          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
+          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1, setName: set.name, spare: set.spare })),
         )
     : setlistSongs
   ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
   // The same songs as drawn: their length, as saved.
-  const displaySongs = previewSongs.map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber }));
+  const displaySongs = inPlay(previewSongs).map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber, setName: s.setName }));
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
   const openSetlistSheet = (mode: 'edit' | 'view') => {
     setSetlistViewOnly(mode === 'view');
@@ -6069,6 +6093,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
+      {/* The wedge and its sheet are Live: usable while BandWith is locked. */}
+      <LiveLayerContext.Provider value={true}>
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
         <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
         <FloorWedgeMode
@@ -6128,6 +6154,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }
         />
       )}
+      </LiveLayerContext.Provider>
 
       {canAddExpense && (
         <GigExpenseSheet

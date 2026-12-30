@@ -61,7 +61,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Consulta el plan de tu banda",
-    summary: "La tarjeta del plan en la página Banda muestra a los admins el plan de la banda; tócala para ver lo que usa la banda y lo que puedes hacer después. Los miembros lo ven como una línea.",
+    summary: "La línea **Plan** de la página Banda muestra a los admins el plan de la banda; tócala para ver lo que usa la banda y lo que puedes hacer después. Los miembros lo ven como una línea.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["plan", "ajustes", "uso", "medidor", "almacenamiento usado", "eventos con clientes", "admins", "suscripción"],
@@ -70,8 +70,8 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Abre **Banda** (la última pestaña). Los admins ven la tarjeta oscura **El plan de tu banda** después de sus cosas, con el plan de la banda en la que están. Los miembros ven en su lugar una línea después de sus cosas: el plan de la banda y que lo gestiona el admin.",
-          "Toca la tarjeta. Para un admin de una banda Free muestra **Pásate a Pro**.",
+          "Abre **Banda** (la última pestaña). Los admins ven la línea **Plan** en **La banda** › **Solo los admins**, con el plan de la banda en la que están. Los miembros ven ahí una línea: el plan de la banda y que lo gestiona el admin.",
+          "Toca la línea **Plan**. En una banda Free la línea dice además **Pásate a Pro**.",
         ],
       },
       { type: "shot", id: "plans-screen", caption: "El plan para un admin en Free: la prueba, el pago y lo que usa la banda." },
@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "El nombre del plan y «Tu banda está en … El admin gestiona el plan: tú nunca pagas por la banda.» Sin medidores, precios ni botones. Un miembro que paga por la banda lee «Lo pagas tú.» y tiene **Gestionar el pago** o **Gestionar suscripción**." },
         ],
       },
-      { type: "p", text: "La misma tarjeta está en la página **Banda**. Antes de que empiecen los planes, los admins también ven en Inicio una tarjeta con el día en que empiezan. Tócala para abrir el plan, o toca la cruz para ocultarla." },
+      { type: "p", text: "La página **Banda** también tiene la línea **Plan**. Antes de que empiecen los planes, los admins también ven en Inicio una tarjeta con el día en que empiezan. Tócala para abrir el plan, o toca la cruz para ocultarla." },
     ],
   },
   {
@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Abre **Banda** (la última pestaña) y toca la tarjeta **El plan de tu banda**.",
+          "Abre **Banda** (la última pestaña) y toca **Plan** en **Solo los admins**.",
           "Bajo **Prueba Pro gratis durante … días**, toca **Prueba Pro**. La banda pasa a Pro al momento.",
         ],
       },
@@ -173,7 +173,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "En la banda que necesita el plan, abre **Banda** (la última pestaña) y toca la tarjeta **El plan de tu banda** (**Pásate a Pro** en Free).",
+          "En la banda que necesita el plan, abre **Banda** (la última pestaña) y toca **Plan** en **Solo los admins** (en Free dice **Pásate a Pro**).",
           "Bajo **Elige Pro para esta banda** (o **Elige Bandleader**), toca el botón mensual o el anual. Cada uno muestra su precio; en la web el anual también dice cuánto ahorras. Los impuestos, si los hay, aparecen antes de pagar. Mientras se carga el precio, los botones dicen **Mensual** y **Anual**.",
           "Paga en la ventana que se abre. El precio y los impuestos, si los hay, aparecen ahí antes de pagar.",
           "De vuelta en la app, **Pago recibido, estamos activando tu plan** se queda hasta que llega el plan, normalmente en unos instantes. Mientras tanto no hay nada que comprar y puedes salir de la página.",

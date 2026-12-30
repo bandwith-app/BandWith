@@ -132,6 +132,7 @@ import { quoteBandSize } from '@/lib/quoteFacts';
 import { windowMinutes } from '@/lib/gigDuration';
 import { getUsualSets, SET_MINUTES, setsFit, shorterSets, startingSets, type Sets } from '@/lib/usualSets';
 import { withThisTry } from '@/lib/quoteSaveAgain';
+import { tickWords } from '@/lib/tickWords';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
 const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
@@ -3108,7 +3109,7 @@ const QuoteWizardForm: React.FC<
         </div>
 
         {lineupCount > 0 && (
-          <div className="flex items-center -space-x-1.5">
+          <div data-faces className="flex items-center -space-x-1.5">
             {selectedMusicians.slice(0, 6).map(m => (
               <span
                 key={m.id}
@@ -3149,8 +3150,8 @@ const QuoteWizardForm: React.FC<
                       className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                     >
                       <DotCheckbox checked={isSelected} activeColor="var(--surface-inverse)" inactiveColor="var(--border)" />
-                      <span className="min-w-0 flex flex-col">
-                        <span className={cn('bw-body-md font-medium truncate', !isSelected && 'text-muted-foreground')}>{musician.name}</span>
+                      <span className={cn('min-w-0 flex flex-col', tickWords(isSelected))}>
+                        <span className="bw-body-md font-medium truncate">{musician.name}</span>
                         <span className="bw-label-xs text-muted-foreground truncate">{instrumentText(musician.instrument) || t('Musician')}</span>
                       </span>
                     </button>

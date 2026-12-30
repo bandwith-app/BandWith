@@ -15,6 +15,8 @@ import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
  * the empty page itself. It opens nothing by itself.
  */
 export interface StartRow {
+  /** When two rows can carry the same title (two people of one name). */
+  id?: string;
   icon: React.ReactNode;
   title: string;
   line?: string;
@@ -57,7 +59,7 @@ export const StartRows: React.FC<{ rows: StartRow[] }> = ({ rows }) => (
       );
       const look = 'w-full min-h-[72px] flex items-center gap-3 px-4 py-3 text-left';
       return (
-        <li key={r.title}>
+        <li key={r.id ?? r.title}>
           {r.onClick ? (
             <button type="button" onClick={r.onClick} className={cn(look, 'cursor-pointer hover:bg-foreground/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground')}>{inside}</button>
           ) : (

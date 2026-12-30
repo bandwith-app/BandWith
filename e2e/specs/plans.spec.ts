@@ -1,6 +1,6 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { bandOf, daysFromNow, expectMemberPlanLine, openPlan, planCard, planSection, switchPlansOn, type Db } from '../support/plans';
-import { hubRow, openHub } from '../support/hub';
+import { bandOf, daysFromNow, expectMemberPlanLine, openPlan, planRow, planSection, switchPlansOn, type Db } from '../support/plans';
+import { hubRow, openHub, showHalf } from '../support/hub';
 
 /**
  * Paid plans, P3a (docs/plans/paid-plans.md §5.1, §5.3): Settings → Plan and
@@ -83,16 +83,16 @@ test.describe('Plan, switched on (demo)', () => {
   });
 });
 
-test.describe('The plan card on the first level (owner 12-13)', () => {
-  test('@smoke admin on Free, plans on: the card tops the Account hub and Settings & account, with Upgrade', async ({ app }) => {
+test.describe('The plan on the Band page, and its card in Settings (owner 12-13)', () => {
+  test('@smoke admin on Free, plans on: the Plan row on the Band page says Upgrade, and Settings & account tops with the card', async ({ app }) => {
     await app.editDb(plansOn());
     await openHub(app);
-    const card = planCard(app);
-    await expect(card).toContainText(app.t('Your band’s plan'));
-    await expect(card).toContainText('Free');
-    await expect(card.getByTestId('plan-card-upgrade')).toHaveText(app.t('Upgrade'));
-    await app.check('Plan card (hub, Free admin)');
+    const row = planRow(app);
+    await expect(row).toContainText(app.t('Plan'));
+    await expect(row).toContainText(`Free · ${app.t('Upgrade')}`);
+    await app.check('Plan row (Band page, Free admin)');
     // Settings & account: the plan card is the first entry, the old Plan row is gone.
+    await showHalf(app, 'you');
     await hubRow(app, 'Settings & account').click();
     await app.settle();
     const nav = app.page.getByRole('navigation', { name: app.t('Settings sections') }).filter({ visible: true }).first();
@@ -114,6 +114,7 @@ test.describe('The plan card on the first level (owner 12-13)', () => {
     await expectMemberPlanLine(app, 'Free');
     await app.check('Plan card (hub, member)');
     // Settings & account: the same line, after This phone, and no plan card.
+    await showHalf(app, 'you');
     await hubRow(app, 'Settings & account').click();
     await app.settle();
     const nav = app.page.getByRole('navigation', { name: app.t('Settings sections') }).filter({ visible: true }).first();
@@ -121,10 +122,10 @@ test.describe('The plan card on the first level (owner 12-13)', () => {
     await expect(nav.getByTestId('plan-card')).toHaveCount(0);
   });
 
-  test('plans off: Free for now, nothing to sell', async ({ app }) => {
+  test('plans off: Free, nothing to sell', async ({ app }) => {
     await openHub(app);
-    await expect(planCard(app)).toContainText(app.t('Free for now: every tool, as your role allows.'));
-    await expect(planCard(app).getByTestId('plan-card-upgrade')).toHaveCount(0);
+    await expect(planRow(app)).toContainText('Free');
+    await expect(planRow(app)).not.toContainText(app.t('Upgrade'));
   });
 });
 

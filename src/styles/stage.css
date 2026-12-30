@@ -320,3 +320,20 @@
     visibility: hidden;
   }
 }
+
+/* The lock in Live (lib/liveLockWall.ts): everything that isn't Live's, the lock's own or the splash is out. */
+[data-bw-walled] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* Nothing of Live's is copied, shared or looked up elsewhere while locked (the fields still write). */
+html[data-bw-live-locked] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html[data-bw-live-locked] :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}

@@ -7,6 +7,7 @@ import { keyLabel, parseIrealLink, type SongChart } from '@/lib/ireal';
 import { browseIrealForum, canBrowseForumInApp, closeForumWindow, irealLinkFrom } from '@/lib/irealForum';
 import { useT } from '@/lib/i18n';
 import { NoMatch } from '@/app/components/ui/EmptyState';
+import { tickWords } from '@/lib/tickWords';
 
 const norm = (s: string) =>
   s
@@ -227,7 +228,7 @@ export const IrealForumImport: React.FC<{
                         {on && <Check className="w-4 h-4" />}
                       </span>
                     )}
-                    <SongWords on title={s.title} artist={s.composer} songKey={keyLabel(s.key)} bpm={s.bpm} state={[s.style, s.time].filter(Boolean).join(' · ')} />
+                    <SongWords on title={s.title} artist={s.composer} songKey={keyLabel(s.key)} bpm={s.bpm} state={[s.style, s.time].filter(Boolean).join(' · ')} className={tickWords(!many || on)} />
                   </button>
                 </li>
               );

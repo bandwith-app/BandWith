@@ -95,7 +95,7 @@ const renderHub = (over: Partial<React.ComponentProps<typeof IdentityHub>> = {})
       bands={[]}
       selectedBand={placeholder}
       setSelectedBand={() => {}}
-      entityCounts={{ templates: 0, documents: 0, inventory: 0, repertoire: 0 }}
+      entityCounts={{ templates: 0, documents: 0, inventory: 0, repertoire: 0, bandId: 'band-1' }}
       {...props}
     />,
   );
@@ -108,11 +108,13 @@ describe('Account hub with no band', () => {
   it('the solo path: no Members, no band assets, no band settings', () => {
     renderHub();
     for (const name of bandOnly) expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
-    expect(screen.queryByRole('region', { name: /current band/i })).toBeNull();
+    expect(screen.queryByRole('region', { name: /music & stage/i })).toBeNull();
+    // One page, the person's own: no tabs.
+    expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.getByText(/^solo schedule$/i)).toBeTruthy();
     expect(screen.getByRole('region', { name: /^my calendar$/i })).toBeTruthy();
     // Plans are per band: no plan card without one.
-    expect(screen.queryByTestId('plan-card')).toBeNull();
+    expect(screen.queryByTestId('plan-row')).toBeNull();
   });
 
   it('one way on: Create a band', () => {
@@ -139,60 +141,57 @@ describe('Account hub with no band', () => {
 });
 
 describe('Account hub in a band (unchanged)', () => {
-  it('a member sees Members and the band assets, and can start another band', () => {
+  it('a member sees Members and the band assets, and reaches another band from Switch band', () => {
     state.userMode = 'member';
     state.bands = [{ id: 'band-1', name: 'The Band' }];
     state.selectedBand = { id: 'band-1', name: 'The Band', members: [], member_count: 4 };
     const band = { id: 1, name: 'The Band', role: 'MEMBER', initials: 'TB', members: 4, genre: '', plan: 'Free' } as Band;
-    const props = renderHub({ selectedBand: band, bands: [band] });
+    const onSwitchBand = vi.fn();
+    const props = renderHub({ selectedBand: band, bands: [band], onSwitchBand });
     fireEvent.click(screen.getByRole('button', { name: /^members \(4\)/i }));
     expect(props.onEditBand).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: /^repertoire:/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^new band$/i })).toBeTruthy();
+    // New band and Join a band are in the sheet behind the band's name.
+    fireEvent.click(screen.getByRole('button', { name: /switch band/i }));
+    expect(onSwitchBand).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: /^create a band$/i })).toBeNull();
   });
 });
 
 describe('Account hub: the band’s plan on the first level (owner 12-13)', () => {
-  const inBand = (role: 'ADMIN' | 'MEMBER') => {
+  const inBand = (role: 'ADMIN' | 'MEMBER', half: 'band' | 'you' = 'band') => {
     state.userMode = role === 'ADMIN' ? 'band_admin' : 'member';
     state.isAdmin = role === 'ADMIN';
     state.bands = [{ id: 'band-1', name: 'The Band' }];
     state.selectedBand = { id: 'band-1', name: 'The Band', members: [], member_count: 4 };
     const band = { id: 1, name: 'The Band', role, initials: 'TB', members: 4, genre: '', plan: 'Free' } as Band;
-    return renderHub({ selectedBand: band, bands: [band], onOpenSettings: vi.fn() });
+    return renderHub({ selectedBand: band, bands: [band], onOpenSettings: vi.fn(), half });
   };
 
-  it('an admin of a Free band: the plan card is set apart after the band and yours, with Upgrade, and opens the plan', () => {
+  it('an admin of a Free band: a Plan row in Admins only that says Upgrade, and opens the plan', () => {
     const props = inBand('ADMIN');
-    const card = screen.getByTestId('plan-card');
-    expect(card).toHaveTextContent('Free');
-    expect(screen.getByTestId('plan-card-upgrade')).toBeTruthy();
-    // First the band, then yours, then the plan (2.0): on the first level, in a card of its own.
-    const profile = screen.getByRole('region', { name: /your profile/i });
-    const band = screen.getByRole('region', { name: /current band/i });
-    expect(profile.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(band.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(card);
+    const row = screen.getByTestId('plan-row');
+    expect(row).toHaveTextContent('Free · Upgrade');
+    expect(screen.getByRole('region', { name: 'Admins only' }).contains(row)).toBe(true);
+    fireEvent.click(row);
     expect(props.onOpenSettings).toHaveBeenCalledWith('plan');
   });
 
-  // UX audit 12-15, E-4 + W-5: a member gets one plain line under their band, not the card on top.
-  it('a member: the plan as one line among theirs, no card, no Upgrade', () => {
+  // UX audit 12-15, E-4 + W-5: a member gets one plain line, nothing to press.
+  it('a member: the plan as one line, not a button, no Upgrade', () => {
     inBand('MEMBER');
-    expect(screen.queryByTestId('plan-card')).toBeNull();
-    expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
+    expect(screen.queryByTestId('plan-row')).toBeNull();
     const row = screen.getByTestId('member-plan-row');
     expect(row).toHaveTextContent('The Band is on Free');
     expect(row).toHaveTextContent('Your admin manages the plan; you never pay for the band.');
     expect(row.tagName).not.toBe('BUTTON');
-    const band = screen.getByRole('region', { name: /current band/i });
-    expect(band.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/upgrade/i)).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Admins only' })).toBeNull();
   });
 
   // UX audit 12-15, E-6: one status, and the row opens Settings → Notifications (no master switch here).
   it('notifications: a row with the status that opens Settings, no switch', () => {
-    const props = inBand('MEMBER');
+    const props = inBand('MEMBER', 'you');
     expect(screen.queryByRole('switch', { name: 'Notifications' })).toBeNull();
     const row = screen.getByRole('button', { name: /Notifications/ });
     // 12-20 #230: on the web (this test) push never arrives: the row says only what works here.

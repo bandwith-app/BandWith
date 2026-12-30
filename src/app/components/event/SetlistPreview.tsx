@@ -1,4 +1,5 @@
 import { SongWords } from '@/app/components/strong/SongRows';
+import { setLabel } from '@/lib/setMarks';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
@@ -18,6 +19,9 @@ export interface PreviewSong {
   /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
   ownKey?: string;
   setNumber?: number;
+  /** Its set's name, and whether it is one of the Spares (366). */
+  setName?: string;
+  spare?: boolean;
   songId?: string;
   /** The setlist's row. */
   id?: string;
@@ -52,12 +56,12 @@ export const SetlistPreviewCard: React.FC<{
 
   return (
     <div role="region" aria-label={t('Setlist preview')} className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-      {preview.sets.map((set) => {
+      {preview.sets.map((set, at) => {
         const rows = (
           <span className="flex flex-col gap-3 w-full">
             {set.shown.map(({ song, number }) => (
               <span key={number} className="flex items-center gap-3 w-full min-w-0">
-                <span className="bw-label-md text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
+                <span className="bw-label-md text-muted-foreground w-5 shrink-0 tabular-nums">{set.spare ? '+' : two(number)}</span>
                 <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground shrink-0 tabular-nums">{song.duration}</span>}
               </span>
@@ -65,12 +69,12 @@ export const SetlistPreviewCard: React.FC<{
           </span>
         );
         if (!preview.many) return <React.Fragment key={set.setNumber}>{rows}</React.Fragment>;
-        const name = t('Set {n}', { n: set.setNumber });
+        const name = setLabel(preview.sets, at, t);
         return (
           <div key={set.setNumber} role="group" aria-label={name} className="flex flex-col gap-2">
             <span className="flex items-baseline gap-2 pb-1 border-b border-border">
-              <span className="bw-label-md shrink-0">{name}</span>
-              <span className="bw-label-xs text-muted-foreground truncate">{countOf(set.count)}</span>
+              <span className="bw-label-md min-w-0 truncate">{name}</span>
+              <span className="bw-label-xs text-muted-foreground shrink-0">{countOf(set.count)}{set.spare ? ` · ${t('Not in the total')}` : ''}</span>
             </span>
             {rows}
           </div>

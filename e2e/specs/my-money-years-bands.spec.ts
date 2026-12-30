@@ -14,7 +14,7 @@ test.describe('member', () => {
   test.use({ role: 'member' });
 
   test('every year with gigs is in the chooser', async ({ app }) => {
-    await openHub(app);
+    await openHub(app, 'you');
     await hubRow(app, 'My money').click();
     await app.settle();
     const years = app.page.getByRole('group', { name: app.t('Year') }).filter({ visible: true }).first();
@@ -36,7 +36,7 @@ test.describe('member', () => {
       });
       db.event_members.push({ id: 'e2e00000-0000-4000-8000-0000000e0187', created_at: now, event_id: OWLS_GIG, user_id: me, role: null, fee: 900, status: 'confirmed', responded_at: now });
     });
-    await openHub(app);
+    await openHub(app, 'you');
     await hubRow(app, 'My money').click();
     await app.settle();
     const bands = app.page.getByRole('group', { name: app.t('Band') }).filter({ visible: true }).first();

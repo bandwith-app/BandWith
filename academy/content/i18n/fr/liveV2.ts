@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Les boutons en bas",
         items: [
-          "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches.",
+          "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches. Pendant qu’un morceau joue, maintiens le bouton une demi-seconde pour changer : un simple toucher affiche seulement **Maintiens pour changer de morceau**.",
           "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**. Pendant le morceau il dit **En lecture** ; en répétition, c’est **Pause**, puis **Reprendre**. Sur un morceau sans BPM il dit **Tu mènes** (voir [[live-v2-lead-a-song]]).",
           "**Arrêter** a sa propre place à côté, pour l’admin qui mène, et il est éteint quand rien ne joue. Maintiens-le pour arrêter le morceau pour tous ; pendant le décompte, un toucher suffit.",
-          "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]).",
+          "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]). Sur un morceau avec un tempo, le membre a aussi la lumière du tempo juste à côté : le tempo avec **Lumière** dessous (**Lumière du tempo** sur un écran large), un toucher la lance ou l’arrête (voir [[stage-click]]).",
         ],
       },
       {
@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications quand tu joues**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active quand tu joues et se désactive après : les appels et les autres apps restent muets. Sur Android 10 à 14, une app que tu laisses passer dans Ne pas déranger sonne quand même. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même. Après trois heures sans toucher l’écran, sans nouveau morceau et sans rien qui joue, les appels sonnent de nouveau jusqu’au prochain geste ou morceau.",
           "Sur iPhone et iPad, une app ne peut pas couper les appels. Touche **Comment faire** à côté de **Couper les appels quand tu joues** : avec ces étapes, tu crées une fois un mode de concentration rien que pour BandWith, qui s’active tout seul tant que BandWith est ouvert. Laisse Notifications urgentes désactivé : sinon, les rappels et les livraisons sonnent quand même. Ton mode Ne pas déranger reste comme il est.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
-          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
+          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Toi et réglages** › **Notifications**.",
         ],
       },
       {
@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Trouver le tempo",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
           "**Piste** s’ouvre sur **Tempo**, avec le morceau dessiné sur ses mesures. Touche **Lecture** avec **Clic** activé. L’appli peut se tromper : le clic aigu tombe-t-il sur le premier temps de chaque mesure ? Touche alors **En rythme**. Sinon, **Pas en rythme** t’amène au 1.",
           "C’est le tempo lui-même qui est faux, trop rapide ou trop lent ? Ouvre la ligne du tempo et touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**. **Le rechercher** réécoute le fichier.",
           "Quand le fichier peut se compter de plusieurs façons, tu choisis : **Utiliser** en prend une, **Garder** laisse ce qu’il y a, et chacune a son bouton pour l’écouter. Quand le morceau indique un autre BPM que le fichier, l’app demande lequel est le bon : **Tempo bande** ou **Tempo morceau**.",
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bon à savoir",
         items: [
           "Les mesures, la mesure 1 et les changements de tempo appartiennent à ce fichier. Mets un autre fichier sur le morceau et la ligne **Faire suivre les paroles** te demande de revérifier le tempo.",
-          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus.",
+          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus. Si la batterie de l’enregistrement joue avant la mesure 1, active là **Batterie avant la mesure 1** : le décompte affiche les chiffres et notre clic se tait dès que l’enregistrement s’entend, si le téléphone qui le joue l’a prêt. Mets l’app à jour sur tous les téléphones.",
           "Un morceau sans changement de tempo se joue à un seul BPM.",
           "Les changements de tempo ne servent pas quand le groupe joue son propre ordre de sections (voir [[live-v2-arrangement]]).",
           "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande. La bande telle quelle reste gratuite.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir les paroles",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**.",
           "Touche **Paroles**. Le titre demande **Les paroles suivent ?** Un point sur un onglet signale qu’il reste quelque chose à vérifier.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Faire correspondre les sections",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**, puis **Sections**.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**, puis **Sections**.",
           "Chaque section a ses mesures : − et + la raccourcissent ou l’allongent. Touche une section pour la renommer, ou la retirer avec la corbeille quand le fichier la saute.",
           "Pour en couper une en deux, lance la lecture ou touche le dessin du morceau à cette mesure, puis le bouton qui y fait commencer une section.",
           "Ou touche **Touche-les pendant la lecture** : le fichier joue et tu touches **Tap** quand chaque section commence. **Une en arrière** annule, **OK** garde ce que tu as marqué.",

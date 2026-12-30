@@ -586,7 +586,8 @@ describe('the screen changes size (a tablet turned, a foldable opened)', () => {
   it('the open editor stays, with what was typed and the cursor', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click((await screen.findAllByText('Valerie'))[0]);
-    fireEvent.click(within(await page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Options', hidden: true }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit song/, hidden: true }));
     // The pencil opens on what was being read, the words: the title is on Details.
     fireEvent.click(await screen.findByRole('tab', { name: 'Details' }));
     const title = () => document.querySelector<HTMLInputElement>('[data-editor-title]')!;

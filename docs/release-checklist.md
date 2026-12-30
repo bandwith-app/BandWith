@@ -119,20 +119,20 @@ bw_apply 345
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 367, 368
+1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364, 365, 366, 367, 368
    - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0: they are not run again.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`, `367_quote_new_name_new_link.sql`, `368_band_link.sql`: every row `ok = true`.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `366_set_names.sql`, `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`, `365_band_pencil_marks.sql`, `367_quote_new_name_new_link.sql`, `368_band_link.sql`: every row `ok = true`.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - The whole order, where a shorter one stops half way or leaves an old body. For these, it goes instead of what the lines below say of each. `supabase/tests/run_again.pglite.mjs` reads the orders from here and tries them: the database is the same as before. All of them on the same evening, at a quiet hour: 341, 344 and 358 stop on a body they don't know, and then nothing of that file is in.
      - **Run again: 187** → 266, 342, 344, 352
      - **Run again: 209, 297** → 187, 266, 342, 344, 352, 362
      - **Run again: 250** → 259, 260, 263, 341, 350, 351, 355, 358, 359
-     - **Run again: 253** → 264, 266, 288, 292, 291, 298, 290, 308, 323, 330, 337, 341, 342, 350, 351, 355, 356, 359
+     - **Run again: 253** → 264, 266, 288, 292, 291, 298, 290, 308, 323, 330, 337, 341, 342, 350, 351, 355, 356, 359, 366, 368
      - **Run again: 257** → 259, 341, 350, 355, 358, 359
      - **Run again: 259** → 341, 350, 355, 358, 359
      - **Run again: 260** → 263, 351, 355, 359
      - **Run again: 290** → 323, 341, 350, 355, 359
-     - **Run again: 298** → 290, 323, 330, 337, 341, 350, 351, 355, 356, 359
+     - **Run again: 298** → 290, 323, 330, 337, 341, 350, 351, 355, 356, 359, 366
    - The short orders in the lines below, for a file that is not in this list, are not enough by themselves: tried on Dec 28, only those of 196, 198, 215, 223, 266, 293, 302, 315, 323, 335, 339, 341, 350 and 354 give the same database again; the others stop or leave an old body. Before you run one of those again, write its whole order in the list above and run the suite until it passes.
    - **Never run 053, 113, 256 or 264 again alone** either: each writes back a body without 368's line, and the band's link stops working in the apps from before. If it happens, run 368 again right after it.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
@@ -153,6 +153,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 290 or 298 again alone** for this too: after 298 a change of dress code, meal or parking tells nobody again, and after either a sub's unread line about it goes away when the notes change next. If it happens, the whole order is above.
    - **Never run 250, 259 or 260 again alone** for this too: a residency's nights are made without For the band. If it happens, the whole order is above.
    - **Never run 215, 235, 284, 326, 333 or 335 again alone** either: each writes back a body without 360's column, and a song's Track page no longer goes with its copies or reaches the offline copies. If it happens, run 360 again after it, and read its check.
+   - **Never run 284, 326, 333, 334 or 360 again alone** for the pencil too: 284 and 326 write the copies without the band's pencil marks. If it happens, run 365 again after it (after the others it asks for), and read its check.
    - 360 has one row more, by hand with the service role (plan limits are not in the repository, 160): `plan_limits` free / click_track / 0. Without it every plan has the track's click. It goes in with 360; its check reads it.
    - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, the whole order is above.
 2. Nine functions:

@@ -231,7 +231,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
     }
     return personInitials(profile, 'ME');
   })();
-  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile')));
+  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close Band') : t('Open Band')));
 
   // A newly active search opens its field when it asks to (e.g. "Search events");
   // otherwise a change of screen closes it.

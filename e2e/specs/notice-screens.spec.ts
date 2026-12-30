@@ -102,7 +102,7 @@ test.describe('230: on the web, notifications say only what works here', () => {
   test.use({ role: 'admin' });
 
   test('@smoke the hub row and Settings › Notifications read "Email on", push is in the phone app', async ({ app }) => {
-    await openHub(app);
+    await openHub(app, 'you');
     const row = hubRow(app, 'Notifications');
     await expect(row).toContainText(app.t('Email on'));
     await expect(row).not.toContainText(app.t('Push and email on'));

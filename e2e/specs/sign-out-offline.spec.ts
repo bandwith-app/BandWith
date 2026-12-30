@@ -9,7 +9,7 @@ import { openHub } from '../support/hub';
  * iPad), and staying keeps the person signed in.
  */
 test('@smoke signing out with no internet asks first, and staying keeps me signed in', async ({ app, context }) => {
-  await openHub(app);
+  await openHub(app, 'you');
   await context.setOffline(true);
   const signOutRow = app.page
     // "Sign out", or "Sign out (email)" when the hub shows the email.

@@ -1,0 +1,9 @@
+-- After 365: every line must say true. Read only.
+SELECT 'row security is on' AS what, relrowsecurity AS ok FROM pg_class WHERE oid = 'public.song_band_pencil_marks'::regclass
+UNION ALL SELECT 'read by whoever reads the song', (SELECT count(*) = 1 AND bool_and(qual LIKE '%songs s%') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'song_band_pencil_marks' AND cmd = 'SELECT')
+UNION ALL SELECT 'written, changed and rubbed out by admins only', (SELECT count(*) = 3 AND bool_and(coalesce(qual, with_check) LIKE '%bw_is_band_admin(%') FROM pg_policies WHERE schemaname = 'public' AND tablename = 'song_band_pencil_marks' AND cmd IN ('INSERT', 'UPDATE', 'DELETE'))
+UNION ALL SELECT 'nobody signed out touches it', NOT has_table_privilege('anon', 'public.song_band_pencil_marks', 'SELECT, INSERT, UPDATE, DELETE')
+UNION ALL SELECT 'signed-in people reach it', has_table_privilege('authenticated', 'public.song_band_pencil_marks', 'SELECT') AND has_table_privilege('authenticated', 'public.song_band_pencil_marks', 'INSERT') AND has_table_privilege('authenticated', 'public.song_band_pencil_marks', 'UPDATE') AND has_table_privilege('authenticated', 'public.song_band_pencil_marks', 'DELETE')
+UNION ALL SELECT 'at most five hundred on a song', EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.song_band_pencil_marks'::regclass AND tgname = 'song_band_pencil_marks_keep' AND tgenabled <> 'D')
+UNION ALL SELECT 'they go with a copy to another band', strpos(pg_get_functiondef('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)'::regprocedure), 'INSERT INTO public.song_band_pencil_marks') > 0
+UNION ALL SELECT 'they come with a song brought to My songs', strpos(pg_get_functiondef('public.bw_bring_songs(uuid, uuid[], uuid)'::regprocedure), 'FROM song_band_pencil_marks b') > 0;

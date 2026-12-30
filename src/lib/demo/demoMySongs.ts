@@ -116,6 +116,8 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
             // What I wrote on it for me goes with it (326, 334).
             for (const own of ['song_personal_notes', 'song_personal_files', 'song_personal_marks'])
               for (const r of table(own).filter((x) => x.song_id === id && x.user_id === uid)) table(own).push({ ...r, id: ctx.uuid(), song_id: mine.id });
+            // And the band's pencil marks, as mine (365).
+            for (const r of table('song_band_pencil_marks').filter((x) => x.song_id === id)) table('song_personal_marks').push({ id: ctx.uuid(), song_id: mine.id, user_id: uid, mark: r.mark, created_at: r.created_at });
             added++;
           }
           table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: linkBase(src, mine), recording: !!src.audio_url, created_at: now });

@@ -102,7 +102,7 @@ describe('no signal on a page that is open', () => {
     const rail = <DuoRail tabs={[]} isPlusMenuOpen={false} onPlus={() => {}} isProfileOpen={false} onProfile={() => {}} showTabs />;
     const { rerender } = render(<Page online>{rail}</Page>);
     rerender(<Page online={false}>{rail}</Page>);
-    expect(screen.getByRole('button', { name: 'LM, Open profile, offline' })).toContainElement(marks()[0]);
+    expect(screen.getByRole('button', { name: 'LM, Open Band, offline' })).toContainElement(marks()[0]);
   });
 });
 

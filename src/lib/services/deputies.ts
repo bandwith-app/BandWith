@@ -597,6 +597,8 @@ export interface DeputySetlistSong {
   own_key?: string | null;
   bpm: number | null;
   set: number | null;
+  set_name?: string | null;
+  spare?: boolean | null;
 }
 
 export interface MyDeputyGigs {

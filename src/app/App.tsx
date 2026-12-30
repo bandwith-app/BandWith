@@ -28,6 +28,8 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
 import { splashAppMounted, splashWait } from "@/lib/splash";
+import { LiveLockLayer } from "./components/livelock/LiveLockLayer";
+import { clearLiveLock, lockGate } from "@/lib/liveLock";
 import { adoptLegacyAppLock, appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
@@ -91,6 +93,16 @@ const isAuthCallback = (): boolean => {
 };
 
 export default function App() {
+  return (
+    <>
+      <AppPages />
+      {/* The lock in Live, over every page. */}
+      <LiveLockLayer />
+    </>
+  );
+}
+
+function AppPages() {
   // The launch splash opens onto the first page that is not a BlackScreen.
   useEffect(() => splashAppMounted(), []);
   const { isAuthenticated, loading: authLoading, userMode, profile, isPasswordRecovery, user, signOut, refreshProfile } = useAuth();
@@ -147,11 +159,14 @@ export default function App() {
   // Signed out from the lock screen: the next sign-in opens the app.
   useEffect(() => {
     if (lock === 'locked' && !authLoading && !isAuthenticated) {
+      clearLiveLock();
       markUnlocked();
       setLock('open');
     }
   }, [lock, authLoading, isAuthenticated]);
   const handleUnlock = useCallback(() => {
+    // Proved at the door: the lock left by Live goes with it.
+    clearLiveLock();
     markUnlocked();
     setLock('open');
   }, []);
@@ -229,14 +244,20 @@ export default function App() {
     // A MusicXML chord chart opened with the app (cold start or while running).
     void CapacitorApp.getLaunchUrl()
       .then((launch) => {
-        if (!launch?.url) return;
-        if (isOpenedFileUrl(launch.url)) return void receiveChartFile(launch.url);
-        // The invite that opened the app: its event can come before this screen listens.
-        const token = inviteTokenFromUrl(launch.url);
-        if (token && takeLaunchInvite(launch.url)) openInvite(token);
+        const url = launch?.url;
+        if (!url) return;
+        const read = () => {
+          if (isOpenedFileUrl(url)) return void receiveChartFile(url);
+          // The invite that opened the app: its event can come before this screen listens.
+          const token = inviteTokenFromUrl(url);
+          if (token && takeLaunchInvite(url)) openInvite(token);
+        };
+        // Opened by a link while Live had left BandWith locked: read after the unlock.
+        if ((isOpenedFileUrl(url) || inviteTokenFromUrl(url)) && lockGate(read, url)) return;
+        read();
       })
       .catch(() => {});
-    const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+    const openUrl = (url: string): void => {
       if (isOpenedFileUrl(url)) {
         void receiveChartFile(url);
         return;
@@ -248,6 +269,10 @@ export default function App() {
       }
       const deputyToken = deputyTokenFromUrl(url);
       if (deputyToken) savePendingDeputyToken(deputyToken);
+    };
+    const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      // Locked in Live: nothing of the link is read until the device's own unlock.
+      if (!lockGate(() => openUrl(url), url)) openUrl(url);
     });
     return () => {
       handle.then((h) => h.remove()).catch(() => {});

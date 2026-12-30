@@ -21,6 +21,7 @@ import { useChordTap } from './ChordShapes';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
+import { BandPencil } from '@/app/components/songs/pencil/MyMarks';
 import { OPENS_KEY, SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
 import { wholeChart } from '@/lib/ireal';
 import { useReadNow } from '@/lib/readNow';
@@ -319,7 +320,9 @@ export const SongBody: React.FC<SongBodyProps> = (p) => {
   return (
     <StyleNamesProvider value={v2 ? marks?.names : null}>
       <SongOverScope band={band}>
-        <SongBodyDrawn {...p} song={song} drawn={v2} />
+        <BandPencil songId={v2 ? p.songId : null}>
+          <SongBodyDrawn {...p} song={song} drawn={v2} />
+        </BandPencil>
       </SongOverScope>
     </StyleNamesProvider>
   );

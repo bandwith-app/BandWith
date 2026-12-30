@@ -19,6 +19,7 @@ import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/Leave
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
 import { useSheetUp } from '@/lib/sheetsUp';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -574,7 +575,8 @@ export const ListRow: React.FC<ListRowProps> = ({ title, subtitle, icon, trailin
       )}
       <span className="flex-1 min-w-0 flex flex-col gap-1 text-left">
         <span className="bw-body-lg text-foreground truncate">{title}</span>
-        {subtitle && <span className="bw-body-sm text-muted-foreground truncate">{subtitle}</span>}
+        {/* Said whole: a line cut in the middle of what it does says nothing. */}
+        {subtitle && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{subtitle}</span>}
       </span>
       {trailing ?? (onClick ? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden /> : null)}
     </>
@@ -678,6 +680,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   appear = true,
   scrolls,
 }) => {
+  const lockOk = useLockOk();
   const titleId = React.useId();
   const live = useSheetTone();
   const [onDark, setOnDark] = React.useState(false);
@@ -742,7 +745,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
     <AnimatePresence initial={appear}>
       {open && (
         <>
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -751,7 +754,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet"
             ref={sheetRef}
             role="dialog"

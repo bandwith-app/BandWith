@@ -146,7 +146,7 @@ export async function editOpenSong(app: App) {
   await options.getByRole('button', { name: starts(app.t('Edit song')) }).first().click();
   await app.settle();
   await expect(songEditor(app)).toBeVisible();
-  // It opens on what was being read (the words, the chart): Details, for what every test starts from.
+  // It opens on the part used last: Details, for what every test starts from.
   await songEditor(app).locator('[data-tab="details"]').click();
   return songEditor(app);
 }

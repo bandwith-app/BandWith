@@ -20,6 +20,9 @@ import { intoMixer } from '@/lib/quietLive';
 import { NoMatch } from '@/app/components/ui/EmptyState';
 import { OPTIONS_ROW, OptionsSwitch, OptionsWords } from './StageV2';
 import { useNoStrayTaps } from './useNoStrayTaps';
+import { HoldButton } from './HoldButton';
+export { HoldButton };
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -29,8 +32,6 @@ import { useNoStrayTaps } from './useNoStrayTaps';
  */
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
-/** Stop needs a hold this long (no song cut off by a stray tap on stage). */
-const HOLD_MS = 700;
 
 /** Re-renders every `ms` while `on` (a running clock on screen). */
 const useTick = (on: boolean, ms = 500) => {
@@ -54,8 +55,6 @@ export const TrackTime: React.FC<{ positionMs: number; durationMs: number | null
 );
 
 const BACK_MS = 2000;
-/** …and how long a tap on what must be held is answered. */
-const TOLD_MS = 2000;
 /** The sound is back: for a moment the big button only says so, and Pause and Stop stay where they were. */
 export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boolean {
   const silent = !!regia.silenced;
@@ -72,162 +71,6 @@ export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boo
   }, [back]);
   return back && !silent && regia.status === 'playing';
 }
-/**
- * A button that acts only once held down for HOLD_MS, by a finger or a key: a tap, or a pedal's Space, is harmless. A click
- * with no press behind it (`detail` 0: a screen reader's, Voice Control's, Switch Control's) acts; some of those
- * press as a finger does, so what is held here has a way with a tap too (Stop: in Options).
- */
-export const HoldButton: React.FC<{
-  label: string;
-  hint?: string;
-  onHold: () => void;
-  /** Now a tap is enough. */
-  tap?: boolean;
-  /** A press too short to act says how it works: `hint`, for a moment, in the button itself (never over the song's words). */
-  tells?: boolean;
-  /** The room those words take (default: two lines, on one where the bar is wide). */
-  toldClassName?: string;
-  /** The words are over the button and what is on its left, for the moment: nothing moves, whatever they are as wide as. (A phone in large text: the button takes what they need.) Its class says the color and the shape. */
-  still?: string;
-  'data-count-stop'?: string;
-  disabled?: boolean;
-  children: React.ReactNode;
-  className?: string;
-  /** The hold's progress fill (default: light, for dark buttons). */
-  fillClassName?: string;
-}> = ({
-  label,
-  hint,
-  onHold,
-  disabled,
-  children,
-  className,
-  fillClassName,
-  tap,
-  tells,
-  toldClassName = '-mx-1.5 w-[8.9em] @min-[440px]:mx-0 @min-[440px]:w-auto',
-  still,
-  'data-count-stop': countStop,
-}) => {
-  const timer = useRef<number | undefined>(undefined);
-  /** When a finger or a mouse last pressed it: some browsers give the click of a tap `detail` 0 too. */
-  const pressed = useRef(-Infinity);
-  /** What holds it now (this finger, this key), and since when by its own event: on a busy phone the lift comes before the timer has its turn. */
-  const held = useRef<{ by: number | string; at: number } | null>(null);
-  const changed = useRef(-Infinity);
-  const [holding, setHolding] = useState(false);
-  const [told, setTold] = useState(false);
-  const cancel = () => {
-    window.clearTimeout(timer.current);
-    held.current = null;
-    setHolding(false);
-  };
-  useEffect(() => {
-    // Not under a finger: a browser takes what goes away from under it for the finger leaving, and the hold would be lost.
-    if (!told || holding) return;
-    const id = window.setTimeout(() => setTold(false), TOLD_MS);
-    return () => window.clearTimeout(id);
-  }, [told, holding]);
-  // What it holds for has changed under the finger, or it is off now.
-  useEffect(
-    () => () => {
-      cancel();
-      setTold(false);
-      changed.current = performance.now();
-    },
-    [label, disabled],
-  );
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const act = () => {
-    cancel();
-    setTold(false);
-    haptic.medium();
-    onHold();
-  };
-  const start = (by: number | string, at: number) => {
-    // (Two at once, a finger and a key: one hold.)
-    window.clearTimeout(timer.current);
-    held.current = null;
-    if (disabled || tap) return;
-    held.current = { by, at: Math.max(at, changed.current) };
-    setHolding(true);
-    timer.current = window.setTimeout(act, HOLD_MS);
-  };
-  const lift = (by: number | string, at: number) => {
-    const h = held.current;
-    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) return act();
-    if (h && h.by === by && tells) setTold(true);
-    cancel();
-  };
-  const fill = (
-    <span
-      aria-hidden
-      className={cn('absolute inset-y-0 left-0 pointer-events-none', fillClassName ?? 'bg-white/25')}
-      style={{ width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none' }}
-    />
-  );
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      data-count-stop={countStop}
-      aria-label={hint ? `${label} · ${hint}` : label}
-      title={hint}
-      onClick={(e) => {
-        if (!tap && (e.detail !== 0 || performance.now() - pressed.current < HOLD_MS)) return;
-        act();
-      }}
-      onPointerDown={(e) => {
-        pressed.current = performance.now();
-        start(e.pointerId, e.nativeEvent.timeStamp);
-      }}
-      onPointerUp={(e) => {
-        pressed.current = performance.now();
-        lift(e.pointerId, e.nativeEvent.timeStamp);
-      }}
-      onPointerLeave={cancel}
-      onPointerCancel={cancel}
-      onBlur={cancel}
-      // (Neither ends in a click of the browser's: that would act at once, and again for a key still held, as the one
-      // that pressed Play when the focus came here. Where a tap is enough, a new press is the click.)
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        if (e.repeat) return;
-        if (tap) e.currentTarget.click();
-        else start(e.key, e.nativeEvent.timeStamp);
-      }}
-      onKeyUp={(e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        lift(e.key, e.nativeEvent.timeStamp);
-      }}
-      onContextMenu={(e) => e.preventDefault()}
-      className={cn('relative overflow-hidden touch-none', className, still && told && 'overflow-visible z-10 @max-[440px]:[.bw-large-text_&]:overflow-hidden @max-[440px]:[.bw-large-text_&]:z-auto')}
-    >
-      <span className={cn('contents', still && told && 'hidden @max-[440px]:[.bw-large-text_&]:contents')}>{fill}</span>
-      <span className={cn('relative flex items-center justify-center gap-2', still && told && 'static @max-[440px]:[.bw-large-text_&]:relative')}>
-        {told ? (
-          // Two lines in every language.
-          <>
-            {still && <span aria-hidden className="flex items-center gap-2 invisible @max-[440px]:[.bw-large-text_&]:hidden">{children}</span>}
-            {still ? (
-              <span className={cn('absolute overflow-hidden inset-y-0 right-0 min-w-full w-max max-w-[146px] [.bw-large-text_&]:max-w-none shadow-[-8px_0_0_#000] px-3 flex items-center justify-center @max-[440px]:[.bw-large-text_&]:static @max-[440px]:[.bw-large-text_&]:overflow-visible @max-[440px]:[.bw-large-text_&]:w-auto @max-[440px]:[.bw-large-text_&]:shadow-none @max-[440px]:[.bw-large-text_&]:px-0 @max-[440px]:[.bw-large-text_&]:bg-transparent', still)}>
-                {/* Over the button's own, so it fills here too. (A phone in large text: they are in the button, and its own is seen.) */}
-                <span className="contents @max-[440px]:[.bw-large-text_&]:hidden">{fill}</span>
-                <span data-told className={cn('relative bw-label-xs text-center text-balance [overflow-wrap:anywhere]', '[.bw-large-text_&]:max-w-[10.2em] @max-[440px]:[.bw-large-text_&]:-mx-1.5 @max-[440px]:[.bw-large-text_&]:w-[8.9em]')} style={MONO}>{hint}</span>
-              </span>
-            ) : (
-              <span data-told className={cn('bw-label-xs text-center text-balance', toldClassName)} style={MONO}>{hint}</span>
-            )}
-          </>
-        ) : (
-          children
-        )}
-      </span>
-    </button>
-  );
-};
 
 /** Full screen beside Turn off: on a phone, while that one says how it works, it gives it its place, so the card's words don't move (large text has its room already). */
 const LEAVES_ROOM = '@max-[340px]:[[data-regia-head]:has([data-told])>&]:hidden [.bw-large-text_&]:[[data-regia-head]:has([data-told])>&]:flex';
@@ -1065,13 +908,14 @@ interface ExtraProps {
 
 /** What the stage manager has to say, whole: its messages, and the songs whose audio didn't download (which, why, what to fix). A sheet over Stage (the card keeps its size). */
 export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string; reason: PlayFailure }[]; onRetry?: () => void; onClose: () => void }> = ({ says = [], failed = [], onRetry, onClose }) => {
+  const lockOk = useLockOk();
   const t = useT();
   useSystemBack(true, onClose);
   const title = failed.length === 0 ? t('Playback') : failed.length === 1 ? t('1 song can’t be downloaded') : t('{n} songs can’t be downloaded', { n: failed.length });
   // On <body>, like the extra-song sheet: left inside Stage mode (z 120) it was under what lies over it, the Duo's
   // two halves as a laptop (z 125) and the stage manager's full screen there (z 127).
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+    <div {...lockOk} className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{title}</h2>
@@ -1113,6 +957,7 @@ export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string
 
 /** The repertoire, to play a song that isn't in tonight's setlist. */
 export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist, notice, onPick, onClose, accent }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const [query, setQuery] = useState('');
   const [songs, setSongs] = useState<{ id: string; title: string; artist?: string; key?: string; audio_url?: string }[] | null>(null);
@@ -1144,7 +989,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
   if (!open) return null;
   // On <body>: above the stage manager's full screen (StageRegiaFull, z 126) as well as Stage mode.
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+    <div {...lockOk} className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{t('Play a song not in the setlist')}</h2>

@@ -56,7 +56,7 @@ const NoteGroup: React.FC<{ icon: React.ReactNode; who: string; what: string; te
  * Options of the song page, short: what is done often is a row, the two notes are one, the rare
  * things are behind More, and the status is changed where it is read.
  */
-export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null; go: (page: OptionsPage | null) => void; /** Null: nothing here can be written on. */ pencil?: { count: number; onlyHere: number; onTake: () => void } | null }> = ({ page, go, pencil, overline, title, facts, status, main, notes, files, more }) => {
+export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null; go: (page: OptionsPage | null) => void; /** Null: nothing here can be written on. `band`: an admin's, what is written for everyone. */ pencil?: { count: number; band?: number; onlyHere: number; onTake: () => void } | null }> = ({ page, go, pencil, overline, title, facts, status, main, notes, files, more }) => {
   const t = useT();
   const nameOf = useStatusName();
   const [changing, setChanging] = React.useState(false);
@@ -65,7 +65,13 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
     if (page !== 'options') setChanging(false);
   }, [page]);
   const has = [...(notes.band ? [t('Band note')] : []), ...(notes.count === 1 ? [t('My note')] : notes.count > 1 ? [t('{n} notes of mine', { n: notes.count })] : [])];
-  const written = !pencil ? '' : pencil.count === 0 ? t('Write on the song. Only you see it') : [pencil.count === 1 ? t('1 mark, only you see it') : t('{n} marks, only you see them', { n: pencil.count }), ...(pencil.onlyHere ? [t('{n} only on this device', { n: pencil.onlyHere })] : [])].join(' · ');
+  const bands = pencil?.band;
+  const counted = !pencil ? [] : [
+    ...(bands ? [bands === 1 ? t('1 mark for the band') : t('{n} marks for the band', { n: bands })] : []),
+    ...(pencil.count === 1 ? [t('1 mark, only you see it')] : pencil.count ? [t('{n} marks, only you see them', { n: pencil.count })] : []),
+    ...(pencil.onlyHere ? [t('{n} only on this device', { n: pencil.onlyHere })] : []),
+  ];
+  const written = !pencil ? '' : counted.length ? counted.join(' · ') : bands === undefined ? t('Write on the song. Only you see it') : t('For the band, or only for you');
   const rows: SheetAction[] = [
     ...(pencil ? [{ key: 'pencil', label: t('My pencil'), hint: written, icon: <MyPencilIcon />, more: true, onSelect: pencil.onTake }] : []),
     ...main,

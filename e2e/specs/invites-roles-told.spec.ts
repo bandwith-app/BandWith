@@ -167,8 +167,9 @@ test('216: alone in the band, Leave band is Delete band, with the name typed @sm
   await app.editDb((db, { me }) => {
     db.band_members = db.band_members.filter((m) => m.band_id !== BAND || m.user_id === me);
   });
-  // As drawn (D): from Settings, the band's card has Delete band when you are alone in it.
+  // Alone in the band, Delete band is at the foot of Band details.
   await openHub(app);
+  await app.page.locator('.bw-pane-hub').getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   await app.page.getByRole('button', { name: app.t('Delete band'), exact: true }).filter({ visible: true }).first().click();
   await app.settle();
   await expect(app.page.getByText(app.t('Delete {band}?', { band: 'Velvet Static' })).filter({ visible: true }).first()).toBeVisible();

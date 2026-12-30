@@ -25,7 +25,7 @@ async function newGigClient(app: import('../fixtures').App) {
 
 test.describe('leaving a form asks', () => {
   test('@smoke 21: Edit profile, Back asks "Save your changes?"', async ({ app }) => {
-    await openHub(app);
+    await openHub(app, 'you');
     await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Edit profile'))}`) }).first().click();
     const name = app.page.getByLabel(app.t('Full name'));
     await expect(name).toBeVisible();
@@ -42,7 +42,7 @@ test.describe('leaving a form asks', () => {
   });
 
   test('@smoke 21: the profile beside the hub (two panes): every other row asks first, and keeps the text', async ({ app }) => {
-    await openHub(app);
+    await openHub(app, 'you');
     // Exact: pricing's own "Signer full name" is still there while it slides out.
     const name = app.page.getByLabel(app.t('Full name'), { exact: true });
     await app.settle();
@@ -50,13 +50,22 @@ test.describe('leaving a form asks', () => {
     await app.settle();
     await name.fill('Leo Marino');
     const hubRow = (entry: string, rest = '') => app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(entry))}${rest}`) }).filter({ visible: true }).first();
-    // One page beside the list: each takes the profile's place, so each asks about what is typed in it.
-    for (const [entry, rest] of [['My money', ''], ['Prices & quotes', ''], ['Members', ' \\(\\d+\\)']]) {
-      await hubRow(entry, rest).click();
+    // One page beside the list: the next one takes the profile's place, and so does the other tab; both ask
+    // about what is typed in it.
+    const theBand = app.page.getByRole('tab', { name: app.t('The band') }).filter({ visible: true }).first();
+    for (const next of [hubRow('My money'), theBand]) {
+      await next.click();
       const q = await expectQuestion(app, 'Save your changes?', 'Save');
       await keepEditing(app, q);
       await expect(name).toHaveValue('Leo Marino');
     }
+    await theBand.click();
+    await discardChanges(app, await expectQuestion(app, 'Save your changes?', 'Save'));
+    await expect(theBand).toHaveAttribute('aria-selected', 'true');
+    await expect(name).toHaveCount(0);
+    await app.page.getByRole('tab', { name: app.t('You & settings') }).filter({ visible: true }).first().click();
+    await app.settle();
+    await name.fill('Leo Marino');
     await hubRow('My money').click();
     await discardChanges(app, await expectQuestion(app, 'Save your changes?', 'Save'));
     await expect(app.page.getByTestId('my-money')).toBeVisible();

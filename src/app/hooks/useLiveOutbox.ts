@@ -7,7 +7,8 @@ import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { sessionUserId } from '@/lib/sessionUser';
 import { keepMyNotes } from '@/lib/offline/myNotesKept';
-import { marksBehind, readMyMarks } from '@/lib/songPage/myMarks';
+import { bandMarkChanged, marksBehind, readBandMarks, readMyMarks } from '@/lib/songPage/myMarks';
+import { isDemoMode, supabase } from '@/lib/supabase';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
@@ -156,9 +157,10 @@ export function useLiveOutboxFlush(userId?: string | null) {
       if (waitingOps(userId).length) void flushLiveOutbox(userId, liveOutboxApi)?.then((r) => r?.sent && void keepMyNotes());
       if (readOutbox(userId).length) void flushOutbox(userId, ownedRehearsalApi(userId));
     };
-    // My pencil marks and my notes, all of them: written on another device, or read here before the signal goes.
+    // My pencil marks, the band's and my notes, all of them: written on another device, or read here before the signal goes.
     const read = () => {
       void readMyMarks();
+      void readBandMarks();
       void keepMyNotes();
     };
     const onVisible = () => {
@@ -168,6 +170,18 @@ export function useLiveOutboxFlush(userId?: string | null) {
     };
     void go();
     read();
+    // An admin writes for the band while I have the app open (row security: only my bands' songs).
+    let soon: number | undefined;
+    const channel = !isDemoMode && typeof supabase.channel === 'function'
+      ? supabase
+          .channel(`band-pencil-${Math.random().toString(36).slice(2, 8)}`)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'song_band_pencil_marks' }, (change) => {
+            if (!bandMarkChanged(change)) return;
+            window.clearTimeout(soon);
+            soon = window.setTimeout(() => void readBandMarks(), 800);
+          })
+      : null;
+    channel?.subscribe();
     const online = () => void go();
     window.addEventListener('online', online);
     window.addEventListener('online', read);
@@ -179,6 +193,8 @@ export function useLiveOutboxFlush(userId?: string | null) {
     return () => {
       gone = true;
       window.clearTimeout(held);
+      window.clearTimeout(soon);
+      if (channel) void supabase.removeChannel(channel);
       window.removeEventListener('online', online);
       window.removeEventListener('online', read);
       document.removeEventListener('visibilitychange', onVisible);

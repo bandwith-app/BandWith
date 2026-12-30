@@ -13,6 +13,7 @@ import type { SongChart } from '../ireal';
 import type { SongSuggestion, SuggestionKind, SuggestionStatus } from '../songSuggestions';
 // Storage room for an accepted song's files (Codex review of #295).
 import { isStorageFullError, isSuggestionFile, songFilesFit, storageFullError } from './songFiles';
+import { lockGate } from '@/lib/liveLock';
 
 /**
  * Members suggest, admins review (migration 108). Rows are read under RLS:
@@ -306,6 +307,7 @@ export interface SuggestTarget {
 let suggestTarget: SuggestTarget | null = null;
 const suggestListeners = new Set<() => void>();
 export const openSuggestChange = (song: SuggestTarget) => {
+  if (lockGate(() => openSuggestChange(song))) return;
   suggestTarget = { ...song };
   suggestListeners.forEach((l) => l());
 };

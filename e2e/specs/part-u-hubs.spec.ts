@@ -42,7 +42,7 @@ test('@smoke Band members on a tablet: two columns or top tabs, the list, the me
 
   const list = (await shell(app).locator('.bw-hub-list').boundingBox())!;
   if (landscape) {
-    // Beside the nav rail; Invite member at its foot.
+    // Beside the nav rail; Invite the band at its foot.
     const column = (await shell(app).locator('.bw-hub-column').boundingBox())!;
     expect(column.x).toBeGreaterThanOrEqual(84 - 1);
     expect(column.width).toBeGreaterThanOrEqual(320);

@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Los botones de abajo",
         items: [
-          "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas.",
+          "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas. Mientras suena una canción, mantén pulsado el botón medio segundo para cambiar: un toque solo dice **Mantén pulsado para cambiar de canción**.",
           "El botón del centro cambia según el momento. Para el admin que dirige es **Play**. Mientras suena la canción dice **Sonando**; en un ensayo es **Pausa**, luego **Reanudar**. En una canción sin BPM dice **Diriges tú** (ver [[live-v2-lead-a-song]]).",
           "**Detener** tiene su propio sitio al lado, para el admin que dirige, y está apagado cuando no suena nada. Mantenlo pulsado para parar la canción para todos; durante la cuenta basta un toque.",
-          "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]).",
+          "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]). En una canción con tempo, el miembro tiene al lado también la luz del pulso: el tempo con **Luz** debajo (**Luz del pulso** en pantallas anchas); un toque la inicia o la detiene (consulta [[stage-click]]).",
         ],
       },
       {
@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones mientras tocas**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa cuando tocas y se desactiva después: las llamadas y las otras apps quedan en silencio. En Android 10 a 14, una app que dejas pasar en No molestar suena igual. En un teléfono más antiguo una llamada puede aparecer igual en la pantalla y, si tu propio No molestar ya está activado, es él quien decide quién puede sonar. Las alarmas siguen sonando. Tras tres horas sin un toque, sin una canción nueva y sin nada que suene, las llamadas vuelven a sonar hasta el próximo toque o canción.",
           "En iPhone y iPad una app no puede silenciar las llamadas. Toca **Cómo** junto a **Silencia las llamadas mientras tocas**: con esos pasos creas una vez un modo de concentración solo para BandWith, que se activa solo mientras BandWith está abierto. Deja desactivadas las Notificaciones importantes: si están activadas, los recordatorios y los envíos siguen sonando. Tu No molestar se queda como está.",
           "En un ordenador, activa tú No molestar: una página web no puede silenciar otros programas.",
-          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Notificaciones**.",
+          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Tú y ajustes** › **Notificaciones**.",
         ],
       },
       {
@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Encontrar el tempo",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**. La primera vez la app escucha el archivo en tu dispositivo: tarda unos segundos, más si la canción es larga.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**. La primera vez la app escucha el archivo en tu dispositivo: tarda unos segundos, más si la canción es larga.",
           "**Pista** se abre en **Tempo**, con la canción dibujada sobre sus compases. Toca **Reproducir** con **Clic** activado. La app puede equivocarse: ¿el clic agudo cae en el primer tiempo de cada compás? Entonces toca **Va a tempo**. Si no, **No va a tempo** te lleva al 1.",
           "¿El tempo mismo está mal, demasiado rápido o demasiado lento? Abre la fila del tempo y toca **Mitad** o **Doble**, o marca el tempo en **Tap**. **Buscarlo otra vez** vuelve a escuchar el archivo.",
           "Cuando el archivo se puede contar de varias maneras, eliges tú: **Usar** toma una, **Conservar** deja lo que hay, y cada una tiene su botón para escucharla. Cuando la canción dice otro BPM que el archivo, la app pregunta cuál es el bueno: **Tempo de pista** o **Tempo de canción**.",
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Conviene saber",
         items: [
           "Los compases, el compás 1 y los cambios de tempo pertenecen a ese archivo. Pon otro archivo en la canción y la fila **Haz que la letra siga** te pide revisar el tempo otra vez.",
-          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima.",
+          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima. Si antes del compás 1 suena la batería de la propia grabación, activa ahí **Batería antes del compás 1**: la cuenta muestra los números y nuestro clic se calla en cuanto se oye la grabación, si el teléfono que la reproduce la tiene lista. Actualiza la app en todos los teléfonos.",
           "Una canción sin cambios de tempo suena a un solo BPM.",
           "Los cambios de tempo no se usan mientras la banda toca su propio orden de secciones (ver [[live-v2-arrangement]]).",
           "Con Pro, la app también puede tocar el clic aparte, en un lado, a tempo con la pista. La pista tal como es sigue siendo gratis.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir la letra",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**.",
           "Toca **Letra**. El título pregunta **¿La letra sigue la música?** Un punto en una pestaña significa que ahí queda algo por revisar.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Hacer encajar las secciones",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga** y luego **Secciones**.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga** y luego **Secciones**.",
           "Cada sección tiene sus compases: − y + la acortan o la alargan. Toca una sección para cambiarle el nombre, o para quitarla con la papelera cuando el archivo la salta.",
           "Para partir una en dos, reproduce o toca el dibujo de la canción en ese compás y luego el botón que empieza ahí una sección.",
           "O toca **Márcalas mientras suena**: el archivo suena y tú tocas **Tap** cuando empieza cada sección. **Una atrás** deshace un toque, **Listo** conserva lo que marcaste.",

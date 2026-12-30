@@ -4,6 +4,7 @@
  */
 import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { newRowKey } from '@/lib/uuid';
+import { groupSets } from '@/lib/setMarks';
 
 export interface WizardSetSong {
   uid: string;
@@ -21,6 +22,8 @@ export interface WizardSet {
   uid: string;
   title: string;
   songs: WizardSetSong[];
+  name?: string;
+  spare?: boolean;
 }
 
 export interface SavedSetlistSong {
@@ -28,23 +31,20 @@ export interface SavedSetlistSong {
   set_number?: number | null;
   position?: number | null;
   key?: string | null;
+  set_name?: string | null;
+  spare?: boolean | null;
   song?: { title?: string | null; artist?: string | null; key?: string | null; chord_chart?: unknown } | null;
 }
 
 /** Groups the rows by set (1, 2, …) and keeps each set's saved order. */
 export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: number) => string): WizardSet[] {
-  const bySet = new Map<number, SavedSetlistSong[]>();
-  for (const row of rows) {
-    if (!row?.song_id) continue;
-    const n = row.set_number && row.set_number >= 1 ? Math.floor(row.set_number) : 1;
-    if (!bySet.has(n)) bySet.set(n, []);
-    bySet.get(n)!.push(row);
-  }
-  return [...bySet.entries()]
-    .sort(([a], [b]) => a - b)
-    .map(([n, songs]) => ({
+  const saved = rows.filter((row) => row?.song_id);
+  return groupSets(saved, (row) => ({ n: row.set_number && row.set_number >= 1 ? Math.floor(row.set_number) : 1, name: row.set_name, spare: row.spare }))
+    .map(({ n, items: songs, name, spare }) => ({
       uid: newRowKey(`set-${n}`),
       title: setTitle(n),
+      ...(name ? { name } : {}),
+      ...(spare ? { spare: true } : {}),
       songs: [...songs]
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
         .map((s) => {

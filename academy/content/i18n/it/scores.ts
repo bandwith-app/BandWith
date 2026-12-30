@@ -22,7 +22,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Mentre suoni, quando il brano viene seguito (vedi [[follow-the-tempo]]), la battuta che si sta suonando si illumina sulla tua parte. In una lunga pausa vedi il conto delle battute.",
         "Se le battute dello spartito non sono quelle seguite dal brano, lo spartito resta fermo.",
         "Senza segnale: con **Download automatico** attivo, le app per telefono e tablet conservano gli spartiti delle scalette della band. Prepara il gig mentre hai internet e la tua parte si apre nel locale. Con **Solo con Wi-Fi** attivo aspettano il Wi-Fi. Sul web apri lo spartito una volta con la connessione.",
-        "**Band** › **Impostazioni** › **Offline e sincronia** mostra lo spazio che gli spartiti occupano su questo dispositivo.",
+        "**Band** › **Tu e impostazioni** › **Impostazioni** › **Offline e sincronia** mostra lo spazio che gli spartiti occupano su questo dispositivo.",
       ] },
     ],
   },

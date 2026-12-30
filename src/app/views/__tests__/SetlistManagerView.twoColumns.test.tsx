@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const now = vi.hoisted(() => ({ shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
 vi.mock('@/lib/BandContext', () => {
@@ -324,7 +324,8 @@ it('Repertoire asked for with a song in its editor: the song is beside the list,
   await shows('Valerie words');
   fireEvent.click(screen.getAllByText('Superstition')[0]);
   await shows('Superstition words');
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit song', hidden: true }));
+  fireEvent.click(await within(screen.getByTestId('song-page')).findByRole('button', { name: 'Options', hidden: true }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Edit song/, hidden: true }));
   await screen.findByTestId('song-editor');
   act(() => void window.dispatchEvent(new Event(REPERTOIRE_LIST)));
   await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
@@ -421,4 +422,33 @@ it('under "All" the right side reads every place: an empty selected band never o
   const all = document.body.textContent ?? '';
   expect(all).not.toContain('No songs in library');
   expect(all).not.toContain('Paste a list');
+});
+
+describe.each([
+  ['a “My songs” result found by search', () => {
+    fireEvent.change(screen.getAllByPlaceholderText(/Search songs/)[0], { target: { value: 'brooklyn' } });
+    fireEvent.click(screen.getByText('Brooklyn Nights'));
+  }],
+  ['another place chosen under “Whose songs”', () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Whose songs/ }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: /Whose songs/ })).getByRole('button', { name: /My songs/ }));
+  }],
+  ['the Setlists tab', () => fireEvent.click(screen.getByRole('tab', { name: /^Setlists/ }))],
+])('with a new song half typed beside the list: %s', (_what, tap) => {
+  it('asked before anything moves', async () => {
+    const go = vi.fn();
+    const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
+    places.value = {
+      place: 'band', band, bands: [band, { ...band, id: 'band-2', name: 'Night Owls' }], openBand: band, canAll: true, mineId: 'my-space', go, open: null, links: [],
+      lists: { 'band-1': { songs, setlists: [] } }, one: [], readAll: vi.fn(), others: [{ ...song('m1', 'Brooklyn Nights'), band_id: 'my-space' }], nameOf: () => 'Velvet Static', refresh: vi.fn(), failed: false, retry: vi.fn(),
+    };
+    render(<SetlistManagerView onClose={() => {}} />);
+    await shows('Valerie words');
+    fireEvent.click(screen.getAllByRole('button', { name: /Add (a )?song/i })[0]);
+    fireEvent.change(await screen.findByRole('textbox', { name: /title/i }), { target: { value: 'Half typed' } });
+    tap();
+    expect(await screen.findByRole('button', { name: /Discard/ })).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: /title/i })).toHaveValue('Half typed');
+  });
 });

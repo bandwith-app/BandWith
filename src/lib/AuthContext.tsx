@@ -1,4 +1,5 @@
 import { forgetGigsSeen } from '@/lib/gigSeen';
+import { lockGate } from './liveLock';
 import { setTravelStart } from './travel';
 import { forgetLeaveNotice } from '@/lib/leaveNotice';
 import React, {
@@ -406,6 +407,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Capacitor keeps returning for the whole run, also after a reload.
       const handleAuthUrl = async (url: string | undefined, fromLaunch = false) => {
         if (!url || !url.includes('auth/callback')) return;
+        // Locked in Live: the link waits for the device's own unlock.
+        if (lockGate(() => void handleAuthUrl(url, fromLaunch), url)) return;
         let parsed: URL;
         try {
           parsed = new URL(url);

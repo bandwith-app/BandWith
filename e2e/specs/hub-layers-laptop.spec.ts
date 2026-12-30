@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { ROW_NOW, openChatTab, openHub } from '../support/hub';
+import { ROW_NOW, halfOf, openChatTab, openHub } from '../support/hub';
 import { settle } from '../support/settle';
 
 /**
@@ -96,7 +96,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     test(`@laptop Settings & account opened from ${page} sits on top, its rows off the fold`, async ({ app, duo }) => {
       await goTo(app, page);
       await markPageSplits(app);
-      await openHub(app);
+      await openHub(app, 'you');
       await tapHubRow(app, hubRow(app, 'Settings & account'), duo!.foldBand!.bottom);
       const title = app.page.getByRole('heading', { name: app.t('App settings'), exact: true }).filter({ visible: true }).first();
       await expectOnTop(title, 'the App settings title');
@@ -132,7 +132,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     });
     await goTo(app, 'Chat');
     await markPageSplits(app);
-    await openHub(app);
+    await openHub(app, 'you');
     await tapHubRow(app, hubRow(app, 'Settings & account'), duo!.foldBand!.bottom);
     const title = app.page.getByRole('heading', { name: app.t('App settings'), exact: true }).filter({ visible: true }).first();
     await expectOnTop(title, 'the App settings title');
@@ -152,7 +152,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     test(`@laptop ${row} opened from Home sits on top`, async ({ app, duo }) => {
       await app.tab('Home');
       await markPageSplits(app);
-      await openHub(app);
+      await openHub(app, halfOf(row));
       await tapHubRow(app, hubRow(app, row), duo!.foldBand!.bottom);
       if (title) await expectOnTop(app.page.getByRole('heading', { name: app.t(title), exact: true }).filter({ visible: true }).first(), `the ${title} title`);
       await expectPageCovered(app, `${row} from Home`);
@@ -163,7 +163,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
   // The page's last button used to rest behind the Deck's bar (Gear's Add gear, the band rider).
   for (const row of ['Gear & inventory', 'To-do lists', 'Riders & stage'] as const) {
     test(`@laptop ${row}: scrolled to its end, the last button is above the bar`, async ({ app, duo }) => {
-      await openHub(app);
+      await openHub(app, halfOf(row));
       await tapHubRow(app, hubRow(app, row), duo!.foldBand!.bottom);
       const last = () =>
         app.page.evaluate(() => {

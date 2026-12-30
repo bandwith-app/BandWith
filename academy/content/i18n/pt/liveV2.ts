@@ -32,10 +32,10 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Os botões embaixo",
         items: [
-          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas.",
+          "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas. Enquanto uma música toca, segure o botão por meio segundo para trocar: um toque só diz **Segure para trocar de música**.",
           "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**. Enquanto a música toca, diz **Tocando**; no ensaio é **Pausar**, depois **Retomar**. Numa música sem BPM diz **Você conduz** (veja [[live-v2-lead-a-song]]).",
           "**Parar** tem o seu próprio lugar ao lado, para o admin que conduz, e fica apagado quando nada toca. Segure para parar a música para todos; durante a contagem basta um toque.",
-          "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]).",
+          "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]). Numa música com andamento, o membro tem ao lado também a luz do tempo: o andamento com **Luz** embaixo (**Luz do tempo** em telas largas); um toque inicia ou para (veja [[stage-click]]).",
         ],
       },
       {
@@ -55,7 +55,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações enquanto toca**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga quando você toca e desliga depois: ligações e outros apps ficam mudos. No Android 10 a 14, um app que você deixa passar no Não perturbe ainda toca. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam. Depois de três horas sem um toque, sem música nova e sem nada tocando, as ligações voltam a tocar até o próximo toque ou música.",
           "No iPhone e no iPad, um app não pode silenciar as ligações. Toque em **Como** ao lado de **Silencie as ligações enquanto toca**: com esses passos você cria uma vez um Foco só para o BandWith, que liga sozinho enquanto o BandWith está aberto. Deixe as Notificações Relevantes desativadas: com elas ativadas, lembretes e entregas ainda tocam. O seu Não Perturbe fica como está.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
-          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Notificações**.",
+          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Você e ajustes** › **Notificações**.",
         ],
       },
       {
@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Encontrar o andamento",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**. Na primeira vez o app ouve o arquivo no seu dispositivo: leva alguns segundos, mais numa música longa.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**. Na primeira vez o app ouve o arquivo no seu dispositivo: leva alguns segundos, mais numa música longa.",
           "**Faixa** abre em **Andamento**, com a música desenhada nos compassos. Toque em **Tocar** com **Clique** ligado. O app pode errar: o clique agudo cai no primeiro tempo de cada compasso? Então toque em **No tempo**. Se não, **Fora do tempo** leva você ao 1.",
           "O próprio andamento está errado, rápido demais ou lento demais? Abra a linha do andamento e toque em **Metade** ou **Dobro**, ou bata o tempo em **Tap**. **Procurar de novo** ouve o arquivo outra vez.",
           "Quando o arquivo pode ser contado de mais de um jeito, você escolhe: **Usar** pega um, **Manter** deixa o que há, e cada um tem seu botão para ouvir. Quando a música diz um BPM diferente do arquivo, o app pergunta qual é o certo: **Andamento do playback** ou **Andamento da música**.",
@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bom saber",
         items: [
           "Os compassos, o compasso 1 e as mudanças de andamento pertencem àquele arquivo. Ponha outro arquivo na música e a linha **Fazer a letra acompanhar** pede para conferir o andamento de novo.",
-          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima.",
+          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima. Se antes do compasso 1 toca a bateria da própria gravação, ligue ali **Bateria antes do compasso 1**: a contagem mostra os números e o nosso clique fica mudo assim que se ouve a gravação, se o celular que a toca a tiver pronta. Atualize o app em todos os celulares.",
           "Uma música sem mudanças de andamento toca em um só BPM.",
           "As mudanças de andamento não são usadas enquanto a banda toca sua própria ordem de seções (veja [[live-v2-arrangement]]).",
           "Com o Pro, o app também pode tocar o clique à parte, em um lado, no tempo do playback. O playback como ele é continua grátis.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir a letra",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**.",
           "Toque em **Letra**. O título pergunta **A letra acompanha?** Um ponto numa aba significa que ali ainda há algo a conferir.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Fazer as seções baterem",
         items: [
-          "Abra a página da música e toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**, depois **Seções**.",
+          "Na página da música, abra **Opções** (•••), toque em **Editar música**. Em **Detalhes**, em **Faixa**, toque em **Fazer a letra acompanhar**, depois **Seções**.",
           "Cada seção tem seus compassos: − e + a encurtam ou alongam. Toque numa seção para renomear, ou tirar com a lixeira quando o arquivo a pula.",
           "Para cortar uma em duas, toque a música ou toque no desenho naquele compasso, depois no botão que começa uma seção ali.",
           "Ou toque em **Marque enquanto toca**: o arquivo toca, e você toca em **Tap** quando cada seção começa. **Voltar uma** desfaz, **Pronto** mantém o que você marcou.",
