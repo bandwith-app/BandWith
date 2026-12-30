@@ -561,7 +561,7 @@ const StageScreen: React.FC<StageModeProps> = ({
       const track = trackArrangementFor(song.trackArrangement, song.audio);
       const resolved = resolveArrangement(song.arrangement, song.setlistArrangement, { track });
       const order = resolved ? arrangementOrder(resolved, written) : null;
-      return { song, written, order, track: !!track, words: song.backingTrack ? t('As the recording') : arrangementWords(order ?? written.map((_, i) => i), written) };
+      return { song, written, order, track: !!track, words: song.backingTrack ? t('As the recording') : arrangementWords(order ?? written.map((_, i) => i), written, t) };
     },
     [canArrange, t],
   );
