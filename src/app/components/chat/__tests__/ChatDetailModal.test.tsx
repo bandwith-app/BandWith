@@ -369,6 +369,39 @@ describe('ChatDetailModal', () => {
     expect(input().value).toBe('');
   });
 
+  // Walk 12-R2: the text came back without the message it answered, and was sent as a loose one.
+  it('a half-typed reply comes back with the message it answers, and only in its chat', async () => {
+    openComposer();
+    svc.getMessages.mockResolvedValue({ data: [{ ...msg(301, 'leo'), content: 'Load-in at five?' }], error: null });
+    svc.sendMessage.mockResolvedValue({ data: { ...msg(305, 'me'), content: 'Yes, five' }, error: null });
+    const input = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLInputElement;
+    // The quote's row goes with a movement: the field says it at once.
+    const answering = () => input().placeholder === 'Write a reply…';
+    const { rerender, unmount } = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    fireEvent.change(input(), { target: { value: 'Yes, five' } });
+    expect(answering()).toBe(true);
+    rerender(<ChatDetailModal chat={{ ...directProp, id: 'c2' }} onClose={() => {}} />);
+    await settle();
+    expect(answering()).toBe(false);
+    rerender(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(answering()).toBe(true);
+    unmount();
+    const again = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(input().value).toBe('Yes, five');
+    expect(answering()).toBe(true);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    await settle(600);
+    expect(JSON.stringify(svc.sendMessage.mock.calls[0])).toContain(msg(301, 'leo').id);
+    again.unmount();
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    expect(answering()).toBe(false);
+  });
+
   it('says the messages could not be loaded instead of "No messages yet"', async () => {
     svc.getMessages.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);

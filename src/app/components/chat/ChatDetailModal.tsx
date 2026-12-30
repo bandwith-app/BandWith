@@ -334,6 +334,16 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   }, [newMessage, draftKey, clearComposerDraft]);
   const replyingToRef = useRef<Message | null>(replyingTo);
   replyingToRef.current = replyingTo;
+  // What the kept text answers is kept with it: sent later without its quote, it answered nobody (walk 12-R2).
+  const replyKeyOf = (chatId: string) => formDraftKey('chat-reply', user?.id, chatId);
+  const hadReplyRef = useRef(false);
+  useEffect(() => {
+    const reply = replyingToRef.current;
+    if (reply) writeFormDraft(replyKeyOf(reply.chat_id), reply);
+    else if (hadReplyRef.current) clearFormDraft(replyKeyOf(chatIdRef.current));
+    hadReplyRef.current = !!reply;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key reads the user, who doesn't change in an open chat
+  }, [replyingTo?.id]);
   // A message whose send failed went back into the composer: its client id.
   // replyGone: the app took its quote away (deleted for everyone): sending
   // the same text again is the same message (final re-audit 12-18 #9).
@@ -428,6 +438,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
   // Who I blocked: nothing of theirs shows, and a direct chat with them only offers Unblock.
   const blockedIds = useBlockedIds(user?.id);
+  // A kept reply to somebody blocked since: its quote goes, the text stays.
+  useEffect(() => {
+    if (replyingTo?.sender_id && blockedIds.has(replyingTo.sender_id)) setReplyingTo(null);
+  }, [blockedIds, replyingTo]);
   const { unblock } = useBlockActions(user?.id);
   const [unblocking, setUnblocking] = useState(false);
   useEffect(() => {
@@ -582,7 +596,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setLoadingOlder(false);
     setLoadError(false);
     setNewMessage(restored);
-    setReplyingTo(null);
+    if (!restored) clearFormDraft(replyKeyOf(id));
+    setReplyingTo(readFormDraft<Message>(replyKeyOf(id))?.value ?? null);
     setShowMentionSuggestions(false);
     setMentionQuery('');
     setSendError('');
