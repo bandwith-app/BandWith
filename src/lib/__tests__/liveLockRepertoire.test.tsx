@@ -86,7 +86,7 @@ describe('a song in a setlist, locked', () => {
   it('plays in the setlist’s key, moved from the song’s own', async () => {
     const page = await openFriday();
     fireEvent.click(within(page).getByRole('button', { name: 'Play Alpha' }));
-    const [track] = played.at(-1) as [{ setKey?: string; song: { key: string } }];
+    const [track] = played[played.length - 1] as [{ setKey?: string; song: { key: string } }];
     expect([track.setKey, track.song.key]).toEqual(['A', 'G']);
   });
 
