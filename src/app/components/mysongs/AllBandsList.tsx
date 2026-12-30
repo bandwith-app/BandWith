@@ -88,11 +88,11 @@ export function useAllBandsRows(places: RepertoirePlace | null | undefined, view
 }
 
 /** What the page says beside "All" when it was not read: the one band it is about by name; when only some failed, the list still says which. */
-export function failedWords(failed: { name: string }[], places: Pick<RepertoirePlace, 'mineState' | 'bands'>, t: ReturnType<typeof useT>): { message: string; quiet: string[] } {
+export function failedWords(failed: { name: string }[], places: Pick<RepertoirePlace, 'mineState' | 'bands'>, t: ReturnType<typeof useT>): { message: string; noSignal: string; quiet: string[] } {
   const named = failed.map((b) => t('Could not load {band}’s songs and setlists', { band: b.name }));
   const mineToo = places.mineState === 'failed';
-  if (named.length === 1 && !mineToo) return { message: named[0], quiet: [] };
-  return { message: t('Could not load your songs and setlists'), quiet: mineToo && named.length === places.bands.length ? named : [] };
+  if (named.length === 1 && !mineToo) return { message: named[0], noSignal: t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: failed[0].name }), quiet: [] };
+  return { message: t('Could not load your songs and setlists'), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), quiet: mineToo && named.length === places.bands.length ? named : [] };
 }
 
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */

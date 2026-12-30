@@ -1481,6 +1481,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           )
         )}
 
+          <SaidBeside.Provider value={resting && loadFailed && !realQuotes ? [t('Couldn’t load your quotes')] : []}>
           {/* Quotes made here before the list came: the rest isn't read yet. */}
           <NoMatch
             read={!!realQuotes || !(loading || loadFailed)}
@@ -1490,7 +1491,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onClear={() => setQuery('')}
             filter={listFilter === 'all' ? null : { name: listFilter === 'sent' ? t('Sent') : t('Accepted'), onClear: () => setListFilter('all') }}
           />
-          <SaidBeside.Provider value={resting && loadFailed && !realQuotes ? [t('Couldn’t load your quotes')] : []}>
           {quotes.length === 0 && loadFailed && !realQuotes ? (
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />

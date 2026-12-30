@@ -373,7 +373,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [searchQuery, setSearchQuery] = useState('');
   // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
   const hubShell = useHubShell();
-  const twoUp = hubShell === 'rail' || hubShell === 'book';
   const allRows = useAllBandsRows(places?.place === 'all' ? places : null, viewMode, searchQuery);
   /** Two columns: a song or a setlist is always beside the list (restingPane.ts). */
   const beside = hubShell === 'rail' || hubShell === 'book';
@@ -2650,7 +2649,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             />
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !query && !noMatch ? (
-                twoUp ? null : <EmptyState
+                <EmptyState
                   title={t('Songs of your own')}
                   data-testid="my-songs-empty"
                   actions={places.bands.length > 0 ? [{ label: t('Bring from a band'), onClick: () => setBringOpen(true) }] : undefined}
@@ -2658,7 +2657,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}
                 </EmptyState>
               ) : filteredSongs.length === 0 ? (
-                query || noMatch || twoUp ? null : (
+                query || noMatch ? null : (
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).
@@ -2686,7 +2685,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </>
               )
             ) : filteredSetlists.length === 0 ? (
-              noMatch || twoUp ? null : <EmptyState title={t('No setlists yet')}>{t('Organize your repertoire into performance sets, weddings or gig playlists.')}</EmptyState>
+              noMatch ? null : <EmptyState title={t('No setlists yet')}>{t('Organize your repertoire into performance sets, weddings or gig playlists.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-4" aria-label={t('All setlists ({count})', { count: filteredSetlists.length })}>
                 {filteredSetlists.map((setlist, i) => (
@@ -3622,7 +3621,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ? allRows.length
         ? { line: allRows.found.length + allRows.foundSets.length === 0 ? undefined : viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.') }
         : allRows.failed
-          ? { failed: { ...failedWords(allRows.failedBands, places!, t), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: () => { places!.refresh(); places!.retry(); } } }
+          ? { failed: { ...failedWords(allRows.failedBands, places!, t), onRetry: () => { places!.refresh(); places!.retry(); } } }
           : allRows.read ? { empty: true, title: viewMode === 'songs' ? t('No songs yet') : t('No setlists yet') } : {}
       : listNotRead || (mine && places.mineState === 'failed')
       ? { failed: { message: t('Could not load your songs and setlists'), noSignal: t('No signal. Open Repertoire once with signal and it stays on this device.'), onRetry: mine && places.failed ? places.retry : () => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData()) } }

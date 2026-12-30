@@ -907,7 +907,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             ) : kitsError ? (
               <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
-              twoUp ? null : <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
+              <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-3">
                 {kits.map((kit) => {
@@ -967,7 +967,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : noMatch ? null : filteredItems.length === 0 ? (
-          twoUp && items.length === 0 ? null : <EmptyState title={t('What do you take to a gig?')}>
+          <EmptyState title={t('What do you take to a gig?')}>
             {canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
           </EmptyState>
         ) : (
@@ -1183,9 +1183,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     <React.Fragment key="over">
       {gearOverlays}
       {showNext && nextGig.keep(
-        <SaidBeside.Provider value={twoUp && nextFailed && !openKit && !editing && !viewing && !inFront ? [t('Couldn’t load your gigs')] : []}>
+        <SaidBeside.Provider value={twoUp && !openKit && !editing && !viewing && !inFront ? [nextFailed ? t('Couldn’t load your gigs') : t('No gigs coming up')] : []}>
         <NextGigGear
-          quiet={twoUp}
           bandId={bandId}
           canEdit={canEdit}
           gigs={gigs ?? []}
