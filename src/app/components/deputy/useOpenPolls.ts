@@ -88,7 +88,7 @@ export interface OpenPolls {
   open: ReadonlySet<string>;
   /** The same as first shown: what opens by itself and the order of the rows go by this, and don't change. */
   first: ReadonlySet<string>;
-  /** Not read when the list was first shown: their rows hold a line for the mark. */
+  /** Still being read after the list was first shown: their rows hold a line for the mark. */
   late: ReadonlySet<string>;
 }
 
@@ -116,7 +116,13 @@ export function useOpenPolls(gigs: readonly DeputyGig[] | null): OpenPolls | nul
     void Promise.all(
       wanted.map(async (g) => {
         const polls = await readSubPolls(g.token);
-        if (!polls) return;
+        if (!polls) {
+          // Can't be read: nothing to hold a line for.
+          if (!live || found.current.has(g.id)) return;
+          found.current.set(g.id, []);
+          setAsked(marked(found.current));
+          return;
+        }
         const waiting: string[] = [];
         for (const p of polls) {
           const key = `${g.token}:${p.poll_id}`;
@@ -141,7 +147,8 @@ export function useOpenPolls(gigs: readonly DeputyGig[] | null): OpenPolls | nul
     window.addEventListener(SUB_DATES_SENT, sent);
     return () => window.removeEventListener(SUB_DATES_SENT, sent);
   }, []);
-  const value = React.useMemo(() => shown && { ...shown, open: asked }, [shown, asked]);
+  // (`asked` is new at each read: who is still waited for is looked up again.)
+  const value = React.useMemo(() => shown && { first: shown.first, late: new Set([...shown.late].filter((id) => !found.current.has(id))), open: asked }, [shown, asked]);
   // Nothing to read, nothing to wait for.
   return value ?? (gigs && !gigs.some(ahead) ? NOTHING : null);
 }
