@@ -180,12 +180,12 @@ const saidTwice = (app: App, again: string) =>
  */
 const READS: { name: string; tables: string[]; empty?: string; failed?: string; boot?: boolean }[] = [
   { name: 'To-do lists', tables: ['task_templates'], empty: 'No to-do lists yet', failed: "Couldn't load the to-do lists" },
-  { name: 'To-dos', tables: ['rehearsal_tasks'], failed: 'Couldn’t load the to-dos' },
+  { name: 'To-dos', tables: ['rehearsal_tasks'], empty: 'Nothing to do yet', failed: 'Couldn’t load the to-dos' },
   { name: 'Riders & stage', tables: ['events'], empty: 'No gigs coming up', failed: 'Couldn’t load the riders' },
   { name: 'Members', tables: ['band_members'], failed: 'Couldn’t load your band' },
   { name: 'Repertoire', tables: ['songs', 'setlists'], empty: 'No songs in library', failed: 'Could not load your songs and setlists' },
   { name: 'My songs', tables: ['songs', 'setlists'], empty: 'Songs of your own', failed: 'Could not load your songs and setlists' },
-  { name: 'Gear & inventory', tables: ['inventory', 'gear_kits'], failed: 'Couldn’t load your gear' },
+  { name: 'Gear & inventory', tables: ['inventory', 'gear_kits'], empty: 'What do you take to a gig?', failed: 'Couldn’t load your gear' },
   { name: 'Contracts & docs', tables: ['contracts'], empty: 'No documents yet', failed: "Couldn't load documents" },
   { name: 'Inbox', tables: ['notifications'], empty: 'No notifications yet', failed: 'Couldn’t load your notifications', boot: true },
   { name: 'Search events', tables: ['events'], failed: 'Couldn’t load your calendar', boot: true },
