@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet, PillButton, Selector, FormError } from '@/app/components/bw';
 import { Check, Flag, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
@@ -163,6 +164,7 @@ export const NoteEditorSheet: React.FC<{
     return list;
   }, [songs, draft?.songId, draft?.songTitle, t]);
 
+  const saveLater = useRef<() => void>(() => {});
   if (!draft) return <BwSheet open={false} onClose={onClose} title="" />;
   const lyrics = songs.find((s) => s.songId === draft.songId)?.lyrics ?? null;
   const presets = draft.songId ? presetsFor(lyrics) : presetsFor(null).filter((p) => p !== 'nailed');
@@ -186,6 +188,8 @@ export const NoteEditorSheet: React.FC<{
   };
   const commit = (): true | Promise<boolean> => {
     if (sending.current) return sending.current;
+    // Open when the lock came: the words stay, saved after the unlock.
+    if (lockGate(() => void saveLater.current())) return Promise.resolve(false);
     if (!draft.id) newIdRef.current ||= newNoteId();
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
@@ -214,6 +218,7 @@ export const NoteEditorSheet: React.FC<{
     return sending.current;
   };
   const save = () => {
+    saveLater.current = save;
     setTried(true);
     if (problem || busy) return;
     const mine = opening.current;
@@ -228,6 +233,7 @@ export const NoteEditorSheet: React.FC<{
   // Case 62: the note leaves every list at once, "Note deleted · Undo"; it is
   // deleted for the band when the Undo time is up.
   const remove = () => {
+    if (lockGate(remove)) return;
     const id = draft.id;
     const was = controls.noteSeen?.(id);
     haptic.tap();
@@ -700,7 +706,12 @@ export interface LiveNotes {
 /** Which sheet is up: the list, or a note being written. */
 export function useNoteSheets(controls: RehearsalNotesControls | undefined) {
   const [listOpen, setListOpen] = useState(false);
-  const [editing, setEditing] = useState<RehearsalNote | null>(null);
+  const [editing, setEdited] = useState<RehearsalNote | null>(null);
+  // Locked in Live, writing or changing a note asks for the unlock.
+  const setEditing = (n: RehearsalNote | null) => {
+    if (n && lockGate(() => setEdited(n))) return;
+    setEdited(n);
+  };
   const newNote = (m: Partial<RehearsalNote> = {}) => {
     const d = controls?.draft(m);
     if (d) setEditing(d);

@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { supabase } from '@/lib/supabase';
@@ -233,7 +234,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const draft = useCallback(
     (m: Partial<RehearsalNote>): RehearsalNote | null =>
-      on
+      // Locked in Live, notes are read: they reach the whole band in the signed-in person's name.
+      on && !lockGate()
         ? {
             id: '',
             bandId: bandId!,
@@ -277,8 +279,10 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     [queue, saved],
   );
 
-  const mark = useCallback(
-    (m: MarkInput) => {
+  const mark: (m: MarkInput) => Marked = useCallback(
+    (m: MarkInput): Marked => {
+      // Marked after the unlock, at the minute it was asked.
+      if (lockGate(() => void mark(m))) return null;
       const n = draft({ ...m, status: 'marked' });
       if (!n) return null;
       const note = { ...n, id: newNoteId() };
@@ -291,14 +295,16 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const noteSeen = useCallback((id: string) => [notesRef.current, saved].flatMap((list) => list.filter((n) => n.id === id)), [saved]);
   const remove = useCallback((id: string, was?: RehearsalNote[]) => queue({ kind: 'delete', id, ...(was?.length ? { was } : {}) }), [queue]);
-  const practised = useCallback(
+  const practised: (id: string, value: boolean) => void = useCallback(
     (id: string, value: boolean) => {
+      if (lockGate(() => practised(id, value))) return;
       if (userId) tellIfLost(queue({ kind: 'practised', id, userId, value }));
     },
     [queue, userId],
   );
-  const ok = useCallback(
+  const ok: (id: string, value: boolean) => void = useCallback(
     (id: string, value: boolean) => {
+      if (lockGate(() => ok(id, value))) return;
       const n = notesRef.current.find((x) => x.id === id);
       if (n && canMarkOk(n, userId, isAdmin)) tellIfLost(queue({ kind: 'ok', id, value }));
     },
