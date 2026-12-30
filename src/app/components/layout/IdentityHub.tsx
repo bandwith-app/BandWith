@@ -42,6 +42,7 @@ import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNot
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar } from '@/app/components/bw';
 import { IconButton, NavBackButton, SearchField } from '@/app/components/bw/Screen';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { appLockSupported } from '@/lib/appLock';
@@ -81,9 +82,11 @@ import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
 import { NoMatch } from '@/app/components/ui/EmptyState';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { StartColumn, StartRows, type StartRow } from '@/app/components/bw/StartPage';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
-import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
+import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, type StatusPart, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 import { UserError, userMessage } from '@/lib/userError';
 import { NotSavedError, RefusedError, useSaveAction } from '@/lib/saveAction';
@@ -152,6 +155,9 @@ export interface IdentityHubProps {
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
   /** The page that stands beside this one on a wide screen: its row says so. */
+  /** Which of the page's two halves is shown: the band's, or the person's own with the app's settings. */
+  half?: 'band' | 'you';
+  onHalf?: (half: 'band' | 'you') => void;
   openBeside?: 'profile' | 'files' | 'pricing' | 'money' | 'band' | 'newBand' | null;
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
@@ -190,6 +196,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   deputyBandCount = 0,
   onOpenDeputyGigs,
   onOpenMyMoney,
+  half: halfAsked = 'band',
+  onHalf,
   openBeside = null,
   onOpenMySongs,
   mySongsLine,
@@ -982,68 +990,49 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     </button>
   );
 
+  const half = isSolo ? 'you' : halfAsked;
   const bandGroup = !isSolo && (
-    <HubGroup
-      title={t('The band')}
-      label={t('Current band')}
-      note={isAdmin ? undefined : t('Prices, contracts and the band’s details are the admins’: {ask}.', { ask: askAdmin.charAt(0).toLowerCase() + askAdmin.slice(1) })}
-    >
-      <HubRow
-        icon={<Users />}
-        title={t('Members')}
-        line={lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
-        faces={memberFaces}
-        ariaLabel={t('Members ({count})', { count: lineupCount })}
-        onClick={openMembers}
-      />
-      {toolRow('REPERTOIRE', t('Repertoire'), <Music />, entityCounts?.repertoire ?? 0, t('songs'))}
-      {toolRow('INVENTORY', t('Gear'), <Box />, entityCounts?.inventory ?? 0, t('items'))}
-      <HubRow
-        icon={<CheckSquare />}
-        testId="hub-todos"
-        title={t('To-dos')}
-        line={statusParts.TEMPLATES.length > 0 ? statusParts.TEMPLATES.map(statusPartText).join(' · ') : t('What each gig still needs')}
-        attention={statusParts.TEMPLATES.some((p) => p.attention)}
-        onClick={() => openTool('TODOS')}
-      />
-      <HubRow
-        icon={<ScrollText />}
-        testId="hub-riders"
-        title={t('Riders & stage')}
-        line={ridersLine ?? t('Stage plot, inputs, who brings what')}
-        onClick={() => openTool('RIDERS')}
-      />
-      {isAdmin && toolRow('DOCUMENTS', t('Contracts & docs'), <FileSignature />, entityCounts?.documents ?? 0, t('files'))}
-      {activeBandDetails?.id && <HubRow icon={<Folder />} title={t('Band files')} line={t('Shared with everyone')} ariaLabel={t('Band files')} open={openBeside === 'files'} onClick={openFiles} />}
-      {isAdmin && (
-        <HubRow icon={<CurrencyIcon />} title={t('Prices & quotes')} line={t('Fees, services, bank account, PDF style')} open={openBeside === 'pricing'} onClick={() => onOpenPricing?.()} />
-      )}
-      {isAdmin && (
+    <>
+      <HubGroup title={t('Music & stage')} label={t('Current band')}>
+        {toolRow('REPERTOIRE', t('Repertoire'), <Music />, entityCounts?.repertoire ?? 0, t('songs'))}
         <HubRow
-          leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" heldSize={14} />}
-          title={t('Band details')}
-          line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
-          ariaLabel={t('Edit band details')}
-          open={isEditingBandDetails}
-          onClick={() => setIsEditingBandDetails(true)}
+          icon={<CheckSquare />}
+          testId="hub-todos"
+          title={t('To-dos')}
+          line={statusParts.TEMPLATES.length > 0 ? statusParts.TEMPLATES.map(statusPartText).join(' · ') : t('What each gig still needs')}
+          attention={statusParts.TEMPLATES.some((p) => p.attention)}
+          onClick={() => openTool('TODOS')}
         />
-      )}
-      {/* 216: alone in the band, it can be deleted from here too (the
-          Delete sheet on Band members: name typed, paid plan checked). */}
-      {isAdmin && rosterMembers.filter((m) => m.is_active !== false).length === 1 && rosterMembers.some((m) => m.user_id === user?.id) && (
+        <HubRow icon={<ScrollText />} testId="hub-riders" title={t('Riders & stage')} line={ridersLine ?? t('Stage plot, inputs, who brings what')} onClick={() => openTool('RIDERS')} />
+        {toolRow('INVENTORY', t('Gear'), <Box />, entityCounts?.inventory ?? 0, t('items'))}
+      </HubGroup>
+      <HubGroup title={t('People & files')} note={isAdmin ? undefined : t('Prices, contracts and the band’s details are the admins’: {ask}.', { ask: askAdmin.charAt(0).toLowerCase() + askAdmin.slice(1) })}>
         <HubRow
-          icon={<Trash2 className="text-destructive" />}
-          title={<span className="text-destructive">{t('Delete band')}</span>}
-          line={t('You are the only one in it')}
-          ariaLabel={t('Delete band')}
-          onClick={() => {
-            if (activeBandDetails) requestDeleteBandSheet(activeBandDetails.id);
-            onEditBand?.();
-          }}
+          icon={<Users />}
+          title={t('Members')}
+          line={lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
+          faces={memberFaces}
+          ariaLabel={t('Members ({count})', { count: lineupCount })}
+          onClick={openMembers}
         />
+        {activeBandDetails?.id && <HubRow icon={<Folder />} title={t('Band files')} line={t('Shared with everyone')} ariaLabel={t('Band files')} open={openBeside === 'files'} onClick={openFiles} />}
+      </HubGroup>
+      {isAdmin && (
+        <HubGroup title={t('Admins only')}>
+          {toolRow('DOCUMENTS', t('Contracts & docs'), <FileSignature />, entityCounts?.documents ?? 0, t('files'))}
+          <HubRow icon={<CurrencyIcon />} title={t('Prices & quotes')} line={t('Fees, services, bank account, PDF style')} open={openBeside === 'pricing'} onClick={() => onOpenPricing?.()} />
+          <HubRow
+            leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" heldSize={14} />}
+            title={t('Band details')}
+            line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
+            ariaLabel={t('Edit band details')}
+            open={isEditingBandDetails}
+            onClick={() => setIsEditingBandDetails(true)}
+          />
+          {onOpenSettings && <HubRow icon={<Crown />} title={t('Plan')} line={planName(bandPlan)} onClick={() => openSettings('plan')} />}
+        </HubGroup>
       )}
-      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} open={openBeside === 'newBand'} onClick={() => onAddEntity?.()} />
-    </HubGroup>
+    </>
   );
 
   // No band yet: the ways to one, and nothing that would need it.
@@ -1055,7 +1044,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   );
 
   const mineGroup = (
-    <HubGroup title={t('Only you')} label={t('Your profile')}>
+    <HubGroup title={t('Your things')} label={t('Your profile')}>
       <HubRow
         leading={profileFace}
         title={displayName}
@@ -1064,51 +1053,61 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         open={openBeside === 'profile'}
         onClick={() => onEditProfile?.()}
       />
-      {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
       {onOpenMySongs && <HubRow icon={<Music />} title={t('My songs')} line={mySongsLine ?? t('Private, in every band you play in')} ariaLabel={t('My songs')} onClick={onOpenMySongs} />}
-      {/* My money (D-1): your own pay in this band, one tap from the menu. */}
       {onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} open={openBeside === 'money'} onClick={onOpenMyMoney} />}
-      {/* Deputy for other bands (086): their requests, answered in the app */}
       {deputyBandCount > 0 && onOpenDeputyGigs && (
-        <HubRow
-          icon={<UserPlus />}
-          title={t('Sub gigs')}
-          line={deputyBandCount === 1 ? t('Requests from 1 band') : t('Requests from {count} bands', { count: deputyBandCount })}
-          onClick={onOpenDeputyGigs}
-        />
-      )}
-      {/* E-6: the notifications live in Settings; this row says how they are and opens them. */}
-      {onOpenSettings && <HubRow icon={<Bell />} title={t('Notifications')} line={notificationStatus} onClick={() => openSettings('notifications')} />}
-      {onOpenSettings && <HubRow icon={<Calendar />} title={t('Calendar sync')} line={t('Apple or Google Calendar')} onClick={() => openSettings('calendar')} />}
-      {onOpenSettings && <HubRow icon={<Lock />} title={t('Privacy & account')} line={t('App lock, blocked people, delete account')} onClick={() => openSettings('privacy')} />}
-      {/* E-4: a member's view of the plan: one plain line, nothing to press. */}
-      {memberPlan && activeBandDetails?.id && (
-        <HubRow
-          testId="member-plan-row"
-          icon={<Crown />}
-          title={t('{band} is on {plan}', { band: activeBandDetails.name || selectedBand.name, plan: planName(bandPlan) })}
-          line={t('Your admin manages the plan; you never pay for the band.')}
-        />
+        <HubRow icon={<UserPlus />} title={t('Sub gigs')} line={deputyBandCount === 1 ? t('Requests from 1 band') : t('Requests from {count} bands', { count: deputyBandCount })} onClick={onOpenDeputyGigs} />
       )}
     </HubGroup>
   );
 
-  const appGroup = (
-    <HubGroup title={t('The app')}>
-      {onOpenSettings && <HubRow icon={<IconSettings />} title={t('App settings')} line={t('Theme, language, units, offline')} onClick={() => openSettings('main')} />}
-      {/* Help & Support: the help page in Settings (bundled, works offline) */}
-      {onOpenSettings && (
-        <HubRow
-          icon={<Mail />}
-          title={t('Help & support')}
-          line={t('Guides, the tour, write to us')}
-          // What's new (Part N): leads to "Show the tour again", which carries it too.
-          trailing={tourBadge.shown ? <NewBadge /> : undefined}
-          onClick={() => openSettings('help')}
-        />
-      )}
-      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} onClick={() => void handleExport()} />
+  const appGroup = onOpenSettings && (
+    <HubGroup title={t('Settings')}>
+      <HubRow icon={<Bell />} title={t('Notifications')} line={notificationStatus} onClick={() => openSettings('notifications')} />
+      <HubRow icon={<Calendar />} title={t('Calendar sync')} line={t('Apple or Google Calendar')} onClick={() => openSettings('calendar')} />
+      <HubRow icon={<IconSettings />} title={t('App settings')} line={t('Theme, language, units, offline')} onClick={() => openSettings('main')} />
+      <HubRow icon={<Lock />} title={t('Privacy & account')} line={t('App lock, your data, delete account')} onClick={() => openSettings('privacy')} />
+      <HubRow icon={<Mail />} title={t('Help & support')} line={t('Guides, the tour, write to us')} trailing={tourBadge.shown ? <NewBadge /> : undefined} onClick={() => openSettings('help')} />
     </HubGroup>
+  );
+
+  // Beside the band's half while nothing is open: what needs a look, who plays, and the way to add somebody.
+  const lookText = (p: StatusPart) => {
+    const n = p.count ?? 0;
+    if (p.key === 'learning') return n === 1 ? t('1 song to learn') : t('{count} songs to learn', { count: n });
+    if (p.key === 'toSign') return n === 1 ? t('1 contract to sign') : t('{count} contracts to sign', { count: n });
+    if (p.key === 'due') return n === 1 ? t('1 to-do due this week') : t('{count} to-dos due this week', { count: n });
+    if (p.key === 'repair') return n === 1 ? t('1 item in repair') : t('{count} items in repair', { count: n });
+    return statusPartText(p);
+  };
+  const looks: StartRow[] = ([
+    ['REPERTOIRE', t('Repertoire'), <Music key="r" />, () => openTool('REPERTOIRE')],
+    ['TEMPLATES', t('To-dos'), <CheckSquare key="t" />, () => openTool('TODOS')],
+    ['INVENTORY', t('Gear'), <Box key="g" />, () => openTool('INVENTORY')],
+    ...(isAdmin ? [['DOCUMENTS', t('Contracts & docs'), <FileSignature key="d" />, () => openTool('DOCUMENTS')]] : []),
+  ] as [AssetId, string, React.ReactNode, () => void][])
+    // Songs that are ready ask for nothing: only what is still to do.
+    .map(([id, title, icon, onClick]) => ({ icon, title: statusParts[id].filter((p) => ['learning', 'repair', 'missing', 'toSign', 'drafts', 'overdue', 'due'].includes(p.key)).map(lookText).join(' · '), line: title, onClick }))
+    .filter((r) => r.title);
+  const people: StartRow[] = rosterMembers.filter((m) => m.is_active !== false).slice(0, 8).map((m) => {
+    const name = m.stage_name || personName(m.profile, 'M');
+    return {
+      icon: m.profile?.avatar_url ? <img src={m.profile.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover" /> : <span className="bw-label-md">{initialsOf(name, 'M')}</span>,
+      title: name,
+      line: [formatInstrument(m.instrument), m.role === 'admin' ? t('Admin') : null].filter(Boolean).join(' · '),
+      onClick: openMembers,
+    };
+  });
+  const besideTheBand = isOpen && half === 'band' && !openBeside && !isEditingBandDetails && (
+    <StartColumn
+      title={looks.length > 0 ? t('Needs a look') : t('All in order')}
+      line={looks.length > 0 ? undefined : t('Songs, to-dos, gear and papers: nothing is waiting.')}
+      rows={looks}
+      testId="band-start"
+      action={isAdmin ? <PillButton variant={people.length > 1 ? 'outline' : undefined} icon={<UserPlus aria-hidden className="w-5 h-5" />} onClick={openMembers}>{t('Invite')}</PillButton> : undefined}
+    >
+      <section className="flex flex-col gap-3"><HomeLabel>{t('Who plays')}</HomeLabel><StartRows rows={people} /></section>
+    </StartColumn>
   );
 
   const results = (
@@ -1148,6 +1147,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   return (
     <>
     {bandDetailsPage}
+    {besideTheBand}
     {bandGuard.sheet}
     <AnimatePresence>
       {isOpen && (
@@ -1222,6 +1222,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
           <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
+            {!isSolo && !query.trim() && (
+              <SegmentedTabs label={t('What this page shows')} tabs={[{ value: 'band', label: t('The band') }, { value: 'you', label: t('You & settings') }]} value={half} onChange={(v) => onHalf?.(v)} className="-mb-4" />
+            )}
             {!laptop && searchField}
             <NoMatch read when={found.length === 0} query={query} onClear={() => setQuery('')} />
             {/* There before it says something, as NoMatch: a reader says only what changes in a place it knows. */}
@@ -1233,13 +1236,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             ) : (
               <>
                 {nameAsk}
-                {bandGroup}
+                {half === 'band' ? bandGroup : <>
                 {noBandGroup}
                 {mineGroup}
-                {/* The band's plan, set apart (owner 12-13): Settings → Plan. A member's is one line among theirs. */}
-                {!isSolo && activeBandDetails?.id && onOpenSettings && !memberPlan && (
-                  <PlanCard bandId={String(activeBandDetails.id)} bandName={activeBandDetails.name || selectedBand.name} onOpen={() => onOpenSettings('plan')} />
-                )}
                 {appGroup}
                 {exportError && (
                   <p role="alert" className="-mt-4 bw-body-sm text-destructive">
@@ -1267,6 +1266,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   <br />
                   {appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}
                 </p>
+                </>}
               </>
             )}
 

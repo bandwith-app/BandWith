@@ -701,6 +701,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useLayerFlag(nav, 'identity');
+  const [bandHalf, setBandHalf] = useState<'band' | 'you'>('band');
   const [bandDetailsOpen, setBandDetailsOpen, bandDetailsKept] = useBandDetailsPage(nav);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
@@ -3828,7 +3829,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   useLeavesWithList(twoPane && !!overOwnPage, () => {
     if (overOwnPage) nav.close(overOwnPage.id);
   });
-  const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
+  const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen && bandHalf === 'you', shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
   closeGoneChatRef.current = (chatIds) => {
     if (!selectedChat?.uuid || !chatIds.includes(selectedChat.uuid)) return;
@@ -7714,6 +7715,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           onOpenSettings={(section) => fromBand(null, () => handleGridNavNow(section && section !== 'main' ? `Settings:${section}` : 'Settings'))}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => fromBand('money', () => openMyMoney())}
+          half={bandHalf}
+          onHalf={(h) => runGuarded(() => { setBandHalf(h); if (h === 'band') { setShowEditProfile(false); setMyMoney(null); } })}
           openBeside={besideBand}
           onOpenMySongs={mySongs ? () => fromBand(null, openMySongs) : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
