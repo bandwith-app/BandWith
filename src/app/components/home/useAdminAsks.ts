@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAnsweredHere } from '@/app/hooks/useAnsweredHere';
 import { listSubPlaces, SUBS_CHANGED, type SubPlaces } from '@/lib/services/deputies';
 import { countSongSuggestions, SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 
@@ -35,6 +36,8 @@ export function useSubPlaces(bandId: string | null, gigs: string[], refresh: unk
 }
 
 /** Members' song suggestions waiting for an admin. */
-export function useSuggestionsToReview(bandId: string | null, refresh: unknown): number {
-  return useAsked(bandId, String(refresh), () => countSongSuggestions(bandId!, { status: 'pending' }), SUGGESTIONS_CHANGED) ?? 0;
+export function useSuggestionsToReview(bandId: string | null, refresh: unknown, userId?: string | null): number {
+  const answered = useAnsweredHere(userId, bandId).size;
+  const waiting = useAsked(bandId, String(refresh), () => countSongSuggestions(bandId!, { status: 'pending' }), SUGGESTIONS_CHANGED) ?? 0;
+  return Math.max(0, waiting - answered);
 }

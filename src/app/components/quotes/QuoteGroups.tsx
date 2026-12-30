@@ -28,13 +28,15 @@ const validDay = (raw?: string | null) => {
   return isNaN(d.getTime()) ? null : d;
 };
 
-const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, onOpen, onStep }: {
+const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, open, onOpen, onStep }: {
   quote: Q;
   turn: QuoteTurn;
   first: boolean;
   signals?: QuoteSignals | null;
   money: (q: Q) => string;
   busy?: boolean;
+  /** On the page beside the list. */
+  open?: boolean;
   onOpen: () => void;
   onStep: () => void;
 }) => {
@@ -52,10 +54,11 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
     .filter(Boolean)
     .join(' · ');
   return (
-    <li className="flex flex-col px-4 py-3" data-quote-state={turn.state}>
+    <li className={cn('flex flex-col px-4 py-3', open && 'bw-row-open')} data-quote-state={turn.state}>
       <button
         type="button"
         onClick={onOpen}
+        aria-current={open ? 'true' : undefined}
         data-large-stack
         className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
@@ -106,7 +109,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
   );
 };
 
-export const QuoteGroups = <Q extends Quote>({ quotes, signals, money, busy, openClosed, onOpen, onStep }: {
+export const QuoteGroups = <Q extends Quote>({ quotes, signals, money, busy, openClosed, openId, onOpen, onStep }: {
   quotes: Q[];
   signals?: Record<string, QuoteSignals> | null;
   money: (q: Q) => string;
@@ -114,6 +117,8 @@ export const QuoteGroups = <Q extends Quote>({ quotes, signals, money, busy, ope
   busy?: boolean;
   /** A search or a filter: closed quotes are shown too. */
   openClosed?: boolean;
+  /** The quote open beside the list. */
+  openId?: string | null;
   onOpen: (q: Q) => void;
   onStep: (q: Q, turn: QuoteTurn) => void;
 }) => {
@@ -159,6 +164,7 @@ export const QuoteGroups = <Q extends Quote>({ quotes, signals, money, busy, ope
                   signals={signals?.[quote.id]}
                   money={money}
                   busy={busy}
+                  open={quote.id === openId}
                   onOpen={() => onOpen(quote)}
                   onStep={() => onStep(quote, turn)}
                 />

@@ -807,7 +807,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
     todosChanged();
   };
-  const suggestions = useSuggestionsToReview(asksOf, newsKey);
+  const suggestions = useSuggestionsToReview(asksOf, newsKey, currentUserId);
   const plugByHand = usePlugByHand((plugNotices ?? []).map((n) => String(n.band_id || n.data?.band_id || '')).filter(Boolean));
   const plugAsks = (plugNotices ?? []).map((n) => {
     const bandId = String(n.band_id || n.data?.band_id || '');

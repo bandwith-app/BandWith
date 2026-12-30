@@ -2433,8 +2433,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   });
   useRestingTouch(!!restingSong, () => setOpenSongId(restingSong));
   const shownSongId = restingSong ?? openSongId;
-  /** The suggestions, or a song being added, stand beside the list: no row of it is the one open. */
-  const besideTaken = beside && (!!suggestionsScreen || (addOnPage && showAddSong));
+  /** The suggestions, To practice, or a song being added, stand beside the list: no row of it is the one open. */
+  const besideTaken = beside && (!!suggestionsScreen || !!toPractisePage || (addOnPage && showAddSong));
   // Closed from elsewhere (the Repertoire asked for again), it stays beside the list but not as it was left: not its
   // editor, nor playing on the whole window over the list.
   const lastOpen = useRef<string | null>(null);

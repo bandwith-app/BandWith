@@ -22,13 +22,14 @@ export const ToPractiseRow: React.FC<{ bandId: string | null | undefined; userId
   const badge = useNewBadge('to-practise');
   if (!on || !bandId || (lists.home.length === 0 && lists.hidden.length === 0)) return null;
   const n = lists.home.length;
-  const askedFor = lists.home.some((g) => g.notes.some(isAsk));
+  // Nothing here now: the hidden ones say what they are.
+  const askedFor = (n ? lists.home : lists.hidden).some((g) => g.notes.some(isAsk));
   const songs = askedFor ? (n === 1 ? t('1 song') : t('{count} songs', { count: n })) : n === 1 ? t('1 song from rehearsals') : t('{count} songs from rehearsals', { count: n });
   return (
     <ListRow
       icon={<StickyNote />}
       title={t('To practice')}
-      subtitle={lists.hidden.length ? `${songs} · ${t('{count} hidden', { count: lists.hidden.length })}` : songs}
+      subtitle={[n || !askedFor ? songs : null, lists.hidden.length ? t('{count} hidden', { count: lists.hidden.length }) : null].filter(Boolean).join(' · ')}
       trailing={badge.shown ? (<><NewBadge /><ChevronRight className="w-5 h-5 shrink-0" aria-hidden /></>) : undefined}
       onClick={() => {
         badge.seen();

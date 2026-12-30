@@ -255,6 +255,8 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
     }
   };
 
+  // In a sheet the list is part of it, and the sheet grows: over it, its foot cut the places below the first.
+  const inSheet = isOpen && !!containerRef.current?.closest('.bw-sheet');
   return (
     <div ref={containerRef} className={cn('relative w-full', containerClassName)}>
       <span role="status" aria-live="polite" className="sr-only">
@@ -319,7 +321,10 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-50 left-0 right-0 top-full mt-2 p-2 bg-popover text-popover-foreground border border-border rounded-3xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150"
+          className={cn(
+            'mt-2 p-2 bg-popover text-popover-foreground border border-border rounded-3xl max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150',
+            inSheet ? 'relative' : 'absolute z-50 left-0 right-0 top-full shadow-[0_12px_32px_rgba(0,0,0,0.14)]',
+          )}
         >
           <div className="px-3 pt-2 pb-2 flex items-center justify-between gap-3">
             <span className="bw-label-sm text-muted-foreground">{heading ?? t('Suggested venues')}</span>

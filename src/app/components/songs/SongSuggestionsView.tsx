@@ -67,6 +67,7 @@ import { phrasesSigned } from '@/lib/transpose';
 import type { SongChart } from '@/lib/ireal';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
+import { useAnsweredHere } from '@/app/hooks/useAnsweredHere';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useMusicPage } from '@/lib/musicPlace';
 import { Facts } from '@/app/components/strong/Facts';
@@ -322,7 +323,22 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     void loadSongs(page);
   };
 
-  const items = React.useMemo(() => {
+  // Said yes with no signal (371): not waiting any more, on this device already. The ask gone, they stay out until the list is read again.
+  const kept = useAnsweredHere(me, bandId);
+  const [answered, setAnswered] = React.useState(kept);
+  const loadNow = React.useRef(load);
+  loadNow.current = load;
+  React.useEffect(() => {
+    let alive = true;
+    const left = open && [...answered].some((id) => !kept.has(id));
+    if (left) void loadNow.current().finally(() => alive && setAnswered(kept));
+    else setAnswered(kept);
+    return () => {
+      alive = false;
+    };
+  }, [kept, open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const all = React.useMemo(() => {
     if (!loadedFor) return null;
     // One row per suggestion: a page loaded later can hold one already shown
     // in the other tab (reviewed meanwhile). Its latest status wins: a
@@ -334,6 +350,8 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     }
     return [...byId.values()];
   }, [pages, extra, loadedFor]);
+  const items = React.useMemo(() => all && all.filter((s) => s.status !== 'pending' || !(answered.has(s.id) || kept.has(s.id))), [all, answered, kept]);
+  const answeredCount = all && items ? all.length - items.length : 0;
 
   React.useEffect(() => {
     if (!open) return;
@@ -462,7 +480,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 title={isAdmin ? t('Suggestions') : t('My suggestions')}
               >
                 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
-                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending ?? pending.length : undefined}>
+                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending != null ? Math.max(0, totals.pending - answeredCount) : pending.length : undefined}>
                     {t('Waiting')}
                   </Selector>
                   <Selector size="md" selected={tab === 'reviewed'} onClick={() => setTab('reviewed')} count={ready ? totals.reviewed ?? reviewed.length : undefined}>

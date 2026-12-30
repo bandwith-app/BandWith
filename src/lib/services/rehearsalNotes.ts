@@ -10,6 +10,7 @@ import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { keepRefused } from '@/lib/liveOutbox';
+import { notifySuggestionsChanged } from './songSuggestions';
 
 /** Must match the SELECT grants in 132 + 167 + 371 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
@@ -88,7 +89,12 @@ const openMark = async (id: string): Promise<WriteResult> =>
  * (final audit M6). Same call twice = no change.
  */
 export async function saveNote(note: RehearsalNote, before: string[], edit: NoteEdit = {}): Promise<WriteResult> {
-  if (edit.isNew) return saveNewNote(note, edit);
+  if (edit.isNew) {
+    const res = await saveNewNote(note, edit);
+    // Members' ideas said yes to with it (371): the lists read them again, also when it went by itself later.
+    if (!res.error && note.ideas?.length) notifySuggestionsChanged();
+    return res;
+  }
   if (edit.was) return saveEdit(note, before, edit.was, edit.tried);
   return saveWhole(note, before, edit.tried?.people);
 }

@@ -282,3 +282,57 @@ test('@smoke @desktop its notification opens the song with what was asked', asyn
   await expect(asked(app)).toContainText(WORDS);
   await expect(songPage(app).getByRole('heading', { level: 1, name: SONG })).toBeVisible();
 });
+
+const asking = (app: App) => app.page.getByRole('dialog').filter({ has: app.page.getByRole('button', { name: app.t('Keep editing'), exact: true }) });
+/** Every word in the field is on the screen. */
+const whole = (app: App) => app.page.getByLabel(app.t('A few words (optional)')).filter({ visible: true }).evaluate((el) => el.scrollHeight - el.clientHeight <= 1 && el.scrollWidth - el.clientWidth <= 1);
+
+test('@smoke @desktop two members’ words are read whole before they are sent (walk A2)', async ({ app }) => {
+  await suggestedBy(app, /Sam/, 2, 'We keep losing the harmonies in verse two and the last chorus');
+  await suggestedBy(app, /Marta/, 1, 'The ending is never together, let’s slow it down first');
+  const list = await openSuggestions(app);
+  await list.getByRole('button', { name: new RegExp(SONG) }).click();
+  await expect(askSheet(app).getByLabel(app.t('A few words (optional)'))).toHaveValue(/slow it down first.*last chorus|last chorus.*slow it down first/);
+  await app.settle();
+  expect(await whole(app)).toBe(true);
+  if (process.env.POINT_SHOTS) await app.page.screenshot({ path: `${process.env.POINT_SHOTS}/two-ideas-${test.info().project.name}.png` });
+});
+
+test('@smoke @desktop said yes with no signal: it isn’t waiting any more, and the signal back sends it once (walk A2)', async ({ app }) => {
+  await suggestedBy(app, /Sam/, 1, WORDS);
+  const list = await openSuggestions(app);
+  const row = list.getByRole('button', { name: new RegExp(SONG) });
+  await row.click();
+  await expect(askSheet(app).getByRole('checkbox', { checked: false })).toHaveCount(0);
+  await app.page.context().setOffline(true);
+  await askSheet(app).getByRole('button', { name: app.t('Send'), exact: true }).click();
+  await expect(askSheet(app)).toBeHidden({ timeout: 15_000 });
+  await expect(row).toHaveCount(0);
+  await expect(app.page.getByText(app.t('The suggestions changed meanwhile. Check before you send.'))).toHaveCount(0);
+  await app.page.context().setOffline(false);
+  await expect.poll(async () => (await ideas(app)).map((g) => g.status), { timeout: 20_000 }).toEqual(['accepted']);
+  await expect(row).toHaveCount(0);
+  expect(await asks(app)).toHaveLength(1);
+});
+
+test('@smoke @desktop words and people picked aren’t lost with one tap (walk A2)', async ({ app }) => {
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await openAsk(app);
+  const sheet = askSheet(app);
+  const close = () => sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+  await sheet.getByRole('checkbox', { name: /Sam/ }).click();
+  await sheet.getByLabel(app.t('A few words (optional)')).fill(WORDS);
+  await close();
+  await asking(app).getByRole('button', { name: app.t('Keep editing'), exact: true }).click();
+  await expect(sheet.getByLabel(app.t('A few words (optional)'))).toHaveValue(WORDS);
+  await expect(sheet.getByRole('checkbox', { name: /Sam/ })).toBeChecked();
+  await close();
+  await asking(app).getByRole('button', { name: app.t('Discard'), exact: true }).click();
+  await expect(sheet).toBeHidden();
+  // Nothing written: no question.
+  await openAsk(app);
+  await close();
+  await expect(sheet).toBeHidden();
+  await expect(asking(app)).toHaveCount(0);
+});

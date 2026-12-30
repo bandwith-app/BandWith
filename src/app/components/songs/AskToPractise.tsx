@@ -2,7 +2,7 @@ import React from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { PillButton, PillField } from '@/app/components/bw/Form';
+import { PillButton, PillWords } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
 import { Check, Music, Send } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -15,7 +15,7 @@ import { getBandMembersForChat } from '@/lib/services/bands';
 import { saveNote } from '@/lib/services/rehearsalNotes';
 import { bandNotesChanged, useBandNotes } from '@/app/components/event/useBandNotes';
 import { isAsk, type RehearsalNote } from '@/lib/rehearsalNotes';
-import { listSongSuggestions, notifySuggestionsChanged, reviewSongSuggestion } from '@/lib/services/songSuggestions';
+import { listSongSuggestions, reviewSongSuggestion } from '@/lib/services/songSuggestions';
 import type { SongSuggestion } from '@/lib/songSuggestions';
 import { authorName } from '@/lib/formerMember';
 import { listWords } from '@/lib/listWords';
@@ -24,6 +24,7 @@ import { useOptionalBand } from '@/lib/BandContext';
 import { useBandFlag } from '@/lib/flags';
 import { lockGate } from '@/lib/liveLock';
 import { isKeepable } from '@/lib/offline/keptActions';
+import { answeredHere } from '@/app/hooks/useAnsweredHere';
 import { tickWords } from '@/lib/tickWords';
 import { userMessage } from '@/lib/userError';
 import { newUuid } from '@/lib/uuid';
@@ -65,6 +66,8 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const [ideas, setIdeas] = React.useState<SongSuggestion[]>([]);
   /** Picked or written here: an idea that is read later doesn't write over it. */
   const touched = React.useRef(false);
+  /** As the sheet offered it: anything else was picked or written here, and closing asks first. */
+  const [offered, setOffered] = React.useState<{ words: string; picked: Set<string> }>({ words: '', picked: new Set() });
   /** Their words come before the names. Not when somebody is writing already: the field would move under them. */
   const [first, setFirst] = React.useState(false);
   const givenNow = React.useRef(given);
@@ -80,14 +83,16 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     setIdeas(next);
     if (touched.current) return true;
     setFirst(next.length > 0);
-    setPicked(new Set(next.length ? now.current.people.map((p) => p.id) : []));
-    setWords([...new Set(next.map((s) => s.message?.trim()).filter(Boolean))].join(' · ').slice(0, 300));
+    const as = { picked: new Set(next.length ? now.current.people.map((p) => p.id) : []), words: [...new Set(next.map((s) => s.message?.trim()).filter(Boolean))].join(' · ').slice(0, 300) };
+    setOffered(as);
+    setPicked(as.picked);
+    setWords(as.words);
     return true;
   }, []);
   /** Null: couldn't be read. */
   const readIdeas = React.useCallback(
-    () => listSongSuggestions(song.band_id, { status: 'pending', songId: song.id }).then(({ data }) => data?.filter((s) => s.kind === 'practice') ?? null, () => null),
-    [song.band_id, song.id],
+    () => listSongSuggestions(song.band_id, { status: 'pending', songId: song.id }).then(({ data }) => data?.filter((s) => s.kind === 'practice' && !answeredHere(userId).includes(s.id)) ?? null, () => null),
+    [song.band_id, song.id, userId],
   );
   /** Null: couldn't be read. */
   const read = React.useCallback(
@@ -98,6 +103,8 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     if (!open) return;
     setPicked(new Set());
     setWords('');
+    setOffered({ words: '', picked: new Set() });
+    setBusy(null);
     setIdeas([]);
     now.current = { people: [], ideas: [], ready: false, busy: false };
     touched.current = false;
@@ -149,6 +156,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     pick(next);
   };
   const chosen = list.filter((p) => picked.has(p.id));
+  const dirty = words.trim() !== offered.words.trim() || picked.size !== offered.picked.size || [...picked].some((id) => !offered.picked.has(id));
   const about = !chosen.length ? t('Choose who') : all ? t('To the whole band') : chosen.length === 1 ? t('To {name}', { name: personName(chosen[0], '') }) : t('To {count} people', { count: chosen.length });
 
   /** The ideas waiting, read again before they are answered: an author whose idea isn't among them would never hear. No signal: those on the screen. */
@@ -172,22 +180,24 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       ...(ideas.length ? { ideas: ideas.map((s) => s.id) } : {}),
     };
     const { error, status, people: went } = await saveNote(note, [], { isNew: true }).catch((e: unknown): Awaited<ReturnType<typeof saveNote>> => ({ error: e }));
-    setBusy(null);
     const got = went ? chosen.filter((p) => went.includes(p.id)) : chosen;
     const to = got.length === 1 ? personName(got[0], '') : null;
     if (!error) {
       bandNotesChanged(song.band_id);
-      if (ideas.length) notifySuggestionsChanged();
+      setBusy(null);
       showAppToast(to ? t('Sent to {name}.', { name: to }) : t('Sent to {count} people.', { count: got.length }), 'success');
       onClose();
       return;
     }
     // No signal, or no answer: kept here, and it goes by itself. The same id: never sent twice.
+    // Busy until then: the ideas leave the list as the ask is kept, and that is no news to tell.
     if ((isKeepable(error) || status === 0 || status === 503) && (await add(note))) {
+      setBusy(null);
       showAppToast(t('Saved on this device. They’re told when you’re back online.'), 'success');
       onClose();
       return;
     }
+    setBusy(null);
     showAppToast(userMessage(error, t('Not sent. Try again.')), 'error');
     // Refused: maybe the people picked are no longer in the band. They are read again.
     void read().then((band) => {
@@ -226,20 +236,23 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   };
 
   const wordsField = (
-    <PillField label={t('A few words (optional)')} value={words} onChange={(e) => {
+    <PillWords label={t('A few words (optional)')} value={words} onWords={(next) => {
       touched.current = true;
-      setWords(e.target.value);
+      setWords(next);
     }} maxLength={300} placeholder={t('e.g. Listen to the ending')} />
   );
   return (
     <BwSheet
       open={open}
       onClose={() => !busy && onClose()}
+      leaveGuard={{ dirty: dirty && !busy, busy: !!busy }}
       overline={song.title}
       title={t('Ask to practice')}
       tone="light"
       zIndex={160}
       portal
+      closesAnywhere
+      className="bw-sheet-roomy"
       footer={
         <div className="w-full flex flex-col gap-2">
           <BottomAction tells words={t('Send')} about={about} icon={<Send className="w-4 h-4" />} onClick={() => void send()} disabled={!chosen.length || !!busy} loading={busy === 'send'} />
@@ -247,7 +260,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
         </div>
       }
     >
-      <div className="flex flex-col gap-5">
+      <div className="@container flex flex-col gap-5">
         {ideas.length > 0 && (
           <p className="bw-body-lg break-words" data-idea>
             {ideas.length > 1 ? t('{names} suggest the band practices it.', { names: by }) : t('{name} suggests the band practices it.', { name: by })}
@@ -258,8 +271,9 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
         {!people && <p className="bw-body-md text-muted-foreground" role="status">{t('Loading…')}</p>}
         {people?.length === 0 && <p className="bw-body-md">{t('Nobody else is in the band yet.')}</p>}
         {list.length > 0 && (
-        <ul className="flex flex-col gap-1 -mx-2" aria-label={t('Who')}>
-          <li>
+        // Side by side where there is room: on the half folded Duo two of them showed at a time.
+        <ul className="grid grid-cols-1 @min-[560px]:grid-cols-2 gap-1 -mx-2" aria-label={t('Who')}>
+          <li className="col-span-full">
             <button type="button" role="checkbox" aria-checked={all} onClick={() => pick(all ? new Set() : new Set(list.map((p) => p.id)))} className={ROW}>
               <TickBox on={all} />
               <span className={cn(LIST_TITLE, 'flex-1 min-w-0', tickWords(all))}>{t('The whole band')}</span>
@@ -272,7 +286,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
               <li key={p.id}>
                 <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(p.id)} className={ROW}>
                   <TickBox on={on} />
-                  <span className={cn('flex-1 min-w-0 flex flex-col', tickWords(on || !!said))}>
+                  <span className={cn('flex-1 min-w-0 flex flex-col', tickWords(on))}>
                     <span className={LIST_TITLE}>{personName(p, '')}</span>
                     {p.instrument && <span className="bw-body-sm text-muted-foreground">{instrumentText(p.instrument)}</span>}
                   </span>

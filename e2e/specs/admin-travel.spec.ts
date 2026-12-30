@@ -11,7 +11,7 @@ const shot = async (app: App, name: string) => {
   if (process.env.POINT_SHOTS) await app.page.screenshot({ path: `${process.env.POINT_SHOTS}/${name}-${test.info().project.name}.png` });
 };
 
-test('@smoke an admin who plays sets their start and reads when to leave', async ({ app }) => {
+test('@smoke @desktop an admin who plays sets their start and reads when to leave', async ({ app }) => {
   await openEvent(app, SEED.wedding);
   const page = eventDetail(app);
   const tile = page.getByTestId('tile-travel');
@@ -22,6 +22,18 @@ test('@smoke an admin who plays sets their start and reads when to leave', async
   await tile.click();
   const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Only you see this') });
   await sheet.getByLabel(app.t('Address'), { exact: true }).fill(START);
+  // Every place found is inside the sheet, none cut by its foot (walk A2).
+  const last = app.page.getByRole('option').last();
+  await expect(last).toBeVisible();
+  await app.settle();
+  await shot(app, 'admin-travel-places');
+  expect(await last.evaluate((el) => {
+    const list = el.closest('[role="listbox"]')!.getBoundingClientRect();
+    const sheet = el.closest('[role="dialog"]')!;
+    const body = sheet.querySelector('.overflow-y-auto')!;
+    body.scrollTop = body.scrollHeight;
+    return el.closest('[role="listbox"]')!.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom && list.height > 0;
+  })).toBe(true);
   await app.page.getByRole('option').first().click();
   const save = sheet.getByRole('button', { name: app.t('Save'), exact: true });
   await app.settle();

@@ -1220,6 +1220,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // Who comes: everyone (no picks), the people picked, or nobody yet (106).
   const inAudience = (id: string) => !data.audienceNone && (data.audienceIds.length === 0 || data.audienceIds.includes(id));
   const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
+  /** Somebody left out by hand: not the full band any more, a lineup of its own. */
+  const shownType: RehearsalType = data.type === 'full_band' && audienceCount < data.members.length ? 'custom' : data.type;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
   const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
@@ -1244,7 +1246,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       </span>
       <div role="radiogroup" aria-labelledby="session-type-label" className="grid grid-cols-2 gap-3">
         {TYPE_OPTIONS.map((opt, idx) => {
-          const isSelected = data.type === opt.value;
+          const isSelected = shownType === opt.value;
           const isLastOdd = idx === TYPE_OPTIONS.length - 1 && TYPE_OPTIONS.length % 2 !== 0;
           return (
             <button
@@ -1603,7 +1605,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const typeChips = (
     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Session type')}>
       {TYPE_OPTIONS.map(opt => (
-        <Selector key={opt.value} size="md" selected={data.type === opt.value} onClick={() => handleTypeChange(opt.value)}>
+        <Selector key={opt.value} size="md" selected={shownType === opt.value} onClick={() => handleTypeChange(opt.value)}>
           {typeText[opt.value]?.label ?? opt.label}
         </Selector>
       ))}

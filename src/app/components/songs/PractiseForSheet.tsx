@@ -1,6 +1,6 @@
 import React from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
-import { PillField } from '@/app/components/bw/Form';
+import { PillWords } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { Send } from '@/app/components/icons';
@@ -108,11 +108,14 @@ export const PractiseForSheet: React.FC<{ open: boolean; song: Asked; onClose: (
     <BwSheet
       open={open}
       onClose={() => !busy && onClose()}
+      leaveGuard={{ dirty: !!words.trim() && !busy, busy }}
       overline={song.title}
       title={t('Who is it for?')}
       tone="light"
       zIndex={160}
       portal
+      closesAnywhere
+      className="bw-sheet-roomy"
       footer={
         band ? (
           <BottomAction tells words={t('Send')} about={t('To the admins')} icon={<Send className="w-4 h-4" />} onClick={() => void go()} loading={busy} />
@@ -126,7 +129,7 @@ export const PractiseForSheet: React.FC<{ open: boolean; song: Asked; onClose: (
           {row(false, t('Only me'), kept ? t('Already in your To practice. Adding it again starts over.') : t('Nobody else sees it'))}
           {row(true, t('The band'), waiting ? t('You suggested it already. Sending again takes its place.') : t('An admin decides and sends it'))}
         </div>
-        <PillField label={t('A few words (optional)')} value={words} onChange={(e) => setWords(e.target.value)} maxLength={300} placeholder={t('e.g. Listen to the ending')} />
+        <PillWords label={t('A few words (optional)')} value={words} onWords={setWords} maxLength={300} placeholder={t('e.g. Listen to the ending')} />
       </div>
     </BwSheet>
   );

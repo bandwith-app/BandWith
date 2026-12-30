@@ -108,7 +108,7 @@ import { useToastClear } from '@/app/hooks/useToastClear';
 import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
-import { personName } from '@/lib/personName';
+import { personInitials, personName } from '@/lib/personName';
 import { durationLabel } from '@/lib/gigDuration';
 import { t, useT, intlLocale, getLocale, translate, dateName, useLocaleReady, type Locale } from '@/lib/i18n';
 import { contactsLeft, newClientNeedsNewLink } from '@/lib/newClientLink';
@@ -2073,9 +2073,8 @@ const QuoteWizardForm: React.FC<
   };
 
   // Select a Preset Formation (when pricing_mode === 'per_musician')
-  const selectPresetLineup = (type: PerformanceType) => {
-    if (!pricingLoaded) return;
-    setPerformanceType(type);
+  /** How many play in it, of who is in the band. */
+  const presetSize = (type: PerformanceType) => {
     const fullCount = usualLineupSize(pricingSettings, availableMusicians.length);
     const countMap: Record<PerformanceType, number> = {
       solo: 1,
@@ -2086,7 +2085,12 @@ const QuoteWizardForm: React.FC<
       acoustic: 2,
     };
     const desired = countMap[type] || 1;
-    const count = Math.min(desired, availableMusicians.length);
+    return Math.min(desired, availableMusicians.length);
+  };
+  const selectPresetLineup = (type: PerformanceType) => {
+    if (!pricingLoaded) return;
+    setPerformanceType(type);
+    const count = presetSize(type);
     const target = availableMusicians.slice(0, count);
     const targetIds = target.map(m => m.id);
     const updated = target.map((m, idx) => {
@@ -3079,7 +3083,9 @@ const QuoteWizardForm: React.FC<
                 { label: t('Trio'), type: 'trio' as PerformanceType },
                 { label: t('Full band'), type: 'full_band' as PerformanceType },
               ].map(preset => (
-                <Chip key={preset.label} selected={performanceType === preset.type} onClick={() => selectPresetLineup(preset.type)}>
+                <Chip key={preset.label} // Somebody left out by hand: it is no longer that one, as in the gig's form.
+                  selected={performanceType === preset.type && lineupCount === presetSize(preset.type)}
+                  onClick={() => selectPresetLineup(preset.type)}>
                   {preset.label}
                 </Chip>
               ))}
@@ -3117,7 +3123,7 @@ const QuoteWizardForm: React.FC<
                 title={m.name}
                 className="w-11 h-11 rounded-full border-[1.5px] border-foreground bg-field text-foreground bw-label-md flex items-center justify-center shrink-0"
               >
-                {m.name.slice(0, 2).toUpperCase()}
+                {personInitials({ full_name: m.name })}
               </span>
             ))}
             {lineupCount > 6 && (

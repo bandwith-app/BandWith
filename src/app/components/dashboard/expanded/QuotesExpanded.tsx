@@ -1511,6 +1511,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               money={quoteMoney}
               busy={creatingGig}
               openClosed={searching && (!!query.trim() || listFilter !== 'all')}
+              openId={side && !isCreating && !beneath ? selectedQuote?.id : null}
               onOpen={openQuote}
               onStep={takeStep}
             />

@@ -203,7 +203,8 @@ export function SetBlocks<S extends SortableSong>({
         </div>
       )}
 
-      <BwSheet open={!!naming} onClose={() => setNaming(null)} overline={t('Setlist')} title={t('Name this set')} zIndex={layerZ} portal>
+      <BwSheet open={!!naming} onClose={() => setNaming(null)} overline={t('Setlist')} title={t('Name this set')} zIndex={layerZ} portal
+        leaveGuard={{ dirty: !!naming && naming.value.trim() !== (sets.find((s) => s.uid === naming.uid)?.name ?? ''), onSave: saveName }}>
         {naming && (
           <form
             className="flex flex-col gap-4"
