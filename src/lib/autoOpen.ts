@@ -5,7 +5,8 @@
  * - nothing new while something the person opened or was sent to is on the screen (a page, a sheet,
  *   Live), while a message at the bottom says what they just did, while they type, while a song
  *   sounds, or while the app is behind (a call, a payment in the browser);
- * - the store's review card (lib/reviewAsk) is last, and only in a session where nothing of ours came up;
+ * - the store's review card (lib/reviewAsk) is last, only in a session where nothing of ours came up,
+ *   and it takes nobody else's turn (the store may well show nothing);
  * - at most one thing that isn't a question to answer in a session, but for what they do after it.
  *
  * What is up keeps its turn until it no longer wants it: each card still hides itself by its own rule.
@@ -105,8 +106,11 @@ function grant() {
     return;
   }
   holder = id;
-  if (!QUESTIONS.has(candidates.get(id)!.kind)) spendAutoTurn();
-  if (candidates.get(id)!.kind !== 'review') cameUp = true;
+  const { kind } = candidates.get(id)!;
+  if (kind !== 'review') {
+    cameUp = true;
+    if (!QUESTIONS.has(kind)) spendAutoTurn();
+  }
   watch();
   told();
 }

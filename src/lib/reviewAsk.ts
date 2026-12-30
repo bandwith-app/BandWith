@@ -37,7 +37,7 @@ export const NEW_ACCOUNT_DAYS = 7;
 /** The day after starts in the morning, not in the small hours after the gig. */
 export const FROM_HOUR = 6;
 
-const dayBefore = (d: Date): string => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1, 12));
+const daysFrom = (d: Date, n: number): string => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12));
 
 /** The event as it is on `day`, if it happens then (a repeating rehearsal on one of its dates). */
 export function eventOn<T extends ReviewEvent>(e: T, day: string): T | null {
@@ -78,21 +78,28 @@ function isOver(e: ReviewEvent, now: Date): boolean {
   return now.getTime() > end;
 }
 
-/** Something of theirs is on now, or a few hours off (lib/livePack's "tonight"). */
-export function somethingOn(events: readonly ReviewEvent[], now: Date): boolean {
-  const days = [dayKey(now), dayBefore(now)];
-  return events.some((e) =>
-    days.some((day) => {
-      const on = eventOn(e, day);
-      return !!on && playing(on) && !calledOff(on) && on.myAnswer !== 'out' && isTonight(times(on), now);
-    }),
-  );
+/**
+ * Not today: a gig or a rehearsal of any of their bands has the day (confirmed or still open, whoever
+ * is on it), one after midnight is within 6 hours, or last night's is still on.
+ */
+export function dayTaken(events: readonly ReviewEvent[], now: Date): boolean {
+  return events.some((e) => {
+    const has = (n: number) => {
+      const on = eventOn(e, daysFrom(now, n));
+      return on && on.eventType !== 'other' && !calledOff(on) ? on : null;
+    };
+    if (has(0)) return true;
+    const next = has(1);
+    if (next?.time && isTonight(times(next), now)) return true;
+    const last = has(-1);
+    return !!last && isTonight(times(last), now);
+  });
 }
 
 /** Yesterday they played or rehearsed. */
 export function playedYesterday(events: readonly ReviewEvent[], userId: string, now: Date): boolean {
   if (now.getHours() < FROM_HOUR) return false;
-  const day = dayBefore(now);
+  const day = daysFrom(now, -1);
   return events.some((e) => {
     const on = eventOn(e, day);
     return !!on && playing(on) && !calledOff(on) && tookPart(on, userId) && isOver(on, now);
@@ -133,5 +140,5 @@ export function reviewDue(i: ReviewInput): boolean {
   if (i.memory.asks.some((a) => a.at > now || a.version === i.version)) return false;
   if (i.memory.asks.filter((a) => now - a.at < YEAR_MS).length >= ASKS_A_YEAR) return false;
 
-  return !somethingOn(i.events, i.now) && playedYesterday(i.events, i.userId, i.now);
+  return !dayTaken(i.events, i.now) && playedYesterday(i.events, i.userId, i.now);
 }

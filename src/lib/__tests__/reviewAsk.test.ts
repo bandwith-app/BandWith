@@ -74,11 +74,31 @@ describe('never', () => {
     expect(due({ events: [gig(over)] })).toBe(false);
   });
 
-  it('while something of theirs is on, or a few hours off', () => {
-    const rehearsal = gig({ status: 'REHEARSAL', date: '2026-11-17', time: '10:00', endTime: '13:00' });
-    expect(due({ events: [gig(), rehearsal] })).toBe(false);
-    expect(due({ events: [gig(), gig({ date: '2026-11-17', time: '15:00' })] })).toBe(false);
-    expect(due({ events: [gig(), gig({ date: '2026-11-17', time: '21:00' })] })).toBe(true);
+  const today = (over: Partial<ReviewEvent> = {}) => gig({ date: '2026-11-17', ...over });
+
+  it.each<[string, Partial<ReviewEvent>]>([
+    ['a gig tonight', {}],
+    ['a rehearsal already over', { status: 'REHEARSAL', time: '08:00', endTime: '09:00' }],
+    ['a quote', { status: 'QUOTE' }],
+    ['a date still tentative', { status: 'TENTATIVE' }],
+    ['a draft', { status: 'DRAFT' }],
+    ['a night they never answered', { myAnswer: 'ask' }],
+    ['a night of another of their bands they are not on', { band_id: 'b2', myAnswer: 'out' }],
+  ])('on a day taken by %s', (_w, over) => {
+    expect(due({ events: [gig(), today(over)] })).toBe(false);
+  });
+
+  it('today’s called off night, or a lesson, leaves the day free', () => {
+    expect(due({ events: [gig(), today({ cancelled: true, status: 'DRAFT' })] })).toBe(true);
+    expect(due({ events: [gig(), today({ eventType: 'other' })] })).toBe(true);
+  });
+
+  it('in the 6 hours before one that starts after midnight', () => {
+    const after = [gig(), gig({ date: '2026-11-18', time: '00:30', endTime: '03:00' })];
+    expect(due({ events: after, now: new Date(2026, 10, 17, 18, 0) })).toBe(true);
+    expect(due({ events: after, now: new Date(2026, 10, 17, 19, 0) })).toBe(false);
+    // One with no time tomorrow is not known to start after midnight.
+    expect(due({ events: [gig(), gig({ date: '2026-11-18', time: '' })], now: new Date(2026, 10, 17, 23, 0) })).toBe(true);
   });
 
   it.each<[string, Partial<ReviewInput>]>([

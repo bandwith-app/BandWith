@@ -26,8 +26,10 @@ test('the day after a gig, Home left alone: the store is asked once', async ({ a
   });
   const asked = () => page.evaluate(() => Number(localStorage.getItem('bw-e2e-asked') ?? 0));
 
-  // Tonight's gig (Rooftop Session), and no question waiting to be answered on the way.
+  // Tonight's gig (Rooftop Session), no question waiting to be answered on the way, and a free day
+  // after it: the demo's rehearsal tomorrow would take it.
   await app.editDb((db) => {
+    db.events = db.events.filter((e) => e.title !== 'Weekly rehearsal');
     db.notifications.forEach((n) => (n.read = true));
   });
   await page.waitForTimeout(5000);
