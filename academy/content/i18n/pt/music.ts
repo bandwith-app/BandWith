@@ -1301,6 +1301,7 @@ const music: AreaText = {
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
             "Enquanto a lista carrega, ela avisa. Se não carregar, diz “Não foi possível carregar as sugestões” com **Tentar de novo**, nunca que não há nada para revisar.",
+            "Uma música que um membro sugere praticar abre **Pedir para praticar**, já preenchido: **Enviar** ou **Agora não**. Veja [[stage-mode]].",
           ],
         },
         {
@@ -1729,6 +1730,8 @@ const music: AreaText = {
           title: "Pedir para praticar uma música",
           items: [
             "Na página de uma música, um admin abre **Opções** e toca em **Pedir para praticar**: **A banda toda** ou só alguns, com algumas palavras se quiser. Toque em **Enviar** e cada um recebe uma notificação que abre a música.",
+            "Um membro também encontra ali **Pedir para praticar** e escolhe para quem é. **Só eu** coloca a música no próprio **Para praticar**, e ninguém mais vê. **A banda** envia a ideia aos admins.",
+            "Os admins encontram a ideia no Repertório, em **Sugestões dos membros**; nenhum celular toca por ela. Um toque abre o pedido já preenchido, com a banda toda e as palavras do membro: **Enviar** ou **Agora não**. O pedido diz depois de quem foi a ideia.",
             "A música fica em **Para praticar** de cada um, na tela Início e no Repertório. Na página dela, uma linha no menu diz quem pede e para quê: um toque na música a esconde com o resto do menu, outro a traz de volta.",
             "**Marcar praticado** tira a música da lista. Abra **Pedir para praticar** de novo para ver quem já praticou e quem **Ainda não**; se pedir outra vez, recomeça para quem você escolher.",
             "Não precisa de ensaio nem de setlist. Sem internet, o pedido espera no seu dispositivo e sai quando você voltar a ficar online.",

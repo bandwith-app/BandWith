@@ -5720,7 +5720,7 @@ const dict: Dictionary = {
   "Who is it for?": "Para quem é?",
   "Nobody else sees it": "Ninguém mais vê",
   "An admin decides and sends it": "Um admin decide e envia",
-  "It goes in your To practice": "Vai para Para praticar",
+  "It goes in your To practice": "Vai para a sua lista Para praticar",
   "Already in your To practice. Adding it again starts over.": "Já está em Para praticar. Se você adicionar de novo, começa do zero.",
   "You suggested it already. Sending again takes its place.": "Você já sugeriu. Se enviar de novo, substitui a anterior.",
   "It’s in your To practice.": "Está em Para praticar.",

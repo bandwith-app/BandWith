@@ -1301,6 +1301,7 @@ const music: AreaText = {
             "Un suggerimento che contiene una griglia sostituisce anche quella del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
             "Mentre l’elenco si carica, lo dice. Se non si carica, dice “Impossibile caricare i suggerimenti” con **Riprova**, mai che non c’è nulla da rivedere.",
+            "Un brano che un membro propone di studiare apre **Chiedi di studiarlo**, già compilato: **Invia** oppure **Non ora**. Vedi [[stage-mode]].",
           ],
         },
         {
@@ -1729,6 +1730,8 @@ const music: AreaText = {
           title: "Chiedere di studiare un brano",
           items: [
             "Nella pagina di un brano, un admin apre **Opzioni** e tocca **Chiedi di studiarlo**: **Tutta la band** o solo qualcuno, con due parole se vuoi. Tocca **Invia** e ognuno riceve una notifica che apre il brano.",
+            "Anche un membro trova lì **Chiedi di studiarlo** e sceglie per chi è. **Solo per me** mette il brano nel suo **Da studiare**, e non lo vede nessun altro. **La band** manda l’idea agli admin.",
+            "Gli admin trovano l’idea nel Repertorio, in **Suggerimenti dei membri**; nessun telefono suona per questo. Un tocco apre la richiesta già compilata, con tutta la band e le parole del membro: **Invia** oppure **Non ora**. La richiesta poi dice di chi era l’idea.",
             "Il brano resta nel suo **Da studiare**, nella Home e nel Repertorio. Nella pagina del brano, una riga nel menu dice chi lo chiede e perché: un tocco sul brano la nasconde con il resto del menu, un altro la riporta.",
             "**Segna provato** lo toglie dall’elenco. Riapri **Chiedi di studiarlo** per vedere chi l’ha provato e chi **Non ancora**; se lo chiedi di nuovo, si riparte da capo per chi scegli.",
             "Non serve né una prova né una scaletta. Senza internet aspetta sul tuo dispositivo e parte quando torni online.",

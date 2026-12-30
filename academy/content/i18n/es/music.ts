@@ -1269,6 +1269,7 @@ const music: AreaText = {
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",
             "Mientras la lista se carga, lo dice. Si no se puede cargar, dice «No se pudieron cargar las sugerencias» con **Reintentar**, nunca que no hay nada que revisar.",
+            "Una canción que un miembro propone practicar abre **Pedir que la practiquen**, ya relleno: **Enviar** o **Ahora no**. Mira [[stage-mode]].",
           ],
         },
         {
@@ -1668,6 +1669,8 @@ const music: AreaText = {
           title: "Pedir que practiquen una canción",
           items: [
             "En la página de una canción, un admin abre **Opciones** y toca **Pedir que la practiquen**: **Toda la banda** o solo algunos, con unas palabras si quieres. Toca **Enviar** y cada uno recibe una notificación que abre la canción.",
+            "Un miembro también encuentra ahí **Pedir que la practiquen** y elige para quién es. **Solo yo** pone la canción en su propio **Para practicar**, y no la ve nadie más. **La banda** manda la idea a los admins.",
+            "Los admins encuentran la idea en el Repertorio, en **Sugerencias de los miembros**; ningún teléfono suena por ella. Un toque abre la petición ya rellena, con toda la banda y las palabras del miembro: **Enviar** o **Ahora no**. La petición dice después de quién fue la idea.",
             "La canción se queda en su **Para practicar**, en Inicio y en el Repertorio. En la página de la canción, una línea del menú dice quién lo pide y para qué: un toque en la canción la oculta con el resto del menú y otro la trae de vuelta.",
             "**Marcar practicado** la quita de la lista. Abre otra vez **Pedir que la practiquen** para ver quién la ha practicado y quién **Aún no**; si lo pides de nuevo, vuelve a empezar para quienes elijas.",
             "No hace falta ni un ensayo ni una setlist. Sin internet espera en tu dispositivo y sale cuando vuelvas a tener conexión.",

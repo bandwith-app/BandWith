@@ -1301,6 +1301,7 @@ const music: AreaText = {
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
             "Pendant le chargement, la liste l’indique. Si elle ne se charge pas, elle affiche « Impossible de charger les suggestions » avec **Réessayer**, jamais qu’il n’y a rien à examiner.",
+            "Un morceau qu’un membre propose de travailler ouvre **Demander de le travailler**, déjà rempli : **Envoyer**, ou **Pas maintenant**. Voir [[stage-mode]].",
           ],
         },
         {
@@ -1729,6 +1730,8 @@ const music: AreaText = {
           title: "Demander de travailler un morceau",
           items: [
             "Sur la page d’un morceau, un admin ouvre **Options** et touche **Demander de le travailler** : **Tout le groupe** ou seulement certains, avec quelques mots si tu veux. Touche **Envoyer** et chacun reçoit une notification qui ouvre le morceau.",
+            "Un membre y trouve aussi **Demander de le travailler** et choisit pour qui c’est. **Moi seul** met le morceau dans son propre **À travailler**, et personne d’autre ne le voit. **Le groupe** envoie l’idée aux admins.",
+            "Les admins trouvent l’idée dans le Répertoire, dans **Suggestions des membres** ; aucun téléphone ne sonne pour elle. Une touche ouvre la demande déjà remplie, avec tout le groupe et les mots du membre : **Envoyer**, ou **Pas maintenant**. La demande dit ensuite de qui venait l’idée.",
             "Le morceau reste dans leur liste **À travailler**, sur l’accueil et dans le Répertoire. Sur sa page, une ligne du menu dit qui le demande et pourquoi : toucher le morceau la masque avec le reste du menu, toucher encore la ramène.",
             "**Marquer travaillé** le retire de la liste. Rouvre **Demander de le travailler** pour voir qui l’a travaillé et pour qui c’est **Pas encore** ; si tu le demandes de nouveau, tout repart de zéro pour ceux que tu choisis.",
             "Pas besoin de répétition ni de setlist. Sans internet, la demande attend sur ton appareil et part quand tu es de nouveau en ligne.",

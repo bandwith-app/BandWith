@@ -1301,6 +1301,7 @@ const music: AreaText = {
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
             "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",
+            "Ein Song, den ein Mitglied zum Üben vorschlägt, öffnet **Zum Üben schicken**, schon ausgefüllt: **Senden** oder **Nicht jetzt**. Siehe [[stage-mode]].",
           ],
         },
         {
@@ -1729,6 +1730,8 @@ const music: AreaText = {
           title: "Einen Song zum Üben schicken",
           items: [
             "Auf der Seite eines Songs öffnet ein Admin **Optionen** und tippt auf **Zum Üben schicken**: **Die ganze Band** oder nur einige, auf Wunsch mit ein paar Worten. Tippe auf **Senden**, und alle Ausgewählten bekommen eine Mitteilung, die den Song öffnet.",
+            "Auch ein Mitglied findet dort **Zum Üben schicken** und wählt, für wen es ist. **Nur ich** legt den Song unter das eigene **Zum Üben**, und niemand sonst sieht es. **Die Band** schickt die Idee an die Admins.",
+            "Admins finden die Idee im Repertoire unter **Vorschläge der Mitglieder**; dafür klingelt kein Telefon. Ein Tipp öffnet die fertig ausgefüllte Anfrage, mit der ganzen Band und den Worten des Mitglieds: **Senden** oder **Nicht jetzt**. In der Anfrage steht dann, von wem die Idee kam.",
             "Der Song bleibt bei ihnen unter **Zum Üben**, auf Start und im Repertoire. Auf seiner Seite sagt eine Zeile im Menü, wer darum bittet und worum es geht: Ein Tipp auf den Song blendet sie mit dem Rest des Menüs aus, ein weiterer holt sie zurück.",
             "**Als geübt markieren** nimmt ihn von der Liste. Öffne **Zum Üben schicken** noch einmal, um zu sehen, wer ihn geübt hat und wer **Noch nicht**; schickst du ihn erneut, beginnt es für die Ausgewählten von vorn.",
             "Es braucht weder Probe noch Setlist. Ohne Internet wartet es auf deinem Gerät und geht raus, sobald du wieder online bist.",

@@ -1306,6 +1306,7 @@ const music: AreaModule = {
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
             "While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with **Try again**, never that there is nothing to review.",
+            "A song a member suggests the band practices opens **Ask to practice**, already filled in: **Send**, or **Not now**. See [[stage-mode]].",
           ],
         },
         {
@@ -1732,6 +1733,8 @@ const music: AreaModule = {
           title: "Ask to practice a song",
           items: [
             "On a song's page, an admin opens **Options** and taps **Ask to practice**: **The whole band** or only some people, and a few words if you want. **Send**, and each of them gets a notification that opens the song.",
+            "A member finds **Ask to practice** there too, and picks who it is for. **Only me** puts the song in their own **To practice**, and nobody else sees it. **The band** sends the idea to the admins.",
+            "Admins find the idea in the Repertoire, in **Suggestions from members**; no phone rings for it. A tap opens the ask already filled in, with the whole band and the member's words: **Send**, or **Not now**. The ask then says whose idea it was.",
             "The song waits in their **To practice**, on Home and in the Repertoire. On its page, one line in the menu says who asks and what for: a tap on the song hides it with the rest of the menu, another tap brings it back.",
             "**Mark practiced** takes it off the list. Open **Ask to practice** again to see who practiced it and who has **Not yet**; asking again starts over for the people you pick.",
             "It needs no rehearsal and no setlist. Without internet it waits on your device and goes when you're back online.",
