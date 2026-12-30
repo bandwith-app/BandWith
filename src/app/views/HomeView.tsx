@@ -893,7 +893,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         owing,
         practise: practiseGroups.map((g) => {
           const lead = leadNote(g.notes);
-          return isAsk(lead) ? { ...g, asked: { by: lead.onlyMe ? '' : askedBy(lead) ?? t('An admin'), words: lead.body || t('Practice this song') } } : { ...g, lastDate: lead.date };
+          return isAsk(lead) ? { ...g, asked: { by: lead.onlyMe ? '' : askedBy(lead) ?? t('An admin'), words: lead.body || t('Practice this song') } } : { ...g, notes: g.notes.filter((n) => !n.onlyMe), lastDate: lead.date };
         }),
         todos: myTodos,
         accepted: dueReminders

@@ -5726,6 +5726,7 @@ const dict: Dictionary = {
   "It’s in your To practice.": "Está en Para practicar.",
   "In your To practice": "En Para practicar",
   "The suggestions changed meanwhile. Check before you send.": "Las sugerencias han cambiado mientras tanto. Compruébalo antes de enviar.",
+  "This suggestion isn’t waiting any more.": "Esta sugerencia ya no está pendiente.",
   "Only for you, or for the band": "Solo para ti o para la banda",
   "{name} suggests the band practices it.": "{name} propone que la banda la practique.",
   "{names} suggest the band practices it.": "{names} proponen que la banda la practique.",

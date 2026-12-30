@@ -26,6 +26,7 @@ import { lockGate } from '@/lib/liveLock';
 import { isKeepable } from '@/lib/offline/keptActions';
 import { tickWords } from '@/lib/tickWords';
 import { userMessage } from '@/lib/userError';
+import { newUuid } from '@/lib/uuid';
 
 export interface Asked {
   id: string;
@@ -150,18 +151,21 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const chosen = list.filter((p) => picked.has(p.id));
   const about = !chosen.length ? t('Choose who') : all ? t('To the whole band') : chosen.length === 1 ? t('To {name}', { name: personName(chosen[0], '') }) : t('To {count} people', { count: chosen.length });
 
+  /** The ideas waiting, read again before they are answered: an author whose idea isn't among them would never hear. No signal: those on the screen. */
+  const moved = async () => {
+    const fresh = await Promise.race([readIdeas(), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]);
+    if (!fresh || !take(fresh)) return false;
+    setBusy(null);
+    changed();
+    return true;
+  };
   const send = async () => {
     if (busy || !chosen.length || !userId || lockGate()) return;
     setBusy('send');
-    // Sent for ideas nobody waits on any more, their authors would never hear. No signal: with those on the screen.
-    const fresh = ideas.length ? await Promise.race([readIdeas(), new Promise<null>((r) => window.setTimeout(() => r(null), 4000))]) : null;
-    if (fresh && take(fresh)) {
-      setBusy(null);
-      return changed();
-    }
+    if (await moved()) return;
     const at = new Date();
     const note: RehearsalNote = {
-      id: crypto.randomUUID(), bandId: song.band_id, eventId: '', date: at.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
+      id: newUuid(), bandId: song.band_id, eventId: '', date: at.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
       // A note says something: with no words, the plain "Review", never shown (noteHeadline).
       preset: words.trim() ? null : 'review', section: null, body: words.trim() || null, scope: 'members', status: 'open', markedAtS: null, createdBy: userId, okBy: null, okAt: null,
       createdAt: at.toISOString(), assignees: chosen.map((p) => ({ userId: p.id, practisedAt: null })),
@@ -199,6 +203,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const notNow = async () => {
     if (busy || lockGate()) return;
     setBusy('no');
+    if (await moved()) return;
     const told: SongSuggestion[] = [];
     let left = ideas;
     let failed: unknown = null;
@@ -216,7 +221,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     now.current.ideas = left;
     setIdeas(left);
     if (failed) return showAppToast(userMessage(failed, t('Could not save the review.')), 'error');
-    showAppToast(told.length ? t('{name} will see your answer.', { name: names(told) }) : t('Another admin already answered this request.'), told.length ? 'success' : 'info');
+    showAppToast(told.length ? t('{name} will see your answer.', { name: names(told) }) : t('This suggestion isn’t waiting any more.'), told.length ? 'success' : 'info');
     onClose();
   };
 

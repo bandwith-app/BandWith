@@ -174,22 +174,24 @@ describe('a member suggested it (371)', () => {
 
   it('Not now answers each of them, and nobody is asked; refused, it stays open and says so', async () => {
     const onClose = vi.fn();
-    render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)] as never} />);
+    s.ideas = [idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)];
+    render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[...s.ideas] as never} />);
     // The first isn't answered; the second is, and isn't told again.
     review.mockResolvedValueOnce({ status: null as never, error: { message: 'Only band admins can review suggestions', code: '42501' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), 'error'));
     expect(onClose).not.toHaveBeenCalled();
+    s.ideas = [idea('g1', 'Sam Ortiz', null)];
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(review.mock.calls.map((c) => [(c[0] as { id: string }).id, c[1]])).toEqual([['g1', 'reject'], ['g2', 'reject'], ['g1', 'reject']]);
     expect(saveNote).not.toHaveBeenCalled();
-    expect(ideasRead).not.toHaveBeenCalled();
   });
 
   it('Not now on one answered by another admin already: the other is still answered, and it closes', async () => {
     const onClose = vi.fn();
-    render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)] as never} />);
+    s.ideas = [idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)];
+    render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[...s.ideas] as never} />);
     review.mockResolvedValueOnce({ status: null as never, error: { message: 'This suggestion was already reviewed', code: '55000' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -210,6 +212,28 @@ describe('a member suggested it (371)', () => {
     send();
     await waitFor(() => expect(saveNote).toHaveBeenCalledTimes(1));
     expect(saveNote.mock.calls[0][0]).toMatchObject({ ideas: ['g9'], body: 'The bridge' });
+  });
+
+  it('Not now on one just replaced: the new one is shown, nobody is told anything yet', async () => {
+    s.ideas = [idea('g1', 'Sam Ortiz', 'The ending')];
+    render(<Page />);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }).then((b) => { s.ideas = [idea('g9', 'Sam Ortiz', 'The bridge')]; return b; }));
+    expect(await screen.findByDisplayValue('The bridge')).toBeTruthy();
+    expect(review).not.toHaveBeenCalled();
+  });
+
+  it('nobody had suggested it when it opened: an idea that arrives meanwhile is seen before it goes', async () => {
+    render(<Page />);
+    open();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'The whole band' }));
+    s.ideas = [idea('g1', 'Sam Ortiz', 'The ending')];
+    send();
+    expect(await screen.findByText('Sam Ortiz suggests the band practices it.')).toBeTruthy();
+    expect(saveNote).not.toHaveBeenCalled();
+    send();
+    await waitFor(() => expect(saveNote).toHaveBeenCalledTimes(1));
+    expect(saveNote.mock.calls[0][0]).toMatchObject({ ideas: ['g1'] });
   });
 
   it('another one arrives in the list while I write: the names say it, what I wrote stays', async () => {

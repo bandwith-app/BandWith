@@ -288,6 +288,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     setMore({ pending: false, reviewed: false });
     setTotals({ pending: null, reviewed: null });
     setExtra(null);
+    setAsking(null);
     setLoadedFor(null);
     setListFailed(false);
     setFocusError(null);
@@ -365,7 +366,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const [asking, setAsking] = React.useState<{ id: string; song: Asked } | null>(null);
   if (isAdmin && selected?.kind === 'practice' && selected.status === 'pending' && selected.song_id && asking?.id !== selected.id)
     setAsking({ id: selected.id, song: { id: selected.song_id, band_id: selected.band_id, title: selected.song_title } });
-  const ask = asking && asking.id === selectedId ? asking.song : null;
+  const ask = isAdmin && asking && asking.id === selectedId ? asking.song : null;
   // Opened from a notification on a suggestion that is no longer listed (once
   // the items were loaded for it: before that it is still being fetched).
   React.useEffect(() => {

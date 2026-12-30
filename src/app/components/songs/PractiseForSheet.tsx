@@ -16,6 +16,7 @@ import { saveNote } from '@/lib/services/rehearsalNotes';
 import { listSongSuggestions, suggestSongChange } from '@/lib/services/songSuggestions';
 import { tickWords } from '@/lib/tickWords';
 import { userMessage } from '@/lib/userError';
+import { newUuid } from '@/lib/uuid';
 import { ROW, type Asked } from './AskToPractise';
 
 const Dot: React.FC<{ on: boolean }> = ({ on }) => (
@@ -54,7 +55,7 @@ export const PractiseForSheet: React.FC<{ open: boolean; song: Asked; onClose: (
   const forMe = async () => {
     const now = new Date();
     const note: RehearsalNote = {
-      id: crypto.randomUUID(), bandId: song.band_id, eventId: '', date: now.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
+      id: newUuid(), bandId: song.band_id, eventId: '', date: now.toISOString().slice(0, 10), sessionId: null, songId: song.id, songTitle: song.title,
       preset: words.trim() ? null : 'review', section: null, body: words.trim() || null, scope: 'members', status: 'open', markedAtS: null, createdBy: userId!, okBy: null, okAt: null,
       createdAt: now.toISOString(), assignees: [{ userId: userId!, practisedAt: null }], onlyMe: true,
     };

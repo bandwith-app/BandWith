@@ -237,10 +237,15 @@ await clear();
 const intro = await ask(ANA, LIGHTS, [PRIYA], 'Marta plays the intro', { ideas: [martas.id] });
 await as(ANA, `SELECT bw_review_song_suggestion($1, 'reject')`, [joes2.id]);
 ok((await said(PRIYA)).endsWith('Ana: Marta plays the intro (Idea di Marta)'), `before (${await said(PRIYA)})`);
+// The names they had then, and the language of the one who reads: whatever was written, it is written again.
+await q(`UPDATE profiles SET full_name = 'Martha' WHERE id = $1`, [MARTA]);
+await q(`UPDATE profiles SET preferred_language = 'fr' WHERE id = $1`, [PRIYA]);
 await q(`SELECT bw_account_deletion_notifications($1)`, [MARTA]);
 ok((await said(PRIYA)).endsWith('Ana: Marta plays the intro') && (await one(`SELECT idea_by FROM rehearsal_notes WHERE id = $1`, [intro.note])).idea_by === null, `whose idea it was is no longer said; the words are the admin's (${await said(PRIYA)})`);
+await q(`UPDATE notifications SET body = replace(body, 'Ana:', 'Ana Rossi:') WHERE user_id = $1`, [PRIYA]);
 await q(`SELECT bw_account_deletion_notifications($1)`, [ANA]);
-ok(!/Ana/.test(await said(PRIYA)) && (await said(PRIYA)).endsWith(': Marta plays the intro'), `nor who asked (${await said(PRIYA)})`);
+await q(`UPDATE profiles SET preferred_language = 'it' WHERE id = $1`, [PRIYA]);
+ok(!/Ana|Rossi/.test(await said(PRIYA)) && (await said(PRIYA)).endsWith(': Marta plays the intro'), `nor who asked (${await said(PRIYA)})`);
 ok(!/Ana/.test(await said(JOE)) && /vorerst nicht/.test(await said(JOE)), `"Not now" stays "Not now" (${await said(JOE)})`);
 
 // ── 8b ────────────────────────────────────────────────

@@ -189,23 +189,24 @@ BEGIN
 END;
 $$;
 
-/** Somebody's account goes: their name out of the asks that were sent, as who asked (the words stay, from a former member) and as whose idea it was. */
+/**
+ * Somebody's account goes: their name out of the asks that were sent, as who asked and as whose idea it was. Each notice
+ * is written again as the ask writes it (370): the name in it can be an older one, or in the reader's language of then.
+ */
 CREATE OR REPLACE FUNCTION public.bw_practice_name_gone(p_uid uuid)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
-DECLARE
-  v_who text := nullif(public.bw_display_name(p_uid), '');
 BEGIN
   UPDATE notifications n
-     SET body = replace(n.body, public.bw_practice_idea(r.idea_by, n.user_id, public.bw_user_lang(n.user_id)),
-                                public.bw_practice_idea(array_remove(r.idea_by, p_uid), n.user_id, public.bw_user_lang(n.user_id)))
-    FROM rehearsal_notes r
-   WHERE p_uid = ANY (r.idea_by) AND n.type = 'song_updated' AND n.data ->> 'note_id' = r.id::text AND n.user_id IS DISTINCT FROM p_uid;
-  UPDATE notifications n
-     SET body = public.bw_former_member_label(public.bw_user_lang(n.user_id)) || substr(n.body, length(v_who) + 1)
-    FROM rehearsal_notes r
-   WHERE v_who IS NOT NULL AND r.created_by = p_uid AND r.event_id IS NULL AND n.type = 'song_updated' AND n.data ->> 'note_id' = r.id::text
-     AND n.user_id IS DISTINCT FROM p_uid AND left(n.body, length(v_who)) = v_who;
+     SET body = left(CASE WHEN x.words IS NULL THEN public.bw_practice_text('asks', x.lang, jsonb_build_object('who', x.who))
+                          ELSE x.who || ': ' || x.words END || public.bw_practice_idea(array_remove(x.idea_by, p_uid), x.user_id, x.lang), 400)
+    FROM (SELECT o.id, o.user_id, r.idea_by, l.lang, nullif(btrim(coalesce(r.body, '')), '') AS words,
+                 coalesce(CASE WHEN r.created_by IS DISTINCT FROM p_uid THEN nullif(public.bw_display_name(r.created_by), '') END, public.bw_former_member_label(l.lang)) AS who
+            FROM rehearsal_notes r
+            JOIN notifications o ON o.type = 'song_updated' AND o.data ->> 'note_id' = r.id::text
+           CROSS JOIN LATERAL (SELECT public.bw_user_lang(o.user_id) AS lang) l
+           WHERE r.event_id IS NULL AND NOT r.only_me AND (r.created_by = p_uid OR p_uid = ANY (r.idea_by)) AND o.user_id IS DISTINCT FROM p_uid) x
+   WHERE n.id = x.id;
   UPDATE rehearsal_notes r SET idea_by = nullif(array_remove(r.idea_by, p_uid), '{}') WHERE p_uid = ANY (r.idea_by);
 END;
 $$;

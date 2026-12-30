@@ -25,6 +25,7 @@ const NEAR = 30;
 /** Ticks without the style, counted: one more in the same file is looked at again. */
 const EXCEPTIONS: Record<string, { ticks: number; why: string }> = {
   'ui/DotCheckbox.tsx': { ticks: 4, why: 'the box itself' },
+  'songs/AskToPractise.tsx': { ticks: 1, why: 'the box itself (TickBox): its rows use the style' },
   'quotes/BandPricingModal.tsx': { ticks: 1, why: 'the round box itself (CheckDot)' },
   'event/GigPackingList.tsx': { ticks: 2, why: 'packing: what is left stays strong, what is packed is lighter' },
   'tasks/TodoEditor.tsx': { ticks: 2, why: 'to-dos: open ones stay strong' },
