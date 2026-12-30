@@ -10656,9 +10656,6 @@ const dict: Dictionary = {
   "Open again": "Reabrir",
   "Other answers": "Otras respuestas",
   "Leave a review": "Deja una reseña",
-  "App Store or Google Play": "App Store o Google Play",
-  "On the App Store": "En el App Store",
-  "On Google Play": "En Google Play",
   "rate, rating, stars, feedback": "reseña, valoración, estrellas, puntuación, opinión",
 };
 

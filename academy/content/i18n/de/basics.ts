@@ -1071,7 +1071,7 @@ const basics: AreaText = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Hilfe & Support** (unter **Band**) enthält **BandWith Academy** (diese Anleitungen, in deiner Sprache), **Tour noch einmal zeigen** und **Kontakt & FAQ**: die Hilfeseite mit Anmelden, einer Band beitreten, BandWith offline nutzen, deinen Daten und wie du uns schreibst. Sie ist in der App enthalten und öffnet sich deshalb auch offline." },
-        { type: "p", text: "**Bewertung schreiben**, darunter auf der Seite **Band**, öffnet die Seite deines Stores, um eine zu schreiben; am Computer wählst du **App Store** oder **Google Play**." },
+        { type: "p", text: "**Bewertung schreiben**, darunter auf der Seite **Band**, öffnet die Seite deines Stores, um eine zu schreiben (am Computer wählst du den Store)." },
         { type: "p", text: "Das **?** oben auf Start, Chat und Kalender öffnet die Anleitung zu diesem Bildschirm." },
         { type: "p", text: "**Nutzungsbedingungen** und **Datenschutzerklärung** findest du unter **Datenschutz & Konto**; sie sind auch im Registrierungsformular verlinkt." },
         { type: "p", text: "**Info** zeigt das BandWith-Logo und die Version (**Version** mit der Nummer dahinter). Die Seite Band zeigt sie auch ganz unten. Gib diese Nummer an, wenn du ein Problem meldest." },

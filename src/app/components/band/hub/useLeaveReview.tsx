@@ -20,7 +20,8 @@ export function useLeaveReview(): { line: string; open: () => void; sheet: React
     void openExternal(page.url);
   };
   return {
-    line: pages.length > 1 ? t('App Store or Google Play') : pages[0].store === 'ios' ? t('On the App Store') : t('On Google Play'),
+    // The stores' names alone: the iPhone app never shows Google's (guideline 2.3.10).
+    line: pages.map((p) => NAME[p.store]).join(' · '),
     open: () => (pages.length > 1 ? setChoosing(true) : go(pages[0])),
     sheet: pages.length > 1 && (
       <BwSheet open={choosing} onClose={() => setChoosing(false)} tone="light" title={t('Leave a review')}>

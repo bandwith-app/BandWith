@@ -99,14 +99,16 @@ const row = () => screen.getByRole('button', { name: /Leave a review/ });
 
 describe('Leave a review', () => {
   it.each([
-    ['the iPhone app', 'ios', IPHONE, 'On the App Store', IOS],
-    ['the Android app', 'android', ANDROID, 'On Google Play', PLAY],
-    ['an iPhone browser', 'web', IPHONE, 'On the App Store', IOS],
-    ['an Android browser', 'web', ANDROID, 'On Google Play', PLAY],
+    ['the iPhone app', 'ios', IPHONE, 'App Store', IOS],
+    ['the Android app', 'android', ANDROID, 'Google Play', PLAY],
+    ['an iPhone browser', 'web', IPHONE, 'App Store', IOS],
+    ['an Android browser', 'web', ANDROID, 'Google Play', PLAY],
   ])('%s: the row opens that store', (_w, platform, ua, line, url) => {
     as(platform, ua);
     renderHub();
     expect(row().textContent).toContain(line);
+    // The other platform is not named (the iPhone app especially: guideline 2.3.10).
+    expect(row().textContent).not.toContain(line === 'App Store' ? 'Google Play' : 'App Store');
     fireEvent.click(row());
     expect(dev.open).toHaveBeenCalledWith(url);
   });
@@ -114,7 +116,7 @@ describe('Leave a review', () => {
   it('a computer: the row offers both stores, and nothing opens until one is picked', () => {
     as('web', COMPUTER);
     renderHub();
-    expect(row().textContent).toContain('App Store or Google Play');
+    expect(row().textContent).toContain('App Store · Google Play');
     fireEvent.click(row());
     expect(dev.open).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Google Play' }));
