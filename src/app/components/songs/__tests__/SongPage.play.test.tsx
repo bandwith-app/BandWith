@@ -333,10 +333,14 @@ describe('the click on the right over a track with its own drums', () => {
     expect(state()).toBe('counting');
     const laid = () => vi.mocked(countRight).mock.calls[vi.mocked(countRight).mock.calls.length - 1][0];
     // The file is only ready: should it not start, the later beats are ours.
-    expect(laid().length).toBeGreaterThan(1);
+    const ours = () => laid().filter((b) => !b.hushed && b.inMs >= 0);
+    expect(ours().length).toBeGreaterThan(1);
     await act(async () => void (await vi.advanceTimersByTimeAsync(2800)));
     expect(audio.get().status).toBe('playing');
-    expect(laid()).toEqual([]);
+    expect(ours()).toEqual([]);
+    // Laid over the one before, which may still have a beat too close to say again.
+    const calls = vi.mocked(countRight).mock;
+    expect(calls.calls[calls.calls.length - 1][2]).toBe(calls.results[calls.results.length - 2].value);
   });
 });
 
