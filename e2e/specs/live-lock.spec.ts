@@ -206,7 +206,7 @@ test.describe('the lock in Live', () => {
     await expect(app.page.locator('[data-bw-live-root]')).toHaveCount(0);
   });
 
-  test('@smoke a browser or a computer has no lock and no invite', async ({ app }) => {
+  test('@smoke @desktop a browser or a computer has no lock and no invite', async ({ app }) => {
     test.slow();
     await openLive(app);
     await app.page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')));
