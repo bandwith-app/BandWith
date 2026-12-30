@@ -48,10 +48,13 @@ export interface HubRowProps {
 
 export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, open, ariaLabel, testId, onClick }) => {
   const row = useRef<HTMLButtonElement>(null);
-  // Lit by what was just opened (not on arriving with it lit: the list is then put back where it was left).
+  // Seen whole when a tap on it opened its page, and only then: what opens by itself (the profile beside the Band
+  // list) or is lit again when a page in front closes leaves the list where it is.
   const was = useRef(!!open);
+  const tapped = useRef(false);
   useLayoutEffect(() => {
-    if (open && !was.current && row.current) revealRow(row.current);
+    if (open && !was.current && tapped.current && row.current) revealRow(row.current);
+    if (open) tapped.current = false;
     was.current = !!open;
   }, [open]);
   const inside = (
@@ -87,7 +90,10 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         <button
           ref={row}
           type="button"
-          onClick={onClick}
+          onClick={() => {
+            tapped.current = true;
+            onClick();
+          }}
           aria-label={ariaLabel}
           data-testid={testId}
           data-hub-row
