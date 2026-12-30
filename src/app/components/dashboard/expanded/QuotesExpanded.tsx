@@ -1,3 +1,4 @@
+import { useLeftOpen } from '@/app/nav/leftOpen';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
 import { SaidBeside } from '@/app/components/bw/saidBeside';
@@ -434,6 +435,14 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
   // The quote opened from Home, until it is closed or another one is picked.
   const fromHome = useRef<string | null>(null);
+  // Back from a page that took this one's place (its contract): the quote that was open, not the list.
+  useLeftOpen('card', 'quote', selectedQuote ? `${fromHome.current === selectedQuote.id ? 'home' : 'list'}:${selectedQuote.id}` : null, (was) => {
+    const [from, id] = was.split(':');
+    const q = quotes.find((x) => x.id === id);
+    if (!q) return;
+    if (from === 'home') fromHome.current = id;
+    setSelectedQuote(q);
+  }, { scope: bandId, ready: !loading });
   const editorFromHome = useRef<string | null>(null);
   const checkMissing = useCallback(
     async (id: string, over?: number, home?: boolean) => {
@@ -1172,8 +1181,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       data.lineupError || data.inviteError ? 'error' : 'success',
     );
     onQuotesChanged?.();
-    setSelectedQuote(null);
-    // Come from Home: the gig opens over Home, and closes back to it.
+    // Come from Home: the gig opens over Home, and closes back to it. Else the quote stays beneath the gig.
     backHome(quote.id);
     onOpenEvent?.(data.eventId);
   };
@@ -1689,7 +1697,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                     notify(t('Could not find the gig. Refresh and try again.'), 'error');
                     return;
                   }
-                  setSelectedQuote(null);
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
@@ -1760,7 +1767,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onConfirm={() => void deleteConfirmed()}
             onOpenGig={onOpenEvent ? (eventId) => {
               setConfirmDelete(null);
-              setSelectedQuote(null);
               onOpenEvent(eventId);
             } : undefined}
           />
