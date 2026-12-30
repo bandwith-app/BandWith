@@ -4,6 +4,7 @@ import { onStageChange, onStageNow } from '@/lib/onStage';
 import { takeArrived } from '@/lib/quietLive';
 import { t } from '@/lib/i18n';
 import { onSheetsUp } from '@/lib/sheetsUp';
+import { noteTrouble } from '@/lib/reviewMemory';
 
 /** How long a toast with an action (Undo) stays. */
 export const ACTION_TOAST_MS = 8000;
@@ -81,6 +82,8 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     if (aside.current && (typeof next === 'function' ? next(aside.current) !== aside.current : !!next)) aside.current = null;
     // Set anew: its whole time again, and said again.
     if (next && typeof next !== 'function') resumed.current.delete(next);
+    // Something failed today: the store's review card is not asked for (lib/reviewAsk).
+    if (next && typeof next !== 'function' && next.type === 'error') noteTrouble();
     if (!onStageNow()) return setNow(next);
     // Closed or replaced by its id while it waits (an undo taken elsewhere).
     if (typeof next === 'function') waiting.current = waiting.current.filter((w) => next(w) === w);

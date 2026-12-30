@@ -5,6 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { SaveState } from '@/lib/saveAction';
 import { withoutRetryWords } from '@/lib/userError';
+import { noteTrouble } from '@/lib/reviewMemory';
 
 /**
  * What "Ask an admin" does inside a screen that lists the admins itself
@@ -38,6 +39,7 @@ export const ActionError: React.FC<{
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     box.current?.scrollIntoView?.({ block: 'nearest' });
+    noteTrouble(); // no review card today (lib/reviewAsk)
   }, [message]);
   // Hub review of 316: a permission refusal never helps on Try again; the way
   // forward is an admin, so it opens the band's members (admins listed there).

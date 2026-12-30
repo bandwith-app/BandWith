@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useWordFit } from '@/app/components/bw/useWordFit';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
+import { noteTrouble } from '@/lib/reviewMemory';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Form building blocks from the Figma design system (Button, Input, Top Bar,
@@ -250,7 +251,7 @@ export const OrDivider: React.FC<{ label?: string; className?: string }> = ({ la
 
 /** Inline error banner for form-level errors (wrong password, network…). */
 export const FormError: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div role="alert" className={cn('flex items-start gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}>
+  <div ref={(el) => { if (el) noteTrouble(); }} role="alert" className={cn('flex items-start gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}>
     <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
     <p className="text-[14px] leading-[1.4] font-medium">{children}</p>
   </div>

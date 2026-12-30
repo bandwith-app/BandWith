@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { noteOwnCard } from '@/lib/autoOpen';
 import { createPortal } from 'react-dom';
 import { BrandMark, BwSheet, PillButton } from '@/app/components/bw';
 import { useMinVersion, type Platform } from '@/lib/minVersion';
@@ -158,6 +159,10 @@ const SoftUpdate: React.FC<{ status: string; platform: Platform; storeUrl: strin
   }, [offered]);
 
   const open = offered && !later && !live;
+  // One card of ours a visit: with this one up, the store's review card waits for another day.
+  useEffect(() => {
+    if (open) noteOwnCard();
+  }, [open]);
   if (!open || !latest) return null;
 
   const dismiss = () => {
