@@ -366,6 +366,8 @@ interface EventDetailProps {
   memberFee?: number;
   /** Opened with "Go live": start in Stage mode. */
   startInStage?: boolean;
+  /** The person left Live. */
+  onLiveClosed?: () => void;
   /** Opened from Home's "Review payouts": start on the Fee & payouts sheet. */
   startOnFee?: boolean;
   /** Opened from the live_pack_ready push: show the offline consent sheet. */
@@ -584,6 +586,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onToast,
   memberFee,
   startInStage,
+  onLiveClosed,
   startOnFee,
   subNews,
   startOnLivePack,
@@ -881,6 +884,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setLeaveAction(() => proceed);
   });
   const onClose = () => guardUnsaved(onCloseProp);
+  const closeLive = () => {
+    setIsStageOpen(false);
+    onLiveClosed?.();
+  };
   // Live plays the saved setlist: with changes waiting it asks, from every door (E3).
   const [liveAsks, setLiveAsks] = useState(false);
   const openLive = () => {
@@ -6050,7 +6057,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       <AnimatePresence>
         {isStageOpen && (
-          <LiveBoundary key="live" runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
+          <LiveBoundary key="live" runs={liveRuns} onLeave={closeLive}>
           <StageMode
             kind={stageKind ?? 'gig'}
             title={event.title}
@@ -6087,7 +6094,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onSummaryOpenChange={setStageSummaryUp}
             summaryRequest={stageSummaryAsk}
             exitRef={stageExitRef}
-            onClose={() => setIsStageOpen(false)}
+            onClose={closeLive}
           />
           </LiveBoundary>
         )}
@@ -6099,7 +6106,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* The wedge and its sheet are Live: usable while BandWith is locked. */}
       <LiveLayerContext.Provider value={true}>
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
-        <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
+        <LiveBoundary runs={liveRuns} onLeave={closeLive}>
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -6135,7 +6142,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             removed: stageLive.removed,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
-          onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
+          onClose={() => (stageExitRef.current ? stageExitRef.current() : closeLive())}
           exitLabel={isRehearsalLive ? t('Exit rehearsal') : undefined}
           session={isRehearsalLive ? rehearsalSession : undefined}
           onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
