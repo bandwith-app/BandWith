@@ -16,14 +16,16 @@ const readCss = async (file: string) => {
 describe('a page with a list and what is open beside it', () => {
   const hubs = using(/<HubLayout\b/);
   it('is a HubLayout', () => {
-    expect(hubs).toEqual(['BandMembersView', 'ContractsView', 'InventoryView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`));
+    const views = ['BandMembersView', 'BandTodosView', 'ContractsView', 'InventoryView', 'RidersView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`);
+    expect(hubs).toEqual(['/src/app/components/deputy/DeputyGigsBeside.tsx', ...views]);
   });
   it.each(hubs)('%s: something is open by itself, the list may still be loading, and the open row is marked', (f) => {
     expect(code[f]).toMatch(/useRestingId\(/);
     expect(code[f]).toMatch(/useRestingTouch\(/);
     expect(code[f]).toMatch(/\bwaiting=\{/);
-    expect(code[f]).toMatch(/\bdata-hub-row\b/);
-    expect(code[f]).toMatch(/bw-row-open|\bselected=\{/);
+    // HubRow marks itself (data-hub-row) and lights what is `open`; DeputyGigRows are HubRows.
+    expect(code[f]).toMatch(/\bdata-hub-row\b|<HubRow\b|<DeputyGigRows\b/);
+    expect(code[f]).toMatch(/bw-row-open|\bselected=\{|<HubRow\b|<DeputyGigRows\b[^]*?\blit=\{/);
   });
 });
 
@@ -31,12 +33,15 @@ describe('a page with a list and what is open beside it', () => {
 const OPEN_BESIDE = [
   'components/band/DeputiesSection',
   'components/band/MemberDetail',
+  'components/deputy/DeputyGigsList',
   'components/gear/KitDetail',
   'components/gear/NextGigGear',
   'components/songs/SongPage',
   'components/songs/reading/SongReading',
+  'views/BandTodosView',
   'views/ContractsView',
   'views/InventoryView',
+  'views/RidersView',
   'views/SetlistManagerView',
 ].map((f) => `/src/app/${f}.tsx`);
 it('a song, a setlist, a person, gear and a contract open under the same head', () => {
