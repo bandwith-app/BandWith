@@ -21,6 +21,17 @@ globalThis.ResizeObserver = class {
 
 const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | null }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
+// HubLayout reads the window itself: the same wide one.
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return {
+    ...real,
+    useRailLayout: () => {
+      const layout = real.useRailLayout();
+      return shell.now === 'rail' ? { ...layout, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : layout;
+    },
+  };
+});
 
 import { ContractsView } from '../ContractsView';
 import { handleBackFromStack } from '@/lib/backStack';

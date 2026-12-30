@@ -17,6 +17,17 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => now.shell }));
+// HubLayout reads the window itself: the same wide one.
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return {
+    ...real,
+    useRailLayout: () => {
+      const layout = real.useRailLayout();
+      return now.shell === 'rail' ? { ...layout, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : layout;
+    },
+  };
+});
 const places = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock('@/app/components/mysongs/RepertoirePlaces', async (o) => {
   const real = await o<typeof import('@/app/components/mysongs/RepertoirePlaces')>();

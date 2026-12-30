@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { StartColumn } from '@/app/components/bw/StartPage';
 import { quoteStands } from '@/lib/possibleGig';
 import { paidInFull, type PaidGig } from '@/lib/paidAmount';
 import { motion, AnimatePresence } from 'motion/react';
@@ -2216,6 +2217,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
+                  <StartColumn testId="search-start" title={t('Find an event')} line={t('Your result opens here.')} />
                   <NoMatch
                     read={!unread}
                     when={!!q && results.length === 0}

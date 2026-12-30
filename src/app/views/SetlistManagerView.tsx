@@ -373,8 +373,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [searchQuery, setSearchQuery] = useState('');
   // Part U · U1.5 (b): the tablet hub shell (rail / top) and its status filter.
   const hubShell = useHubShell();
+  const twoUp = hubShell === 'rail' || hubShell === 'book';
   /** Two columns: a song or a setlist is always beside the list (restingPane.ts). */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   const inFront = useHubInFront();
   const waits = useHubWaits('repertoire');
   /** The setlist that opened by itself there, until it is touched. */
@@ -2648,7 +2649,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             />
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !query && !noMatch ? (
-                <EmptyState
+                twoUp ? null : <EmptyState
                   title={t('Songs of your own')}
                   data-testid="my-songs-empty"
                   actions={places.bands.length > 0 ? [{ label: t('Bring from a band'), onClick: () => setBringOpen(true) }] : undefined}
@@ -2656,7 +2657,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}
                 </EmptyState>
               ) : filteredSongs.length === 0 ? (
-                query || noMatch ? null : (
+                query || noMatch || twoUp ? null : (
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).
@@ -2684,7 +2685,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </>
               )
             ) : filteredSetlists.length === 0 ? (
-              noMatch ? null : <EmptyState title={t('No setlists yet')}>{t('Organize your repertoire into performance sets, weddings or gig playlists.')}</EmptyState>
+              noMatch || twoUp ? null : <EmptyState title={t('No setlists yet')}>{t('Organize your repertoire into performance sets, weddings or gig playlists.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-4" aria-label={t('All setlists ({count})', { count: filteredSetlists.length })}>
                 {filteredSetlists.map((setlist, i) => (
@@ -2717,7 +2718,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       )}
                     >
                       {/* Beside a page the column is narrow: the room goes to the names. */}
-                      {hubShell !== 'rail' && (
+                      {!beside && (
                         <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-current/15' : 'bg-foreground/[0.08]')}>
                           <ListMusic className="w-5 h-5" />
                         </span>
@@ -3614,6 +3615,30 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {beside ? suggestionsRow : !showFilters && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
       </>
     );
+    /** Two columns with nothing to open: the empty list's words and ways stand on the right (bw/StartPage.tsx). */
+    const start = listNotRead
+      ? { line: t('Could not load your songs and setlists') }
+      : viewMode === 'setlists'
+        ? shownSetlists.length ? { line: t('Pick a setlist to edit it here.') } : { title: t('No setlists yet'), line: t('Organize your repertoire into performance sets, weddings or gig playlists.') }
+        : shownSongs.length
+          ? { line: t('Tap a song to play it, open its lyrics or edit it.') }
+          : mine
+            ? {
+                testId: 'my-songs-empty',
+                title: t('Songs of your own'),
+                line: t('Only you see them, and they follow you in every band. When one is ready, suggest it.'),
+                rows: places?.bands.length ? [{ icon: <Music2 />, title: t('Bring from a band'), onClick: () => setBringOpen(true) }] : [],
+              }
+            : {
+                title: t('No songs in library'),
+                line: t('Add your first song or import your song list.'),
+                rows: isAdmin
+                  ? [
+                      { icon: <FileText />, title: t('Paste a list'), onClick: () => setPasteOpen(true) },
+                      { icon: <Upload />, title: t('Import list (CSV/TXT)'), onClick: () => importInputRef.current?.click() },
+                    ]
+                  : [],
+              };
     return (
       <>
         <HubLayout
@@ -3650,10 +3675,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // Two columns: the suggestions are the detail too (12-20 case 2). Elsewhere they cover the hub on their
           // own (z-74) and must not get the hub's scrim over them.
           // A song opened in its setlist (from a gig), or still being read, is beside the list too.
-          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || !!setPage || !!waitingFor || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
+          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || !!setPage || !!waitingFor || (viewMode === 'songs' && !!openSong) || (beside && !!suggestionsScreen)}
           onCloseDetail={(goingOn) => {
             if (addOnPage && showAddSong) runGuarded(() => setShowAddSong(false));
-            else if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
+            else if (beside && suggestionsScreen) closeSongSuggestions();
             // Closing it goes back to where it was asked for (a gig, Home): not when another row or tab was tapped,
             // which takes its place by itself (leaveSetPage).
             else if (setPage || waitingFor) {
@@ -3662,7 +3687,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}
-          emptyDetail={viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.')}
+          start={start}
         >
           <div className="bw-rep-list flex flex-col gap-4 pt-2 pb-6">{repBody}</div>
         </HubLayout>

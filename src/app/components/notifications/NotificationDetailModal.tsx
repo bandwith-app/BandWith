@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { EmptyPane } from '@/app/components/bw/EmptyPane';
+import { StartPage, useSideBySide } from '@/app/components/bw/StartPage';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -461,6 +461,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { twoPane, wide } = useRailLayout();
   const laptop = useLaptopPose();
   const split = twoPane && !notification;
+  const side = useSideBySide() && !notification;
   // Behind a page opened from it: one pane shows that page only (18).
   const shown = isOpen && !(behind && !split);
   // The list has no menu and no bar under it: a message ("4 cleared. Undo") sits at its foot.
@@ -868,6 +869,38 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       </div>
     );
   }
+  /**
+   * The right half while nothing is picked: the first one that waits for me, else the newest, with what it says and the
+   * one button that opens it. Only shown: nothing is read or answered, and it is no step of Back.
+   */
+  function renderStart() {
+    if (loadFailed && allNotifications.length === 0) return <StartPage column title={t('Your inbox')} line={t('Couldn’t load your notifications')} />;
+    const waits = rows.find((r) => needsAnswer(r.row));
+    const first = waits ?? rows[0];
+    if (!first) {
+      return retrying
+        ? <StartPage column title={t('Your inbox')} />
+        : <StartPage column title={t('No notifications yet')} line={t("We'll ping you for invites, polls and payments.")} />;
+    }
+    const { meta, title, typeLine, facts, was, also, body } = wordsOf(first.row, first.state);
+    const Icon = meta.icon;
+    const facts2 = [facts, was, also].filter((x): x is string => !!x);
+    return (
+      <StartPage
+        column
+        head={<span className="bw-label-sm text-muted-foreground">{waits ? t('Your turn') : typeLine}</span>}
+        title={title}
+        line={body}
+        rows={facts2.map((x) => ({ icon: <Icon />, title: x }))}
+        action={gone(first.row)?.own ? undefined : (
+          // A row that waits has the lime answer in the list: one lime at a time.
+          <PillButton size="main" variant={waits ? 'outline' : 'primary'} onClick={() => openRow(first.row, first.state)}>
+            {t('Open', { context: 'action' })}
+          </PillButton>
+        )}
+      />
+    );
+  }
   const section = (title: string, list: typeof rows, action?: React.ReactNode) =>
     list.length > 0 && (
       <div role="group" className="flex flex-col gap-2" aria-label={title}>
@@ -907,7 +940,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
         <SkeletonRows lead="circle" count={5} />
       ) : displayedRows.length === 0 ? (
-        <EmptyState title={allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}>
+        side && allNotifications.length === 0 ? null : <EmptyState title={allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}>
           {filter === 'unread' ? t("No unread notifications. We'll ping you for invites, polls and payments.") : t("We'll ping you for invites, polls and payments.")}
         </EmptyState>
       ) : (
@@ -1445,11 +1478,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           </div>
         </motion.div>
         <AnimatePresence>
-      {!detailNotif && !behind && !wide && (
-        // The open Duo, nothing picked yet: what is picked opens here, the real page. On a tablet or a computer the
-        // list is one page until then (tablet.css): opening one by itself would mark it read.
-        <div key="notifications-none" data-bw-pane-empty="" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
-          <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
+      {!detailNotif && !behind && (!wide || side) && (
+        <div key="notifications-none" role="region" aria-label={t('Your inbox')} data-bw-pane-empty="" data-testid="inbox-start" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground overflow-y-auto">
+          {renderStart()}
         </div>
       )}
       {detailNotif && !behind && (

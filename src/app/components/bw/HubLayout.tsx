@@ -12,7 +12,7 @@ import { useHubInFront, useHubWaits } from '@/lib/restingPane';
 import { useNavOptional } from '@/app/nav/useNav';
 import { watchSize } from '@/lib/watchSize';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
-import { EmptyPane } from './EmptyPane';
+import { StartPage, type StartProps } from './StartPage';
 import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
@@ -26,7 +26,8 @@ import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader,
  *   in Back's row, the title, the tabs, the search, one row of filters. Title, tabs and filters go up with
  *   the list, the search stays; the totals are at the list's end, the one action at its foot. On the right the row that is open, and one is open from the
  *   start (restingPane.ts): never an empty half, never a third column, and nothing moves when another
- *   row is tapped. With nothing to open (an empty list) it is one page, with its next step.
+ *   row is tapped. With nothing to open (an empty list) the list keeps its column and the right one says what to
+ *   start (StartPage.tsx), with the page's one action.
  * - Tablet upright (`"top"`): the same column, as wide as the window; the detail slides over from the
  *   right with the hub dimmed behind it.
  * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds the header, search with the
@@ -85,7 +86,12 @@ export interface HubLayoutProps {
    * may hold unsaved changes passes false and closes it itself, guarded.
    */
   closeDetailOnTab?: boolean;
-  /** Duo book: the sentence on the page beside the list until something is open there. */
+  /**
+   * Two columns, nothing to open: what stands on the right. The title is the page's unless said, the action is
+   * `primary`, which is then there and not at the list's foot.
+   */
+  start?: Partial<StartProps> & { testId?: string };
+  /** The one sentence there, without `start`. */
   emptyDetail?: React.ReactNode;
   className?: string;
   'data-testid'?: string;
@@ -162,6 +168,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   waiting = false,
   onCloseDetail,
   closeDetailOnTab = true,
+  start,
   emptyDetail,
   className,
   'data-testid': testId,
@@ -175,7 +182,10 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   /** Upright: a gig or a chat opened since stands over the page and what it has open. */
   const covered = useHubWaits(hub);
   const scrolls = leftScroll(hub, `list ${tab ?? ''}`);
-  const two = rail && (detailOpen || waiting || inFront);
+  /** Two columns with nothing on the right: it says what to start. */
+  const nothing = (rail || book) && !detailOpen && !waiting && !inFront;
+  /** Two columns: the next step is on the page beside, so the list's own button is outlined. */
+  const two = (rail || book) && !nothing;
   const pickTab = (key: string) => {
     if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
     onTab?.(key);
@@ -227,6 +237,12 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     </div>
   );
 
+  const startPage = nothing && (
+    <div data-testid={start?.testId} data-start-slot className="flex-1 min-h-0 flex flex-col">
+      <StartPage column {...start} title={start?.title ?? title} line={start?.line ?? emptyDetail} action={primary?.('primary')} />
+    </div>
+  );
+
   if (book) {
     return (
       <>
@@ -245,11 +261,11 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           <div className="px-4 pt-2 flex flex-col gap-4">
             {heading}
             {lead}
-            {(searchField || primary) && (
+            {(searchField || (primary && !nothing)) && (
               // Search with the one primary beside it (a/19 a/23).
               <div data-hub-find className="flex items-center gap-3">
                 {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
-                {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary('primary')}</div>}
+                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary(two ? 'outline' : 'primary')}</div>}
               </div>
             )}
             {tabList}
@@ -262,8 +278,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         {/* The trailing page while nothing is open there. */}
         {!detailOpen &&
           createPortal(
-            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex">
-              <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>
+            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground overflow-y-auto overflow-x-hidden">
+              {waiting ? <div className="w-full px-4 pt-20"><SkeletonRows look="cards" /></div> : startPage}
             </div>,
             document.body,
           )}
@@ -305,7 +321,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           </div>
         )}
       </section>
-      {primary && (
+      {primary && !(rail && nothing) && (
         <div className="bw-sticky-cta shrink-0 sticky bottom-0 z-[19] px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {primary(two ? 'outline' : 'primary')}
         </div>
@@ -321,7 +337,6 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       transition={{ duration: 0.2 }}
       data-bw-hub-shell={mode}
       {...(rail ? {} : scrolls)}
-      data-bw-hub-alone={rail && !two ? '' : undefined}
       data-testid={testId}
       className={cn(
         'bw-hub-shell fixed inset-0 z-[70] bg-background text-foreground flex',
@@ -332,15 +347,14 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       {rail ? (
         <>
           <div ref={columnRef} {...scrolls} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
-          {two && (
-            <div className="bw-hub-detail-slot flex-1 min-w-0" aria-hidden>
-              {!detailOpen && !inFront && (
-                <div className="px-4 pt-20">
-                  <SkeletonRows look="cards" />
-                </div>
-              )}
-            </div>
-          )}
+          <div className="bw-hub-detail-slot flex-1 min-w-0 flex flex-col overflow-y-auto overflow-x-hidden" aria-hidden={nothing ? undefined : true}>
+            {startPage}
+            {waiting && !detailOpen && !inFront && (
+              <div className="px-4 pt-20">
+                <SkeletonRows look="cards" />
+              </div>
+            )}
+          </div>
         </>
       ) : (
         column

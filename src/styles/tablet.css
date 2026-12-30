@@ -178,12 +178,11 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 }
 
 /* Hubs (Inbox, Identity, members, library, analytics, expanded home cards…)
-   sit on the leading pane of the Duo book layout. On a tablet that column is
-   a third of the window, so a hub with nothing open beside it takes the whole
-   window, its content centred at a readable width. Once it opens a detail
-   (a profile editor, an event), it steps back to the list column and the
-   detail fills the rest: list + detail, the screen still fully covered. */
-[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail)) .bw-pane-hub {
+   sit on the leading pane of the Duo book layout. On a tablet a list keeps
+   that column, with what is open beside it or what to start (bw/StartPage.tsx).
+   Only a page that is one thing with no list (Money, a chart) takes the whole
+   window, its content centred at a readable width. */
+[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail, .bw-pane-start)) .bw-pane-hub {
   right: 0 !important;
   width: auto !important;
   max-width: none !important;
@@ -196,18 +195,18 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
    clips a fixed element to an overflow-scrolling ancestor, so a full-window
    hub there showed only its first column with the empty detail pane beside
    it. While such a hub has the window to itself, the scroller widens too. */
-[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail)) .bw-pane-main:has(.bw-pane-hub) {
+[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail, .bw-pane-start)) .bw-pane-main:has(.bw-pane-hub) {
   max-width: none !important;
 }
 
-/* Chat until one is opened: the list alone, as wide as To-dos. Nothing opens by itself there, since opening a
-   chat marks it as read; and never an empty half (owner, Dec 27). */
-[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail, .bw-pane-hub, .bw-hub-shell)) .bw-pane-main[data-bw-main-tab="Chat"] {
+/* A tablet held upright, on two columns: Chat until one is opened is the list alone, as wide as To-dos.
+   (On its side the list keeps its column and "Start a conversation" stands beside it, bw/StartPage.tsx.) */
+[data-bw-wide][data-bw-two-pane]:not([data-bw-nav-dock="left"]) body:not(:has(.bw-pane-detail, .bw-pane-hub, .bw-hub-shell)) .bw-pane-main[data-bw-main-tab="Chat"] {
   max-width: none !important;
   padding-left: calc(var(--bw-nav-left) + max(16px, calc((100% - var(--bw-nav-left) - 728px) / 2))) !important;
   padding-right: max(16px, calc((100% - var(--bw-nav-left) - 728px) / 2)) !important;
 }
-[data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail)):has(.bw-pane-main[data-bw-main-tab="Chat"])::after,
+[data-bw-wide][data-bw-two-pane]:not([data-bw-nav-dock="left"]) body:not(:has(.bw-pane-detail)):has(.bw-pane-main[data-bw-main-tab="Chat"])::after,
 [data-bw-wide] body:has(.bw-pane-main[data-bw-main-tab="Chat"]) .bw-pane-placeholder {
   display: none !important;
 }
@@ -256,11 +255,6 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
    detail slides over from the right, over the tab bar, with a scrim. */
 .bw-hub-column {
   width: calc(var(--bw-pane-leading-w) - var(--bw-nav-left));
-}
-/* Nothing to open beside it: one page, as wide as To-dos and Riders & stage. */
-.bw-hub-shell[data-bw-hub-alone] .bw-hub-column {
-  width: 100%;
-  padding-inline: max(0px, calc((100% - 760px) / 2));
 }
 /* What is shown by itself beside the list is under every page opened there (a suggestion, from its notice). */
 [data-bw-beside='resting'] {

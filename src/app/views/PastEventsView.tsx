@@ -21,7 +21,9 @@ import { isCancelledGig } from '@/lib/eventStatus';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { ChevronRight } from '@/app/components/icons';
+import { CheckCircle, ChevronRight, MapPin, Wallet } from '@/app/components/icons';
+import { StartColumn } from '@/app/components/bw/StartPage';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
@@ -45,6 +47,8 @@ interface PastEventsViewProps {
   /** The events could not be read and there is no kept copy. */
   loadFailed?: boolean;
   onRetry?: () => void;
+  /** Nothing is open over the list. */
+  resting?: boolean;
 }
 
 const parseFee = (price?: string) => {
@@ -73,6 +77,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   userPaidMap = {},
   loadFailed,
   onRetry,
+  resting = false,
 }) => {
   const t = useT();
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
@@ -221,6 +226,21 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const feeFor = (event: EventData) =>
     event.eventId && userFeeMap[event.eventId] != null ? userFeeMap[event.eventId] : parseFee(event.price);
 
+  const payLabel = (pay: NonNullable<ReturnType<typeof payStateOf>>) =>
+    pay.kind === 'client'
+      ? (pay.paid ? t('Client paid') : t('Client unpaid'))
+      : pay.sentOnly
+      ? t('Sent, not received yet')
+      : pay.closed
+      ? t('Closed by the admin')
+      : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }));
+
+  // Two columns, nothing opened yet: the latest one stands on the right (bw/StartPage.tsx).
+  const latest = groups[0]?.events[0];
+  const latestPay = latest && !isCancelledGig(latest.event) ? payStateOf(latest.event) : null;
+  const latestDate = latest && normalizeDateStr(latest.event.date);
+  const latestFee = latest && !latest.series && latest.event.status?.toUpperCase() !== 'REHEARSAL' ? feeFor(latest.event) : 0;
+
   return (
     <motion.div
       initial={{ x: '100%' }}
@@ -310,13 +330,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 const statusLabel = isCancelledGig(event)
                   ? t('CANCELED')
                   : pay
-                  ? pay.kind === 'client'
-                    ? (pay.paid ? t('Client paid') : t('Client unpaid'))
-                    : sentOnly
-                    ? t('Sent, not received yet')
-                    : pay.closed
-                    ? t('Closed by the admin')
-                    : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }))
+                  ? payLabel(pay)
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
                 const fee = isGig ? feeFor(event) : 0;
@@ -374,6 +388,28 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           </EmptyState>
         )}
       </div>
+      {resting && !unread && (
+        <StartColumn
+          testId="past-start"
+          {...(latest
+            ? {
+                title: latest.event.title,
+                head: latestDate ? <BigDate date={latestDate} size={96} plain /> : undefined,
+                line: t('Your latest past date.'),
+                rows: [
+                  ...(latest.event.location ? [{ icon: <MapPin />, title: latest.event.location }] : []),
+                  ...(latestFee > 0 ? [{ icon: <Wallet />, title: shortEuro(latestFee, latest.event.band_id ? latest.event.currency || bands.find((b) => b.id === latest.event.band_id)?.currency : null) }] : []),
+                  ...(latestPay ? [{ icon: <CheckCircle />, title: payLabel(latestPay) }] : []),
+                ],
+                action: (
+                  <PillButton size="main" onClick={() => (latest.series ? setNightsOf(latest.series) : onEventClick(latest.event))}>
+                    {t('Open', { context: 'action' })}
+                  </PillButton>
+                ),
+              }
+            : { title: t('No past events found'), line: t('No completed gigs or rehearsals recorded yet.') })}
+        />
+      )}
       <PastNightsSheet series={nightsOf} onClose={() => setNightsOf(null)} onOpen={(night) => { setNightsOf(null); onEventClick(night); }} />
     </motion.div>
   );

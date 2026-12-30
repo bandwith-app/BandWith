@@ -122,8 +122,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
   // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
   const hubShell = useHubShell();
+  /** Two columns: an empty list says so on the right (bw/StartPage.tsx), not in the list. */
+  const twoUp = hubShell === 'rail' || hubShell === 'book';
   /** Two columns: a gig's kit, an item or a kit is always beside the list (restingPane.ts). */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   const [tab, setTab] = useState<GearTab>('next');
   /** Picked by hand: it stays. Opened by itself, with no gig coming the list comes first. */
   const tabPicked = useRef(false);
@@ -304,14 +306,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const openSummary = openKit ? kitSummaries.get(openKit.id) : undefined;
   const kitItemIds = (kitId: string) => links.filter((l) => l.kit_id === kitId).sort((a, b) => a.position - b.position).map((l) => l.inventory_id).filter((id) => inventoryById.has(id));
 
-  // iPhone Duo open (Figma "Duo Next / Gear – kits"): kits on the left, the
-  // first kit's detail on the right.
-  useEffect(() => {
-    if (tab === 'kits' && twoPane && !wide && !openKitId && kits.length > 0 && !loadError) setOpenKitId(kits[0].id);
-  }, [tab, twoPane, wide, openKitId, kits, loadError]);
-  // Android Back and Escape close a kit first, then Inventory (not on the open
-  // Duo, where a kit is always shown beside the list).
-  useSystemBack(!!openKitId && !detailInFront && !beside && !(twoPane && !wide), () => setOpenKitId(null));
+  // Android Back and Escape close a kit first, then Inventory (not on two columns,
+  // where a kit is always shown beside the list).
+  useSystemBack(!!openKitId && !detailInFront && !beside, () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
 
   const openKitEditor = (kit: GearKit | 'new') => {
@@ -894,7 +891,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             ) : kitsError ? (
               <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
-              <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
+              twoUp ? null : <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-3">
                 {kits.map((kit) => {
@@ -954,7 +951,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : noMatch ? null : filteredItems.length === 0 ? (
-          <EmptyState title={t('What do you take to a gig?')}>
+          twoUp && items.length === 0 ? null : <EmptyState title={t('What do you take to a gig?')}>
             {canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
           </EmptyState>
         ) : (
@@ -1041,10 +1038,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             kit={openKit}
             summary={openSummary}
             canEdit={canEdit}
-            // Open Duo: a kit is always shown beside the list (the first one
-            // comes back at once), so its Back in the rail leaves Gear instead
-            // of doing nothing.
-            onBack={beside ? undefined : twoPane && !wide ? onBack : () => setOpenKitId(null)}
+            onBack={beside ? undefined : () => setOpenKitId(null)}
             onEdit={() => openKitEditor(openKit)}
             onUseForGig={() => {
               setUseError(null);
@@ -1174,6 +1168,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       {gearOverlays}
       {showNext && nextGig.keep(
         <NextGigGear
+          quiet={twoUp}
           bandId={bandId}
           canEdit={canEdit}
           gigs={gigs ?? []}
@@ -1263,7 +1258,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               setOpenKitId(null);
             })
           }
-          emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
+          start={
+            (showKits ? kitsError : loadError)
+              ? { line: showKits ? t('Couldn’t load your kits') : t('Couldn’t load your gear') }
+              : showKits
+                ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
+                : showNext
+                  ? { title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
+                  : items.length
+                    ? { line: t('Tap an item to edit it.') }
+                    : { title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
+          }
         >
           {gearBody}
         </HubLayout>
