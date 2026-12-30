@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bom saber",
         items: [
           "Os compassos, o compasso 1 e as mudanças de andamento pertencem àquele arquivo. Ponha outro arquivo na música e a linha **Fazer a letra acompanhar** pede para conferir o andamento de novo.",
-          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima.",
+          "A contagem usa o andamento do compasso 1. Se o playback já conta sozinho, o app diz em **Contagem**: **Usar essa contagem** não põe cliques por cima. Se antes do compasso 1 toca a bateria da própria gravação, ligue ali **Bateria antes do compasso 1**: a contagem mostra os números e o nosso clique fica mudo quando um celular toca o arquivo.",
           "Uma música sem mudanças de andamento toca em um só BPM.",
           "As mudanças de andamento não são usadas enquanto a banda toca sua própria ordem de seções (veja [[live-v2-arrangement]]).",
           "Com o Pro, o app também pode tocar o clique à parte, em um lado, no tempo do playback. O playback como ele é continua grátis.",

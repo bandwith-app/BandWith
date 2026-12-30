@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Da sapere",
         items: [
           "Le battute, la battuta 1 e i cambi di tempo appartengono a quel file. Metti un altro file sul brano e la riga **Fai seguire il testo** ti chiede di ricontrollare il tempo.",
-          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click.",
+          "Il conteggio usa il tempo della battuta 1. Se la base conta già da sola, l’app lo dice sotto **Conteggio**: **Usa quel conteggio** non ci mette sopra altri click. Se prima della battuta 1 si sente la batteria della registrazione, accendi lì **Batteria prima della battuta 1**: il conteggio mostra i numeri e il nostro click resta muto, quando un telefono suona il file.",
           "Un brano senza cambi di tempo suona a un solo BPM.",
           "I cambi di tempo non si usano mentre la band suona un proprio ordine delle sezioni (vedi [[live-v2-arrangement]]).",
           "Con Pro, l’app può anche suonare il click a parte, su un lato, a tempo con la base. La base così com’è resta gratuita.",

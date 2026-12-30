@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Gut zu wissen",
         items: [
           "Takte, Takt 1 und Tempowechsel gehören zu dieser Datei. Legst du eine andere an den Song, bittet die Zeile **Text mitlaufen lassen**, das Tempo erneut zu prüfen.",
-          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber.",
+          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber. Spielt vor Takt 1 das Schlagzeug der Aufnahme selbst, schalte dort **Schlagzeug vor Takt 1** ein: Das Einzählen zeigt die Zahlen, und unser Klick bleibt stumm, wenn ein Handy die Datei spielt.",
           "Ein Song ohne Tempowechsel läuft mit einem BPM.",
           "Die Tempowechsel gelten nicht, solange die Band ihre eigene Reihenfolge der Teile spielt (siehe [[live-v2-arrangement]]).",
           "Mit Pro kann die App den Klick auch getrennt spielen, auf einer Seite, im Takt mit dem Playback. Das Playback so, wie es ist, bleibt kostenlos.",

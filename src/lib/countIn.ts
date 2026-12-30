@@ -51,6 +51,8 @@ export interface CountInState {
   style: CountInStyle;
   /** First count, in the sender's clock (ms since epoch). */
   startAt: number;
+  /** The recording's own drums play over this count: the numbers as ever, our click silent. */
+  quiet?: true;
 }
 
 export interface CountEvent {
@@ -116,6 +118,7 @@ export function parseCountInState(payload: unknown): CountInState | null {
     style: p.style,
     startAt: p.startAt as number,
     ...(p.perTick === true ? { perTick: true } : {}),
+    ...(p.quiet === true ? { quiet: true as const } : {}),
   };
 }
 
@@ -163,6 +166,7 @@ const round = (v: number, per: number) => Math.round(v * per) / per;
  *
  *   q seq · o on (1/0) · b bpm · t time · g groups · n bars (2) · p pickup
  *   u 1 = counting up · a startAt (to 0.1 ms) · k 1 = the BPM counts every tick
+ *   m 1 = no click (the recording's drums are heard)
  *
  * Released apps (Android 1.0.14, TestFlight 202611222310) carry 'countin' in
  * the frame and do nothing with it, in either form.
@@ -181,6 +185,7 @@ export function countInBleWire(s: CountInState): Record<string, unknown> {
     ...(s.style === 'up' ? { u: 1 } : {}),
     a: round(s.startAt, 10),
     ...(s.perTick ? { k: 1 } : {}),
+    ...(s.quiet ? { m: 1 } : {}),
   };
 }
 
@@ -192,6 +197,7 @@ export function parseCountInBle(payload: unknown): CountInState | null {
   if (p.o !== 0 && p.o !== 1) return null;
   if (p.u !== undefined && p.u !== 1) return null;
   if (p.k !== undefined && p.k !== 1) return null;
+  if (p.m !== undefined && p.m !== 1) return null;
   return parseCountInState({
     seq: p.q,
     from: p.from,
@@ -205,6 +211,7 @@ export function parseCountInBle(payload: unknown): CountInState | null {
     style: p.u === 1 ? 'up' : 'down',
     startAt: p.a,
     perTick: p.k === 1,
+    quiet: p.m === 1,
   });
 }
 

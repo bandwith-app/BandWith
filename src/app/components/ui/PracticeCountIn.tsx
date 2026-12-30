@@ -35,7 +35,7 @@ export function useCountSound(state: CountInState | null, quiet = false) {
   const plan = React.useMemo(() => (state ? countInPlan(state) : null), [state]);
   // The count out loud (on by default in Practice), on this device's speaker or headphones.
   React.useEffect(() => {
-    if (!state?.on || !plan || !prefs.sound || quiet) return;
+    if (!state?.on || !plan || !prefs.sound || quiet || state.quiet) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
     const onContext = () => startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
     if (!startsLate()) return onContext();

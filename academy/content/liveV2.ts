@@ -449,7 +449,7 @@ export const liveV2Articles: Article[] = [
         title: "Good to know",
         items: [
           "The bars, bar 1 and the tempo changes belong to that file. Put another file on the song and the **Make the words follow** row asks you to check the tempo again.",
-          "The count-in uses the tempo of bar 1. If the backing track counts in by itself, the app says it under **Count-in**: **Use that count** adds no clicks over it.",
+          "The count-in uses the tempo of bar 1. If the backing track counts in by itself, the app says it under **Count-in**: **Use that count** adds no clicks over it. If the recording’s own drums play before bar 1, turn on **Drums before bar 1** there: the count shows its numbers and our click stays silent, whenever a phone plays the file.",
           "A song with no tempo changes plays at one BPM.",
           "The tempo changes are not used while the band plays its own order of sections (see [[live-v2-arrangement]]).",
           "With Pro, the app can also play the click apart, on one side, in time with the track. The track as it is stays free.",

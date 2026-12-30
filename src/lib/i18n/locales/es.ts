@@ -8912,6 +8912,8 @@ const dict: Dictionary = {
   "{status}: change the status": "{status}: cambiar el estado",
   "Only you see this song": "Solo tú ves este tema",
   "Light|beat": "Luz",
+  "Drums before bar 1": "Batería antes del compás 1",
+  "The count shows the numbers, with no click over them.": "La cuenta muestra los números, sin clic por encima.",
   "Next|song": "Siguiente",
   "Previous|song": "Anterior",
   "Play setlist": "Tocar la setlist",

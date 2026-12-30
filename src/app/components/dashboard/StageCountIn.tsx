@@ -18,6 +18,7 @@ import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { sayTicks, type Said } from '@/lib/track/countRight';
+import { drumsBeforeBar1 } from '@/lib/track/plan';
 import { followStartOutput } from '@/lib/trackLead';
 import { startsLate } from '@/lib/trackStart';
 import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib/audioOutput';
@@ -70,6 +71,8 @@ export interface CountInSong {
   tempoMap?: unknown;
   /** The order played (raw, resolved): the count-in runs at the first played section's tempo (case 68). */
   arrangement?: unknown;
+  /** songs.track_plan (raw): whether the file's own drums play before bar 1. */
+  trackPlan?: unknown;
 }
 
 const KEPT = 'bw.countin.by';
@@ -269,7 +272,10 @@ export function useCountInUi(opts: {
       };
       let plan = planPlay(args);
       // Sections in another order than the recording: the Regia plays no file, nothing to wait for.
-      if (regiaOn && song.id && song.firstDownbeatMs && regiaCueOf(plan.playhead, 0, [song as CueSong])) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
+      const filed = regiaOn && !!song.id && !!song.firstDownbeatMs && !!regiaCueOf(plan.playhead, 0, [song as CueSong]);
+      if (filed) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
+      // Some phone plays the file, and its own drums are heard before bar 1: ours would only fight them.
+      if (filed && plan.countIn.on && drumsBeforeBar1(song.trackPlan, song.audio, song)) plan = { ...plan, countIn: { ...plan.countIn, quiet: true } };
       countIn.set(plan.countIn);
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
@@ -372,7 +378,7 @@ const CountInOverlay: React.FC<{
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
   const output = useAudioOutput();
-  const audible = countInAudible(prefs, output);
+  const audible = countInAudible(prefs, output) && !state.quiet;
   const [phase, setPhase] = React.useState<'before' | 'count' | 'go' | 'done'>(() => countInAt(plan, state, wallNow(), offset).stage);
   const [beat, setBeat] = React.useState<CountBeat | null>(null);
   const [hiddenSeq, setHiddenSeq] = React.useState<number | null>(null);

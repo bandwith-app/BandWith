@@ -74,6 +74,8 @@ export function planFor(d: SongDraft, grid: FoundGrid | null, had: boolean, cloc
     skip: fits ? was!.skip : cut.skip,
     tapped: fits && !otherFile ? was!.tapped : undefined,
     partsTapped: fits && !otherFile ? was!.partsTapped : undefined,
+    // Said of the file it was: another one is asked about again.
+    drums: otherFile ? undefined : was!.drums,
     over: (fits && was!.over) || clock.timing?.over,
     ok: {
       grid: file ? (otherFile || stale ? had : !!was?.ok.grid) : !!Number(d.bpm),
@@ -187,6 +189,8 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
   /** Live counts in over a track too, unless the count is in it. My own songs are played with the track alone. */
   const counted = !draft.backingTrack || (liveV2 && !mine);
   const countHeard = draft.backingTrack && !inTrack ? (heardOf(file)?.countIn ?? 0) : 0;
+  /** Something plays before bar 1 over this count: only the person knows whether it is drums. */
+  const lead = draft.backingTrack && !inTrack && !!plan && plan.file === file && plan.ok.grid && plan.bar1 > 0;
   const use = (on: boolean) => setDraft((d) => ({ ...d, backingTrack: on }));
 
   return (
@@ -251,6 +255,15 @@ export const BackingTrackBox: React.FC<{ edit: SongEdit; clock: SongClock; liveV
             </span>
           )}
           {inTrack && <Small>{t('The app adds no clicks of its own.')}</Small>}
+          {lead && (
+            <label className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
+              <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                <span className="bw-body-lg">{t('Drums before bar 1')}</span>
+                <span className="bw-body-sm text-muted-foreground">{t('The count shows the numbers, with no click over them.')}</span>
+              </span>
+              <Toggle checked={!!plan.drums} onCheckedChange={(on) => setDraft((d) => ({ ...d, plan: d.plan && { ...d.plan, drums: on || undefined } }))} aria-label={t('Drums before bar 1')} />
+            </label>
+          )}
           {draft.pickupBeats > 0 && (
             <span className="flex flex-wrap items-center gap-3" data-pickup>
               <p className="bw-body-md flex-1 min-w-[16ch]">
