@@ -1,0 +1,165 @@
+/** The lock in Live: when it comes, what it stops, and that nothing but the device's unlock takes it off. */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+const device = { native: true, canCheck: true, result: 'ok' };
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => device.native, getPlatform: () => (device.native ? 'ios' : 'web') },
+  registerPlugin: () => ({ setShowWhenLocked: async () => {} }),
+}));
+vi.mock('@/lib/supabase', () => ({ isDemoMode: false }));
+vi.mock('@/lib/appLock', () => ({
+  getDeviceAuthInfo: async () => ({ canCheck: device.canCheck, method: 'faceId' }),
+  authenticateDevice: async () => device.result,
+}));
+
+const PLACE = { eventId: 'e1', bandId: 'b1', userId: 'u1' };
+const labels = { cancel: 'Cancel', title: 'Unlock' };
+
+const open = async () => {
+  const m = await import('../liveLock');
+  const close = m.enterLive(PLACE);
+  await vi.advanceTimersByTimeAsync(0);
+  return { m, close };
+};
+
+describe('lock in Live', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    localStorage.clear();
+    Object.assign(device, { native: true, canCheck: true, result: 'ok' });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('locks after a minute without a touch, not before', async () => {
+    const { m } = await open();
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(m.isLiveLocked()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(m.isLiveLocked()).toBe(true);
+  });
+
+  it('a touch starts the minute again; the first touch after a minute away finds it locked', async () => {
+    const { m } = await open();
+    await vi.advanceTimersByTimeAsync(50_000);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(m.isLiveLocked()).toBe(false);
+    vi.setSystemTime(Date.now() + 120_000); // the timers slept
+    m.liveTouched();
+    expect(m.isLiveLocked()).toBe(true);
+  });
+
+  it('putting the clock back does not keep it open', async () => {
+    const { m } = await open();
+    vi.setSystemTime(Date.now() - 3_600_000);
+    expect(m.lockGate()).toBe(true);
+  });
+
+  it('a device with nothing to ask is never locked', async () => {
+    device.canCheck = false;
+    const { m } = await open();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(m.isLiveLocked()).toBe(false);
+    expect(m.lockGate()).toBe(false);
+  });
+
+  it('a computer or a browser has no lock', async () => {
+    device.native = false;
+    const { m } = await open();
+    await vi.advanceTimersByTimeAsync(120_000);
+    m.lockNow();
+    expect(m.isLiveLocked()).toBe(false);
+  });
+
+  it('what is asked for waits for the unlock, and is dropped by Back to Live', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const go = vi.fn();
+    expect(m.lockGate(go)).toBe(true);
+    m.backToLive();
+    await m.unlockLive('r', labels);
+    expect(go).not.toHaveBeenCalled();
+    m.lockNow();
+    m.lockGate(go);
+    expect(go).not.toHaveBeenCalled();
+    await m.unlockLive('r', labels);
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(m.isLiveLocked()).toBe(false);
+  });
+
+  it.each(['cancelled', 'failed'])('a check that was %s unlocks nothing', async (result) => {
+    const { m } = await open();
+    m.lockNow();
+    device.result = result;
+    const go = vi.fn();
+    m.lockGate(go);
+    expect(await m.unlockLive('r', labels)).toBe(result);
+    expect(m.isLiveLocked()).toBe(true);
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('a code taken off the device meanwhile leaves nothing to ask', async () => {
+    const { m } = await open();
+    m.lockNow();
+    Object.assign(device, { result: 'failed', canCheck: false });
+    await m.unlockLive('r', labels);
+    expect(m.isLiveLocked()).toBe(false);
+  });
+
+  it('closing Live by itself does not take the lock off', async () => {
+    const { m, close } = await open();
+    m.lockNow();
+    close();
+    expect(m.isLiveLocked()).toBe(true);
+    expect(localStorage.getItem('bw-live-lock-v1')).toContain('"locked":true');
+  });
+
+  it('Live left open when the app closed comes back locked, however soon', async () => {
+    await open();
+    vi.resetModules();
+    const again = await import('../liveLock');
+    expect(again.isLiveLocked()).toBe(true);
+    expect(again.lockGate()).toBe(true);
+  });
+
+  it('Live closed by the person before the minute leaves nothing behind', async () => {
+    const { m, close } = await open();
+    close();
+    expect(m.isLiveLocked()).toBe(false);
+    expect(localStorage.getItem('bw-live-lock-v1')).toBeNull();
+  });
+
+  it('opening Live again while locked does not unlock it', async () => {
+    const { m } = await open();
+    m.lockNow();
+    m.enterLive(PLACE);
+    expect(m.isLiveLocked()).toBe(true);
+  });
+
+  it('Back is the lock’s before any chain of the app', async () => {
+    const stack = await import('../backStack');
+    const app = vi.fn(() => true);
+    stack.setAppBack(app);
+    const off = stack.setLockBack(() => true);
+    expect(stack.runBack('native')).toBe(true);
+    expect(stack.runLockBack()).toBe(true);
+    expect(app).not.toHaveBeenCalled();
+    off();
+    stack.runBack('native');
+    expect(app).toHaveBeenCalledTimes(1);
+  });
+
+  it('no link and no file leaves the app', async () => {
+    const { m } = await open();
+    m.lockNow();
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const { openLinkInApp } = await import('../openLink');
+    await openLinkInApp('https://example.com/');
+    const { openSongResource } = await import('../services/songFiles');
+    await openSongResource({ name: 'a', url: 'https://example.com/a.pdf' } as never);
+    expect(opened).not.toHaveBeenCalled();
+    expect(m.isLiveLocked()).toBe(true);
+    opened.mockRestore();
+  });
+});

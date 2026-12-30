@@ -2922,6 +2922,7 @@ const LiveStatus: React.FC<{ on: boolean; label: string; room: string; accentCol
     <span data-room={room} className="grid min-w-0 after:content-[attr(data-room)] after:invisible after:h-0 after:overflow-hidden">
       <span className="truncate">{label}</span>
     </span>
+    <LockSign />
   </span>
 );
 
