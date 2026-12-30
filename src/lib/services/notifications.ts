@@ -841,6 +841,9 @@ const EVENT_TYPE_CONFIG: Record<string, EventTypeConfig> = {
   corporate: { label: 'Corporate Event', requiresRsvp: true },
   private: { label: 'Private Event', requiresRsvp: true },
   festival: { label: 'Festival', requiresRsvp: true },
+  // A club or pub night is a gig, as 369 says it in the other languages.
+  club: { label: 'Gig', requiresRsvp: true },
+  pub: { label: 'Gig', requiresRsvp: true },
   other: { label: 'Event', requiresRsvp: true },
 };
 
