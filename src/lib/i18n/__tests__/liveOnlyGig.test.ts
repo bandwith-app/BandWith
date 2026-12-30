@@ -39,6 +39,8 @@ const GIG = [
   'Live stopped on this screen',
   'In Live you follow the leader',
   'Live plays the setlist as it is saved. Without them, your changes stay here.',
+  // Said on a setlist's Spares, the gig's list (366, the owner's drawing of Dec 30).
+  'For when there’s time. Live doesn’t start them by itself.',
 ];
 
 /** Music played live: another word, not the screen. */

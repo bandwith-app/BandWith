@@ -14,6 +14,9 @@ export interface ExportSetlistSong {
   bpm?: number | null;
   durationSeconds?: number | null;
   setNumber: number;
+  /** Its set's name, and whether it is one of the Spares (366). */
+  setName?: string;
+  spare?: boolean;
 }
 
 /**

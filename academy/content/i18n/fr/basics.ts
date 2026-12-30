@@ -306,7 +306,7 @@ const basics: AreaText = {
           head: ["Écran", "Agenda solo", "Dans un groupe"],
           rows: [
             ["Accueil", "Tes concerts perso, sans raccourcis de groupe", "Cartes du groupe, À toi, raccourcis"],
-            ["Menu Créer", "**Nouveau concert perso**", "Admin : **Nouveau concert**, **Nouvelle répétition**, **Nouveau devis**, **Nouveau concert perso**. Membre : **Nouveau concert perso**, **Proposer une répétition**"],
+            ["Menu Créer", "**Nouveau concert perso**", "Admin : **Nouveau concert**, **Nouvelle répétition**, **Nouveau devis**, **Nouveau concert perso**. Membre : **Nouveau concert perso**, **Proposer une répétition** Pour les deux : **Nouveau morceau** (un membre : **Suggérer un morceau**)."],
             ["Dernier onglet", "**Mon calendrier** avec l’étiquette **Agenda solo**", "Ton groupe, ses membres et ses ressources"],
             ["Onglet Chat", "Seulement s’il te reste une discussion (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
           ],
@@ -484,8 +484,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Nouvelle répétition** (ou demande au groupe quel jour), **Nouveau devis** et **Nouveau concert perso**." },
-            { role: "member", text: "**Créer** propose **Nouveau concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe)." },
+            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Nouvelle répétition** (ou demande au groupe quel jour), **Nouveau devis** et **Nouveau concert perso**. Et **Nouveau morceau**." },
+            { role: "member", text: "**Créer** propose **Nouveau concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe). Et **Suggérer un morceau**." },
           ],
         },
         { type: "p", text: "L’en-tête de l’accueil montre ton rôle, le nom du groupe et, pour tous ceux qui font partie d’un groupe, **Changer de groupe**. À droite se trouvent la cloche (**Notifications**, avec le nombre de non lues) et ta photo ou tes initiales, qui ouvrent la page **Groupe** sur **Toi et réglages**. L’en-tête du calendrier a **Rechercher des événements** ; celui du chat a **Nouvelle discussion**." },

@@ -193,4 +193,7 @@
 # Until 365 the pencil has no "For the band": what an admin writes for everyone stays on their device, refused.
 # until then: col ~song_band_pencil_marks.id
 365 #0 feat/md-pencil 7fd96f05
+# Until 366 a set's name and the Spares can't be saved: it goes in before the app. The PR number is filled in when it is opened.
+# until then: col setlist_songs.set_name, col setlist_songs.spare
+366 #0 feat/set-names 19c0de7b
 # == second half: release day (checklist, step 5): nothing in this release

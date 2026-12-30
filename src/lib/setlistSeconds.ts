@@ -1,4 +1,5 @@
 import { durationLabel } from '@/lib/gigDuration';
+import { inPlay } from '@/lib/setMarks';
 import type { KeptSetlist } from '@/lib/offline/repertoire';
 
 /**
@@ -7,7 +8,9 @@ import type { KeptSetlist } from '@/lib/offline/repertoire';
  * can't read isn't shown there, and isn't counted here; one archived is shown, played and counted.
  */
 export function setlistShown(setlist: KeptSetlist, songs: ReadonlyMap<string, { duration_seconds?: number | null }>): { count: number; seconds: number } {
-  const { rows, lengths } = setlist;
+  const { lengths } = setlist;
+  // The Spares are in neither (366).
+  const rows = setlist.rows && inPlay(setlist.rows.map((r) => ({ ...r, setNumber: r.set_number })));
   const last = (id: string): number | undefined => {
     const song = songs.get(id);
     return song ? song.duration_seconds || 0 : lengths?.[id];

@@ -10,7 +10,7 @@ export type EventViewMode = 'list' | 'calendar';
 export type ExpandedCardType = 'finance' | 'quotes' | 'fee' | null;
 
 // Event creation types
-export type CreateEventType = 'gig' | 'quote' | 'rehearsal' | 'personal' | 'away' | null;
+export type CreateEventType = 'gig' | 'quote' | 'rehearsal' | 'personal' | 'away' | 'song' | null;
 
 // Quote modal types
 export type QuoteModalType = 'create' | 'detail' | 'edit' | null;

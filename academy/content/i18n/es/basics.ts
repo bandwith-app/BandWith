@@ -305,7 +305,7 @@ const basics: AreaText = {
           head: ["Pantalla", "Agenda solista", "En una banda"],
           rows: [
             ["Inicio", "Tus conciertos personales, sin accesos rápidos de banda", "Tarjetas de la banda, Te toca, accesos rápidos"],
-            ["Menú de crear", "**Nuevo concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Nuevo presupuesto**, **Nuevo concierto personal**. Miembro: **Nuevo concierto personal**, **Proponer ensayo**"],
+            ["Menú de crear", "**Nuevo concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Nuevo presupuesto**, **Nuevo concierto personal**. Miembro: **Nuevo concierto personal**, **Proponer ensayo** En ambos: **Nueva canción** (un miembro: **Sugerir una canción**)."],
             ["Última pestaña", "**Mi calendario** con la etiqueta **Agenda solista**", "Tu banda, sus miembros y sus recursos"],
             ["Pestaña Chat", "Solo si aún tienes un chat (no hay banda con la que chatear)", "Chats de la banda y privados"],
           ],
@@ -481,8 +481,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Nuevo presupuesto** y **Nuevo concierto personal**." },
-            { role: "member", text: "**Crear** ofrece **Nuevo concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda)." },
+            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Nuevo presupuesto** y **Nuevo concierto personal**. Y **Nueva canción**." },
+            { role: "member", text: "**Crear** ofrece **Nuevo concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda). Y **Sugerir una canción**." },
           ],
         },
         { type: "p", text: "La cabecera de Inicio muestra tu rol, el nombre de la banda y, para todos los que están en una banda, **Cambiar banda**. A la derecha están la campana (**Notificaciones**, con el número de no leídas) y tu foto o tus iniciales, que abren la página **Banda** en **Tú y ajustes**. La cabecera del Calendario tiene **Buscar eventos**; la del Chat tiene **Nuevo chat**." },

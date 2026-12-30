@@ -13,6 +13,7 @@ import { keyLabel } from '@/lib/ireal';
 import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { firstKeys } from '@/lib/services/rehearsalSubs';
 import { exportSetlistPdf } from '@/lib/services/exportSetlist';
+import { groupSets } from '@/lib/setMarks';
 import { getSetlist } from '@/lib/services/songs';
 import { supabase } from '@/lib/supabase';
 import { isCancelledStatus } from '@/lib/eventStatus';
@@ -113,14 +114,11 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
 
   return ({ songs, setlistId, bandId, bandName, userId, eventId, gig, isAdmin, others, dirty, onOpenSong, onNewRehearsal, layerZ = 120 }: GigSetlistView) => {
     const rows: Row[] = songs.map((s, i) => ({ uid: s.id || `${s.songId}-${i}`, songId: s.songId, title: s.title, artist: s.artist, song: s }));
-    const bySet = new Map<number, Row[]>();
-    rows.forEach((r) => {
-      const n = r.song.setNumber || 1;
-      bySet.set(n, [...(bySet.get(n) ?? []), r]);
-    });
-    const sets = [...bySet.entries()].sort(([a], [b]) => a - b).map(([n, list]) => ({ uid: `set-${n}`, songs: list }));
+    const sets = groupSets(rows, (r) => ({ n: r.song.setNumber || 1, name: r.song.setName, spare: r.song.spare }))
+      .map((g) => ({ uid: `set-${g.n}`, songs: g.items, ...(g.name ? { name: g.name } : {}), ...(g.spare ? { spare: true } : {}) }));
     const ordered = sets.flatMap((s) => s.songs);
-    const drawn = sets.flatMap((s, i) => s.songs.map((r) => ({ title: r.title, seconds: seconds(r.song.duration), setNumber: i + 1 })));
+    // The Spares are in the list, not in the total (366).
+    const drawn = sets.flatMap((s, i) => (s.spare ? [] : s.songs.map((r) => ({ title: r.title, seconds: seconds(r.song.duration), setNumber: i + 1, setName: s.name }))));
     const total = { seconds: drawn.reduce((n, d) => n + d.seconds, 0), missing: drawn.filter((d) => !d.seconds).length };
     const canKey = !!isAdmin && !!setlistId && !dirty;
 
@@ -137,15 +135,17 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
           bandId,
           bandName,
           subtitle: [gig.title, gig.date].filter(Boolean).join(' · '),
-          songs: ordered.map((r, i) => ({
+          songs: sets.flatMap((s, i) => s.songs.map((r) => ({
             title: r.title,
             artist: r.artist,
             own: ownOf(r.song),
             inSet: inSetOf(r.song),
             bpm: r.song.bpm,
             durationSeconds: seconds(r.song.duration) || null,
-            setNumber: drawn[i].setNumber,
-          })),
+            setNumber: i + 1,
+            setName: s.name,
+            spare: s.spare,
+          }))),
         });
       } catch {
         showAppToast(t('Could not export the setlist PDF. Try again.'), 'error');
@@ -157,8 +157,8 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
     const options = rows.length === 0 ? null : <OptionsButton label={t('Setlist options')} disabled={exporting} onClick={() => setOptionsOpen(true)} />;
 
     const body = (
-      <section className="flex flex-col gap-3" aria-label={rows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: rows.length })}>
-        <SetlistSummary drawn={drawn} strong={!laptop && canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} canEdit={!!isAdmin} />
+      <section className="flex flex-col gap-3" aria-label={drawn.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: drawn.length })}>
+        <SetlistSummary drawn={drawn} strong={!laptop && canDraw(drawn) && rows.length > 0} rows={drawn.length} total={total} canEdit={!!isAdmin} />
         {canKey && !keyChanged && <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>}
         <SetlistSongs<Row>
           sets={sets}

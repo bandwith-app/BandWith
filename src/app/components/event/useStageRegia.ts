@@ -48,6 +48,8 @@ export interface RegiaSong extends LiveTrackSong {
   id?: string;
   songId?: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
   title: string;
   /** songs.audio_url: a stored-file ref or an https link. */
   audio?: string;
@@ -1623,9 +1625,12 @@ export function useStageRegia({
       const shown = ordered.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber ?? 1 }));
       const saved = shown.filter((s) => inStore.has(s.id));
       const curAt = shown.findIndex((s) => s.id === cur);
-      const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : saved.length;
-      const at = curAt >= 0 ? Math.max(0, insertAt - 1) : -1;
-      const setNumber = saved[at >= 0 ? at : saved.length - 1]?.setNumber ?? 1;
+      // With nothing current: the setlist's last, never among the Spares (366).
+      const reserve = new Set(stored.filter((s) => s.spare).map((s) => s.id));
+      const inSets = saved.filter((s) => !reserve.has(s.id)).length || saved.length;
+      const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : inSets;
+      const at = curAt >= 0 ? Math.max(0, insertAt - 1) : inSets - 1;
+      const setNumber = saved[at]?.setNumber ?? 1;
       const entries = [
         ...saved.slice(0, insertAt).map((s) => ({ id: s.id, song_id: s.songId, set_number: s.setNumber })),
         { song_id: song.id, set_number: setNumber },
@@ -1709,8 +1714,11 @@ export function useStageRegia({
    */
   const nextPlayable = useMemo(() => {
     const at = songs.findIndex((s) => s.id === (loadedId ?? currentId));
-    const from = at < 0 ? Math.max(0, songs.findIndex((s) => s.id === currentId)) : at + 1;
-    for (let i = from; i < songs.length; i++) {
+    let from = at < 0 ? Math.max(0, songs.findIndex((s) => s.id === currentId)) : at + 1;
+    // It stops before the Spares; on a spare, what comes next is back in the setlist (366).
+    const here = songs.findIndex((s) => s.id === (loadedId ?? currentId));
+    if (songs[here]?.spare) from = stepOver(songs, here, 1, skipped ?? new Set());
+    for (let i = from; i < songs.length && !songs[i].spare; i++) {
       const s = songs[i];
       if (!s.audio || !s.id || skipped?.has(s.id)) continue;
       const a = audio[s.audio];

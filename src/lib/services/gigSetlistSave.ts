@@ -4,7 +4,7 @@ import { putSetlistKeys, replaceSetlistSongs } from './songs';
  * The gig's setlist as the wizard loaded it: which setlist, its songs in play
  * order (with row ids). `id: null`: the gig had no setlist when it was opened.
  */
-export type LoadedGigSetlist = { id: string | null; songs: { song_id: string; set_number: number; id?: string; /** The key it had here (330), null for the song's own; missing: not known. */ key?: string | null }[] };
+export type LoadedGigSetlist = { id: string | null; songs: { song_id: string; set_number: number; id?: string; /** The key it had here (330), null for the song's own; missing: not known. */ key?: string | null; set_name?: string | null; spare?: boolean | null }[] };
 
 /** The setlist changed since it was loaded: nothing was written. */
 export class SetlistConflictError extends Error {
@@ -26,9 +26,11 @@ export class SetlistUnknownError extends SetlistConflictError {
   code = 'BW_SETLIST_UNKNOWN';
 }
 
-type PlayedSong = { song_id: string; set_number?: number };
+type PlayedSong = { song_id: string; set_number?: number; set_name?: string | null; spare?: boolean | null };
 const sameSongs = (a: PlayedSong[], b: PlayedSong[]): boolean =>
-  a.length === b.length && a.every((s, i) => s.song_id === b[i].song_id && (s.set_number ?? 1) === (b[i].set_number ?? 1));
+  a.length === b.length && a.every((s, i) => s.song_id === b[i].song_id && (s.set_number ?? 1) === (b[i].set_number ?? 1)
+    // Sent with marks, the stored ones must be these too (366).
+    && (b[i].spare === undefined || ((a[i].set_name ?? null) === (b[i].set_name ?? null) && !!a[i].spare === !!b[i].spare)));
 
 /** Only the keys that aren't what was loaded: one somebody else changed meanwhile, on a song left as it was, stays. */
 function newKeys<S extends { song_id: string; key?: string | null }>(songs: S[], loaded: LoadedGigSetlist['songs']): S[] {
@@ -50,7 +52,7 @@ function newKeys<S extends { song_id: string; key?: string | null }>(songs: S[],
  */
 export async function saveExistingGigSetlist(
   setlistId: string,
-  songs: { song_id: string; set_number: number; key?: string | null }[],
+  songs: { song_id: string; set_number: number; key?: string | null; set_name?: string | null; spare?: boolean | null }[],
   loaded?: LoadedGigSetlist | null
 ) {
   // No loaded version (an editor that never read the setlist, or a save
@@ -63,7 +65,11 @@ export async function saveExistingGigSetlist(
   // Nothing written.
   if (loaded.id !== setlistId) throw new SetlistConflictError();
   const sent = newKeys(songs, loaded.songs);
-  const res = await replaceSetlistSongs(setlistId, sent, { expected: { songs: loaded.songs.map(({ key: _key, ...s }) => s) } });
+  // Marks sent are checked against the marks loaded, none included: another admin's new name is a conflict.
+  const marked = songs.some((s) => s.spare !== undefined);
+  const res = await replaceSetlistSongs(setlistId, sent, {
+    expected: { songs: loaded.songs.map(({ key: _key, ...s }) => (marked ? { ...s, set_name: s.set_name ?? null, spare: !!s.spare } : s)) },
+  });
   if (res.error) throw res.error;
   // Exactly this already: an earlier send of it went in and its answer was lost (final audit M2).
   // Changed from what was loaded, as far as anyone is told.

@@ -159,7 +159,7 @@ export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; class
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="bw-label-md normal-case truncate">{nothing ? t('Goes on in {n} s', { n: left }) : title}</span>
-        <span className="bw-body-sm text-muted-foreground truncate">{nothing && set.next ? t('Next: {title}', { title: set.next.title }) : `${place(set.index + 1, set.total)} · ${set.name}`}</span>
+        <span className="bw-body-sm text-muted-foreground truncate">{nothing && set.next ? t('Next: {title}', { title: set.next.title }) : `${set.spare ? t('Spares') : place(set.index + 1, set.total)} · ${set.name}`}</span>
       </span>
       {tap ? <IconButton label={t('Play', { context: 'song' })} variant="accent" icon={<Play />} onClick={start.go} /> : <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={start.stop} />}
     </div>
@@ -179,7 +179,7 @@ export const SwipeName: React.FC<{ side: 'prev' | 'next'; set: SongInSetlist }> 
           <span data-arrow className="w-11 h-11 shrink-0 rounded-full border-[1.5px] border-foreground flex items-center justify-center">{next ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}</span>
           <span data-name className="min-w-0 flex flex-col gap-1.5">
             <span className="bw-label-sm normal-case text-muted-foreground">
-              {next ? t('Next', { context: 'song' }) : t('Previous', { context: 'song' })} · {place(set.index + (next ? 2 : 0), set.total)}
+              {next ? t('Next', { context: 'song' }) : t('Previous', { context: 'song' })} · {place(set.spare ? (set.backAt ?? 0) + 1 : set.index + (next ? 2 : 0), set.total)}
             </span>
             <span className="bw-h1 line-clamp-3 [overflow-wrap:anywhere]">{song.title}</span>
             <Facts song={song} className="text-muted-foreground" />

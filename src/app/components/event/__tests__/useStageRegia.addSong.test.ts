@@ -100,7 +100,7 @@ const clearPendingOrder = vi.fn();
 // useStageLive's pending order save (ids of the last move not saved yet).
 const pending = { ids: null as string[] | null };
 const pendingOrder = () => pending.ids;
-const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[]) =>
+const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[], currentId: string | null = 'r1') =>
   renderHook(() =>
     useStageRegia({
       eventId: 'gig-1',
@@ -113,7 +113,7 @@ const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[]) =>
       bridge: { current: {} } as { current: StageRegiaBridge },
       songs: live,
       ...(stored ? { savedSongs: stored, clearPendingOrder, pendingOrder } : {}),
-      currentId: 'r1',
+      currentId,
       select: vi.fn(),
       jumpTo,
       createPlayer: player,
@@ -241,5 +241,17 @@ describe('Regia: a song off the setlist added on stage', () => {
     expect(out).toBe('changed');
     expect(db.rows.map((r) => r.id)).toEqual(['r1', 'r2']);
     expect(clearPendingOrder).not.toHaveBeenCalled();
+  });
+});
+
+// 366: with no song current, an added one is the setlist's last, not one of the Spares.
+describe('a song added from Playback and the Spares', () => {
+  it('with nothing current it goes before the Spares, in the last set', async () => {
+    const songs: RegiaSong[] = [SONGS[0], SONGS[1], { ...SONGS[2], setNumber: 2, spare: true }];
+    db.rows = songs.map((s, i) => ({ id: s.id!, setlist_id: 'sl', song_id: s.songId!, position: i + 1, set_number: s.setNumber! }));
+    const { result } = setup(songs, songs, null);
+    act(() => result.current.turnOn());
+    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Canal Street', audio: 'sb://song-files/b/audio/d.mp3' })));
+    expect(db.rows.map((r) => [r.song_id, r.set_number])).toEqual([['a', 1], ['b', 1], ['d', 1], ['c', 2]]);
   });
 });

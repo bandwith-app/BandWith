@@ -265,8 +265,8 @@ export async function moveRehearsalDateOnly(
     if (own && own.band_id === row.band_id) {
       const { data: copy, error: copyErr } = await createSetlist(
         { band_id: row.band_id, name: own.name || t('Rehearsal setlist'), ...(own.description ? { description: own.description } : {}) },
-        ((songs || []) as { song_id: string; position: number; set_number?: number | null; notes?: string | null; key?: string | null }[])
-          .map((x) => ({ song_id: x.song_id, position: x.position, set_number: x.set_number ?? 1, ...(x.notes ? { notes: x.notes } : {}), ...(x.key ? { key: x.key } : {}) })),
+        ((songs || []) as { song_id: string; position: number; set_number?: number | null; notes?: string | null; key?: string | null; set_name?: string | null; spare?: boolean | null }[])
+          .map((x) => ({ song_id: x.song_id, position: x.position, set_number: x.set_number ?? 1, ...(x.notes ? { notes: x.notes } : {}), ...(x.key ? { key: x.key } : {}), ...(x.set_name ? { set_name: x.set_name } : {}), ...(x.spare ? { spare: true } : {}) })),
       );
       if (copyErr || !copy?.id) return { error: copyErr || new Error(t('Save failed: {error}', { error: 'setlist' })) };
       setlistId = copy.id;

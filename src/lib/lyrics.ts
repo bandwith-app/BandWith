@@ -313,7 +313,7 @@ export interface LyricsDoc {
   /** A Spotify track (songs.spotify_id or a link): its own player, no lyrics follow (case 50). */
   spotify?: string | null;
   /** Practising a setlist (cases 51, 52): where this song is in it. */
-  queue?: { index: number; total: number; name: string; next?: string | null } | null;
+  queue?: { index: number; total: number; name: string; next?: string | null; /** A spare: not a place in the setlist (366). */ spare?: boolean } | null;
   /** Opened by the setlist's next song coming in by itself: start it at once (case 52). */
   autoStart?: boolean;
   /** The copy saved on this device, opened with no signal (case 57). */

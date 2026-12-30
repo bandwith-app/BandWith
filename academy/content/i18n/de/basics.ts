@@ -306,7 +306,7 @@ const basics: AreaText = {
           head: ["Bereich", "Solo-Kalender", "In einer Band"],
           rows: [
             ["Start", "Deine privaten Gigs, keine Band-Schnellaktionen", "Bandkarten, Du bist dran, Schnellaktionen"],
-            ["Erstellen-Menü", "**Neuer privater Gig**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Neuer privater Gig**. Mitglied: **Neuer privater Gig**, **Probe vorschlagen**"],
+            ["Erstellen-Menü", "**Neuer privater Gig**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Neuer privater Gig**. Mitglied: **Neuer privater Gig**, **Probe vorschlagen** Bei beiden: **Neuer Song** (Mitglied: **Song vorschlagen**)."],
             ["Letzter Tab", "**Mein Kalender** mit dem Tag **Solo-Kalender**", "Deine Band, ihre Mitglieder und Ressourcen"],
             ["Chat-Tab", "Nur solange du noch einen Chat hast (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
           ],
@@ -484,8 +484,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Erstellen** bietet **Neuer Gig**, **Neue Probe** (oder frag die Band nach dem Tag), **Neues Angebot** und **Neuer privater Gig**." },
-            { role: "member", text: "**Erstellen** bietet **Neuer privater Gig** und **Probe vorschlagen** (dem Band-Admin einen Termin oder ein Thema vorschlagen)." },
+            { role: "admin", text: "**Erstellen** bietet **Neuer Gig**, **Neue Probe** (oder frag die Band nach dem Tag), **Neues Angebot** und **Neuer privater Gig**. Dazu **Neuer Song**." },
+            { role: "member", text: "**Erstellen** bietet **Neuer privater Gig** und **Probe vorschlagen** (dem Band-Admin einen Termin oder ein Thema vorschlagen). Dazu **Song vorschlagen**." },
           ],
         },
         { type: "p", text: "Die Kopfzeile oben auf Start zeigt deine Rolle, den Bandnamen und, für alle, die in einer Band sind, **Band wechseln**. Rechts sind die Glocke (**Mitteilungen**, mit der Zahl der ungelesenen) und dein Foto oder deine Initialen, die die Seite **Band** auf **Du & Einstellungen** öffnen. Die Kopfzeile im Kalender hat **Termine suchen**, die im Chat **Neuer Chat**." },

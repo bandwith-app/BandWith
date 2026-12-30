@@ -13,6 +13,7 @@ import {
   IconPlus,
   IconClose,
   IconMenu,
+  FileMusic,
   type IconProps,
 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -27,6 +28,7 @@ import { badgeText, unreadName } from '@/lib/a11yNames';
 import { FitText } from '@/app/components/bw/FitText';
 import { longestWord } from '@/lib/textScale';
 import { bandTabWord } from '@/lib/bandTab';
+import { useMySongsOn } from '@/lib/mySongs/flag';
 
 /**
  * The names under the icons: 12 px, the app's smallest (2.0). Written as a word, not in wide capitals: so "Kalender" and
@@ -261,6 +263,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
   unreadChatCount = 0,
 }) => {
   const t = useT();
+  const mySongs = useMySongsOn();
   const navRef = useRef<HTMLDivElement>(null);
   
   const [forceOpen, setForceOpen] = useState(false);
@@ -454,7 +457,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           key: 'personal',
           type: 'personal' as CreateEventType,
           title: t('New personal gig'),
-          description: t('Log your outside gig and track personal earnings.'),
+          description: isSolo ? t('Your own gig and its pay') : t('Yours, outside the band'),
           icon: <User />,
           tile: 'bg-accent-personal text-accent-personal-foreground',
         }]
@@ -476,7 +479,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           key: 'rehearsal',
           type: 'rehearsal' as CreateEventType,
           title: isAdmin ? t('New rehearsal') : t('Propose rehearsal'),
-          description: isAdmin ? t('Schedule directly or poll availability') : t('Suggest a date or topic to the band admin.'),
+          description: isAdmin ? t('Set a date, or ask the band') : t('Ask the admins for a date'),
           icon: <Mic />,
           tile: 'bg-accent-rehearsal text-accent-rehearsal-foreground',
         }]
@@ -487,7 +490,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             key: 'quote',
             type: 'quote' as CreateEventType,
             title: t('New quote'),
-            description: t('Branded PDF with pricing & terms'),
+            description: t('Price and terms, as a PDF'),
             icon: <File />,
             tile: 'bg-accent-quote text-accent-quote-foreground',
           },
@@ -495,11 +498,22 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             key: 'log-personal',
             type: 'personal' as CreateEventType,
             title: t('New personal gig'),
-            description: t('An outside gig of your own, without inviting band members.'),
+            description: t('Yours, outside the band'),
             icon: <User />,
             tile: 'bg-accent-personal text-accent-personal-foreground',
           },
         ]
+      : []),
+    // Into the band's repertoire; a member suggests it; with no band, into My songs.
+    ...(!isSolo || mySongs
+      ? [{
+          key: 'song',
+          type: 'song' as CreateEventType,
+          title: isSolo || isAdmin ? t('New song') : t('Suggest a song'),
+          description: isSolo ? t('Into My songs') : isAdmin ? t('Into the band’s repertoire') : t('The band’s admins decide'),
+          icon: <FileMusic />,
+          tile: 'bg-white text-black',
+        }]
       : []),
     // Days off are for the bands to see (walk C7): with none, there is nobody to tell.
     ...(!isSolo
@@ -507,7 +521,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           key: 'away',
           type: 'away' as CreateEventType,
           title: t('Away'),
-          description: t('Vacation or busy days: your bands see you can’t make them.'),
+          description: t('Days you can’t play'),
           icon: <Plane />,
           tile: 'bg-sheet-foreground/20 text-sheet-foreground',
         }]

@@ -29,6 +29,8 @@ export const StageSongOnly: React.FC<{
   /** 0-based position and length of the setlist, read out to screen readers. */
   index: number;
   count: number;
+  /** This song is one of the Spares: it has no place (366). */
+  spare?: boolean;
   song: SongContent;
   view: SongView;
   size: number;
@@ -49,7 +51,7 @@ export const StageSongOnly: React.FC<{
   undo?: React.ReactNode;
   /** Follow the tempo (StageFollow): the one line above the song and the lit bar / line. */
   follow?: FollowTempo;
-}> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
+}> = ({ title, index, count, spare, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
   const lockOk = useLockOk();
   const t = useT();
   const stepHint = useStepHint(held);
@@ -127,9 +129,9 @@ export const StageSongOnly: React.FC<{
       >
         {/* Which song this is, in one small line: the song itself takes the rest. */}
         <p className="flex items-baseline gap-2 shrink-0 px-4 min-w-0" aria-live="polite">
-          <span className="sr-only">{t('Song {index} of {count}', { index: index + 1, count })} · </span>
+          <span className="sr-only">{spare ? t('Spares') : t('Song {index} of {count}', { index: index + 1, count })} · </span>
           <span aria-hidden className="bw-num text-[13px] font-medium shrink-0 text-white/50">
-            {String(index + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}
+            {spare ? t('Spares') : `${String(index + 1).padStart(2, '0')}/${String(count).padStart(2, '0')}`}
           </span>
           <span className="bw-label-md normal-case truncate min-w-0" style={{ color: accent }}>
             {title}

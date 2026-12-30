@@ -21,6 +21,7 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
     <div>
       <p>picker for {p.overline}</p>
       <p>elsewhere: {Object.entries(p.elsewhere || {}).map(([k, v]) => `${k}=${v}`).join(',')}</p>
+      <button type="button" onClick={p.onClose}>picker: close</button>
       <button type="button" onClick={() => p.onSelectMultiple([{ id: 'song-a', title: 'Empire State of Mind', artist: 'Jay-Z' }])}>
         picker: add Empire State of Mind
       </button>
@@ -154,6 +155,50 @@ describe('Repertoire setlist editor: set blocks', () => {
     { id: 'row-2', song_id: 'song-b', set_number: 1 },
     { id: 'row-1', song_id: 'song-a', set_number: 2 },
   ];
+
+  it('New set, the picker closed with nothing: no empty set is left, nothing to save (366)', async () => {
+    await edit();
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'picker: close' }));
+    expect(screen.queryByRole('button', { name: 'Add songs to Set 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
+    expect(screen.queryByText('Save the setlist changes?')).toBeNull();
+  });
+
+  it('Add spares: the songs picked are the Spares, not songs of Set 1 (366)', async () => {
+    await edit();
+    fireEvent.click(screen.getByRole('button', { name: 'Add spares' }));
+    expect(await screen.findByText('picker for Spares')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'picker: add Empire State of Mind' }));
+    expect(await screen.findByRole('button', { name: 'Spares options' })).toBeTruthy();
+    // The head counts what the total does: not the spare.
+    expect(screen.getByText('Setlist · 1 song')).toBeTruthy();
+    await save();
+    await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
+    expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual([
+      expect.objectContaining({ id: 'row-2', set_number: 1 }),
+      expect.objectContaining({ id: 'row-1', set_number: 2, spare: true }),
+    ]);
+  });
+
+  it('spares added while the latest version is on its way are still spares (366)', async () => {
+    await edit();
+    svc.replaceSetlistSongs.mockReset();
+    svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, conflict: true, previous: [] });
+    removeFirst();
+    await save();
+    const reload = await screen.findByRole('button', { name: /load the latest/i });
+    let come: (v: unknown) => void = () => {};
+    const { getSetlist } = await import('@/lib/services/songs');
+    const latest = await getSetlist('sl-a');
+    vi.mocked(getSetlist).mockImplementationOnce(() => new Promise((r) => (come = r as typeof come)));
+    fireEvent.click(reload);
+    fireEvent.click(screen.getByRole('button', { name: 'Add spares' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'picker: add Empire State of Mind' }));
+    await act(async () => come(latest));
+    expect(await screen.findByRole('button', { name: 'Spares options' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Spares' }).textContent).toContain('Empire State of Mind');
+  });
 
   it('a song taken out and added again before saving is the one it was: its key on the row, its row (and so its notes)', async () => {
     await edit('E');

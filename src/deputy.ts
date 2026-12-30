@@ -96,6 +96,9 @@ interface SetlistSong {
   own_key?: string | null;
   bpm: number | null;
   set: number | null;
+  /** 366: the set's own name, and whether these are the Spares. */
+  set_name?: string | null;
+  spare?: boolean | null;
 }
 
 const params = new URL(window.location.href).searchParams;
@@ -416,9 +419,11 @@ function setlistCard(songs: SetlistSong[], title: string) {
   let current: number | null = null;
   for (const song of songs) {
     const n = song.set ?? 1;
-    if (sets.size > 1 && n !== current) {
+    if (n !== current) {
       current = n;
-      list.append(h('li', { class: 'kicker set' }, fill(S.setNumber, { n: String(n) })));
+      // One set has a head only when it has a name; the Spares are always said, and aren't counted as a set.
+      const said = song.spare ? S.spares : song.set_name || (sets.size > 1 ? fill(S.setNumber, { n: String(1 + new Set(songs.filter((x) => !x.spare && (x.set ?? 1) < n).map((x) => x.set ?? 1)).size) }) : '');
+      if (said) list.append(h('li', { class: 'kicker set' }, said));
     }
     // The order of every list of songs: title, artist, then the key with its tempo.
     const key = playedKey(song, S);

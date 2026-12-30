@@ -60,11 +60,12 @@ import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/componen
 import { HomeLabel, PERSON_NAME, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
+import { headShown, setLabel } from '@/lib/setMarks';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
-import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { addBlock, addSongsToSet, dropUnfilled, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -463,6 +464,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [residencyValue, setResidencyValue] = useState<ResidencyFormValue | null>(() => (ds?.residency as ResidencyFormValue | undefined) ?? null);
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
+  /** The set "New set" made for the picker now open: closed with nothing picked, it goes (366). */
+  const madeSetRef = useRef<string | null>(null);
+  const closeSongPicker = () => {
+    const made = madeSetRef.current;
+    madeSetRef.current = null;
+    setSongPickerOpen(false);
+    setSongPickerTargetSet(null);
+    setSetlist((prev) => dropUnfilled(prev, made));
+  };
   /** "Start from a saved setlist" (SavedSetlistSheet). */
   const [savedSetlistsOpen, setSavedSetlistsOpen] = useState(false);
 
@@ -1677,7 +1687,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   const handleRemovedSongs = (songIds: string[]) => {
     setSetlist(prev => {
-      const target = prev.find((s: any) => s.uid === songPickerTargetSet) || prev[0];
+      const target = songPickerTargetSet === NEW_SPARES ? prev.find((s: any) => s.spare) : prev.find((s: any) => s.uid === songPickerTargetSet) || prev[0];
       return target ? prev.map((s: any) => (s.uid === target.uid ? removeSongsFromSets([s], songIds)[0] : s)) : prev;
     });
   };
@@ -1704,8 +1714,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** New set at the end; the picker opens for it. */
   const addSet = () => {
     const set = newWizardSet();
-    setSetlist(prev => [...prev, set]);
+    setSetlist(prev => addBlock<any>(prev, set));
     openSongPicker(set.uid);
+    madeSetRef.current = set.uid;
   };
 
   const removeSongFromSet = (setUid: string, songUid: string) =>
@@ -1713,6 +1724,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // Plain values, not hooks: this code runs after the rehearsal passthrough.
   const totalSongCount = setlist.reduce((acc: number, s: any) => acc + (s.songs || []).length, 0);
+  // What is said of it: the Spares are not in the total (366).
+  const playedSets = setlist.filter((s: any) => !s.spare);
+  const playedCount = playedSets.reduce((acc: number, s: any) => acc + (s.songs || []).length, 0);
   // Play numbers (01, 02, …) run across sets, as on the gig detail and in Stage mode.
   const setStarts = setStartNumbers(setlist);
   const reorderHint =
@@ -2288,6 +2302,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   function openSongPicker(setUid: string | null) {
+    madeSetRef.current = null;
     if (!setlistEditable) return;
     setSongPickerTargetSet(setUid);
     setSongPickerOpen(true);
@@ -2303,6 +2318,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       onMoveSong={(songUid, to) => setSetlist(prev => moveSongToSet(prev, songUid, to, newWizardSet))}
       onAddSongs={openSongPicker}
       onNewSet={addSet}
+      onNameSet={(uid, name) => setSetlist(prev => prev.map((s: any) => (s.uid === uid ? { ...s, name } : s)))}
       onMoveSet={(uid, delta) => setSetlist(prev => moveSet(prev, uid, delta))}
       onRemoveSet={setUndo.removeSet}
     />
@@ -2604,7 +2620,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             bare
             testId="gig-setlist"
             title={t('Setlist')}
-            summary={totalSongCount === 0 && setlist.length === 0 ? t('None', { context: 'setlist' }) : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
+            summary={totalSongCount === 0 && setlist.length === 0 ? t('None', { context: 'setlist' }) : `${setsText(playedSets.length)} · ${songsText(playedCount)}`}
           >
             {renderSetlistEditor()}
           </FoldCard>
@@ -2769,7 +2785,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         title={t('Setlist, to-dos & notes')}
         summary={[
           // The song count only once the gig's setlist is in: "0 songs" while it loads would be wrong.
-          setlistEditable ? songsText(totalSongCount) : setlistLoad === 'loading' ? t('Loading setlist…') : null,
+          setlistEditable ? songsText(playedCount) : setlistLoad === 'loading' ? t('Loading setlist…') : null,
           tasksText(tasks.length),
           notes ? t('Notes attached') : t('No notes'),
         ]
@@ -2793,7 +2809,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </span>
             ) : (
               <span className="bw-body-lg text-foreground">
-                {setsText(setlist.length)} · {songsText(totalSongCount)}
+                {setsText(playedSets.length)} · {songsText(playedCount)}
               </span>
             )}
           </div>
@@ -2818,10 +2834,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   // SongPicker: the set the songs land in, and the songs of the other sets.
-  const songPickerIndex = Math.max(0, setlist.findIndex((s: any) => s.uid === songPickerTargetSet));
-  const songPickerOverline = setlist.length > 1 ? t('Set {n}', { n: songPickerIndex + 1 }) : t('Setlist');
+  const forSpares = songPickerTargetSet === NEW_SPARES;
+  const songPickerIndex = forSpares ? setlist.findIndex((s: any) => s.spare) : Math.max(0, setlist.findIndex((s: any) => s.uid === songPickerTargetSet));
+  const songPickerOverline = forSpares ? t('Spares') : headShown(setlist) ? setLabel(setlist, songPickerIndex, t) : t('Setlist');
   const songPickerSet = setlist[songPickerIndex];
-  const songPickerElsewhere = setNamesBySong(setlist, songPickerSet?.uid ?? null, n => t('Set {n}', { n }));
+  const songPickerElsewhere = setNamesBySong(setlist, songPickerSet?.uid ?? null, (_, i) => setLabel(setlist, i, t));
   const songPickerSelected = (songPickerSet?.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId);
 
   const headerPadTop = { paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' };
@@ -2900,10 +2917,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {songPickerOpen && (
             <SongPicker
               isOpen={songPickerOpen}
-              onClose={() => {
-                setSongPickerOpen(false);
-                setSongPickerTargetSet(null);
-              }}
+              onClose={closeSongPicker}
               onSelect={handlePickedSong}
               onSelectMultiple={handlePickedMultipleSongs}
               onRemoveSelected={handleRemovedSongs}
@@ -3053,10 +3067,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {songPickerOpen && (
           <SongPicker
             isOpen={songPickerOpen}
-            onClose={() => {
-              setSongPickerOpen(false);
-              setSongPickerTargetSet(null);
-            }}
+            onClose={closeSongPicker}
             onSelect={handlePickedSong}
             onSelectMultiple={handlePickedMultipleSongs}
             onRemoveSelected={handleRemovedSongs}

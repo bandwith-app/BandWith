@@ -25,7 +25,8 @@ export type ChordSource = 'chart' | 'lyric' | null;
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChord } from '@/lib/transpose';
 import { useTranspose } from '@/app/components/ui/Transpose';
-import { liveSets, setlistLine } from '@/lib/setlistAware';
+import { liveHeads, setlistLine } from '@/lib/setlistAware';
+import { inSetCount, liveNumber } from '@/lib/stageLive';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { AllSongsRow } from '@/app/components/livelock/LiveLockBits';
@@ -49,6 +50,8 @@ export interface WideSong {
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 /**
@@ -219,7 +222,7 @@ export const NextSongCue: React.FC<{
   const next = line?.next ? songs[line.next.index] : null;
   const cue = useStartCue(next, me, crew);
   if (!line?.next || !next) return null;
-  const num = String(line.next.index + 1).padStart(2, '0');
+  const num = liveNumber(next, line.next.index);
   // The break is here: said before what comes after it.
   const ends = line.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : '';
   if (cue?.mine) {
@@ -291,7 +294,7 @@ export const StageV2TitleRow: React.FC<{
     <div data-v2-title-row className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0', className)}>
       <div data-v2-title className="relative flex items-center gap-3 min-h-11 min-w-0 max-w-full shrink-0">
         <span className="bw-num text-white/60 shrink-0" style={MONO}>
-          {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
+          {song.spare ? t('Spares') : `${liveNumber(song, index)}/${String(inSetCount(songs)).padStart(2, '0')}`}
         </span>
         <h2 className="bw-h1 uppercase min-w-0 text-balance [overflow-wrap:anywhere]" aria-live="polite">
           {song.title}
@@ -305,7 +308,7 @@ export const StageV2TitleRow: React.FC<{
               onSetlist();
             }}
             aria-label={t('{where} {title}. {next}. Open the setlist', {
-              where: `${String(index + 1).padStart(2, '0')}/${String(songs.length).padStart(2, '0')}`,
+              where: song.spare ? t('Spares') : `${liveNumber(song, index)}/${String(inSetCount(songs)).padStart(2, '0')}`,
               title: facts?.setKey ? `${song.title}, ${facts.setKey}` : song.title,
               next: [line?.ends && t('Last of set {n}', { n: line.ends }), next ? t('Next: {title}', { title: next.title }) : t('Last song')].filter(Boolean).join('. '),
             })}
@@ -370,10 +373,9 @@ export interface SetlistRowsProps {
 }
 
 /** Where a set starts, in Live's lists. */
-export const SetHead: React.FC<{ n: number; className?: string }> = ({ n, className }) => {
-  const t = useT();
-  return <li data-set-head={n} className={cn('bw-label-sm text-white/70', className)}>{t('Set {n}', { n })}</li>;
-};
+export const SetHead: React.FC<{ label: string; className?: string }> = ({ label, className }) => (
+  <li data-set-head={label} className={cn('bw-label-sm text-white/70 [overflow-wrap:anywhere]', className)}>{label}</li>
+);
 
 /**
  * The setlist's rows, one look for everyone on stage (Dec 27: Live's rail and the stage manager's list were two):
@@ -393,7 +395,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
     if (by.top < at.top) box.scrollTop -= at.top - by.top + 4;
     else if (by.bottom + by.height > at.bottom) box.scrollTop += by.bottom + by.height - at.bottom + 4;
   }, [index]);
-  const sets = liveSets(songs);
+  const heads = liveHeads(songs, t);
   return (
     <ol ref={list} onClickCapture={guard} aria-label={t('Setlist')} className={cn('@container flex flex-col gap-1', className)}>
       {songs.map((s, i) => {
@@ -419,7 +421,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                 style={current ? { backgroundColor: accent } : after ? { color: accent } : undefined}
               >
                 <span className="bw-num shrink-0 opacity-70" style={MONO}>
-                  {String(i + 1).padStart(2, '0')}
+                  {liveNumber(s, i)}
                 </span>
                 <span data-setlist-words className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !after && 'text-white', struck && 'line-through text-white/40')}>
                   {/* The length on the title's first line, in every row: one column to read down. */}
@@ -460,7 +462,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
             )}
           </li>
         );
-        return sets && sets[i] !== sets[i - 1] ? [<SetHead key={`set-${sets[i]}`} n={sets[i]} className="px-3 pt-2" />, row] : row;
+        return heads[i] ? [<SetHead key={`set-${i}`} label={heads[i]} className="px-3 pt-2" />, row] : row;
       })}
       {last && <li>{last}</li>}
     </ol>
@@ -499,7 +501,7 @@ export const StageV2Rail: React.FC<{
             {place}
           </p>
         )}
-        <p className="bw-h2 uppercase">{songs.length === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: songs.length })}</p>
+        <p className="bw-h2 uppercase">{inSetCount(songs) === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: inSetCount(songs) })}</p>
         {says}
       </div>
       <SetlistRows songs={songs} index={index} next={next ?? nextIndex} cue={next === undefined ? nextCue : null} skipped={skipped} onSelect={onSelect} accent={accent} {...rows} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1" />
@@ -560,7 +562,7 @@ export const StageV2TopDeck: React.FC<{
           const current = i === index;
           const next = i === nextIndex;
           const struck = !!s.id && !!skipped?.has(s.id);
-          const num = String(i + 1).padStart(2, '0');
+          const num = liveNumber(s, i);
           return (
             <li key={s.id ?? i} className="shrink-0">
               <button

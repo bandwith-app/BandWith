@@ -52,6 +52,8 @@ interface SortableSongListProps<S extends SortableSong> {
   songs: S[];
   /** Play number of the first song (numbers run across sets). */
   startNumber?: number;
+  /** In place of the play number on every row (the Spares: "+"). */
+  numberAs?: string;
   canReorder: boolean;
   onReorder?: (songs: S[]) => void;
   onRemove?: (uid: string) => void;
@@ -231,6 +233,7 @@ function SortableRow({
 export function SortableSongList<S extends SortableSong>({
   songs,
   startNumber = 1,
+  numberAs,
   canReorder,
   onReorder,
   onRemove,
@@ -278,7 +281,7 @@ export function SortableSongList<S extends SortableSong>({
 
   const uids = useMemo(() => songs.map((s) => s.uid), [songs]);
   const order = useMemo(() => projectedOrder(uids, activeId, overId), [uids, activeId, overId]);
-  const numberOf = (uid: string) => playNumber(startNumber + Math.max(0, order.indexOf(uid)));
+  const numberOf = (uid: string) => numberAs ?? playNumber(startNumber + Math.max(0, order.indexOf(uid)));
   const titleOf = useCallback(
     (uid: string | number | null | undefined) => {
       const s = songs.find((x) => x.uid === uid);
@@ -392,7 +395,7 @@ export function SortableSongList<S extends SortableSong>({
           <React.Fragment key={song.uid}>
           {rowHead?.(i)}
           <li data-sort-row={tone === 'stage' ? undefined : ''} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
-            <RowContent view={viewOf(song, i, playNumber(startNumber + i))} />
+            <RowContent view={viewOf(song, i, numberAs ?? playNumber(startNumber + i))} />
             {rowAction && <span className="shrink-0 flex">{rowAction(song, i)}</span>}
             {onRemove && (
               <IconButton

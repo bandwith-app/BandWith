@@ -12,6 +12,7 @@
  *   the stage key), on open and ahead of time (runLivePackPrefetch).
  * - readPack / readPackBySetlist: Stage and the event screen with no signal.
  */
+import { withSetMarks } from '@/lib/setMarks';
 import { supabase, isDemoMode } from './supabase';
 import { sessionOver } from './usePlan';
 import { forgetPackStatus, reportPackStatus } from './livePackStatus';
@@ -1048,7 +1049,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   if (!songs) {
     const { rows } = await fetchSetlistRows(event.setlist_id);
     if (!rows) return canWrite(ticket) ? prev : LOST;
-    songs = rows.map((r) => songFromRow(r, args.unknownTitle ?? 'Unknown Song'));
+    songs = withSetMarks(rows.map((r) => songFromRow(r, args.unknownTitle ?? 'Unknown Song')));
   }
   if (!songs.length) {
     // Only while it may still write: an empty answer read before newer songs were saved removes nothing.

@@ -569,7 +569,7 @@ export const LyricsViewer: React.FC = () => {
                   {!collapsed && (
                     <span className="bw-label-sm text-muted-foreground truncate">
                       {queue
-                        ? tr('{n} of {total} · {name}', { n: queue.index + 1, total: queue.total, name: queue.name })
+                        ? queue.spare ? `${tr('Spares')} · ${queue.name}` : tr('{n} of {total} · {name}', { n: queue.index + 1, total: queue.total, name: queue.name })
                         : doc.artist
                           ? `${kind} · ${doc.artist}`
                           : kind}

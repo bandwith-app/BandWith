@@ -257,7 +257,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           {waiting && <SongWait {...waiting} pane={pane} onClose={onClose} />}
           {song && props.setlist && (
             <span role="status" className="sr-only">
-              {t('{n} of {total} · {name}', { n: props.setlist.index + 1, total: props.setlist.total, name: song.title })}
+              {props.setlist.spare ? `${t('Spares')} · ${song.title}` : t('{n} of {total} · {name}', { n: props.setlist.index + 1, total: props.setlist.total, name: song.title })}
             </span>
           )}
           {song && <SongBandScope band={band}>

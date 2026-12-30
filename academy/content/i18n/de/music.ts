@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**.",
+            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**. Von jeder anderen Seite: **+** und dann **Neuer Song**, oder **Neuer Song** unter **Band-Werkzeuge** auf Home. Dieselbe Seite öffnet sich darüber, und nach Speichern oder Schließen bist du wieder dort.",
             "Schreib den Titel in **Titel**. Beim Tippen erscheinen unter dem Feld Songs aus unserer Liste: Tippe auf einen, um Künstler, Genre und Länge einzutragen.",
             "Füge hinzu, was du schon hast: Tonart, BPM, Länge, Text, Akkorde, Dateien. [[song-fields]] erklärt sie einzeln.",
             "Tippe oben auf **Speichern**. Der Song kommt als **Wird geübt** ins Repertoire, außer du hast unter **Status & Genre** **Bereit** gewählt, und seine Seite öffnet sich. Hat er Text und kein Playback, steht dann auf der Seite **Damit der Text mitläuft, füge ein Playback hinzu.**",
@@ -1423,6 +1423,8 @@ const music: AreaText = {
             "Sets funktionieren im Repertoire, im Gig-Formular und in der Gig-Übersicht gleich: Jedes Set ist ein Block mit eigenem **Songs zu Set … hinzufügen**, und **Neues Set** unter dem letzten legt das nächste Set an.",
             "Um einen Song in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set, oder **Neues Set**, um ihm am Ende ein eigenes Set zu geben. Auch über **Songs zu Set … hinzufügen** eines anderen Sets wechselt er: Songs aus einem anderen Set zeigen **In Set …**, angehakt dann **Wechselt aus Set …**.",
             "Der Button ••• eines Sets schiebt es nach oben oder unten oder entfernt es. Sets werden der Reihe nach nummeriert; ein Set ohne Songs wird nicht gespeichert.",
+            "Derselbe Button ••• hat **Set benennen**: Den Namen liest die ganze Band.",
+            "**Reserve hinzufügen**, neben **Neues Set**, legt die **Reserve** an: Songs für wenn Zeit bleibt. Sie sind mit **+** markiert, zählen weder bei den Songs noch bei der Dauer, und das Abspielen der Setlist und Live halten davor an. Tippe auf einen, um ihn zu spielen; **Nächster** bringt dich zurück dorthin, wo die Setlist war.",
             "Jede Setlist im Repertoire ist eine gespeicherte Setlist. Ein Gig bietet sie unter **Mit einer gespeicherten Setlist starten** an (**Durch eine gespeicherte Setlist ersetzen**, sobald der Gig Songs hat): zuerst die im Repertoire erstellten, dann **Aus anderen Gigs**.",
             "Lädst du eine gespeicherte Setlist in einen Gig, bekommt der Gig eine eigene Kopie, benannt nach dem Gig (zum Beispiel „Setlist Rooftop Session“). Spätere Änderungen an der Setlist des Gigs ändern die Setlist nicht, aus der du geladen hast.",
             "Jede Gig-Setlist erscheint auch im Repertoire unter **Setlists**.",

@@ -465,7 +465,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     ...(previous ? [<span key="previous">{t('Previous recording')}</span>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
     // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
-    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
+    ...(set ? [<span key="place" data-set-place>{set.spare ? t('Spares') : placeInSet(set.index + 1, set.total)}</span>] : []),
     ...(set ? [<span key="set">{set.name}</span>] : []),
     // With two keys and a setlist there is room for nothing else.
     ...(song.bpm && !(set && mine) ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),

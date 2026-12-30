@@ -1,5 +1,7 @@
 import React from 'react';
-import { AlertCircle, ChevronRight } from '@/app/components/icons';
+import { PillButton } from '@/app/components/bw/Form';
+import { AlertCircle, ChevronRight, Plus } from '@/app/components/icons';
+import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
@@ -38,12 +40,14 @@ interface BandToolsProps {
   onSeeAll?: () => void;
   /** 2.0, a phone, the band set up: one tile per tool, still one tap each; their live lines are under "See all". */
   compact?: boolean;
+  /** The outlined "New song" under the tools. */
+  newSong?: { label: string; onClick: () => void };
 }
 
 /** The last tile fills its row: no hole at the end of the grid. */
 const LAST_SPAN: Record<number, string> = { 0: '', 1: 'col-span-3', 2: 'col-span-2' };
 
-export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll, compact }) => {
+export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll, compact, newSong }) => {
   const t = useT();
   return (
     <section className="@container flex flex-col gap-3" aria-label={title} data-testid="band-tools">
@@ -124,6 +128,11 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
         })}
       </ul>
       </>
+      )}
+      {newSong && (
+        <PillButton variant="outline" size="md" icon={<Plus className="w-4 h-4" />} onClick={() => { haptic.tap(); newSong.onClick(); }}>
+          {newSong.label}
+        </PillButton>
       )}
     </section>
   );

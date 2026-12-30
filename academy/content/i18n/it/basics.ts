@@ -306,7 +306,7 @@ const basics: AreaText = {
           head: ["Dove", "Agenda solista", "In una band"],
           rows: [
             ["Home", "I tuoi gig personali, senza azioni rapide della band", "Schede della band, Tocca a te, azioni rapide"],
-            ["Menu Crea", "**Nuovo gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Nuovo gig personale**. Membro: **Nuovo gig personale**, **Proponi prova**"],
+            ["Menu Crea", "**Nuovo gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Nuovo gig personale**. Membro: **Nuovo gig personale**, **Proponi prova** Per entrambi: **Nuovo brano** (un membro: **Suggerisci un brano**)."],
             ["Ultima scheda", "**Il mio calendario** con l’etichetta **Agenda solista**", "La tua band, i suoi membri e le sue risorse"],
             ["Scheda Chat", "Solo se hai ancora una chat (non c’è una band con cui chattare)", "Chat della band e chat private"],
           ],
@@ -484,8 +484,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Nuovo gig personale**." },
-            { role: "member", text: "**Crea** offre **Nuovo gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band)." },
+            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Nuovo gig personale**. E **Nuovo brano**." },
+            { role: "member", text: "**Crea** offre **Nuovo gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band). E **Suggerisci un brano**." },
           ],
         },
         { type: "p", text: "L’intestazione in cima alla Home mostra il tuo ruolo, il nome della band e, per tutti quelli che sono in una band, **Cambia band**. A destra ci sono la campanella (**Notifiche**, con il numero di non lette) e la tua foto o le tue iniziali, che aprono la pagina **Band** su **Tu e impostazioni**. L’intestazione del Calendario ha **Cerca eventi**; quella della Chat ha **Nuova chat**." },
