@@ -746,8 +746,9 @@ marker(m, f, txt) AS (VALUES
   ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
   -- 370: a song asked for from its own page
   ('370', 'bw_trg_practice_asked', 'WHERE w.song_id = n.song_id AND w.user_id = NEW.user_id AND w.kind = ''new'''),
-  ('370', 'bw_trg_note_kind_stays', '(OLD.event_id IS NULL) <> (NEW.event_id IS NULL)'),
+  ('370', 'bw_trg_note_kind_stays', 'NEW.created_at := NEW.created_at - make_interval(secs => coalesce(NEW.asked_ago, 0));'),
   -- 371: a member keeps a song to practice, or suggests it to the band
+  ('371', 'bw_practice_name_gone', 'coalesce(CASE WHEN r.created_by IS DISTINCT FROM p_uid'),
   ('371', 'bw_report_content', 'AND (NOT n.only_me OR n.created_by = v_me);'),
   ('371', 'bw_account_deletion_notifications', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
   ('371', 'bw_trg_practice_asked', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
