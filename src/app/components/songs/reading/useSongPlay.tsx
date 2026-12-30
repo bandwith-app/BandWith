@@ -16,6 +16,7 @@ import { songMeter } from '@/lib/meter';
 import { useOnline } from '@/lib/offline/useOnline';
 import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { planPlay, planResume } from '@/lib/playSequence';
+import { onOutsideStop } from '@/lib/outsideSound';
 import { drumsBeforeBar1 } from '@/lib/track/plan';
 import type { PreviousWhy } from '@/lib/previousRecording';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
@@ -544,6 +545,15 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   React.useEffect(() => {
     if (run?.fileAt != null && (!mine || player.status === 'error' || (player.status === 'playing' && !fileStarted.current))) setRun(null);
   }, [run, mine, player.status]);
+
+  // Live opens, or counts the band in, beside this page: two counts would be heard at once.
+  const counting = !!run || (!fileMode && !!tempo?.on);
+  const stopCounting = React.useRef<() => void>(() => undefined);
+  stopCounting.current = () => {
+    endCount();
+    clear();
+  };
+  React.useEffect(() => (counting ? onOutsideStop(() => stopCounting.current()) : undefined), [counting]);
 
   // ── One sound at a time ──
   const heardElsewhere = player.status === 'playing' || (player.status === 'loading' && !!player.id);
