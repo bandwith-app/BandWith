@@ -32,3 +32,16 @@ export function useTrackPart(trackPlan: unknown, timeline: Timeline | null | und
   });
   return React.useMemo(() => said?.split('\n') ?? null, [said]);
 }
+
+/** Everything useTrackPart can say of this song, the longest wording of each: its room is kept from the start, so nothing under it moves. */
+export function useTrackPartRoom(trackPlan: unknown, timeline: Timeline | null | undefined): string[][] | null {
+  const t = useT();
+  if (!planOf({ track_plan: trackPlan }) || !timeline) return null;
+  return timeline.sections.flatMap((its, k) => {
+    const next = timeline.sections[k + 1];
+    const then = next ? sectionLabel(next.label ?? '', t) : t('End');
+    const now = sectionLabel(its.label ?? '', t);
+    const bars = Math.ceil(its.length);
+    return [t('{next} in 1 bar', { next: then }), ...(bars > 1 ? [t('{next} in {n} bars', { next: then, n: bars })] : [])].map((comes) => [now, comes]);
+  });
+}
