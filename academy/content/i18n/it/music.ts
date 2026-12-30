@@ -1636,7 +1636,7 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["palco", "giorno del gig", "live", "programma della serata", "go live", "modalità concerto", "prova", "Live", "prova live", "accordi grandi", "solo testo", "schermo intero", "opzioni"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1823,8 +1823,8 @@ const music: AreaText = {
           "type": "list",
           "title": "Tenere bloccato il resto del dispositivo",
           "items": [
-            "**iPhone e iPad, Accesso Guidato.** Apri Impostazioni, poi Accessibilità, poi Accesso Guidato. Attivalo. Tocca Impostazioni codice e scegli un codice. Puoi aggiungere Face ID. Apri BandWith, premi tre volte il tasto laterale e tocca Avvia. Con il tasto Home, usa quello; su un tablet, il tasto in alto. Per uscire, premilo di nuovo tre volte e usa quel codice.",
-            "**Android, Blocco app su schermo.** Apri Impostazioni, cerca “Blocco app su schermo” e attivalo. Se propone di chiedere il PIN prima di sbloccare, attiva anche quello. Apri BandWith, poi le app recenti. Tocca l’icona di BandWith, poi Blocca. Per uscire, scorri in su e tieni premuto, oppure tieni premuti insieme Indietro e Recenti. Poi inserisci il codice. I nomi cambiano un po’ da un dispositivo all’altro."
+            "iPhone e iPad, Accesso Guidato: Apri Impostazioni, poi Accessibilità, poi Accesso Guidato. Attivalo. Tocca Impostazioni codice e scegli un codice. Puoi aggiungere Face ID. Apri BandWith, premi tre volte il tasto laterale e tocca Avvia. Con il tasto Home, usa quello; su un tablet, il tasto in alto. Per uscire, premilo di nuovo tre volte e usa quel codice.",
+            "Android, Blocco app su schermo: Apri Impostazioni, cerca “Blocco app su schermo” e attivalo. Se propone di chiedere il PIN prima di sbloccare, attiva anche quello. Apri BandWith, poi le app recenti. Tocca l’icona di BandWith, poi Blocca. Per uscire, scorri in su e tieni premuto, oppure tieni premuti insieme Indietro e Recenti. Poi inserisci il codice. I nomi cambiano un po’ da un dispositivo all’altro."
           ]
         },
         {
