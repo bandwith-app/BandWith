@@ -195,10 +195,13 @@ export const useNetworkStatus = (
     const seen = () => {
       if (document.visibilityState !== 'hidden' && navigator.onLine !== false) void probeServer();
     };
+    // Once more before it is said: the first may go before the phone's own network is up.
     if (justBack()) seen();
+    const again = justBack() ? setTimeout(seen, 4_000) : undefined;
     document.addEventListener('visibilitychange', seen);
     return () => {
       clearInterval(id);
+      clearTimeout(again);
       document.removeEventListener('visibilitychange', seen);
     };
   }, [isOnline]);

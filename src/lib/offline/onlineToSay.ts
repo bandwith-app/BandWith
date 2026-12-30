@@ -16,7 +16,11 @@ const inFront = () => document.visibilityState !== 'hidden';
 const lasts = () => performance.now() + (navigator.onLine === false ? LASTS_MS : HUNG_LASTS_MS);
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (!inFront()) return;
+    if (!inFront()) {
+      // Left again before it was sure: nothing is told behind other apps.
+      if (performance.now() < sayAt) sayAt = Infinity;
+      return;
+    }
     backAt = performance.now();
     // Lost while away: counted from now.
     if (sayAt === Infinity) sayAt = lasts();

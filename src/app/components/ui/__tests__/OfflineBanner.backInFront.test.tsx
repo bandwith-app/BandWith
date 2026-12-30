@@ -73,6 +73,23 @@ describe('back in front, the phone never off', () => {
     expect(a.say.mock.calls.filter(([w]) => w)).toEqual([]);
   });
 
+  it('left again before it was sure: nothing is told behind other apps, nor on the way back', () => {
+    const a = app();
+    screenIs('hidden');
+    pass(1000);
+    screenIs('visible');
+    pass(8500);
+    a.set(false);
+    pass(2000);
+    screenIs('hidden');
+    pass(60_000);
+    screenIs('visible');
+    pass(1000);
+    a.set(true);
+    pass(5000);
+    expect(a.say.mock.calls.filter(([w]) => w)).toEqual([]);
+  });
+
   it('a Wi-Fi with nothing behind it: said once the second question has had no answer', () => {
     const a = app();
     screenIs('hidden');

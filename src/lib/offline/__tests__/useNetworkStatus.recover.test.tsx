@@ -114,4 +114,16 @@ describe('coming back in front', () => {
     expect(probe).toHaveBeenCalledTimes(1);
     expect(result.current.isOnline).toBe(true);
   });
+
+  it('the first question gone before the phone’s network was up: asked once more, before a word is said', async () => {
+    probe.mockResolvedValueOnce(false).mockResolvedValue(true);
+    const { result } = await mount();
+    document.dispatchEvent(new Event('visibilitychange'));
+    act(() => reportNetworkStatus(false));
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(result.current.isOnline).toBe(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_000); });
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(result.current.isOnline).toBe(true);
+  });
 });
