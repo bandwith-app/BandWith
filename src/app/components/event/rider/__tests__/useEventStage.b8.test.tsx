@@ -512,6 +512,18 @@ describe('offline, Dec 24: a stage saved with no signal', () => {
     expect(readRefusedLiveOps('u-1')).toHaveLength(0);
   });
 
+  it('only looked at (the list’s preview), a refused save is not sent again behind a question nobody sees', async () => {
+    setDeviceAccount('u-1');
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 6, agreedResetAt: null }, error: null });
+    const payload = { eventId: 'gig-1', bandId: 'band-1', next: { ...stored, mixer: 'M32' }, expected: 4, from: stored };
+    keepRefused('u-1', { kind: 'action', what: 'stage', eventId: 'gig-1', title: 'Rooftop Session', entry: 'm1', mutation: { type: 'save_stage', payload } } as never, 'refused', 'changed');
+    const { result } = renderHook(() => useEventStage({ ...opts, preview: true }));
+    await waitFor(() => expect(result.current.settled).toBe(true));
+    await act(async () => {});
+    expect(svc.saveEventStageChecked).not.toHaveBeenCalled();
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+  });
+
   it('"Use mine" on another question leaves the refused change in "Not saved"; the same change made by Marta meanwhile takes it out', async () => {
     setDeviceAccount('u-1');
     svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 6, agreedResetAt: null }, error: null });

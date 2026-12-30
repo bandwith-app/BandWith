@@ -31,7 +31,8 @@ import { listRiderGigs, type RiderGig } from '@/lib/services/bandRiders';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import type { LineupPlayer } from '@/lib/stagePlot';
-import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
+import { defaultStageSize, stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
+import type { StagePlot } from '@/lib/stagePlot';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { dateName, useT } from '@/lib/i18n';
@@ -46,7 +47,7 @@ type Band = NonNullable<Parameters<typeof useEventMembers>[0]['selectedBand']> &
 const longDay = (iso: string) => dateName(parseLocalDate(iso), { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** A gig's lineup and stage, as its rider page reads them. */
-function useGigStage({ gig, band, units, isAdmin, userId }: GigStageProps) {
+function useGigStage({ gig, band, units, isAdmin, userId, preview }: GigStageProps & { preview?: boolean }) {
   const selected = useMemo(() => [band], [band]);
   const { members, loading } = useEventMembers({ eventId: gig.id, bandId: band.id, createdBy: gig.createdBy ?? undefined, currentUserId: userId, bands: selected, selectedBand: band });
   const active = useMemo(() => (members ?? []).filter((m) => m.status !== 'declined'), [members]);
@@ -63,6 +64,7 @@ function useGigStage({ gig, band, units, isAdmin, userId }: GigStageProps) {
     isAdmin,
     units,
     times: gig.times,
+    preview,
   });
   return { state, people, reading: !state.settled || (loading && !members) };
 }
@@ -101,19 +103,38 @@ const GigRider: React.FC<GigStageProps & { onClose: () => void }> = ({ onClose, 
   );
 };
 
-/** The gig's stage plot, to look at: the one its rider page draws. Nothing to draw, nothing here. */
+/**
+ * The gig's stage plot, to look at: the one its rider page draws. On a card over the list (`bare`) its place is
+ * there from the start, so nothing below moves when it is read, or when there is none to draw.
+ */
 const StagePreview: React.FC<GigStageProps & { /** Inside a card already. */ bare?: boolean }> = ({ bare, ...props }) => {
   const t = useT();
-  const { state, reading } = useGigStage(props);
-  const plot = state.stage?.plots?.[0];
-  if (reading || !state.stage || !plot?.items.length) return null;
+  const { state, reading } = useGigStage({ ...props, preview: true });
+  const read = reading ? undefined : state.stage?.plots?.[0];
+  const plot = read?.items.length ? read : undefined;
+  if (!bare && !plot) return null;
+  /** The stage's usual shape: what the place is made for. */
+  const usual = { ...defaultStageSize(props.units), items: [] } as unknown as StagePlot;
+  const ratio = plotRatio(bare ? usual : plot!);
+  const drawn = plot && <StagePlotView plot={plot} size="sm" units={props.units} inputs={state.stage!.inputs} mixes={state.stage!.monitorMixes} />;
   return (
     <section className="flex flex-col gap-3" aria-label={t('Stage plot')} data-testid="stage-preview">
       <HomeLabel>{t('Stage plot')}</HomeLabel>
       <div className={bare ? undefined : 'rounded-[24px] bg-card p-4'}>
         {/* All of it over the button, on a low window too. */}
-        <div className="w-full mx-auto" style={{ maxWidth: `max(240px, calc((100dvh - 320px) * ${plotRatio(plot)}))` }}>
-          <StagePlotView plot={plot} size="sm" units={props.units} inputs={state.stage.inputs} mixes={state.stage.monitorMixes} />
+        <div className="relative w-full mx-auto" style={{ maxWidth: `max(240px, calc((100dvh - 320px) * ${ratio}))` }}>
+          {bare ? (
+            <>
+              <div aria-hidden className="invisible">
+                <StagePlotView plot={usual} size="sm" units={props.units} />
+              </div>
+              {/* A deeper stage than usual is drawn narrower, to fit. */}
+              {plot && <div className="absolute inset-y-0 inset-x-0 mx-auto" style={{ width: `${Math.min(1, plotRatio(plot) / ratio) * 100}%` }}>{drawn}</div>}
+              {!plot && !reading && <p className="absolute inset-0 flex items-center justify-center text-center bw-body-md text-muted-foreground">{t('No stage plot yet.')}</p>}
+            </>
+          ) : (
+            drawn
+          )}
         </div>
       </div>
     </section>

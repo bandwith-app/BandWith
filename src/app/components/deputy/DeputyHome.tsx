@@ -1,4 +1,6 @@
 import React from 'react';
+import { Capacitor } from '@capacitor/core';
+import { useBackWiring } from '@/lib/useBackWiring';
 import { DuoAuthLayout } from '@/app/components/onboarding/DuoAuthLayout';
 import { usePushNotifications } from '@/app/hooks/usePushNotifications';
 import { markAsRead } from '@/lib/services/notifications';
@@ -20,6 +22,8 @@ import { focusFirstRequest } from './focusFirstRequest';
  */
 const DeputyHome: React.FC<{ onStartBand: () => void; onSignOut: () => void }> = ({ onStartBand, onSignOut }) => {
   const { isAuthenticated } = useAuth();
+  // Back closes what is open over this home, as inside the app.
+  useBackWiring(Capacitor.isNativePlatform());
   const { initialize, isSupported } = usePushNotifications();
   // First visits: the deputy's guided tour (GuidedTour), resumed where it was skipped.
   const [showTour, setShowTour] = React.useState(() => tourAutoStart('deputy'));

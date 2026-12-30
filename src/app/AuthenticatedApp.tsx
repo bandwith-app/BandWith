@@ -176,7 +176,7 @@ import { useLoad } from "@/lib/loadState";
 import { getFormerBandMoney, type FormerBand } from "@/lib/services/formerMoney";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
-import { onWebBack } from "@/lib/webBack";
+import { useBackWiring } from "@/lib/useBackWiring";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen, useMyDeputyGigs } from "@/app/components/deputy/DeputyGigsScreen";
@@ -4509,23 +4509,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   });
   useEffect(() => setAppBack((mode) => backChainRef.current(mode)), []);
 
-  useEffect(() => {
-    if (!isNative) return;
-    const handlerPromise = App.addListener('backButton', () => {
-      backChainRef.current("native");
-    });
-    return () => {
-      handlerPromise.then((h) => h.remove());
-    };
-  }, [isNative]);
-
-  // Web build: the browser's Back closes the top layer like Android Back,
-  // through the history entries webBack.ts keeps on top; with nothing left
-  // to close it leaves as usual.
-  useEffect(() => {
-    if (isNative) return;
-    return onWebBack(() => backChainRef.current("web"));
-  }, [isNative]);
+  // Android Back and the browser's Back close the top layer, like Escape.
+  useBackWiring(isNative, (mode) => backChainRef.current(mode));
 
   const handleEventEdit = async () => {
     if (!selectedEvent) return;

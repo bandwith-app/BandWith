@@ -17,7 +17,8 @@ vi.mock('@/lib/offline/keptCopy', () => ({ keptRead: (_n: string, _b: string, re
 vi.mock('@/app/hooks/useBackOnline', () => ({ useBackOnline: () => {} }));
 vi.mock('@/app/components/event/rider/BandRider', () => ({ BandRiderScreen: () => <p>the band rider</p> }));
 vi.mock('@/app/components/event/rider/RiderStage', () => ({ RiderStageScreen: ({ eventTitle }: { eventTitle: string }) => <p>rider of {eventTitle}</p> }));
-vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: () => ({ settled: true }) }));
+const stage = vi.hoisted(() => ({ settled: true, asked: [] as Array<{ preview?: boolean }> }));
+vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: (o: { preview?: boolean }) => (stage.asked.push(o), { settled: stage.settled }) }));
 vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () => ({ members: [], loading: false }) }));
 
 import { RidersView } from '../RidersView';
@@ -69,6 +70,22 @@ describe('Riders & stage', () => {
     render(<RidersView onBack={() => {}} band={band} isAdmin userId="me" askWho="Ask Leo M." />);
     expect(await screen.findByText('Couldn’t load the riders')).toBeTruthy();
     expect(screen.queryByText('No gigs coming up')).toBeNull();
+  });
+
+  it('the next gig’s card keeps the plot’s place while it is read, and only reads', async () => {
+    stage.settled = false;
+    stage.asked.length = 0;
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    const next = await screen.findByTestId('rider-next');
+    expect(within(next).getByTestId('stage-preview')).toBeTruthy();
+    expect(stage.asked.length).toBeGreaterThan(0);
+    expect(stage.asked.every((o) => o.preview)).toBe(true);
+    stage.settled = true;
+  });
+
+  it('with no plot to draw, the place says so', async () => {
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    expect(within(await screen.findByTestId('rider-next')).getByText('No stage plot yet.')).toBeTruthy();
   });
 });
 

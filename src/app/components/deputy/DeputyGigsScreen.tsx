@@ -13,6 +13,7 @@ import { listMyDeputyGigs, type DeputyAnswer, type DeputyClaimResult, type Deput
 import { onSpotGone, useSpotRead } from '@/lib/spotlight';
 import { DeputyGigsList } from './DeputyGigsList';
 import { DeputyGigsBeside } from './DeputyGigsBeside';
+import { useDeputyMemory } from './deputyMemory';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 
 /** What the claim did, in a sentence (null while nothing to say). */
@@ -149,8 +150,9 @@ export const DeputyGigsScreen: React.FC<{
   // Two columns (tablet on its side, computer, the open Duo): the requests are the list, one stands beside.
   const two = !standalone && (shell === 'rail' || shell === 'book');
 
-  /** The request whose page is open on one column. */
+  /** The request picked, and what is held for it: kept as the layout changes (turned, a Duo folded). */
   const pick = React.useState<string | null>(null);
+  const memory = useDeputyMemory();
 
   const notices = (
     <>
@@ -194,7 +196,7 @@ export const DeputyGigsScreen: React.FC<{
     </>
   );
 
-  const list = <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} pick={pick} />;
+  const list = <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} pick={pick} memory={memory} />;
 
   const body = (
     <div className="flex flex-col gap-5 px-4 pt-2 max-w-[960px] w-full mx-auto" style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-hub-end-clear, 0px))' }}>
@@ -235,7 +237,7 @@ export const DeputyGigsScreen: React.FC<{
   }
 
   if (two) {
-    return <DeputyGigsBeside notices={notices} data={data} error={error} onRetry={() => void reload()} onChanged={update} onBack={onClose ?? (() => {})} />;
+    return <DeputyGigsBeside notices={notices} data={data} error={error} onRetry={() => void reload()} onChanged={update} onBack={onClose ?? (() => {})} pick={pick} memory={memory} />;
   }
 
   // Upright on a tablet: the shared shell, whose page slides over the list.
@@ -246,7 +248,7 @@ export const DeputyGigsScreen: React.FC<{
         title={t('Sub gigs')}
         onBack={onClose ?? (() => {})}
         actions={<AcademyHelpButton article="deputy-gigs" />}
-        detailOpen={!!pick[0] && !!data?.gigs.some((g) => g.id === pick[0])}
+        detailOpen={!!pick[0] && (!!data?.gigs.some((g) => g.id === pick[0]) || memory.seen.has(pick[0]))}
         onCloseDetail={() => pick[1](null)}
       >
         {notices}
