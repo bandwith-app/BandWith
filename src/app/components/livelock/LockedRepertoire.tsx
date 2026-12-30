@@ -29,6 +29,8 @@ import { songShape } from '@/lib/songShape';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { getSetlists, getSongs, type Setlist, type SetlistSong, type Song } from '@/lib/services/songs';
 import { useT } from '@/lib/i18n';
+import { supabase } from '@/lib/supabase';
+import { SETLIST_ORDER_SAVED } from '@/lib/setlistOrderSaved';
 import { liveHeads } from '@/lib/setlistAware';
 import { groupSets } from '@/lib/setMarks';
 import { inSetCount } from '@/lib/stageLive';
@@ -40,6 +42,9 @@ interface Shelf {
   setlists: ListedSetlist[];
 }
 
+/** How often an open repertoire reads again. */
+export const READ_AGAIN_MS = 15_000;
+
 /** The band's songs and setlists: the copy on this device at once, then what the server says. */
 function useShelf(place: LivePlace) {
   const [shelf, setShelf] = React.useState<Shelf | null>(null);
@@ -49,19 +54,52 @@ function useShelf(place: LivePlace) {
   React.useEffect(() => {
     let alive = true;
     let answered = false;
+    let [asks, drawn] = [0, 0];
     setFailed(false);
     void readRepertoire(place.userId, bandId).then((kept) => {
       if (alive && !answered && kept) setShelf({ songs: kept.songs, setlists: kept.setlists });
     });
-    void Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]).then(([songs, setlists]) => {
-      if (!alive) return;
-      if (songs.data && setlists.data) {
-        answered = true;
-        setShelf({ songs: songs.data, setlists: setlists.data as ListedSetlist[] });
-      } else setFailed(true);
-    });
+    const read = () => {
+      const mine = ++asks;
+      void Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]).then(([songs, setlists]) => {
+        // A read that began before the one already drawn says nothing.
+        if (!alive || mine < drawn) return;
+        if (songs.data && setlists.data) {
+          answered = true;
+          drawn = mine;
+          const next: Shelf = { songs: songs.data, setlists: setlists.data as ListedSetlist[] };
+          // The same as before: nothing is drawn again.
+          setShelf((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
+          setFailed(false);
+        } else setFailed(true);
+      });
+    };
+    read();
+    // Somebody changes a key, the order or a name while this is open: the setlists say so at once; the songs have
+    // no channel, so it also reads again by itself.
+    let soon = 0;
+    const later = () => {
+      window.clearTimeout(soon);
+      soon = window.setTimeout(read, 300);
+    };
+    const channel = supabase.channel?.(`locked-repertoire-${bandId}-${Math.random().toString(36).slice(2, 8)}`);
+    if (channel) {
+      for (const table of ['setlist_songs', 'setlists']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, later);
+      channel.subscribe();
+    }
+    const every = window.setInterval(read, READ_AGAIN_MS);
+    const back = () => document.visibilityState === 'visible' && later();
+    window.addEventListener('online', later);
+    window.addEventListener(SETLIST_ORDER_SAVED, later);
+    document.addEventListener('visibilitychange', back);
     return () => {
       alive = false;
+      window.clearTimeout(soon);
+      window.clearInterval(every);
+      window.removeEventListener('online', later);
+      window.removeEventListener(SETLIST_ORDER_SAVED, later);
+      document.removeEventListener('visibilitychange', back);
+      if (channel) void supabase.removeChannel(channel);
     };
   }, [bandId, place.userId, asked]);
   return { shelf, failed: failed && !shelf, again: () => setAsked((n) => n + 1) };
@@ -155,7 +193,13 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   // A search shows what it finds, with no heads.
   const heads = night && !words ? liveHeads(night, t) : [];
   // The right page is never empty.
-  const open = listed.find((x) => x.at === picked) ?? (picked ? listed.find((x) => x.song.id === picked) : undefined) ?? (wide ? found[0] : undefined);
+  // The open song stays open when the lists are read again, wherever it moved to (a saved setlist may renew its rows).
+  const shown = React.useRef<{ at: string; id: string }>(undefined);
+  const stays = () => listed.find((x) => x.at === shown.current?.at) ?? listed.find((x) => x.song.id === shown.current?.id);
+  const open = picked
+    ? listed.find((x) => x.at === picked) ?? listed.find((x) => x.song.id === (shown.current?.at === picked ? shown.current.id : picked))
+    : wide ? stays() ?? found[0] : undefined;
+  shown.current = open ? { at: picked ?? open.at, id: open.song.id } : undefined;
   // A column for Play only where some song has one: the titles start at the page's edge.
   const anyAudio = found.some((x) => !!x.song.audio_url);
   const learning = songs.find((s) => s.status === 'learning');
@@ -324,7 +368,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
               {found.map((x, i) => {
                 const s = x.song;
                 return (
-                <React.Fragment key={`${x.at}-${i}`}>
+                <React.Fragment key={x.at}>
                 {heads[i] && (
                   <li data-set-head="" className="pt-4 first:pt-0 pb-1 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{heads[i]}</li>
                 )}
@@ -363,7 +407,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
     >
       {laptop ? (
         <div className="h-full grid" style={{ gridTemplateRows: `${laptop.y}px ${laptop.h}px minmax(0,1fr)` }}>
-          <div className="min-h-0 overflow-hidden">{open && <LockedSong key={open.at} listed={open} play={playButton} />}</div>
+          <div className="min-h-0 overflow-hidden">{open && <LockedSong key={open.song.id} listed={open} play={playButton} />}</div>
           <div aria-hidden />
           {list}
         </div>
@@ -371,7 +415,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
         <div className="h-full grid grid-cols-[minmax(300px,2fr)_minmax(0,3fr)]" style={book ? { gridTemplateColumns: `${book.x}px ${book.w}px minmax(0,1fr)` } : undefined}>
           {list}
           {book && <div aria-hidden />}
-          {open ? <LockedSong key={open.at} listed={open} play={playButton} /> : <div />}
+          {open ? <LockedSong key={open.song.id} listed={open} play={playButton} /> : <div />}
         </div>
       ) : (
         // One page at a time: the list stays under the song, so Back finds the same row in the same place.
@@ -379,7 +423,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
           <div className={cn('h-full', open && 'invisible')}>{list}</div>
           {open && (
             <div className="absolute inset-0 bg-background">
-              <LockedSong key={open.at} listed={open} play={playButton} onBack={() => setPicked(null)} />
+              <LockedSong key={open.song.id} listed={open} play={playButton} onBack={() => setPicked(null)} />
             </div>
           )}
         </div>
