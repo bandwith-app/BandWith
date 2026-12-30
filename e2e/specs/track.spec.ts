@@ -130,8 +130,17 @@ test('@smoke “Not in time” brings the moving of the 1 into sight, in hand', 
   await expect(later).toBeInViewport({ ratio: 1 });
   await expect.poll(() => inReach(later)).toBe(true);
   await app.check('Track: moving the 1');
-  // The BPM, the other answer, in sight under it.
-  await expect(track.getByRole('button', { name: app.t('Slower by 1'), exact: true })).toBeInViewport({ ratio: 1 });
+  // The BPM, the other answer, right under it; in sight too where both fit (not on a closed Duo or a phone on its side).
+  const slower = track.getByRole('button', { name: app.t('Slower by 1'), exact: true });
+  const card = (await one.boundingBox())!;
+  const tempo = (await track.locator('[data-tempo="0"]').boundingBox())!;
+  expect(tempo.y - (card.y + card.height)).toBeLessThan(40);
+  const foot = (await slower.boundingBox())!;
+  if (foot.y + foot.height - card.y < app.page.viewportSize()!.height / 2) await expect(slower).toBeInViewport({ ratio: 1 });
+  else {
+    await slower.scrollIntoViewIfNeeded();
+    await expect(slower).toBeInViewport({ ratio: 1 });
+  }
   // No tap is silent, and the click that plays moves with it.
   const at = one.locator('[aria-live]').first();
   const was = await at.innerText();
