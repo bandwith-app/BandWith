@@ -24,7 +24,8 @@ export function useLeaveReview(): { line: string; open: () => void; sheet: React
     line: pages.map((p) => NAME[p.store]).join(' · '),
     open: () => (pages.length > 1 ? setChoosing(true) : go(pages[0])),
     sheet: pages.length > 1 && (
-      <BwSheet open={choosing} onClose={() => setChoosing(false)} tone="light" title={t('Leave a review')}>
+      // Over the page open beside the Band list, as the band switcher is.
+      <BwSheet open={choosing} onClose={() => setChoosing(false)} zIndex={135} tone="light" title={t('Leave a review')}>
         <div className="flex flex-col gap-2">
           {pages.map((p) => (
             <PillButton key={p.store} variant="outline" onClick={() => go(p)}>
