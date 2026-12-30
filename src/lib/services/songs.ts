@@ -868,7 +868,7 @@ export type SetlistStateSong = { song_id: string; set_number: number; id?: strin
 export type SetlistState = { name: string; songs: SetlistStateSong[] };
 
 /** A setlist's rows as a save left them, in play order (188 `rows`). */
-export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number; /** The key it is played in here (330): only when this save wrote some. */ key?: string | null };
+export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number; /** The key it is played in here (330): only when this save wrote some. */ key?: string | null; /** As sent (366). */ set_name?: string | null; spare?: boolean };
 
 /**
  * Stored rows → their running order, as SetlistState has it: each with its
@@ -962,6 +962,11 @@ export const replaceSetlistSongs = async (
     if (!res?.error) {
       const out = (res?.data ?? {}) as { previous?: PreviousSetlistRow[]; conflict?: boolean; current?: SetlistState; rows?: SavedSetlistRow[] };
       if (out.conflict && out.current) return { error: null, conflict: out.current };
+      // It answers with ids and places: the names and Spares sent go back on them (366), for the list kept here.
+      out.rows = out.rows?.map((r) => {
+        const e = entries[r.position - 1];
+        return e && 'spare' in e ? { ...r, set_name: e.set_name, spare: e.spare } : r;
+      });
       // The keys went with the songs (340).
       if (out.rows?.some((r) => 'key' in r)) return { error: null, previous: Array.isArray(out.previous) ? out.previous : [], rows: out.rows };
       // A database without 340: after them.

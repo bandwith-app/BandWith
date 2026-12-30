@@ -136,6 +136,8 @@ test('@smoke @desktop sets: name, clear, add Spares, move in and out, save, read
   await save(app, panel);
   await expect.poll(async () => (await marks(app)).spares).toBe(before);
   expect((await marks(app)).named).toBeGreaterThan(0);
+  // Right after the save too, the counts leave the Spares out (11 songs played, not 13).
+  await expect(app.page.getByText(/(^|\D)13 songs/i).filter({ visible: true })).toHaveCount(0);
   await shot(app, 'sets-read');
 
   // Loaded again: the same.
