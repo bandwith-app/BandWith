@@ -10625,6 +10625,15 @@ const dict: Dictionary = {
   "The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.": "L’app può sbagliare il tempo. Premi Play: il click acuto deve cadere sul primo movimento di ogni battuta.",
   "The file starts here: the 1 can’t go any earlier.": "Il file inizia qui: l’uno non può andare più indietro.",
   "The 1 can’t go any later.": "L’uno non può andare più avanti.",
+  "Start a conversation": "Inizia una conversazione",
+  "One bandmate": "Un compagno di band",
+  "Just the two of you": "Solo voi due",
+  "The whole band": "Tutta la band",
+  "Everybody in {band}": "Tutti in {band}",
+  "The people on a gig": "Chi suona in un gig",
+  "Who plays that night, subs too": "Chi suona quella sera, sostituti compresi",
+  "Or tap a chat to read it here.": "Oppure tocca una chat per leggerla qui.",
+  "You’re offline. Tap a chat to read what is kept on this device.": "Sei offline. Tocca una chat per leggere quello che è salvato su questo dispositivo.",
 };
 
 export default dict;

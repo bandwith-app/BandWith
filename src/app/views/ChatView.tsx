@@ -37,6 +37,9 @@ import { daysSince } from '@/lib/chatListTime';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ChatStart, type ChatWays, type NewChatTab } from '@/app/components/chat/ChatStart';
+import { useSideBySide } from '@/app/components/bw/StartPage';
+import { useOfflineMark } from '@/lib/offlineMark';
 
 interface ChatViewProps {
   chatFilter: ChatFilterType;
@@ -46,7 +49,13 @@ interface ChatViewProps {
   filteredChats: ChatItem[];
   unreadCounts?: { all: number; direct: number; band: number; event: number };
   onChatClick?: (chat: ChatItem) => void;
-  onStartChat?: () => void;
+  onStartChat?: (tab?: NewChatTab) => void;
+  /** The ways to start one that have somebody to write to (ChatStart). */
+  ways?: ChatWays;
+  /** Not one chat, on any tab: read, and there is none. */
+  noChats?: boolean;
+  /** Nothing is open over the tab: on two columns the right one says how to start. */
+  resting?: boolean;
   /** Swipe left → Remove. Removes the chat from my list only; nothing is erased (B-2). */
   onDeleteChat?: (chat: ChatItem) => Promise<void> | void;
   /** Tablet, two panes: the chat open beside the list (highlighted). */
@@ -144,8 +153,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
   loading = false,
   loadFailed = false,
   onRetryLoad,
+  ways = { direct: true, band: null, event: false },
+  noChats = false,
+  resting = false,
 }) => {
   const t = useT();
+  const side = useSideBySide();
+  const offline = useOfflineMark();
   const [openRowId, setOpenRowId] = useState<ChatItem['id'] | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -314,6 +328,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
     return dateName(date, { month: 'short', day: 'numeric' });
   };
 
+
+  /** What stands under "Start a conversation": only what is true of the list. */
+  const startLine = loading
+    ? t('Loading chats')
+    : loadFailed
+      ? t('Could not load your chats')
+      : noMatch
+        ? t('No match for “{query}”', { query: chatSearch.trim() })
+        : noChats
+          ? t('No chats yet')
+          : filteredChats.length === 0 && chatFilter !== 'all'
+            ? t('Nothing in “{name}”', { name: filterLabels[chatFilter] })
+            : offline
+              ? t('You’re offline. Tap a chat to read what is kept on this device.')
+              : t('Or tap a chat to read it here.');
+  /** No chat at all, on one column: the page itself is the way to start. */
+  const startHere = !side && noChats && !loading && !loadFailed && !chatSearch.trim();
 
   return (
     <motion.div 
@@ -556,12 +587,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
         ) : loadFailed ? (
           <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
-        ) : chatSearch.trim() ? null : (
+        ) : chatSearch.trim() ? null : startHere ? (
+          <ChatStart ways={ways} onStart={(tab) => onStartChat?.(tab)} />
+        ) : !noChats && chatFilter !== 'all' ? (
+          <EmptyState title={t('Nothing in “{name}”', { name: filterLabels[chatFilter] })} />
+        ) : (
           <EmptyState title={t('No chats yet')}>
             {t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
           </EmptyState>
         )}
       </div>
+
+      {resting && <ChatStart column ways={ways} onStart={(tab) => onStartChat?.(tab)} line={startLine} />}
 
       <RemoveChatSheet
         open={!!pendingDelete}

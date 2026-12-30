@@ -165,6 +165,8 @@ import { ChatView as ChatsPage } from "@/app/views/ChatView";
 import { FirstChat } from "@/app/components/chat/FirstChat";
 import { EventsView as EventsPage } from "@/app/views/EventsView";
 import { EmptyPane } from "@/app/components/bw/EmptyPane";
+import { useSideBySide } from "@/app/components/bw/StartPage";
+import type { NewChatTab } from "@/app/components/chat/ChatStart";
 import { PastEventsView as PastEventsPage } from "@/app/views/PastEventsView";
 import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
@@ -665,6 +667,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const eventPendingUntilRef = useRef(0);
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
+  const sideBySide = useSideBySide();
   nav.twoPane.current = twoPane;
   // Back finds every list and page where it was scrolled to; what was open in it, each page opens again (leftOpen.ts).
   useLeftScroll(nav);
@@ -1155,6 +1158,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     from: (top) => (top.detail && top.detail.id !== 'chat' ? 'detail' : 'list'),
   });
   const [showNewChat, setShowNewChat] = useState(false);
+  const [newChatTab, setNewChatTab] = useState<NewChatTab>('band');
 
   const [localNotifications, setLocalNotifications] = useState<NotificationItem[]>([]);
 
@@ -3517,6 +3521,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         return (b.lastMessageAt?.getTime() || 0) - (a.lastMessageAt?.getTime() || 0);
       });
   }, [convertedChats, bandRows, chatFilter, chatSearch]);
+
+  // "Start a conversation" (ChatStart): which ways have somebody, and whether there is any chat at all.
+  const noChats = !chatsLoading && !chatsError && convertedChats.length + bandRows.length === 0;
+  const chatResting = !nav.top.hub && !nav.top.detail && !nav.top.over;
+  const chatWays = useMemo(() => {
+    const today = todayLocal();
+    return {
+      direct: !!realBands?.some((b) => b.members?.some((m) => m.user_id !== user?.id && (isAdminOfNoticeBand(b.id) || m.role === 'admin'))),
+      band: realBands?.length ? (realBands.length === 1 || !realBand?.name ? realBands[0].name : realBand.name) : null,
+      event: searchableEvents.some((e) => !!e.band_id && !e.cancelled && String(e.date ?? '').slice(0, 10) >= today),
+    };
+  }, [realBands, realBand?.name, user?.id, isAdminOfNoticeBand, searchableEvents]);
 
   /** A band chat row with no chat yet (B-1): open the band's chat, made on the way. */
   const openBandChat = useCallback(async (c: ChatItem) => {
@@ -7568,7 +7584,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           onOpenIdentity={openIdentity} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
-          pageBeside={twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat'}
+          pageBeside={(twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat') || sideBySide}
+          newChatBelow={activeTab === 'Chat' && chatTabShown && (sideBySide ? chatResting : noChats && !chatSearch.trim())}
           display={activeTab === 'Chat' && chatTabShown ? <FirstChat chats={filteredChats} /> : undefined}
         />
 
@@ -7626,7 +7643,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             />
           )}
           {activeTab === "Chat" && chatTabShown && (
-            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
+            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={(tab) => { setNewChatTab(tab ?? 'band'); setShowNewChat(true); }} ways={chatWays} noChats={noChats} resting={chatResting} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
             <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarDates} rawEvents={searchableDates} declinedEvents={declinedEvents} saidNoTo={saidNoDates} everyNight={inviteEvents} nightsICanOpen={nightsICanOpen} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
@@ -8494,6 +8511,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       <AnimatePresence>
         {showNewChat && (
           <NewChatModal
+            initialType={newChatTab}
             onClose={() => setShowNewChat(false)}
             onChatCreated={(id, details) => {
               setShowNewChat(false);
