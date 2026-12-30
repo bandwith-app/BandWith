@@ -23,6 +23,7 @@ const KEPT: Record<string, string> = {
   'Only this date': 'one of the answers to "which dates?"',
   'Only {date}': 'the same, about one date: it says which',
   'I can make it': 'an answer, as a person says it',
+  'Invite the band': 'one link for everyone: “Invite” alone reads as one person, which is the row inside',
   'Save draft': 'two words; French has no shorter one',
   '{price} a year · save {pct}%': 'takes money: the price stays on it',
   'New rider': 'two words; a rider is a "fiche technique" in French',

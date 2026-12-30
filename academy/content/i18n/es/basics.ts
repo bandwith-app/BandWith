@@ -232,7 +232,7 @@ const basics: AreaText = {
           title: "Lo que sigue, en Inicio",
           items: [
             "**Añade tus canciones**: importa una lista o empieza con unas pocas ([[import-a-song-list]]).",
-            "**Invita a la banda**: envía una invitación al correo de cada uno ([[invite-members]]).",
+            "**Invita a la banda**: comparte un solo enlace con todos ([[invite-members]]).",
             "**Añade tu primera fecha**: un concierto o un ensayo ([[create-a-gig]]).",
           ],
         },
@@ -1115,7 +1115,7 @@ const basics: AreaText = {
             "Toca **Empezar** en la pantalla de bienvenida y crea tu cuenta ([[create-an-account]]).",
             "En **¿Cómo empiezas?**, toca **Crear una banda**.",
             "Escribe el **Nombre de la banda**, toca lo que tocas y luego **Crear banda** ([[create-your-band]]).",
-            "En Inicio, toca **Invita a la banda** y envía una invitación al correo de cada compañero ([[invite-members]]).",
+            "En Inicio, toca **Invita a la banda** y comparte el enlace en el chat de la banda ([[invite-members]]).",
             "Toca **Añade tus canciones** para importar tu lista de canciones o empezar con unas pocas ([[import-a-song-list]]).",
             "La primera vez se abre el tour guiado: recórrelo con **Siguiente**. Antes de enviar un presupuesto, pon los cachés de los músicos y las tarifas para clientes en la página **Banda**, en **Precios y presupuestos** ([[pricing-sheet]]).",
           ],

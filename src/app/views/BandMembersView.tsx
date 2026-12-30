@@ -75,6 +75,8 @@ import { PendingInvitesSection } from '@/app/components/band/PendingInvitesSecti
 import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
 import { canShareText, copyText, shareText } from '@/lib/shareText';
 import { inviteMessage } from '@/lib/inviteMessage';
+import { InviteBandSheet, useBandLink } from '@/app/components/band/InviteBandSheet';
+import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -193,6 +195,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [loading, setLoading] = useState(true);
   // A row's menu is the top layer: Back and Escape close just the menu.
   const [showInvite, setShowInvite] = useState(false);
+  /** The band's one link first (349); one person by email is a row in it, or all there is on a server without links. */
+  const [byMail, setByMail] = useState(false);
+  const [bandLink, setBandLink, reloadBandLink] = useBandLink(selectedBand?.id, isAdmin);
   const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef('');
   searchRef.current = searchQuery;
@@ -769,9 +774,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     return { total: members.length, admins, members: regularMembers };
   }, [members]);
 
+  const firstAdmin = members.find((m) => m.role === 'admin' && m.is_active !== false && m.user_id !== authUser?.id);
+
   const closeInvite = () => {
     onlyTheSheet.current = false;
     setShowInvite(false);
+    setByMail(false);
     setInviteShare(null);
     setInviteSuccess(null);
     setInviteWarn(false);
@@ -919,6 +927,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {memberAlert && memberAlert.memberId !== shownId && (
           <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
         )}
+        {/* Who waits for an answer comes first: under a long list nobody saw them (349). */}
+        {isAdmin && !loading && !unread && selectedBand?.id && authUser?.id && showInvites && (
+          <JoinRequestsSection userId={authUser.id} bandId={selectedBand.id} onApproved={() => void fetchMembers(true)} />
+        )}
         {loading ? (
           <SkeletonRows look="cards" lead="circle" />
         ) : loadFailed && members.length === 0 ? (
@@ -1033,9 +1045,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             )}
           </>
         )}
-        {isAdmin && !loading && !unread && selectedBand?.id && authUser?.id && showInvites && (
-          <JoinRequestsSection userId={authUser.id} bandId={selectedBand.id} onApproved={() => void fetchMembers(true)} />
-        )}
         {isAdmin && !loading && !unread && selectedBand?.id && showInvites && (
           <PendingInvitesSection
             bandId={selectedBand.id}
@@ -1043,6 +1052,17 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             inviterName={currentProfile?.full_name ?? undefined}
             reloadKey={invitesReload}
           />
+        )}
+        {/* 349: somebody not an admin who wants to bring a person in. Nobody else invites, so it says who can. */}
+        {!isAdmin && !loading && !loadFailed && firstAdmin && (
+          <HubGroup title={t('Someone missing?')}>
+            <HubRow
+              icon={<UserPlus />}
+              title={t('Ask {name} to invite them', { name: firstAdmin.stage_name || personFirstName(firstAdmin.profile, memberLabel(firstAdmin)) })}
+              line={t('Only admins can invite')}
+              onClick={() => setDetailId(firstAdmin.id)}
+            />
+          </HubGroup>
         )}
         <div ref={subs.slot} className="contents" />
     </>
@@ -1333,7 +1353,20 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         )}
       </BwSheet>
 
-      <BwSheet tone="light" open={showInvite} onClose={cancelInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}
+      {selectedBand?.id && (
+        <InviteBandSheet
+          open={showInvite && !byMail && bandLink !== null}
+          onClose={cancelInvite}
+          bandId={selectedBand.id}
+          bandName={selectedBand.name}
+          adminName={personFirstName(currentProfile, '') || null}
+          link={bandLink}
+          onLink={setBandLink}
+          reload={reloadBandLink}
+          onByEmail={() => setByMail(true)}
+        />
+      )}
+      <BwSheet tone="light" open={showInvite && (byMail || bandLink === null)} onClose={cancelInvite} overline={selectedBand?.name} title={t('One person by email')} zIndex={102}
         footer={
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
@@ -1576,8 +1609,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             })
           }
           primary={isAdmin && !loading && !(loadFailed && members.length === 0) ? (variant) => (
-        <PillButton size="main" variant={variant} spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
-          {t('Invite member')}
+        <PillButton size="main" variant={variant} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+          {t('Invite the band')}
         </PillButton>
           ) : undefined}
           detailOpen={showCoverage || !!shownId}
@@ -1623,7 +1656,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         actions={
           <>
             <AcademyHelpButton article="band-members" />
-            {/* Part U · U1.1: no "+" here; "Invite member" at the bottom is the one primary. */}
+            {/* Part U · U1.1: no "+" here; "Invite the band" at the bottom is the one primary. */}
           </>
         }
       >
@@ -1640,8 +1673,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         // z-20: above the rows' "…" buttons (z-10), which showed through on Duo closed.
         <div className="bw-sticky-cta sticky bottom-0 z-20 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
-              {t('Invite member')}
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+              {t('Invite the band')}
             </PillButton>
           </div>
         </div>

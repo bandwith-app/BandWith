@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
-import { ArrowRight, Crown, InstrumentIcon, User, X } from '@/app/components/icons';
+import { ArrowRight, Crown, InstrumentIcon, Send, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
@@ -12,12 +12,18 @@ import { isAppleAccount, isHiddenAppleEmail } from '@/lib/appleAccount';
 
 interface ProfileSetupProps {
   onBack: () => void;
-  onComplete: () => void;
+  onComplete: (you: { fullName: string; instruments: string[] }) => void;
+  /** What the button does, when it isn't joining or going on: a request to the band (349). */
+  send?: { words: string; about: string; busy: boolean };
+  /** Above the button, at the end of the page. */
+  note?: React.ReactNode;
 }
 
 export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   onBack,
   onComplete,
+  send,
+  note,
 }) => {
   const t = useT();
   const { setProfileData, profileData, path, bandData, inviteToken, inviteData } = useOnboarding();
@@ -120,7 +126,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     setIsSubmitting(false);
-    onComplete();
+    onComplete({ fullName: fullName.trim(), instruments: selectedInstruments });
   };
 
   const { step, total } = wizardStep(path, 'profile');
@@ -140,14 +146,16 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
     <AuthScreen
       top={<WizardTop onBack={onBack} step={step} total={total} />}
       bodyClassName="pt-2 gap-5"
-      footer={
+      footer={send ? (
+        <BottomAction tells words={send.words} about={send.about} spoken={`${send.words}: ${send.about}`} onClick={handleSubmit} disabled={!isValid || isSubmitting} loading={isSubmitting || send.busy} icon={<Send className="w-4 h-4 shrink-0" />} />
+      ) : (
         <BottomAction words={path === 'joiner' && inviteData?.band?.name ? t('Join') : t('Continue')} about={path === 'joiner' ? inviteData?.band?.name : null} spoken={path === 'joiner' && inviteData?.band?.name ? t('Join {band}', { band: inviteData.band.name }) : undefined}
           onClick={handleSubmit}
           disabled={!isValid || isSubmitting}
           loading={isSubmitting}
           icon={<ArrowRight className="w-5 h-5" />}
          />
-      }
+      )}
     >
       <Kicker overline={t('Your profile')} title={t('Tell us about you')} className={CLOCK_CLEAR_END} />
 
@@ -300,6 +308,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
           <h3 className="bw-h3 text-foreground truncate">{bandData.name}</h3>
         </motion.div>
       )}
+      {note}
     </AuthScreen>
   );
 };

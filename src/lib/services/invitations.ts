@@ -52,6 +52,7 @@ export type InviteErrorCode =
   | 'invite_email_mismatch'
   | 'join_request_exists'
   | 'join_request_not_found'
+  | 'too_many_requests'
   | 'not_band_admin'
   | 'not_authenticated'
   | 'invalid_code'
@@ -82,6 +83,8 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
     case 'join_request_not_found':
       // Run-4 #7: its invitation was cancelled (deleted with its requests).
       return t('This request ended: its invite was used or canceled.');
+    case 'too_many_requests':
+      return t('Too many requests for now. Try again tomorrow.');
     case 'not_band_admin':
       return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':
@@ -93,7 +96,7 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
   }
 }
 
-function toInviteError(error: { message?: string } | null | undefined): InviteError {
+export function toInviteError(error: { message?: string } | null | undefined): InviteError {
   const msg = error?.message ?? '';
   const known: InviteErrorCode[] = [
     'invite_not_found',
@@ -101,6 +104,7 @@ function toInviteError(error: { message?: string } | null | undefined): InviteEr
     'invite_email_mismatch',
     'join_request_exists',
     'join_request_not_found',
+    'too_many_requests',
     'not_band_admin',
     'not_authenticated',
   ];

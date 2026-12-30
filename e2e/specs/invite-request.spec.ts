@@ -21,7 +21,7 @@ async function slowMembers(app: App) {
   return () => arrive();
 }
 
-const inviteSheet = (app: App) => app.page.getByRole('dialog', { name: app.t('Invite member') });
+const inviteSheet = (app: App) => app.page.getByRole('dialog', { name: app.t('Invite the band') });
 const invite = (app: App) => app.page.getByTestId('band-start').getByRole('button', { name: app.t('Invite', { context: 'verb' }) });
 
 test('@smoke @desktop two columns: Members arriving late still opens the Invite sheet', async ({ app }) => {

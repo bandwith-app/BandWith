@@ -21,6 +21,8 @@ export interface PendingSignup {
   path: OnboardingPath | null;
   /** The invite being joined, or it would be lost with the app. */
   invite: string | null;
+  /** The invite is the band's link (349): its page is read again before the code's. */
+  link?: true;
   email: string;
   /** What is in the field. */
   code: string;

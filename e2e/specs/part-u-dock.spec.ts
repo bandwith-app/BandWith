@@ -96,7 +96,7 @@ test('@smoke iPad nav is docked to the edge and stays over hubs', async ({ app }
   // A hub keeps the nav (it used to hide on portrait) and lays out beside it.
   await openMembers(app);
   await expect(dock(app)).toHaveCount(1);
-  await expect(app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true })).toHaveCount(1);
+  await expect(app.page.getByRole('button', { name: app.t('Invite the band') }).filter({ visible: true })).toHaveCount(1);
   expect(await coveredByNav(app)).toEqual([]);
   await scrollAllToEnd(app);
   expect(await coveredByNav(app)).toEqual([]);

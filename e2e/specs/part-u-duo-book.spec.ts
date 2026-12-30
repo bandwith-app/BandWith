@@ -51,7 +51,7 @@ test.describe('Duo book', () => {
       .first()
       .click();
     await app.settle();
-    const page = await checkBook(app, 'Invite member');
+    const page = await checkBook(app, 'Invite the band');
     await shell(app).getByRole('list', { name: app.t('All members') }).getByRole('button').first().click();
     await app.settle();
     await checkDetail(app, page);

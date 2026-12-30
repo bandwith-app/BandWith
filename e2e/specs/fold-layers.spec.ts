@@ -519,11 +519,12 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       await openHub(app);
       await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
       await app.settle();
-      await app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true }).first().click();
+      await app.page.getByRole('button', { name: app.t('Invite the band') }).filter({ visible: true }).first().click();
+      await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
       const search = app.page.getByPlaceholder(app.t('Name or email address…')).filter({ visible: true }).first();
       await expect(search).toBeVisible();
       await typeOnDisplay(app, search, duo!.foldBand!);
-      await app.check('Invite member after typing, keyboard over the Deck');
+      await app.check('Invite by email after typing, keyboard over the Deck');
     });
   });
 

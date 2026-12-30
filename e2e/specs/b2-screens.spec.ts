@@ -226,12 +226,13 @@ const openMembers = async (app: App) => {
 test('@smoke 207: inviting someone already in the band is a plain sentence', async ({ app }) => {
   await openMembers(app);
   const invite = app.page
-    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Invite member'))}|${escapeRe(app.t('Invite'))})`, 'i') })
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Invite the band'))}|${escapeRe(app.t('Invite'))})`, 'i') })
     .filter({ visible: true })
     .first();
   await show(app, invite);
   await invite.click();
-  const sheet = app.page.getByRole('dialog', { name: app.t('Invite member') });
+  await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('One person by email') });
   await sheet.getByPlaceholder(app.t('Name or email address…')).fill('marta@example.com');
   await button(app, 'Invite marta@example.com', sheet).click();
   const error = actionError(app, app.t('{name} is already in this band', { name: 'Marta C.' }), sheet);

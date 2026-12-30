@@ -95,13 +95,14 @@ test('@smoke @desktop two columns: Invite cancelled, one Back returns to The ban
   await app.settle();
   test.skip(!(await sideBySide(app)), 'two columns side by side only');
   await app.page.getByTestId('band-start').getByRole('button', { name: app.t('Invite', { context: 'verb' }) }).click();
+  await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
   const field = app.page.getByPlaceholder(app.t('Name or email address…')).filter({ visible: true });
   await expect(field.first()).toBeVisible();
   await back(app);
   await expect(field).toHaveCount(0);
   await selected(app, 'The band');
   await expect(app.page.getByTestId('band-start')).toBeVisible();
-  await expect(app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.getByRole('dialog', { name: app.t('Invite the band') }).filter({ visible: true })).toHaveCount(0);
 });
 
 // Cancelled, the sheet leaves the person where the button is: not on Members.

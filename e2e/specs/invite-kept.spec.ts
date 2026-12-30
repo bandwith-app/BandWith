@@ -157,12 +157,13 @@ test('a band of one: after the first date the invite is still a step of Home, an
   await shot(app, 'invite-step');
   // The sheet lives on Members: cancelled, the person is back on Home.
   await step.getByRole('button', { name: app.t('Invite', { context: 'verb' }) }).first().click();
+  await page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
   const field = page.getByPlaceholder(app.t('Name or email address…')).filter({ visible: true });
   await expect(field.first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(field).toHaveCount(0);
   await expect(step).toBeVisible();
-  await expect(page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: app.t('Invite the band') }).filter({ visible: true })).toHaveCount(0);
   await step.getByRole('button', { name: app.t('Not now') }).click();
   await expect(page.getByTestId('invite-step').filter({ visible: true })).toHaveCount(0);
   await page.reload();

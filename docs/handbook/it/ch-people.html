@@ -17,23 +17,39 @@
     <li>Una riga per persona: foto o iniziali, nome (il nome d'arte, se impostato), strumento e ruolo (<b class="ui">Admin</b> o <b class="ui">Member</b>).</li>
     <li>Toccando una riga si apre la pagina della persona (<a data-ref="member-detail">la pagina del membro</a>).</li>
     <li>Un tocco su una riga apre la pagina della persona: <b class="ui">Message</b>, la sua email e, sulla propria, <b class="ui">Leave band</b>. Gli admin hanno anche il pulsante <b class="ui">⋯</b> (<b class="ui">Actions for {name}</b>) su ogni riga, che apre <b class="ui">Options</b>: <b class="ui">Email</b>; sulla propria riga <b class="ui">Leave band</b>; sulle righe degli altri, <b class="ui">Make admin</b> o <b class="ui">Make member</b> e <b class="ui">Remove from band</b>.</li>
-    <li>Gli admin vedono anche il pulsante <b class="ui">Invite member</b> in fondo e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i sostituti</a>).</li>
+    <li>Gli admin vedono anche il pulsante <b class="ui">Invite the band</b> in fondo e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i sostituti</a>).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede tutti, invita persone, cambia i ruoli, rimuove membri e gestisce i sostituti.</div>
     <div data-role="member">Vede tutti con i relativi contatti e può scrivere loro un'email. Non ha il pulsante di invito, non può cambiare ruoli e non vede l'elenco dei sostituti.</div>
   </div>
-  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members visto da un admin: dimensioni della band, formazione e pulsante Invite member.</figcaption></figure>
+  <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members visto da un admin: dimensioni della band, formazione e pulsante Invite the band.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
-  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin), l'elenco e <b class="ui">Invite member</b> in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall'inizio; toccare una riga per cambiarla.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin), l'elenco e <b class="ui">Invite the band</b> in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite the band</b> accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall'inizio; toccare una riga per cambiarla.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima la pagina della persona, poi Members.</div>
-  <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite member</b>.</aside>
+  <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite the band</b>.</aside>
 
   <h3 id="art-invite-members" data-roles="admin">Invitare qualcuno nella band</h3>
-  <p>Nessuno viene aggiunto a una band senza il proprio consenso. L'admin invia un invito e la persona lo accetta.</p>
+  <p>Nessuno entra in una band senza il proprio consenso. Un solo link fa entrare tutti: ognuno chiede di entrare e un admin lo approva. In alternativa si invita una persona via email.</p>
+  <p class="steps-title">Un link per tutti</p>
   <ol class="steps">
-    <li>In <b class="ui">Members</b> toccare <b class="ui">Invite member</b> in fondo.</li>
+    <li>In <b class="ui">Members</b> toccare <b class="ui">Invite the band</b> in fondo. Il link della band è pronto.</li>
+    <li>Toccare <b class="ui">Share</b> e scegliere la chat della band. Dove il dispositivo non può condividere, il pulsante è <b class="ui">Copy</b>.</li>
+    <li>Ogni persona apre il link nel browser, si registra o accede con qualsiasi email, indica nome e strumento e chiede di entrare. L'app può arrivare dopo.</li>
+    <li>L'admin riceve una notifica e una scheda <b class="ui">Join request</b>. Toccando <b class="ui">Approve</b> la persona entra come membro. Le richieste attendono anche in <b class="ui">Members</b>, sotto <b class="ui">Asked to join</b>.</li>
+  </ol>
+  <p class="steps-title">Da sapere sul link</p>
+  <ul>
+    <li>Funziona per 30 giorni e il pannello indica fino a quando. Prima dell'approvazione si vedono solo il nome della band, il logo e chi ha condiviso il link.</li>
+    <li><b class="ui">Make a new link</b> e <b class="ui">Turn off the link</b> fermano il link condiviso. Chi lo apre legge che non funziona più; chi ha già chiesto resta nell'elenco.</li>
+    <li>Chi viene rifiutato non può chiedere di nuovo per 30 giorni. Chi è già stato nella band è segnalato nella richiesta.</li>
+    <li>Con il link nessuno diventa admin: per questo c'è <b class="ui">One person by email</b>.</li>
+    <li>I membri vedono <b class="ui">Someone missing?</b> alla fine dell'elenco, con l'admin a cui chiedere.</li>
+  </ul>
+  <p class="steps-title">Una persona via email</p>
+  <ol class="steps">
+    <li>In <b class="ui">Members</b> toccare <b class="ui">Invite the band</b>, poi <b class="ui">One person by email</b>.</li>
     <li>Scegliere prima il tipo di accesso in <b class="ui">Access</b>: <b class="ui">Member</b> (<b class="ui">Sees gigs, rehearsals and songs, and only their own fee</b>) o <b class="ui">Admin</b> (<b class="ui">Edits everything, sees clients and money</b>). Il valore predefinito è Member.</li>
     <li>Digitare almeno 3 caratteri di un nome o di un indirizzo email nel campo di ricerca.</li>
     <li>Se la persona è già su BandWith, compare sotto <b class="ui">Found in BandWith</b>. Se i nomi sono più di uno toccare quello giusto, poi <b class="ui">Invite {name}</b> in basso.</li>
@@ -56,7 +72,7 @@
     <li><b class="ui">Cancel invite</b>, poi <b class="ui">Yes, cancel it</b>: il link e il codice smettono di funzionare.</li>
   </ul>
   <aside class="note privacy">Nei risultati di ricerca le email sono parzialmente nascoste (per esempio gi•••@…), a meno che non si digiti l'indirizzo esatto. Chi è già nella band non compare.</aside>
-  <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>Il pannello Invite member con ricerca, risultati e scelta del ruolo.</figcaption></figure>
+  <figure class="shot" data-shot="people-invite" data-device="phone"><figcaption>Il pannello One person by email con ricerca, risultati e scelta del ruolo.</figcaption></figure>
   <aside class="note tip">L'invito è legato all'indirizzo email. Chi lo apre dopo aver effettuato l'accesso con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda <b class="ui">Join request</b> con quell'indirizzo e tocca <b class="ui">Approve</b> o <b class="ui">Decline</b>. Se la richiesta è rifiutata, l'invito resta aperto per l'indirizzo invitato. Finché non c'è risposta, la richiesta attende in <b class="ui">Members</b> sotto <b class="ui">Asked to join</b>.</aside>
 
   <h3 id="art-accept-an-invite" data-roles="admin,member">Entrare in una band da un invito</h3>

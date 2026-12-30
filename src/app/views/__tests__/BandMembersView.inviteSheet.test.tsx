@@ -1,14 +1,15 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react';
 
 /**
- * UX review 12-15, Invite member: the Role picker sat under the Invite button
+ * UX review 12-15, the sheet for one person: the Role picker sat under the Invite button
  * (you invited before choosing), the new person was "User not found", and the
  * roles said "Can view band content". Now Access comes first, the line says
  * what happens next, and each access says what that person sees.
  */
 const band = { id: 'b1', name: 'Velvet Static' };
+const linkNow = vi.hoisted(() => ({ link: null as unknown }));
 const sent = vi.hoisted(() => vi.fn());
 const { found } = vi.hoisted(() => ({ found: vi.fn(async (..._a: unknown[]) => ({ data: [] as unknown[], error: null })) }));
 vi.mock('@/lib/BandContext', () => ({
@@ -26,6 +27,8 @@ vi.mock('@/lib/BandContext', () => ({
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
 vi.mock('@/lib/services/invitations', async (orig) => ({ ...(await orig<object>()), inviteToBand: sent }));
+/** A server without the band's link (368): the email sheet by itself; the link has InviteBandSheet.test.tsx. */
+vi.mock('@/lib/services/bandLink', async (orig) => ({ ...(await orig<object>()), getBandLink: async () => linkNow.link }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -55,10 +58,10 @@ import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeA
 
 afterEach(cleanup);
 
-describe('Invite member sheet', () => {
+describe('One person by email', () => {
   it('asks for access before the Invite button and says what each access sees', async () => {
     render(<BandMembersView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
     expect(screen.getByText('Access')).toBeTruthy();
     expect(screen.getByText('Sees gigs, rehearsals and songs, and only their own fee')).toBeTruthy();
     expect(screen.getByText('Edits everything, sees clients and money')).toBeTruthy();
@@ -77,7 +80,7 @@ describe('Invite member sheet', () => {
 
   it('the Invite button is always there, quiet until it knows who, and says what is missing', async () => {
     render(<BandMembersView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
     const quiet = screen.getByRole('button', { name: 'Invite' }) as HTMLButtonElement;
     expect(quiet.disabled).toBe(true);
     expect(screen.getByText('Type a name or an email.')).toBeTruthy();
@@ -89,7 +92,7 @@ describe('Invite member sheet', () => {
       { id: 'u-nino', full_name: 'Nino Park', email: 'nino@example.com' },
     ], error: null });
     render(<BandMembersView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
     fireEvent.change(screen.getByPlaceholderText('Name or email address…'), { target: { value: 'nin' } });
     expect(await screen.findByText('Pick who to invite.')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Invite' }) as HTMLButtonElement).disabled).toBe(true);
@@ -105,7 +108,7 @@ describe('Invite member sheet', () => {
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     sent.mockResolvedValue({ kind: 'invited', token: 'tok-9', inviteUrl: 'https://app.example.com/?invite=tok-9', emailSent: true });
     render(<BandMembersView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
     const search = () => screen.getByPlaceholderText('Name or email address…');
     fireEvent.change(search(), { target: { value: 'ana@example.com' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Invite ana@example.com' }));
@@ -125,10 +128,21 @@ describe('Invite member sheet', () => {
     expect(screen.queryByRole('button', { name: 'Share invite' })).toBeNull();
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
+
+  it('368: the band’s one link first, one person by email a row in it', async () => {
+    linkNow.link = { state: 'on', token: 'tok-1', expiresAt: '2027-01-27T12:00:00Z', madeBy: 'Leo M.' };
+    render(<BandMembersView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
+    expect(await screen.findByTestId('band-link-url')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /One person by email/ }));
+    expect(await screen.findByRole('dialog', { name: 'One person by email' })).toBeTruthy();
+    linkNow.link = null;
+  });
 });
 
 describe('Invite member asked from another page', () => {
-  const cancel = async () => fireEvent.click((await screen.findAllByRole('button', { name: /^(close|cancel)$/i }))[0]);
+  // The email sheet's own: the link's sheet, up while the link is read, may still be on its way out.
+  const cancel = async () => fireEvent.click(within(await screen.findByRole('dialog', { name: 'One person by email' })).getByRole('button', { name: /^(close|cancel)$/i }));
 
   it('cancelled, Members leaves with its sheet', async () => {
     const onClose = vi.fn();
@@ -142,7 +156,7 @@ describe('Invite member asked from another page', () => {
   it('asked while Members was already on screen, cancelled, Members stays', async () => {
     const onClose = vi.fn();
     render(<BandMembersView onClose={onClose} />);
-    await screen.findByRole('button', { name: /invite member/i });
+    await screen.findByRole('button', { name: /invite the band/i });
     act(() => requestInviteSheet());
     await screen.findByPlaceholderText('Name or email address…');
     await cancel();

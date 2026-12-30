@@ -87,7 +87,8 @@ function query(table: string) {
   };
   return q;
 }
-vi.mock('@/lib/supabase', () => ({ supabase: { from: (t: string) => query(t) } }));
+const people = vi.fn();
+vi.mock('@/lib/supabase', () => ({ supabase: { from: (t: string) => query(t), rpc: async (fn: string, args: unknown) => (fn === 'bw_join_request_people' ? { data: people(args) ?? [], error: null } : { data: null, error: { code: 'PGRST202', message: 'no such function' } }) } }));
 vi.mock('@/lib/services/invitations', async (orig) => {
   const real = await orig<typeof import('@/lib/services/invitations')>();
   return { ...real, decideJoinRequest: (...a: unknown[]) => decide(...a) };
@@ -121,6 +122,31 @@ describe('join requests for admins (E-14)', () => {
     expect(onToast).toHaveBeenCalledWith('Sam O. joined Velvet Static', 'success');
     expect(onDecided).toHaveBeenCalledWith(true);
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
+  });
+
+  // 349: by the band's link nobody used "a different email"; an admin reads what they play, and who was here before.
+  it('by the band’s link: name, instrument and address; several say how many; who was removed is marked', async () => {
+    requestRows = [requestRows[0], { ...requestRows[0], id: 'r2', user_id: 'ana', accepted_email: 'ana@example.com', created_at: '2026-12-16T11:00:00Z' }];
+    people.mockReturnValue([
+      { request_id: 'r1', name: 'Sam Ortiz', instrument: 'drums', by_link: true, was_here: 'removed' },
+      { request_id: 'r2', name: 'Ana Ruiz', instrument: 'bass', by_link: true, was_here: null },
+    ]);
+    const view = render(<JoinRequestsPrompt userId="admin-1" />);
+    await settle();
+    expect(screen.getByText('2 people ask to join')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Sam Ortiz wants to join Velvet Static' })).toBeTruthy();
+    expect(screen.getByText('Drums · x7k2pq9w@privaterelay.appleid.com')).toBeTruthy();
+    expect(screen.queryByText(/With a different email/)).toBeNull();
+    expect(screen.getByText('An admin removed them from this band before.')).toBeTruthy();
+    // One let in, the next already there: said in her card, not in a toast over its buttons.
+    decide.mockResolvedValue('approved');
+    const onToast = vi.fn();
+    view.rerender(<JoinRequestsPrompt userId="admin-1" onToast={onToast} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByRole('heading', { name: 'Ana Ruiz wants to join Velvet Static' }, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Sam Ortiz joined Velvet Static');
+    expect(onToast).not.toHaveBeenCalled();
+    people.mockReset();
   });
 
   // Codex r8 #12: 20 requests put off ("Decide later") or run out never hide a newer applicant.

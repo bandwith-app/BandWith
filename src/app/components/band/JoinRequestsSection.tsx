@@ -1,10 +1,11 @@
 import React from 'react';
 import { Card } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useT } from '@/lib/i18n';
 import { decideJoinRequest, InviteError } from '@/lib/services/invitations';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { loadJoinRequestCards, type JoinRequestCard } from '@/app/components/notifications/JoinRequestsPrompt';
+import { joinRequestLine, joinRequestPast, loadJoinRequestCards, type JoinRequestCard } from '@/app/components/notifications/JoinRequestsPrompt';
 
 /**
  * Band members → "Asked to join" (admins only; Dec 20 feedback 206): someone
@@ -80,7 +81,7 @@ export const JoinRequestsSection: React.FC<{
 
   if (cards.length === 0 && !notice && !failed) return null;
   return (
-    <section aria-labelledby="join-requests-title" className="flex flex-col gap-3 pt-2" data-testid="join-requests">
+    <section aria-labelledby="join-requests-title" className="flex flex-col gap-3 pb-2" data-testid="join-requests">
       <h2 id="join-requests-title" className="bw-h3">{t('Asked to join')}</h2>
       {cards.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label={t('Asked to join')}>
@@ -88,14 +89,15 @@ export const JoinRequestsSection: React.FC<{
             <li key={c.requestId}>
               <Card className="gap-3">
                 <div className="flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-md [overflow-wrap:anywhere]">{t('{name} wants to join', { name: c.name })}</span>
+                  <span className={PERSON_NAME}>{t('{name} wants to join', { name: c.name })}</span>
                   <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {t('With a different email ({email}).', { email: c.email })}
+                    {joinRequestLine(c, t)}
                   </span>
+                  {joinRequestPast(c, t) && <span className="bw-body-sm font-medium [overflow-wrap:anywhere]">{joinRequestPast(c, t)}</span>}
                 </div>
                 {error?.id === c.requestId && <p role="alert" className="bw-body-sm text-destructive">{error.message}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <PillButton size="sm" fullWidth={false} disabled={!!busy} loading={busy === c.requestId} onClick={() => void decide(c, true)}>
+                  <PillButton size="sm" variant="dark" fullWidth={false} disabled={!!busy} loading={busy === c.requestId} onClick={() => void decide(c, true)}>
                     {t('Approve')}
                   </PillButton>
                   <PillButton size="sm" variant="outline" fullWidth={false} disabled={!!busy} onClick={() => void decide(c, false)}>

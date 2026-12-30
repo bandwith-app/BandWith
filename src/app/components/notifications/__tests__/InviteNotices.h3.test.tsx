@@ -20,6 +20,7 @@ const svc = vi.hoisted(() => ({
   state: vi.fn(),
   undecline: vi.fn(),
   asked: vi.fn(),
+  people: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -37,6 +38,10 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
 }));
 const band = vi.hoisted(() => ({ selected: null as null | { id: string } }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => (band.selected ? { selectedBand: band.selected, bands: [band.selected] } : undefined) }));
+vi.mock('@/lib/services/bandLink', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/bandLink')>()),
+  joinRequestPeople: svc.people,
+}));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
 }));
@@ -49,6 +54,7 @@ import { AlreadyInBandError, InviteError } from '@/lib/services/invitations';
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
   svc.asked.mockResolvedValue(false);
+  svc.people.mockResolvedValue(new Map());
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -286,5 +292,15 @@ describe('291: a declined invite offers the next step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone else' }));
     expect(open).toHaveBeenCalled();
     expect(sessionStorage.getItem('bw:members-open-invite')).toBe('1');
+  });
+});
+
+describe('349: nobody comes back unseen', () => {
+  it('the notification says that an admin removed them, next to Approve', async () => {
+    svc.people.mockResolvedValue(new Map([['r1', { name: 'Sam Lee', instrument: 'Bass', byLink: true, wasHere: 'removed' }]]));
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Close" />);
+    expect(await screen.findByText('An admin removed them from this band before.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(svc.people).toHaveBeenCalledWith(['r1']);
   });
 });

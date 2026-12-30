@@ -85,6 +85,7 @@ test('@smoke @desktop two columns: Invite opens the invite sheet in Members', as
   await openHub(app);
   test.skip(!(await sideBySide(app)), 'two columns side by side only');
   await app.page.getByTestId('band-start').getByRole('button', { name: app.t('Invite', { context: 'verb' }) }).click();
+  await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
   await expect(app.page.getByPlaceholder(app.t('Name or email address…')).filter({ visible: true }).first()).toBeVisible();
 });
 

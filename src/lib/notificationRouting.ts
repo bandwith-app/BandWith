@@ -216,6 +216,8 @@ function notificationScreen(
     // Someone removed from a band, or who left it (353), can no longer open its member list.
     return d.removed || d.left_self ? null : { screen: 'bandMembers' };
   }
+  // "You're in {band}" (256, 349): that band's Home.
+  if (d.kind === 'join_request_approved') return { screen: 'home' };
   return null;
 }
 
@@ -257,7 +259,7 @@ export function notificationTargetLabel(target: NotificationTarget): string {
     case 'deputyGigs':
       return t('Open sub gigs');
     case 'home':
-      return target.todos ? t('Go to Home') : t('Answer on Home');
+      return target.holdEventId ? t('Answer on Home') : t('Go to Home');
     case 'bandFiles':
       return t('Open band files');
     case 'plan':

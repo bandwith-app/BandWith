@@ -27,7 +27,8 @@ const openMembers = async (app: App) => {
 };
 
 const openInviteSheet = async (app: App) => {
-  await app.page.getByRole('button', { name: app.t('Invite member') }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('Invite the band') }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
   await expect(app.page.getByPlaceholder(app.t('Name or email address…'))).toBeVisible();
   await app.settle();
 };

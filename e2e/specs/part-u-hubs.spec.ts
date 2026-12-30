@@ -37,12 +37,12 @@ test('@smoke Band members on a tablet: two columns or top tabs, the list, the me
   await expect(detail(app)).toHaveCount(landscape ? 1 : 0);
   for (const name of ['Everyone', 'Band', 'Subs', 'Admins']) await expect(tab(app, name)).toBeVisible();
   await expect(tab(app, 'Everyone')).toHaveAttribute('aria-selected', 'true');
-  const invite = shell(app).getByRole('button', { name: app.t('Invite member') });
+  const invite = shell(app).getByRole('button', { name: app.t('Invite the band') });
   await expect(invite).toHaveCount(1);
 
   const list = (await shell(app).locator('.bw-hub-list').boundingBox())!;
   if (landscape) {
-    // Beside the nav rail; Invite member at its foot.
+    // Beside the nav rail; Invite the band at its foot.
     const column = (await shell(app).locator('.bw-hub-column').boundingBox())!;
     expect(column.x).toBeGreaterThanOrEqual(84 - 1);
     expect(column.width).toBeGreaterThanOrEqual(320);

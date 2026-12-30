@@ -1092,7 +1092,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       {(onInvite || onAddSub) && !dirty && (
         <div className="flex flex-wrap gap-2">
           {onInvite && (
-            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite member')}</PillButton>
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite the band')}</PillButton>
           )}
           {onAddSub && (
             <PillButton variant="outline" size="sm" fullWidth={false} onClick={onAddSub}>{t('Add a sub')}</PillButton>

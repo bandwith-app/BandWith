@@ -1992,6 +1992,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const memberGig =
     !isAdmin && eventType === 'gig' && !isPersonalGig && !gigCancelled && !isPast && !!event.eventId && !event.subOf &&
     (residencyAnswer ?? userResponse) === 'accepted' && canRespond !== false;
+  // An admin who is in the lineup travels like anybody who plays: the same way there, only their own.
+  // Their page stays the one that runs the gig. `canRespond`: they have their own row in the lineup.
+  const adminPlays =
+    isAdmin && eventType === 'gig' && !isPersonalGig && !gigCancelled && !isPast && !!event.eventId && !event.subOf &&
+    (residencyAnswer ?? userResponse) === 'accepted' && canRespond === true;
+  const goes = memberGig || adminPlays;
   const gigSteps = useMemo(
     () => daySteps(occurrenceDate(event.date) ?? undefined, { loadIn: event.loadInTime, soundcheck: event.soundcheckTime, show: gigTimes.start, end: gigTimes.end }),
     [event.date, event.loadInTime, event.soundcheckTime, gigTimes],
@@ -2001,10 +2007,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined' && !nightOut;
   // Another gig of mine earlier that day: this one isn't left for from home.
   const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
-  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, memberGig ? riderStage.stage?.showInfo?.doors : undefined);
+  const trip = useTrip(goes || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, goes ? riderStage.stage?.showInfo?.doors : undefined);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
-  const dayNow = gigNow(gigTimes, useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000))));
+  const dayNow = gigNow(gigTimes, useNowUntil((at) => new Date(at.getTime() + ((goes || isRehearsal) && isGigDay ? 30_000 : 3_600_000))));
   const hour = (v?: string | null) => (v ? v.slice(0, 5) : '');
   const { changes: gigChanged, gotIt: gigChangesRead } = useGigChanges(
     event.eventId,
@@ -3438,6 +3444,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // There, on its day: the night's setlist goes right under the times, the trip is over.
   const there = memberGig && dayView && atTheVenue(gigSteps, dayNow);
   const onTheWay = memberGig && dayView && !there;
+  // The admin's way there: on the same days as a member's tile, and gone once at the venue.
+  const adminThere = adminPlays && dayView && atTheVenue(gigSteps, dayNow);
   const plays = setsWords(event.setCount, event.performanceMinutes, t).split(' · ');
   const meal = mealWords(event.mealIncluded, event.mealTime, event.mealPlace, t).split(' · ');
   const dress = dressWords(event.dressCode, t);
@@ -3593,6 +3601,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             )}
             <DetailTile testId="tile-money" label={isAdmin ? t('Money') : t('Your fee')} value={myFeeNotRead ? t('Not loaded') : feeShownValue} warn={myFeeNotRead} onOpen={() => setActiveSheet('fee')} />
           </DetailTiles>
+        )}
+        {/* Under the tiles that run the gig, which stay as they are (the tabs of a wide screen too). */}
+        {adminPlays && !adminThere && inOverview && (
+          <div className={cn('grid empty:hidden', detailTiles && '-mt-4')}>
+            <GettingThereTile wide={dayView ? !(trip.otherFirst && trip.start) : undefined} trip={trip} onOpen={() => setTripOpen(true)} />
+          </div>
         )}
         {detailTiles && isRehearsal && (
           <DetailTiles three>
@@ -5027,7 +5041,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   onDirections={handleOpenMaps}
                   onEditTimes={editTimes ?? (isPersonalGig ? onEdit : undefined)}
                   onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
-                  leave={memberGig && !there && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
+                  leave={goes && !there && !adminThere && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
                   noDirections={primary?.kind === 'directions'}
                   clock={(at) => gigNow(gigTimes, at)}
                 />
@@ -5780,7 +5794,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           zIndex={120}
         />
 
-        {memberGig && <GettingThereSheet trip={trip} today={dayView} open={tripOpen} onClose={() => setTripOpen(false)} />}
+        {goes && <GettingThereSheet trip={trip} today={dayView} open={tripOpen} onClose={() => setTripOpen(false)} />}
 
         {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
         {repeatingRehearsal && deleteCheck === 'idle' ? (

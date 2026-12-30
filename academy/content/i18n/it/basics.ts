@@ -233,7 +233,7 @@ const basics: AreaText = {
           title: "Cosa viene dopo, nella Home",
           items: [
             "**Aggiungi i tuoi brani**: importa una lista, o comincia con qualche brano ([[import-a-song-list]]).",
-            "**Invita la band**: manda un invito all’email di ognuno ([[invite-members]]).",
+            "**Invita la band**: condividi un solo link con tutti ([[invite-members]]).",
             "**Aggiungi la prima data**: un gig o una prova ([[create-a-gig]]).",
           ],
         },
@@ -1124,7 +1124,7 @@ const basics: AreaText = {
             "Tocca **Inizia** nella schermata di benvenuto e crea il tuo account ([[create-an-account]]).",
             "In **Come inizi?** tocca **Crea una band**.",
             "Scrivi il **Nome della band**, tocca cosa suoni e tocca **Crea band** ([[create-your-band]]).",
-            "Nella Home, tocca **Invita la band** e manda un invito all’email di ogni compagno ([[invite-members]]).",
+            "Nella Home, tocca **Invita la band** e condividi il link nella chat della band ([[invite-members]]).",
             "Tocca **Aggiungi i tuoi brani** per importare la lista dei brani o cominciare con qualcuno ([[import-a-song-list]]).",
             "La prima volta si apre il tour guidato: scorrilo con **Avanti**. Prima di mandare un preventivo, imposta i compensi dei musicisti e le tariffe per i clienti nella pagina **Band**, in **Prezzi e preventivi** ([[pricing-sheet]]).",
           ],

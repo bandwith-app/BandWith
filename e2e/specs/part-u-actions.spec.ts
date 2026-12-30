@@ -13,11 +13,11 @@ const visible = (app: App, name: string | RegExp) =>
 
 const options = (app: App) => app.page.getByRole('dialog', { name: app.t('Options') }).filter({ visible: true });
 
-test('@smoke Band members: one Invite member', async ({ app }) => {
+test('@smoke Band members: one Invite the band', async ({ app }) => {
   await openHub(app);
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Members ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')}`) }).filter({ visible: true }).first().click();
   await app.settle();
-  await expect(visible(app, app.t('Invite member'))).toHaveCount(1);
+  await expect(visible(app, app.t('Invite the band'))).toHaveCount(1);
 });
 
 test('@smoke Gear: one Add gear; an item opens with its delete inside', async ({ app }) => {

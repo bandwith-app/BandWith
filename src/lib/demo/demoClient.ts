@@ -10,6 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
+import { demoBandLinkRpc, demoLinkDecide, demoLinkInInvitations, type DemoLinkCtx } from './demoBandLink';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -34,7 +35,7 @@ import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
-import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
+import { demoNewClientName, demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
 import { demoBalanceDay, demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
@@ -794,6 +795,7 @@ class DemoQuery implements PromiseLike<Result> {
           // 300: the stage's trigger (revision, venue agreed reset) on a direct write.
           if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
+          if (this.name === 'quotes') demoNewClientName({ table, uuid, uid: demoUid() }, before, r);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
@@ -971,6 +973,7 @@ const makeSession = () => ({
 });
 
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
+const linkCtx = (): DemoLinkCtx => ({ table, persist, uuid, me: isSignedIn() ? DEMO_USER.id : null, email: DEMO_USER.email });
 // e2e only: a person who never gave a name (a new account made from an invite, 220).
 if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
 // e2e only: an account made with Sign in with Apple (its deletion, guideline 5.1.1(v)).
@@ -2350,6 +2353,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'join_request_not_found', code: 'P0002' };
         break;
       }
+      if (req.link_id) {
+        ({ data, error } = demoLinkDecide(req, !!args.p_approve, linkCtx()));
+        break;
+      }
       if (req.status !== 'pending') {
         data = { status: req.status };
         break;
@@ -2482,7 +2489,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_undecline_invitation':
     case 'bw_request_join_with_invite':
     case 'bw_invite_details': {
-      ({ data, error } = demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
+      ({ data, error } =
+        demoLinkInInvitations(fn, args, linkCtx()) ?? demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
+      break;
+    }
+    // The band's one link (demoBandLink.ts, 349).
+    case 'bw_band_link':
+    case 'bw_band_link_new':
+    case 'bw_band_link_off':
+    case 'bw_band_link_look':
+    case 'bw_band_link_ask':
+    case 'bw_join_request_people':
+    case 'bw_my_join_requests': {
+      ({ data, error } = demoBandLinkRpc(fn, args, linkCtx()));
       break;
     }
     case 'bw_search_invitable_users': {
