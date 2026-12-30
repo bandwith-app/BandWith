@@ -2400,10 +2400,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** All of them, mine or a band's. First on the page: it decides everything under it (HubLayout's `lead`; in landscape over the list). */
   const goPlace = (to: Place, bandId?: string) =>
     guardEditor(() =>
-      leaveSetPage(() => {
-        if (to === 'all') places?.refresh();
-        places?.go(to, { bandId });
-      }),
+      leaveAddSong(() =>
+        leaveSetPage(() => {
+          if (to === 'all') places?.refresh();
+          places?.go(to, { bandId });
+        }),
+      ),
     );
   const whoseSongs = places && places.band !== undefined ? <PlaceChips places={places} onPick={goPlace} /> : null;
   // Members suggest changes; admins review them (108).
@@ -3680,11 +3682,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           closeDetailOnTab={false}
           onTab={(k) => {
             if (k === viewMode) return;
-            guardEditor(() => leaveSetPage(() => {
+            guardEditor(() => leaveAddSong(() => leaveSetPage(() => {
               if (editingSetlistId) closeSetlistEditor();
               setOpenSongId(null);
               setViewMode(k as ViewMode);
-            }));
+            })));
           }}
           extra={extra}
           primary={repCta ? addButton : undefined}
