@@ -8,9 +8,10 @@ import { describe, expect, it } from 'vitest';
  *  - rule:  it calls useLeavesWithList, because nothing else knows it is there;
  *  - nav:   it is a place of the navigation model (navModel.ts): the next one takes its place;
  *  - list:  it is the open row of the list beside it (its state is the list's own): the next row replaces it;
- *  - whole: it covers both columns, or the list under it can't be touched (a form, Live).
+ *  - whole: it covers both columns, or the list under it can't be touched (a new gig, Live);
+ *  - form:  whole while it makes a new one, and the rule while it edits one, beside the list.
  */
-const WHO: Record<string, 'rule' | 'nav' | 'list' | 'whole'> = {
+const WHO: Record<string, 'rule' | 'nav' | 'list' | 'whole' | 'form'> = {
   'src/app/components/academy/AcademySheet.tsx': 'rule',
   'src/app/components/band/BandFilesPage.tsx': 'rule',
   'src/app/components/bw/Sheets.tsx': 'rule',
@@ -47,11 +48,11 @@ const WHO: Record<string, 'rule' | 'nav' | 'list' | 'whole'> = {
   'src/app/views/SettingsView.tsx': 'list',
   'src/app/views/TaskTemplatesView.tsx': 'list',
 
-  'src/app/components/dashboard/CreateEventModal.tsx': 'whole',
+  'src/app/components/dashboard/CreateEventModal.tsx': 'form',
   'src/app/components/dashboard/LiveBoundary.tsx': 'whole',
   'src/app/components/dashboard/StageMode.tsx': 'whole',
-  'src/app/components/quotes/QuoteCreationWizard.tsx': 'whole',
-  'src/app/components/rehearsal/RehearsalCreationWizard.tsx': 'whole',
+  'src/app/components/quotes/QuoteCreationWizard.tsx': 'form',
+  'src/app/components/rehearsal/RehearsalCreationWizard.tsx': 'form',
   'src/app/components/residency/ResidencyEntry.tsx': 'whole', // over the gig form
 };
 
@@ -65,7 +66,7 @@ describe('one page beside the list', () => {
   });
 
   it('the ones nothing else knows about follow the rule', () => {
-    const rule = Object.keys(WHO).filter((f) => WHO[f] === 'rule');
+    const rule = Object.keys(WHO).filter((f) => WHO[f] === 'rule' || WHO[f] === 'form');
     expect(rule.filter((f) => !/\buseLeavesWithList\(/.test(code[`/${f}`]))).toEqual([]);
   });
 });

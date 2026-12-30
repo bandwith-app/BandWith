@@ -1,5 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openHub, openHubPage } from '../support/hub';
+import { SEED, eventOption, openEvent } from '../support/flows';
+import { EVENT_IDS } from '../support/event';
 
 /**
  * Two columns: a list, and ONE page beside it (owner, Dec 29: Band details stayed lit and in front, and the row
@@ -142,6 +144,26 @@ test('@desktop a file downloaded, or a tap that opens nothing, leaves the page w
   await app.page.waitForTimeout(1500);
   expect((await shown(app)).right).toContain('My money');
 });
+
+for (const [what, menu] of [[SEED.wedding, 'Edit quote'], [SEED.personal, 'Edit']])
+  test(`@smoke @desktop ${menu} (${what}): another day tapped in the list is seen`, async ({ app }) => {
+    const { page } = app;
+    await app.tab('Calendar');
+    await app.settle();
+    test.skip(!(await twoPane(app)), 'two columns only');
+    if (what === SEED.wedding)
+      await app.editDb((db) => {
+        db.events.find((e) => e.id === EVENT_IDS.wedding)!.status = 'tentative';
+      });
+    await openEvent(app, what);
+    await eventOption(app, menu);
+    const save = page.getByRole('button', { name: /^Save(?! as)/ }).filter({ visible: true });
+    await expect(save.first()).toBeVisible();
+    await app.settle();
+    await page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow) }).filter({ visible: true }).first().click();
+    await expect(save).toHaveCount(0);
+    await expect.poll(async () => (await shown(app)).right.join()).toMatch(/Weekly rehearsal/i);
+  });
 
 /** Pages opened from inside a list or its page, and the row tapped next. `gone`: what must leave. */
 const DEEP: Array<{ name: string; open: (app: App) => Promise<void>; gone: (app: App) => ReturnType<App['page']['locator']>; next: RegExp; page: RegExp }> = [

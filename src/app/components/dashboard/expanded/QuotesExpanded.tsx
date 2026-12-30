@@ -1566,6 +1566,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                     backHome(back.id);
                   }
                 }}
+                onDismiss={() => {
+                  discardUnsavedCopy();
+                  setIsCreating(false);
+                  setEditingQuote(null);
+                }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}
                 initialClientName={editingQuote?.clientName}

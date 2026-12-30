@@ -22,6 +22,7 @@ import { sectionsNamed, TrackSections } from './TrackSections';
 import { TrackSound } from './TrackSound';
 import { TrackTempo } from './TrackTempo';
 import { TrackTimeline } from './TrackTimeline';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useTrack, type Track, type TrackArgs, type TrackTab } from './useTrack';
 
@@ -44,6 +45,12 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
     track.setEar(null);
     onClose();
     proceed();
+  });
+  // Marking, with nothing tapped yet: another row closes it all, not only the marking.
+  useLeavesWithList(!!ear && !ear.at.length, () => {
+    track.stop();
+    track.setEar(null);
+    onClose();
   });
   const back = async () => {
     if (await losesTaps()) return;

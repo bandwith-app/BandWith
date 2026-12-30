@@ -12,7 +12,7 @@ import { placeOnScreen } from './useNav';
  * beside the list (another place, a row newly lit, a new page drawn there) takes away what stood in front of it.
  * A tap that opens nothing (Play, a tick, a filter, "…", a download, the player, a toast) leaves it. So does its own
  * lit row (`ownRow`: Band files, My money); a page that covers the one its list has lit (the guide over a song)
- * leaves at a tap on that row too, and the lit one is seen again.
+ * leaves at a tap on that row too, and the lit one is seen again. A sheet the tap opened under it is seen too.
  * On one column nothing beside it can be tapped, and this does nothing.
  */
 interface Options {
@@ -40,15 +40,33 @@ interface Seen {
   place: string;
   lit: Set<Element>;
   pages: Set<Element>;
+  sheets: Set<Element>;
+  /** Everything on screen: a lit row drawn anew (a search cleared) is not a row newly lit. */
+  all: Set<Element>;
 }
-const look = (): Seen => ({
+const look = (before?: Seen): Seen => ({
   place: placeOnScreen(),
   lit: new Set([...document.querySelectorAll(LIT)].filter((el) => !el.closest(`${PAGE}, ${MENU}`))),
   pages: new Set(document.querySelectorAll(PAGE)),
+  sheets: new Set(document.querySelectorAll(OVER)),
+  all: before?.all ?? new Set(document.querySelectorAll('*')),
 });
-const brought = (before: Seen, now: Seen) => now.place !== before.place || [...now.lit].some((el) => !before.lit.has(el)) || [...now.pages].some((el) => !before.pages.has(el));
+/** Opened, and under the page beside the list: nothing seemed to happen. */
+const hidden = (sheet: Element) => {
+  const r = sheet.getBoundingClientRect();
+  if (!r.width || !r.height) return false;
+  const front = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2)?.closest(PAGE);
+  return !!front && !front.contains(sheet) && !sheet.contains(front);
+};
+const brought = (before: Seen, now: Seen) =>
+  now.place !== before.place ||
+  [...now.lit].some((el) => !before.lit.has(el) && before.all.has(el)) ||
+  [...now.pages].some((el) => !before.pages.has(el)) ||
+  [...now.sheets].some((el) => !before.sheets.has(el) && hidden(el));
 
 let timer = 0;
+/** The last tap outside the sheets was in the list or the menu: what is picked in a sheet now is its doing. */
+let fromList = false;
 const stop = () => {
   window.clearTimeout(timer);
   timer = 0;
@@ -65,19 +83,22 @@ function leave(pages: Open[]) {
 
 function onClick(e: MouseEvent) {
   if (!(e.target instanceof Element)) return;
-  const over = e.target.closest(OVER);
-  if (over && !over.closest(PAGE)) return;
+  const sheet = e.target.closest(OVER);
+  const over = !!sheet && !sheet.closest(PAGE);
+  // The Duo's side bar holds the open page's own actions too.
+  if (!over) fromList = !e.target.closest(`${PAGE}, .bw-duo-rail`);
+  else if (!fromList) return;
   stop();
   if (!document.documentElement.hasAttribute('data-bw-two-pane') || e.target.closest(`${PAGE}, ${MENU}`)) return;
   const there = [...open];
-  const lit = e.target.closest(LIT);
+  const lit = !over && e.target.closest(LIT);
   const before = look();
   const until = Date.now() + COMES_MS;
   const check = () => {
     timer = 0;
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
-    if (brought(before, look())) return leave(left);
+    if (brought(before, look(before))) return leave(left);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
   timer = window.setTimeout(() => {

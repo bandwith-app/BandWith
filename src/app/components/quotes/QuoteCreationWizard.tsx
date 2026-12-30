@@ -36,6 +36,7 @@ import { DotAmount } from '@/app/components/strong/DotAmount';
 import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
@@ -340,6 +341,8 @@ const LedgerRow: React.FC<{ label: string; value: string; tone?: 'success' }> = 
 
 export interface QuoteCreationWizardProps {
   onClose: () => void;
+  /** Something else was opened (a row of the list, the menu): the edit closes and nothing opens again in front of it. */
+  onDismiss?: () => void;
   /** `share`: the user tapped Share, open the PDF/share sheet after saving. */
   /**
    * Save the quote. When it returns a promise the wizard shows the save
@@ -533,6 +536,7 @@ const QuoteWizardForm: React.FC<
   }
 > = ({
   onClose,
+  onDismiss,
   onCreate,
   initialEventTitle,
   initialClientName,
@@ -4802,13 +4806,14 @@ const QuoteWizardForm: React.FC<
     // Discarded: nothing comes back next time.
     onDiscard: () => deviceDraft.clear(),
     // Review H1: a Discard from navigation (a notification, the tab bar) closes the wizard too.
-    onLeave: onClose,
+    onLeave: onDismiss ?? onClose,
     busy,
   });
   const requestCloseRef = useRef<() => void>(onClose);
   requestCloseRef.current = () => guard.leave(onClose);
   const requestClose = useCallback(() => requestCloseRef.current(), []);
   const requestEditClose = requestClose;
+  useLeavesWithList(isEditing, onDismiss ?? onClose, { typed: true });
   useSystemBack(true, () => {
     requestClose();
     return true;

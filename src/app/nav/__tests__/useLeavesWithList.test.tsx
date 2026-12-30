@@ -27,6 +27,8 @@ const App: React.FC<{ ownRow?: boolean; typed?: boolean }> = ({ ownRow, typed })
   const [open, setOpen] = useState(true);
   const [at, setAt] = useState('');
   const [menu, setMenu] = useState(false);
+  const [drawn, setDrawn] = useState(0);
+  const [sheet, setSheet] = useState(false);
   const page = (k: string) => () => setAt(k);
   return (
     <>
@@ -40,8 +42,12 @@ const App: React.FC<{ ownRow?: boolean; typed?: boolean }> = ({ ownRow, typed })
         <button>Play</button>
         <button aria-haspopup="dialog" onClick={() => setMenu(true)}>…</button>
         <button onClick={download}>Export</button>
+        <button onClick={() => setDrawn((n) => n + 1)}>Clear search</button>
+        <button key={drawn} aria-current="true">Row drawn anew</button>
       </div>
       {menu && <div role="menu"><button onClick={page('page')}>Edit</button><button>Copy</button></div>}
+      <button onClick={() => setSheet(true)}>Hold</button>
+      {sheet && <div role="dialog" ref={(el) => { if (el) el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect; }}>Ask</div>}
       <div role="region"><button>Pause</button></div>
       <div className="bw-toast"><button>Undo</button></div>
       {(at === 'page' || at === 'rail') && <div className="bw-pane-detail" key={at}>Next page</div>}
@@ -86,7 +92,7 @@ describe('useLeavesWithList', () => {
     expect(files()).toBeNull();
   });
 
-  it.each(['Play', '…', 'Export', 'Pause', 'Undo', 'Inside', 'Menu item', 'Rail'])('%s opens nothing beside the list: it stays', (name) => {
+  it.each(['Play', '…', 'Export', 'Clear search', 'Pause', 'Undo', 'Inside', 'Menu item', 'Rail'])('%s opens nothing beside the list: it stays', (name) => {
     render(<App />);
     tap(name, 9000);
     expect(files()).not.toBeNull();
@@ -100,6 +106,36 @@ describe('useLeavesWithList', () => {
     tap('…');
     tap('Edit');
     expect(files()).toBeNull();
+  });
+
+  it('read for longer than the watch lasts: what is picked in the "…" still counts', () => {
+    render(<App />);
+    tap('…', 12000);
+    tap('Edit');
+    expect(files()).toBeNull();
+  });
+
+  it('a "…" of the page itself opens a page of its own over it: it stays', () => {
+    render(<App />);
+    tap('…');
+    tap('Inside');
+    tap('Edit');
+    expect(files()).not.toBeNull();
+  });
+
+  it('a sheet that opened under it is seen: it goes; one in front of it leaves it there', () => {
+    let front: Element | null = null;
+    document.elementFromPoint = () => front;
+    const { unmount } = render(<App />);
+    front = files()!.parentElement;
+    tap('Hold');
+    expect(files()).toBeNull();
+    unmount();
+    render(<App />);
+    front = null;
+    tap('Hold');
+    expect(files()).not.toBeNull();
+    delete (document as Partial<Document>).elementFromPoint;
   });
 
   it('something tapped in it after a row that opened nothing: what it opens is its own', () => {

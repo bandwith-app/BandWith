@@ -109,6 +109,8 @@ const feeOf = (typed: string): number => parseFloat(typed.replace(/[^0-9.]/g, ''
 interface PersonalGigModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Something else was opened: the edit closes, and its gig does not open again in front of it. */
+  onDismiss?: () => void;
   userId: string;
   initialData?: {
     id: string;
@@ -132,6 +134,7 @@ interface PersonalGigModalProps {
 export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   isOpen,
   onClose,
+  onDismiss,
   userId,
   initialData,
   existingEvents,
@@ -194,11 +197,11 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     // Save draft: the draft stays on this device and the form closes; not stored, it stays open.
     onSave: () => keepFormDraft(draftKey, typed),
     onDiscard: () => draft.clear(),
-    onLeave: onClose,
+    onLeave: onDismiss ?? onClose,
   });
   const close = () => guard.leave(onClose);
   // System Back asks too (the app's back chain asks this stack first).
-  useLeavesWithList(isOpen, onClose, { typed: true });
+  useLeavesWithList(isOpen, onDismiss ?? onClose, { typed: true });
   useSystemBack(isOpen, () => {
     close();
     return true;

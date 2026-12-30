@@ -77,6 +77,7 @@ import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@
 import { useAutosavedDraft } from '@/app/hooks/useAutosavedDraft';
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { haptic } from '@/lib/haptics';
@@ -1441,6 +1442,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     title: t('Save your changes?'),
     onLeave: onDismiss ?? onClose,
   });
+  // A new gig covers the list, or waits for it (useLeadingCompanion); an edit stands beside it, and a tap there opened behind it.
+  useLeavesWithList(isEditing, onDismiss ?? onClose, { typed: true });
   const draftsEnabled = !isEditing && modalCategory === 'gig' && !!currentUserId;
   const [leaveOpen, setLeaveOpen] = useState(false);
   // "Save draft" on a device that can't store it: the question stays, with the reason.

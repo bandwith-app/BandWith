@@ -513,6 +513,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
                       <button
                         type="button"
                         onClick={() => (canEdit && !template.is_default ? handleEdit(template) : setSelectedTemplate(template))}
+                        aria-current={(showCreateModal && editingId === template.id) || undefined}
                         className="flex-1 min-w-0 min-h-11 text-left flex flex-col gap-1.5 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                       >
                         <h3 className={cn(LIST_TITLE, 'text-foreground')}>{template.name}</h3>

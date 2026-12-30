@@ -8050,6 +8050,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                 if (back) returnToEvent(back, savedPersonalGigRef.current);
                 savedPersonalGigRef.current = null;
               }}
+              onDismiss={() => {
+                setShowPersonalGigModal(false);
+                setEditingPersonalGig(null);
+                savedPersonalGigRef.current = null;
+              }}
               userId={user.id}
               initialData={editingPersonalGig}
               existingEvents={myTakenDates}
@@ -8253,6 +8258,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                   setEditingLinkedQuote(null);
                   if (linkedQuoteAskedRef.current !== editingLinkedQuote) returnToEvent(back);
                 }}
+                onDismiss={() => setEditingLinkedQuote(null)}
                 onCreate={handleLinkedQuoteSave}
                 discardRef={linkedQuoteDiscardRef}
                 // 352: asked about the change: the quote, where the answer shows. Said yes already: the gig, changed.
