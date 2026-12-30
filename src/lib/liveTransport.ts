@@ -57,6 +57,8 @@ export interface TransportInput {
   ended?: boolean;
   /** …and it was the last one, with nothing still sounding: nothing to stop either. Leaving is on the end's own card. */
   finished?: boolean;
+  /** The song is over by its own line and nothing of it (recording, backing track, click) still sounds. */
+  over?: boolean;
   /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
   leaderHere?: boolean;
   /** This phone has no signal, nor the leader over Bluetooth: the leader's moves don't arrive. */
@@ -70,6 +72,7 @@ export function transportState(s: TransportInput): TransportState {
   if (s.isLeader) {
     if (s.playing && s.canPause && !s.counting && !s.ended) return { kind: 'pause' };
     if (s.finished && !s.counting) return { kind: 'leading' };
+    if (s.over && !s.counting) return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
     if (s.counting || s.playing) return { kind: 'going', counting: s.counting };
     if (s.paused && s.canPause) return { kind: 'paused' };
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
@@ -95,6 +98,8 @@ export interface RegiaTransportInput {
   canPause: boolean;
   paused: boolean;
   counting?: boolean;
+  /** As Live's `over`. */
+  over?: boolean;
 }
 
 /** The same bar for the stage manager (its own screen and Live while this device plays): Live's states, and the player's own. Stop is never the main button: it has its place beside it. */
@@ -103,7 +108,7 @@ export function regiaTransport(s: RegiaTransportInput): TransportState {
   if (s.here && s.status === 'loading') return { kind: 'loading' };
   if (s.here && s.silenced) return { kind: 'silent', weak: s.comeback === 'weak', going: s.comeback === 'going' };
   if (s.paused) return { kind: 'paused' };
-  if (s.synced) return s.canPause && !s.counting ? { kind: 'pause' } : { kind: 'going', counting: !!s.counting };
+  if (s.synced && !s.over) return s.canPause && !s.counting ? { kind: 'pause' } : { kind: 'going', counting: !!s.counting };
   if (s.here && s.status === 'playing') return { kind: 'pause' };
   return { kind: 'play' };
 }

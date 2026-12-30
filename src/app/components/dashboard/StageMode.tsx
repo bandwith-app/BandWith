@@ -1138,6 +1138,10 @@ const StageScreen: React.FC<StageModeProps> = ({
     wordsOnce.end();
     setSavedBig(v);
   };
+  // (A follower's own beat light plays nothing for the band: it holds nothing.)
+  const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
+  // Over by its own line, with nothing of it still sounding: the bar says so, Play starts it from the top.
+  const songOver = songEnded && playheadHere && !sounding && !trackOn && !bandClick && !countUi.counting && !(!!regia?.on && regia.status === 'playing');
   const transport = transportState({
     live: !!live,
     isLeader: !!live?.isLeader,
@@ -1151,6 +1155,7 @@ const StageScreen: React.FC<StageModeProps> = ({
     paused: follow.paused,
     ended: songEnded,
     finished: setFinished,
+    over: songOver,
     leaderHere: live?.leaderHere,
     cut: cutOff && !unsure,
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
@@ -1159,8 +1164,6 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Nor "Looking" for a step made with no signal: nothing takes it back until there is one (X1).
   const v2Mode = (live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting') || (live?.followMode === 'peeking' && !live.peekUntil) ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
-  // (A follower's own beat light plays nothing for the band: it holds nothing.)
-  const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
   const songPlays = countUi.counting || trackOn || ((playheadHere || bandClick) && !songEnded && !follow.paused);
   // Locked, with the repertoire or "BandWith is locked" over Live: the band counting in or pressing Play brings Live
   // back (not another song alone). The repertoire is told what is on, and whether it plays.
@@ -1185,7 +1188,10 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
   usePedals(!!live?.v2 && !songOnly && !regiaFull, (d) => {
     if (follow.stepSection(d)) return;
-    swipeStep(d);
+    // While the song runs, whoever moves the band holds the pedal for another song, like the finger on Next.
+    if (!(live?.isLeader && songPlays)) return swipeStep(d);
+    stepHint.tell();
+    return () => swipeStep(d);
   });
   useStageFullScreen(full || songOnly || regiaFull);
   // Leaving Stage mode leaves Song only: it always opens with everything shown.
@@ -1542,6 +1548,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
         held={songPlays}
+        over={songOver}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -1563,13 +1570,14 @@ const StageScreen: React.FC<StageModeProps> = ({
         byBand={byBand}
         onTheOne={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
-        beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : memberBeat}
-        play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
+        beside={live.isLeader ? <StopButton counting={countUi.counting} over={songOver} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : memberBeat}
+        play={live.isLeader ? { label: songOver ? t('From the top') : t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
+        playHint={songOver && live.isLeader ? t('End of the song') : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
         onTake={takeLeadNow}
         hint={
-          track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
+          track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : songOver && !live.isLeader ? t('End of the song') : trackOn ? t('Track + band') : undefined
         }
         leaderName={live.leaderName}
         onOptions={p.onOptions}
@@ -2600,6 +2608,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           canNext={!!live && canNext}
           onStep={(d) => stepSong(d < 0 ? -1 : 1)}
           held={songPlays}
+          leads={!!live?.isLeader}
           undo={undoBar('mx-4')}
           accent={accentColor}
           onShowAll={showAll}
