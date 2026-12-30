@@ -139,7 +139,7 @@ describe('days before', () => {
     render(page());
     await flush();
     const mine = within(tiles());
-    expect(mine.getByTestId('tile-play').textContent).toBe('You play3 sets45 min each');
+    expect(mine.getByTestId('tile-play').textContent).toBe('On stage3 sets45 min each');
     expect(mine.getByTestId('tile-money').textContent).toContain('$300');
     expect(mine.getByTestId('tile-dress').textContent).toContain('Suits');
     expect(mine.getByTestId('tile-dress').tagName).toBe('DIV');

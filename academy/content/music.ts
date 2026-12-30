@@ -1187,7 +1187,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The sheet says it: “An admin sees your suggestion and adds it to the band’s songs.” For a song already in the library, send lyrics, chords or a new key with [[suggest-a-change-to-a-song]].",
+          text: "The sheet says it: “The admins see your suggestion and add it to the band’s songs.” For a song already in the library, send lyrics, chords or a new key with [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1206,8 +1206,8 @@ const music: AreaModule = {
             "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**. The song opens in the editor as it is now, with **Your suggestion** under its title.",
             "In **Lyrics & chords**, tap a word, then **Chord**, and pick the chord. The words and the sections change there too, as in [[chord-editor]].",
             "In **Chart**, change the bars. A suggestion can change the band’s chart, not take it away.",
-            "In **Details**, set a new **Key**, **BPM** or **Length**. There is also a **Note for the whole band** and, if it helps, a **Message for the admin (optional)**.",
-            "Tap **Send to the admin** (**Send** on a phone). The app says “Sent. The band’s song changes when an admin accepts it.”",
+            "In **Details**, set a new **Key**, **BPM** or **Length**. There is also a **Note for the whole band** and, if it helps, a **Message for the admins (optional)**.",
+            "Tap **Send to the admins** (**Send** on a phone). The app says “Sent. The band’s song changes when the admins accept it.”",
           ],
         },
         {
@@ -1217,7 +1217,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "Who sings each line is only shown here: “To change who sings a line, write it in the message for the admin.” Recordings, score pages and colors can’t go in a suggestion either.",
+          text: "Who sings each line is only shown here: “To change who sings a line, write it in the message for the admins.” Recordings, score pages and colors can’t go in a suggestion either.",
         },
         {
           type: "p",

@@ -292,7 +292,7 @@ const together: AreaText = {
             "Escribe un **Tema**, por ejemplo «Practicar las transiciones del nueva setlist». Es obligatorio.",
             "Si quieres, toca los **Días preferidos (opcional)** que te vienen bien.",
             "Si quieres, añade **Notas o canciones (opcional)**.",
-            "Toca **Enviar**, debajo de **A los admins de la banda**.",
+            "Toca **Enviar**, debajo de **A los admins**.",
           ],
         },
         { type: "p", text: "Los admins de la banda reciben un aviso. En el **Calendario**, junto a tu próxima fecha, la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },

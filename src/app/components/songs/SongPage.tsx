@@ -964,7 +964,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   <OpenRow
                     icon={<MessageSquare />}
                     label={sentWaiting.length === 1 ? t('Your suggestion is waiting') : t('Your {count} suggestions are waiting', { count: sentWaiting.length })}
-                    hint={t('The admin hasn’t answered yet')}
+                    hint={t('The admins haven’t answered yet')}
                     onClick={() => openSongSuggestions({ bandId: current.band_id, ...(sentWaiting.length === 1 ? { suggestionId: sentWaiting[0] } : {}) })}
                   />
                 )}

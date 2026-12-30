@@ -899,7 +899,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           </fieldset>
         )
       ) : (
-        <p className="bw-body-sm text-muted-foreground">{t('An admin sees your suggestion and adds it to the band’s songs.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('The admins see your suggestion and add it to the band’s songs.')}</p>
       )}
 
       {duplicateOf && (

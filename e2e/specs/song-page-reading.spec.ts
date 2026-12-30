@@ -140,7 +140,7 @@ test.describe('a member', () => {
     await expect(suggest).toBeVisible();
     await suggest.click();
     // The song's own editor, with Send where the band's has Save.
-    await expect(songPage(app).getByTestId('song-editor').getByRole('button', { name: app.t('Send to the admin'), exact: true })).toBeVisible();
+    await expect(songPage(app).getByTestId('song-editor').getByRole('button', { name: app.t('Send to the admins'), exact: true })).toBeVisible();
   });
 });
 

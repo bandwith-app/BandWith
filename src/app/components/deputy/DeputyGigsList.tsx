@@ -51,6 +51,8 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls, useSubPolls, type OpenPolls } from './useOpenPolls';
 import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
 import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
+import { subOver } from '@/lib/subOver';
+import { instrumentText } from '@/lib/instruments';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -237,6 +239,8 @@ export const DeputyGigCard: React.FC<{
 
   const reply = async (a: DeputyAnswer, keepNote = true) => {
     if (busy) return;
+    // Left open until after the gig: it turns past, and nothing is sent.
+    if (subOver(gig)) return onChanged({ ...gig, closed: true });
     setBusy(a);
     setError(null);
     const written = keepNote ? note : gig.reply_note;
@@ -339,7 +343,7 @@ export const DeputyGigCard: React.FC<{
         venue: gig.venue_name,
         city: gig.venue_city,
         address,
-        role: gig.role,
+        role: instrumentText(gig.role) || gig.role,
       }
     : null;
   const oneOff = feedUrl(gig.gig_calendar_token, 'gig');
@@ -468,7 +472,7 @@ export const DeputyGigCard: React.FC<{
           {calendarGig && !gig.repeats && (
             <PillButton
               size="sm"
-              variant="ghost"
+              variant="outline"
               fullWidth={false}
               onClick={() => void openExternal(googleCalendarUrl(calendarGig, GIG_LABELS[getLocale()] ?? GIG_LABELS.en))}
             >
@@ -476,7 +480,7 @@ export const DeputyGigCard: React.FC<{
             </PillButton>
           )}
           {subscription && (
-            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
               {t('Subscribe to my gigs')}
             </PillButton>
           )}
@@ -485,14 +489,14 @@ export const DeputyGigCard: React.FC<{
     </>
   );
   const cancel = editing && (
-    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start" onClick={dropNote}>
+    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-11 self-start" onClick={dropNote}>
       {t('Cancel')}
     </button>
   );
   const change = !gig.closed && (
     <button
       type="button"
-      className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start"
+      className="bw-label-sm underline underline-offset-2 min-h-11 self-start"
       onClick={() => {
         setNote(gig.reply_note ?? '');
         setEditing(true);
@@ -595,7 +599,7 @@ export const DeputyGigCard: React.FC<{
               trailing={!rehearsal && showAnswers && <TravelLine to={toReach} className="!self-center px-4 rounded-full border-[1.5px] border-foreground [&_span]:no-underline" />}
             />
           )}
-          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={gig.role} />}
+          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={instrumentText(gig.role)} />}
           {gig.fee != null && !rehearsal && <FactRow icon={<Wallet />} label={t('Fee offered')} value={money(gig.fee, gig.currency)} />}
         </FactRows>
       )}
@@ -725,7 +729,7 @@ export const DeputyGigPage: React.FC<{
   return (
     <BesidePane
       label={title}
-      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} />}
+      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} collapses />}
       foot={setFoot}
       testId="deputy-pane"
       onClose={onClose}

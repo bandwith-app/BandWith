@@ -1182,7 +1182,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "La fiche le dit : « Un admin voit ta suggestion et l’ajoute aux morceaux du groupe. » Pour un morceau déjà dans la bibliothèque, envoie des paroles, des accords ou une nouvelle tonalité avec [[suggest-a-change-to-a-song]].",
+          text: "La fiche le dit : « Les admins voient ta suggestion et l’ajoutent aux morceaux du groupe. » Pour un morceau déjà dans la bibliothèque, envoie des paroles, des accords ou une nouvelle tonalité avec [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1201,8 +1201,8 @@ const music: AreaText = {
             "Dans le répertoire, touche le morceau, ouvre le menu, puis **Options** et **Suggérer une modification**. Le morceau s’ouvre dans l’éditeur tel qu’il est maintenant, avec **Ta suggestion** sous son titre.",
             "Dans **Paroles et accords**, touche un mot, puis **Accord**, et choisis l’accord. Les paroles et les sections se modifient là aussi, comme dans [[chord-editor]].",
             "Dans **Grille**, modifie les mesures. Une suggestion peut modifier la grille du groupe, pas la retirer.",
-            "Dans **Détails**, règle **Tonalité**, **BPM** ou **Durée**. Il y a aussi une **Note pour tout le groupe** et, si ça peut aider, un **Message pour l’admin (facultatif)**.",
-            "Touche **Envoyer à l’admin** (**Envoyer** sur téléphone). L’app dit « Envoyé. Le morceau du groupe change quand un admin l’accepte. »",
+            "Dans **Détails**, règle **Tonalité**, **BPM** ou **Durée**. Il y a aussi une **Note pour tout le groupe** et, si ça peut aider, un **Message pour les admins (facultatif)**.",
+            "Touche **Envoyer aux admins** (**Envoyer** sur téléphone). L’app dit « Envoyé. Le morceau du groupe change quand les admins l’acceptent. »",
           ],
         },
         {
@@ -1212,7 +1212,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Qui chante chaque ligne se lit seulement ici : « Pour changer qui chante une ligne, écris-le dans le message pour l’admin. » Les enregistrements, les pages de partition et les couleurs ne peuvent pas non plus faire partie d’une suggestion.",
+          text: "Qui chante chaque ligne se lit seulement ici : « Pour changer qui chante une ligne, écris-le dans le message pour les admins. » Les enregistrements, les pages de partition et les couleurs ne peuvent pas non plus faire partie d’une suggestion.",
         },
         {
           type: "p",

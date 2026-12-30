@@ -2524,6 +2524,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       </PillButton>
     </div>
   );
+  // A member suggests; only an admin adds and imports.
+  const noSongsLine = isAdmin ? t('Add your first song or import your song list.') : t('Suggest the first song. The admins add it to the repertoire.');
   const notReady = (status: string | null | undefined) => (status === 'suggested' ? t('Suggested') : status === 'learning' ? t('Learning') : null);
   const otherPlace = mine ? (places?.band?.name ?? t('All my bands')) : t('My songs');
   const elsewhereList = elsewhere.length > 0 && (
@@ -2722,7 +2724,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     // Straight into the library: admins only (members suggest songs).
                     actions={isAdmin ? [{ label: t('Paste a list'), onClick: () => setPasteOpen(true) }, { label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
                   >
-                    {t('Add your first song or import your song list.')}
+                    {noSongsLine}
                   </EmptyState>
                 )
               ) : (
@@ -3702,7 +3704,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             : {
                 empty: true,
                 title: t('No songs in library'),
-                line: t('Add your first song or import your song list.'),
+                line: noSongsLine,
                 rows: isAdmin
                   ? [
                       { icon: <FileText />, title: t('Paste a list'), onClick: () => setPasteOpen(true) },

@@ -21,6 +21,7 @@ import { subForBandRows, type SubForBand } from './lib/forBand';
 import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 import { pageLargeText } from './lib/pageLargeText';
+import { subOver } from './lib/subOver';
 import { isPollDatePassed } from './lib/pollDates';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -173,6 +174,8 @@ let offline = false;
 
 async function answer(a: Answer) {
   if (busy || !view) return;
+  // Left open until after the gig: drawn again as past, and nothing is sent.
+  if (subOver(view)) return render();
   // Read the note before re-rendering replaces the field.
   const note = (document.getElementById('note') as HTMLTextAreaElement | null)?.value ?? view.reply_note ?? '';
   busy = true;
@@ -515,7 +518,8 @@ function render() {
   const street = addressWithoutCity(view.venue_address, view.venue_city);
   const v: View = { ...view, venue_address: street && street.toLocaleLowerCase() !== (view.venue_city ?? '').toLocaleLowerCase() ? street : null };
   const rehearsal = v.event_type === 'rehearsal';
-  if (v.closed) {
+  // Played is past, before the server says so (subOver.ts).
+  if (v.closed || subOver(v)) {
     const [t, b] = rehearsal && (v.event_cancelled || v.status !== 'cancelled') && v.covered !== true && v.removed !== true
       ? v.event_cancelled ? [S.rhCancelledTitle, S.rhCancelledBody] : [S.rhPastTitle, '']
       : closedCopy(v, S);

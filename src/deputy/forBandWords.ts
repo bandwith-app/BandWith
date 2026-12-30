@@ -6,7 +6,7 @@ import type { DeputyLang } from './strings';
 
 const WORDS: Record<Exclude<DeputyLang, 'en'>, Record<string, string>> = {
   it: {
-    "You play": "Suoni",
+    "On stage": "Sul palco",
     "Dress code": "Dress code",
     "Meal": "Pasto",
     "Not included|meal": "Non incluso",
@@ -32,7 +32,7 @@ const WORDS: Record<Exclude<DeputyLang, 'en'>, Record<string, string>> = {
     "{h} h {m} min": "{h} h {m} min",
   },
   es: {
-    "You play": "Tocas",
+    "On stage": "En el escenario",
     "Dress code": "Vestimenta",
     "Meal": "Comida",
     "Not included|meal": "No incluida",
@@ -58,7 +58,7 @@ const WORDS: Record<Exclude<DeputyLang, 'en'>, Record<string, string>> = {
     "{h} h {m} min": "{h} h {m} min",
   },
   fr: {
-    "You play": "Tu joues",
+    "On stage": "Sur scène",
     "Dress code": "Tenue",
     "Meal": "Repas",
     "Not included|meal": "Non inclus",
@@ -84,7 +84,7 @@ const WORDS: Record<Exclude<DeputyLang, 'en'>, Record<string, string>> = {
     "{h} h {m} min": "{h} h {m} min",
   },
   de: {
-    "You play": "Du spielst",
+    "On stage": "Auf der Bühne",
     "Dress code": "Dresscode",
     "Meal": "Essen",
     "Not included|meal": "Nicht inklusive",
@@ -110,7 +110,7 @@ const WORDS: Record<Exclude<DeputyLang, 'en'>, Record<string, string>> = {
     "{h} h {m} min": "{h} Std. {m} Min.",
   },
   pt: {
-    "You play": "Você toca",
+    "On stage": "No palco",
     "Dress code": "Traje",
     "Meal": "Refeição",
     "Not included|meal": "Não incluída",

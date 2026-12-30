@@ -335,7 +335,7 @@ const together: AreaModule = {
             'Type a **Topic**, for example "Practice new setlist transitions". It is required.',
             'Optionally tap the **Preferred days (optional)** that suit you.',
             'Optionally add **Notes or songs (optional)**.',
-            'Tap **Send**, under **To the band’s admins**.',
+            'Tap **Send**, under **To the admins**.',
           ],
         },
         {
