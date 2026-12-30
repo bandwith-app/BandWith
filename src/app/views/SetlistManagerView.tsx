@@ -1172,14 +1172,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  /** A song being added beside the list gives its place to the row tapped, asking first about what is typed. */
+  const leaveAddSong = (after: () => void) =>
+    addOnPage && showAddSong
+      ? runGuarded(() => {
+          setShowAddSong(false);
+          after();
+        })
+      : after();
   // 317: a waiting song opens its sheet (to change it before it goes); a refused one, the not-saved list.
   const openSongRow = (song: Song, open: boolean) => {
-    // A song being added beside the list gives its place, asking first about what is typed.
-    if (addOnPage && showAddSong) return runGuarded(() => {
-      setShowAddSong(false);
-      leaveSetPage(() => showSongRow(song, open && !setPage));
-    });
-    leaveSetPage(() => showSongRow(song, open && !setPage));
+    leaveAddSong(() => leaveSetPage(() => showSongRow(song, open && !setPage)));
   };
   const showSongRow = (song: Song, open: boolean) => {
     // (A song of the band with a change waiting, or refused, opens as always.)
@@ -2442,7 +2445,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** Whose the song or setlist on screen is, when it isn't simply the open band's. */
   const notOpenBand = places && !own && (all || selectedBand?.id !== places.openBand?.id) ? selectedBand?.name : undefined;
   /** In "All" (or found from My songs): that thing's page, over the same list. */
-  const openIn = (what: PlaceTarget, bandId: string) => guardEditor(() => places?.go(mine && places.band ? 'band' : 'all', { bandId, open: what }));
+  const openIn = (what: PlaceTarget, bandId: string) => guardEditor(() => leaveAddSong(() => places?.go(mine && places.band ? 'band' : 'all', { bandId, open: what })));
   // Said wherever there is more than one place it could go to.
   const addHere = () => (all ? setWhereOpen(viewMode === 'songs' ? 'song' : 'setlist') : viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true));
   const addWords = viewMode !== 'songs' ? t('New setlist') : isAdmin || all || mine ? t('Add song') : t('Suggest');
@@ -2510,6 +2513,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <button
             type="button"
             onClick={() => openSongRow(song, open)}
+            data-lit-under={(open && besideTaken) || undefined}
             aria-current={lit ? 'true' : undefined}
             data-testid="rep-song-row"
             data-hub-row
@@ -2601,7 +2605,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {!hubShell && suggestionsRow}
 
         {all ? (
-          <AllBandsList places={places} view={viewMode} query={searchQuery} onClear={() => setSearchQuery('')} openId={besideTaken ? null : viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
+          <AllBandsList places={places} view={viewMode} query={searchQuery} onClear={() => setSearchQuery('')} covered={besideTaken} openId={viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
         ) : mine && places.failed ? (
           <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={places.retry} />
         ) : loading ? (
@@ -2707,13 +2711,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         rowState(setlist.id) === 'notSaved' && pending.refusedSetlists.some((x) => x.id === setlist.id) && !setlists.some((x) => x.id === setlist.id)
                           ? window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT))
                           : setlist.id === editingSetlistId
-                            ? leaveSetPage(() => (setSetlistByItself(null), bringToFront()))
-                            : guardEditor(() => leaveSetPage(() => {
+                            ? leaveAddSong(() => leaveSetPage(() => (setSetlistByItself(null), bringToFront())))
+                            : guardEditor(() => leaveAddSong(() => leaveSetPage(() => {
                                 // Not in a band chosen since (it was being saved).
                                 if (!setlist.band_id || setlist.band_id === bandIdRef.current) void openSetlistEditor(setlist.id);
-                              }))
+                              })))
                       }
                       data-hub-row
+                      data-lit-under={(besideTaken && setlist.id === editingSetlistId) || undefined}
                       aria-current={hubShell && !besideTaken && setlist.id === editingSetlistId ? 'true' : undefined}
                       className={cn(
                         'w-full flex items-center gap-3 p-4 rounded-[24px] text-left active:scale-[0.99] transition-transform',

@@ -1648,7 +1648,7 @@ const gigs: AreaText = {
           items: [
             "En **Calendario**, toca **Archivo de eventos pasados** al final.",
             "Lee los indicadores de arriba: **Cobrado en {year}**, **Por cobrar** y **Tocados en {year}**.",
-            "Filtra con **Todo**, **Pagado por el cliente** o **Sin pagar por el cliente**. Los miembros ven en su lugar **Recibido** y **Aún no recibido**.",
+            "Filtra con **Todo**, **Pagado por el cliente** o **Sin pagar por el cliente**. Los miembros ven en su lugar **Recibido** y **Aún no recibido**. Con fechas de los dos tipos (llevas una banda y tocas en otra), son **Pagado** y **Sin pagar**.",
             "Toca un evento para abrirlo. Un ensayo semanal, o cualquier fecha que se repite, es una sola fila: tócala para ver sus noches.",
           ],
         },

@@ -30,7 +30,8 @@ interface Open extends Options {
 const open = new Set<Open>();
 
 const PAGE = '.bw-pane-detail';
-const LIT = '[aria-current="true"], [aria-current="page"]';
+/** (`data-lit-under`: the row of the page this one stands in front of, not marked while it does.) */
+const LIT = '[aria-current="true"], [aria-current="page"], [data-lit-under]';
 /** The menu has its own way of leaving (useCloseOnNavigate, the tabs). */
 const MENU = '.bw-nav-bar, .bw-duo-rail';
 /** The Duo's side bar holds the open page's own actions, and the app's "+". */

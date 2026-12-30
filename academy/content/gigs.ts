@@ -1665,7 +1665,7 @@ const gigs: AreaModule = {
           items: [
             'On **Calendar**, tap **Past events archive** at the bottom.',
             'Read the metrics at the top: **Received in {year}**, **Still to collect** and **Played in {year}**.',
-            'Filter with **All**, **Client paid** or **Client unpaid**. Members see **Received** and **Not received yet** instead.',
+            'Filter with **All**, **Client paid** or **Client unpaid**. Members see **Received** and **Not received yet** instead. With both kinds of dates (you run one band and play in another), they are **Paid** and **Unpaid**.',
             'Tap an event to open it. A weekly rehearsal, or any date that repeats, is one row: tap it to see its nights.',
           ],
         },

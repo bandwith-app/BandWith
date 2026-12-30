@@ -43,7 +43,7 @@ export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark
 );
 
 /** One song in "All": the artist, then my version and each band that has it, with their keys (keysSaid). Only mine is only mine. */
-const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; onOpen: () => void }> = ({ row, song, nameOf, marks, open, onOpen }) => {
+const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; under?: true; onOpen: () => void }> = ({ row, song, nameOf, marks, open, under, onOpen }) => {
   const t = useT();
   const where = keysSaid(row).map(({ song: s, key, own }) => {
     if (s !== row.mine) return <SongPlace key={s.id} name={nameOf(s.band_id)} icon={marks[s.band_id] && <BandDot color={marks[s.band_id]!.color} />} songKey={key} after={s.status === 'suggested' ? t('Suggested') : null} />;
@@ -52,7 +52,7 @@ const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => s
       : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
   });
   return (
-    <button type="button" data-testid="rep-other-row" data-hub-row aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+    <button type="button" data-testid="rep-other-row" data-hub-row data-lit-under={under} aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
       <SongWords title={song.title} artist={song.artist} on={open} where={where} />
       <RowEnd song={song} open={open} />
     </button>
@@ -96,7 +96,7 @@ export function failedWords(failed: { name: string }[], places: Pick<RepertoireP
 }
 
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
-export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, onOpen }) => {
+export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; /** Another page stands in front of the open one: its row is not marked. */ covered?: boolean; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, covered = false, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
   const { bands, lists, one, mineId, openBand, nameOf, refresh, retry, mineState, gone } = places;
@@ -121,13 +121,13 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
             const s = opens(r, openBand?.id);
             return (
               <li key={s.id}>
-                <OneSongRow row={r} song={s} nameOf={nameOf} marks={marks} open={versionsOf(r).some((x) => x.id === openId)} onOpen={() => onOpen({ kind: 'song', id: s.id }, s.band_id)} />
+                <OneSongRow row={r} song={s} nameOf={nameOf} marks={marks} open={!covered && versionsOf(r).some((x) => x.id === openId)} under={(covered && versionsOf(r).some((x) => x.id === openId)) || undefined} onOpen={() => onOpen({ kind: 'song', id: s.id }, s.band_id)} />
               </li>
             );
           })}
           {setlists.map((s) => (
             <li key={s.id}>
-              <button type="button" data-hub-row aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
+              <button type="button" data-hub-row data-lit-under={(covered && s.id === openId) || undefined} aria-current={!covered && s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(!covered && s.id === openId)}>
                 <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
                   <ListMusic className="w-5 h-5" aria-hidden />
                 </span>

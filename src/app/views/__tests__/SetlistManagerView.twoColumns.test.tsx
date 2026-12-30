@@ -52,7 +52,8 @@ import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
 import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
 import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
-import { closeSongSuggestions, openSongSuggestions } from '@/lib/services/songSuggestions';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { closeSongSuggestions, openSongSuggestions, songSuggestionsOpen, useSongSuggestionsScreen } from '@/lib/services/songSuggestions';
 import { REPERTOIRE_LIST, openSongAt, takeSongTarget } from '@/lib/songEdit';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -137,6 +138,60 @@ it('a suggestion, or a song being added, beside the list: no song or setlist is 
   fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
   await screen.findByTestId('song-add-page');
   await waitFor(() => expect(marked()).toBe(''));
+});
+
+describe('the suggestions stand beside the list (SongSuggestionsView leaves as this one does)', () => {
+  const Suggestions: React.FC = () => {
+    useLeavesWithList(!!useSongSuggestionsScreen(), closeSongSuggestions, { typed: true });
+    return null;
+  };
+  beforeEach(() => document.documentElement.setAttribute('data-bw-two-pane', ''));
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-bw-two-pane');
+    act(() => closeSongSuggestions());
+  });
+  const draw = async () => {
+    render(<><SetlistManagerView onClose={() => {}} /><Suggestions /></>);
+    await shows('Valerie words');
+  };
+  const covered = () => {
+    act(() => openSongSuggestions({ bandId: 'band-1' }));
+    expect(songSuggestionsOpen()).toBe(true);
+    expect(marked()).toBe('');
+  };
+  const row = (name: string) => [...document.querySelectorAll<HTMLElement>('.bw-hub-list [data-hub-row]')].find((r) => r.textContent!.includes(name))!;
+  const leaves = async (name: string) => {
+    fireEvent.click(row(name));
+    await waitFor(() => expect(songSuggestionsOpen()).toBe(false));
+    await waitFor(() => expect(marked()).toContain(name));
+  };
+
+  it.each(['Valerie', 'Superstition'])('a tap on the song under them, or on another, brings it in front: %s', async (name) => {
+    await draw();
+    covered();
+    await leaves(name);
+  });
+
+  it.each(['Rooftop set', 'Wedding set'])('and so with the setlists: %s', async (name) => {
+    await draw();
+    fireEvent.click(screen.getByRole('tab', { name: /^Setlists/ }));
+    await shows('Rooftop set');
+    covered();
+    await leaves(name);
+  });
+});
+
+it('a setlist tapped while a song is being added: it takes its place', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+  await screen.findByTestId('song-add-page');
+  const tab = screen.queryByRole('tab', { name: /^Setlists/ });
+  if (!tab) throw new Error('no tabs beside Add song');
+  fireEvent.click(tab);
+  fireEvent.click(await screen.findByText('Wedding set'));
+  await waitFor(() => expect(screen.queryByTestId('song-add-page')).toBeNull());
+  await waitFor(() => expect(marked()).toContain('Wedding set'));
 });
 
 it('Add song stays on top with what is typed, turned upright and flat again', async () => {

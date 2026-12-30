@@ -1651,7 +1651,7 @@ const gigs: AreaText = {
           items: [
             "Tippe im **Kalender** ganz unten auf **Archiv vergangener Termine**.",
             "Lies die Kennzahlen oben: **{year} erhalten**, **Noch offen** und **{year} gespielt**.",
-            "Filtere mit **Alle**, **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt**. Mitglieder sehen stattdessen **Erhalten** und **Noch nicht erhalten**.",
+            "Filtere mit **Alle**, **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt**. Mitglieder sehen stattdessen **Erhalten** und **Noch nicht erhalten**. Bei Terminen beider Art (du leitest eine Band und spielst in einer anderen) heißen sie **Bezahlt** und **Unbezahlt**.",
             "Tippe auf einen Termin, um ihn zu öffnen. Eine wöchentliche Probe oder ein anderer Termin, der sich wiederholt, ist eine einzige Zeile: Tippe darauf, um die einzelnen Abende zu sehen.",
           ],
         },
