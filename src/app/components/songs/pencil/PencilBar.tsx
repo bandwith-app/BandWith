@@ -93,7 +93,7 @@ export const PencilBar: React.FC<{
     </div>
   );
   // Admins only: for everyone, or for me. A plain dot of the color it is written in; lighter or darker on the chosen pill, to show there.
-  const dot = (ink: string, on: boolean) => <span aria-hidden data-dot className="inline-block w-2.5 h-2.5 mr-2 rounded-full" style={{ background: `var(--accent-${ink}-ink${on ? '-inverse' : ''})` }} />;
+  const dot = (ink: string, on: boolean) => <span aria-hidden data-dot className="inline-block w-2.5 h-2.5 mr-2 rounded-full" style={{ verticalAlign: 'calc(0.355em - 0.3125rem)', background: `var(--accent-${ink}-ink${on ? '-inverse' : ''})` }} />;
   const whose = p.canBand && !p.ask && (
     <SegmentedTabs
       label={t('Who sees it')}

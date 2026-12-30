@@ -8,7 +8,8 @@
 --
 -- Whoever reads the song reads its marks (the row security of songs decides);
 -- only an admin of its band writes, changes or rubs one out. `written_by` is
--- who wrote it first: a deleted account leaves the mark to the band.
+-- who wrote it first, never the app's to say (a copy made by the database keeps
+-- it): a deleted account leaves the mark to the band.
 --
 -- songs.band_marks (333, the signs made in the editor) stays as it is, and so do
 -- everyone's own marks. Copies carry the band's marks as they carry band_marks:
@@ -93,12 +94,14 @@ SET search_path TO 'public'
 AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
-    IF NEW.written_by IS NOT NULL THEN NEW.written_by := OLD.written_by; END IF;
+    IF NEW.written_by IS NOT NULL OR current_user = 'authenticated' THEN NEW.written_by := OLD.written_by; END IF;
     NEW.song_id := OLD.song_id;
     NEW.created_at := OLD.created_at;
     NEW.updated_at := now();
     RETURN NEW;
   END IF;
+  -- From the app it is whoever is signed in; the copy to another band (security definer) keeps the first writer.
+  IF current_user = 'authenticated' THEN NEW.written_by := auth.uid(); END IF;
   -- Sent again after a lost answer: it is one of the five hundred already.
   IF (SELECT count(*) FROM song_band_pencil_marks m WHERE m.song_id = NEW.song_id AND m.id <> NEW.id) >= 500 THEN
     RAISE EXCEPTION 'too_many_marks' USING ERRCODE = 'check_violation';

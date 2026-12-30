@@ -1,4 +1,6 @@
 import React from 'react';
+import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { MARKS_MAX, TEXT_MAX, undone, type Kind, type PencilMark } from '@/lib/songPage/pencil';
 import { bandMarksOf, marksOf, readBandMarks, sendAgain, sendMarks, useBandPencil, useMyMarks, useOnlyHere, writeMarks } from '@/lib/songPage/myMarks';
 import type { Color } from './ink';
@@ -20,6 +22,8 @@ export interface Asked {
   m: PencilMark;
   was: PencilMark | null;
 }
+/** What was being typed, as the device keeps it. */
+type Draft = Asked & { typed: string; forBand: boolean };
 const UNDO_MAX = 50;
 /** The marks with the words being typed, or the one being moved, already in their place. */
 export function withTyped(marks: PencilMark[], ask: Asked | null | undefined, typed: string | undefined, shift: PencilMark | null): PencilMark[] {
@@ -107,9 +111,13 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     setSteps(NO_STEPS);
     setNo(null);
   };
+  // The words being typed are kept on the device as other half-written things are: the app closed under them, they are back.
+  const draftKey = formDraftKey('pencil', deviceAccount(), songId);
+  const dirty = !!ask && typed.trim() !== (ask.was?.t ?? '');
+  useFormDraft<Draft | null>(draftKey, ask && { ...ask, typed, forBand }, dirty, 0, true);
   // Another song, or the page gone under it (the editor, another song in the list): the word being typed is kept,
   // it is put down, and what was written on this one goes.
-  const keep = React.useRef<() => boolean>(undefined);
+  const keep = React.useRef<() => void>(undefined);
   React.useEffect(
     () => () => {
       keep.current?.();
@@ -121,7 +129,8 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
   );
   // After the one above: there, this still holds the render before, with the song the word was typed on.
   React.useEffect(() => {
-    keep.current = write;
+    // Written now, it is no draft any more.
+    keep.current = () => void (ask && write() && clearFormDraft(draftKey));
   });
   // What the band wrote since the app opened is read as the song opens.
   React.useEffect(() => void readBandMarks(30_000), [songId]);
@@ -147,7 +156,18 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     start: () => {
       setTool(start);
       // Asked for again from Options while in hand: as it was.
-      if (!on) setHeld(canBand);
+      if (!on) {
+        setHeld(canBand);
+        const left = readFormDraft<Draft>(draftKey)?.value;
+        if (left) {
+          // For whom it was begun; the band's only while I still write for it.
+          const band = left.forBand && canBand;
+          setChosen(band ? 'band' : 'me');
+          const was = (band ? bandMarksOf(songId) : marksOf(songId)).find((x) => x.id === left.was?.id) ?? null;
+          setAsk({ m: { ...left.m, band: band || undefined }, was });
+          setTyped(left.typed);
+        }
+      }
       setOn(true);
     },
     /** What is on the page while it is typed is meant to stay. */
