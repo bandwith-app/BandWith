@@ -3,7 +3,7 @@
  * password reset, the client's pages and the calendars stay in the browser.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { inviteLink, parseInviteCode } from '../services/invitations';
+import { bandLinkUrl, inviteLink, parseInviteCode } from '../services/invitations';
 import { inviteLink as serverLink } from '../../../supabase/functions/_shared/invite-email';
 import { EMAIL_TEMPLATES } from '../../../supabase/functions/_shared/email-templates';
 import { APP_STORE_URL, PLAY_STORE_URL } from '../storeBanner';
@@ -39,9 +39,11 @@ const onAndroid = (link: string) => {
   const verified = [...read('android/app/src/main/AndroidManifest.xml').matchAll(/<intent-filter android:autoVerify="true">([\s\S]*?)<\/intent-filter>/g)];
   expect(verified).toHaveLength(1);
   const data = [...verified[0][1].matchAll(/<data ([^>]*)\/>/g)].map((m) => m[1]);
-  expect(data).toHaveLength(1);
-  const of = (name: string) => data[0].match(new RegExp(`android:${name}="([^"]*)"`))?.[1];
-  return of('scheme') === url.protocol.slice(0, -1) && of('host') === url.host && of('path') === url.pathname;
+  expect(data).toHaveLength(2);
+  return data.some((d) => {
+    const of = (name: string) => d.match(new RegExp(`android:${name}="([^"]*)"`))?.[1];
+    return of('scheme') === url.protocol.slice(0, -1) && of('host') === url.host && of('path') === url.pathname;
+  });
 };
 
 describe('the link of an invite', () => {
@@ -54,7 +56,14 @@ describe('the link of an invite', () => {
   it('nothing else of the web app opens it', () => {
     expect(NOT_INVITES.filter(onIphone)).toEqual([]);
     // With no token, Android would open the app on its Home: nobody is given that address.
-    expect(NOT_INVITES.filter(onAndroid).filter((l) => new URL(l).pathname !== '/invite')).toEqual([]);
+    expect(NOT_INVITES.filter(onAndroid).filter((l) => !['/invite', '/join'].includes(new URL(l).pathname))).toEqual([]);
+  });
+
+  it('the band’s link: Android’s new app takes it; on iPhone it stays in the browser, so the older apps never get it', () => {
+    const link = bandLinkUrl(TOKEN);
+    expect([onAndroid(link), onIphone(link)]).toEqual([true, false]);
+    const vercel = JSON.parse(read('vercel.json')) as { rewrites: unknown[] };
+    expect(vercel.rewrites).toContainEqual({ source: '/join', destination: '/index.html' });
   });
 
   it('every app version reads it, pasted or opened; the web answers it', () => {

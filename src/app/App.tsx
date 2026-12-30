@@ -213,12 +213,13 @@ function AppPages() {
     // Deputy reply page → "Get BandWith": keep the token until signed in.
     const deputyToken = deputyTokenFromUrl(url.href);
     if (deputyToken) savePendingDeputyToken(deputyToken);
-    if (url.searchParams.has('invite') || url.searchParams.has('deputy') || url.pathname === '/invite') {
+    if (url.searchParams.has('invite') || url.searchParams.has('band') || url.searchParams.has('deputy') || url.pathname === '/invite' || url.pathname === '/join') {
       url.searchParams.delete('invite');
       url.searchParams.delete('deputy');
+      url.searchParams.delete('band');
       // An invite wins over the site's "Create your account" flag.
       url.searchParams.delete(START_PARAM);
-      window.history.replaceState(window.history.state, '', (url.pathname === '/invite' ? '/' : url.pathname) + url.search + url.hash);
+      window.history.replaceState(window.history.state, '', (url.pathname === '/invite' || url.pathname === '/join' ? '/' : url.pathname) + url.search + url.hash);
     }
   }, []);
 

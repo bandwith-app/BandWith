@@ -74,6 +74,13 @@ export const isRosterChange = (type: string | null | undefined, data?: Record<st
   type === 'member_joined' || type === 'member_left' || (type === 'system' && (data?.kind === 'role_changed' || data?.kind === 'join_request_approved'));
 
 /**
+ * A request to join arrived, or its card changed (read: answered, or closed by itself): the cards on screen read
+ * again (256, 368).
+ */
+export const isJoinRequestNews = (type: string | null | undefined, data?: Record<string, unknown> | null): boolean =>
+  type === 'system' && (data?.kind === 'join_request' || data?.kind === 'join_requests_many');
+
+/**
  * Whether a fresh band list says the same as the one on screen (same bands,
  * same members, roles, instruments and fees), so a refresh can keep it.
  */

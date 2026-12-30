@@ -71,6 +71,7 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
         return {
           request_id: r.id, name: text(profile(r.user_id)?.full_name) || null, instrument: text(profile(r.user_id)?.instrument) || null, by_link: !!r.link_id,
           was_here: String(gone?.data?.removed ?? '') === 'true' ? 'removed' : gone || asleep ? 'left' : null, is_member: inBand(r.band_id, r.user_id),
+          closed: r.status !== 'pending' && !r.decided_by,
         };
       }),
     );
@@ -126,33 +127,9 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
   return ok({ state: past(l.expires_at) ? 'expired' : 'on', token: l.token, expires_at: l.expires_at, made_by: inviter(l) });
 }
 
-/** The same token in the functions of the invitations, as 349 answers the apps from before. Null: not a link's. */
-export function demoLinkInInvitations(fn: string, args: Row, ctx: DemoLinkCtx): Reply | null {
-  const l = linkOf(args.p_token, ctx);
-  if (!l) return null;
-  const good = !l.ended_at && !past(l.expires_at);
-  if (fn === 'bw_preview_invitation') {
-    const b = ctx.table('bands').find((x) => x.id === l.band_id);
-    return ok(good && b ? [{
-      id: l.id, band_id: l.band_id, email: ctx.me ? 'any email' : '', role: 'member', status: 'pending', created_at: l.created_at, expires_at: l.expires_at,
-      band_name: b.name, band_logo_url: b.logo_url ?? null, band_description: null, member_count: null,
-      inviter_name: text(ctx.table('profiles').find((p) => p.id === l.created_by)?.full_name) || null, gigs_this_year: null,
-    }] : []);
-  }
-  // The older apps' Join: it asks, and no band comes back.
-  if (fn === 'bw_accept_invitation') {
-    const asked = demoBandLinkRpc('bw_band_link_ask', args, ctx);
-    if (asked.error) return asked;
-    const a = asked.data as { status: string; band_id?: string };
-    return a.status === 'member' ? ok(a.band_id) : a.status === 'pending' ? ok(null) : refuse('invite_not_found', 'P0002');
-  }
-  if (fn === 'bw_request_join_with_invite') return demoBandLinkRpc('bw_band_link_ask', args, ctx);
-  return null;
-}
-
 /** An admin's answer to a request made by link. */
 export function demoLinkDecide(req: Row, approve: boolean, ctx: DemoLinkCtx): Reply {
-  if (req.status !== 'pending') return ok({ status: req.status, band_id: req.band_id });
+  if (req.status !== 'pending') return ok({ status: req.status, band_id: req.band_id, by_itself: !req.decided_by });
   const status = past(req.expires_at) ? 'expired' : approve ? 'approved' : 'declined';
   const who = ctx.table('profiles').find((p) => p.id === req.user_id);
   if (status === 'approved') {

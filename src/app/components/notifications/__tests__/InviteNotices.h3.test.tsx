@@ -304,3 +304,21 @@ describe('349: nobody comes back unseen', () => {
     expect(svc.people).toHaveBeenCalledWith(['r1']);
   });
 });
+
+describe('368: a request that closed by itself (the person got in another way, or was taken out)', () => {
+  const notice = { id: 'n-9', type: 'system', data: { kind: 'join_request', request_id: 'r-9', name: 'Sam', band_name: 'Velvet Static' } };
+  const said = 'This request closed by itself. Nothing was changed.';
+  it('the card says so on opening, with nothing to answer', async () => {
+    svc.people.mockResolvedValue(new Map([['r-9', { name: 'Sam', instrument: null, byLink: true, wasHere: null, closed: true }]]));
+    render(<InviteNoticeActions notification={notice} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+  it('closed while the card was open: the tap says so, never “joined”', async () => {
+    svc.decide.mockResolvedValue('closed');
+    render(<InviteNoticeActions notification={notice} onLater={() => {}} laterLabel="Back" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('joined');
+  });
+});

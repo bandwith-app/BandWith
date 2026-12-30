@@ -747,7 +747,7 @@ marker(m, f, txt) AS (VALUES
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
   ('368', 'bw_band_link_look', '''band_id'', CASE WHEN v_me = ''member'' THEN l.band_id END'),
   ('368', 'bw_band_link_ask', 'RAISE EXCEPTION ''too_many_requests'''),
-  ('368', 'bw_band_link_decide', 'SET is_active = true, left_at = NULL, role = ''member''::user_role'),
+  ('368', 'bw_band_link_decide', 'RETURN jsonb_build_object(''status'', r.status, ''band_id'', r.band_id, ''by_itself'', r.decided_by IS NULL);'),
   ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
   ('368', 'bw_trg_band_link_members', 'VALUES (v_band, v_user, coalesce(auth.uid() <> v_user, false))'),
   ('368', 'bw_my_join_requests', 'WHERE r.user_id = auth.uid()'),

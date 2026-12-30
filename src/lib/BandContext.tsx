@@ -8,7 +8,7 @@ import { getBandPricing } from './services/pricing';
 import { setActiveCurrency } from './currency';
 import { onAppResume } from './appResume';
 import { subscribeToNotifications } from './services/notifications';
-import { bandsUnchanged, isRosterChange } from './bandMembership';
+import { bandsUnchanged, isJoinRequestNews, isRosterChange } from './bandMembership';
 import { flushDeletes } from './deferredDelete';
 import { LAST_BAND_PREFIX } from './deviceAccount';
 import { setBandZones } from './gigTiming';
@@ -313,9 +313,13 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
   // when it comes back to the front (the notice may have been muted or missed).
   useEffect(() => {
     if (!isAuthenticated || !user?.id) return;
+    const joinNews = (n: { type?: string; data?: unknown }) => {
+      if (isJoinRequestNews(n.type, n.data as Record<string, unknown> | null | undefined)) window.dispatchEvent(new Event('bw:refresh-invites'));
+    };
     const offNotice = subscribeToNotifications((n) => {
       if (isRosterChange(n.type, n.data as Record<string, unknown> | null | undefined)) void fetchBandsRef.current();
-    });
+      joinNews(n);
+    }, joinNews);
     const offResume = onAppResume(() => { void fetchBandsRef.current(); });
     return () => {
       offNotice();

@@ -218,6 +218,8 @@ function notificationScreen(
   }
   // "You're in {band}" (256, 349): that band's Home.
   if (d.kind === 'join_request_approved') return { screen: 'home' };
+  // 368: many asked at once: they wait in Members.
+  if (d.kind === 'join_requests_many') return { screen: 'bandMembers' };
   return null;
 }
 
@@ -291,7 +293,7 @@ export function isAdminOnlyNotice(type: string | undefined | null, data?: Record
   if (kind.startsWith('quote_') || kind.startsWith('finance')) return true;
   // 256's "Sam wants to join" card (type system) names an applicant's email:
   // the band's admins decide it (Codex rev 2 #5).
-  if (data?.kind === 'join_request') return true;
+  if (data?.kind === 'join_request' || data?.kind === 'join_requests_many') return true;
   // 293's "Ana declined" (Dec 20 feedback 202) names who was invited: admins too.
   if (data?.kind === 'invite_declined') return true;
   // 292's "We couldn't email Sam" carries a sub's email and phone: admins too.

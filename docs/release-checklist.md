@@ -216,7 +216,8 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```sh
    scripts/deploy-web.sh
    ```
-   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page.
+   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page, and so does `https://app.bandwith.fun/join?band=x`.
+   The band's link (`/join`, 368) is left out of `apple-app-site-association` on purpose: the file is one for every version, and 2.0.2 and 2.1.0 must keep off it. Once almost nobody is on 2.1 or older (store statistics), add `{ "/": "/join", "?": { "band": "?*" } }` there, so that it opens the app on iPhone and iPad too, and change `inviteLinks.test.ts` with it. Android takes it already, by the manifest.
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
 3. **Functions**: `owner-stats`, `send-email` and `delete-account` went out in step 1. Now `invite-member` (and `send-email` again, if the one of step 1 is from before `/invite`), then `npx supabase secrets set INVITE_PATH=/invite --project-ref elvlzpowkohjbhxjasvd`: the invites they send open the installed app. **Never before the web app is out**: the one of before answers `/invite` with a 404.
    - The store links in the invite, reminder and welcome emails go out with `send-email`; those of the confirmation email when `confirm-signup.html` is pasted in the dashboard. Both need the owner's yes.

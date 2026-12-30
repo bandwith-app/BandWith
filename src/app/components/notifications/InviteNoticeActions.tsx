@@ -131,6 +131,8 @@ export const InviteNoticeActions: React.FC<{
     return () => { alive = false; };
   }, [requestId]);
   const past = joinRequestPast({ person }, t);
+  const closedWords = t('This request closed by itself. Nothing was changed.');
+  const over = done ?? (person?.closed ? { text: closedWords, warn: false } : null);
 
   const decide = async (approve: boolean) => {
     if (busy) return;
@@ -140,7 +142,9 @@ export const InviteNoticeActions: React.FC<{
       const status = await decideJoinRequest(String(d.request_id), approve);
       setDone({
         text:
-          status === (approve ? 'approved' : 'declined')
+          status === 'closed'
+            ? closedWords
+            : status === (approve ? 'approved' : 'declined')
             ? approve
               ? t('{name} joined {band}', { name, band })
               : t('Request from {name} declined', { name })
@@ -197,11 +201,11 @@ export const InviteNoticeActions: React.FC<{
   if (!kind) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="invite-notice-actions">
-      {done && (
-        <p role={done.warn ? 'alert' : 'status'} className="bw-body-sm">{done.text}</p>
+      {over && (
+        <p role={over.warn ? 'alert' : 'status'} className="bw-body-sm">{over.text}</p>
       )}
       {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-      {done ? (
+      {over ? (
         <PillButton variant="dark" onClick={onLater}>{laterLabel}</PillButton>
       ) : kind === 'join_request' ? (
         <>

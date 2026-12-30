@@ -1,12 +1,12 @@
 import { supabase } from '../supabase';
-import { inviteLink, toInviteError, type JoinRequestStatus } from './invitations';
+import { bandLinkUrl, toInviteError, type JoinRequestStatus } from './invitations';
 import { t } from '@/lib/i18n';
 import { whereTheAppIs } from '../inviteMessage';
 
 /**
- * One link for the whole band (migration 349). An admin shares it where the band already talks; whoever opens it signs in
- * with any address and asks to come in, and an admin says yes (256's join requests). Its token travels as an invite's does
- * (`?invite=<token>`, or pasted), so whatever opens invites opens it too.
+ * One link for the whole band (migration 368). An admin shares it where the band already talks; whoever opens it signs in
+ * with any address and asks to come in, and an admin says yes (256's join requests). Its address is `/join?band=`, which
+ * the apps of 2.0.2 and 2.1.0 don't take: there the browser opens, with today's web app.
  */
 export type BandLinkState = 'none' | 'on' | 'off' | 'expired';
 
@@ -137,6 +137,8 @@ export interface JoinRequestPerson {
   byLink: boolean;
   /** In the band before: an admin took them out, or they left. */
   wasHere: 'removed' | 'left' | null;
+  /** Over by itself: they got in another way, or were taken out. */
+  closed?: boolean;
 }
 
 /** Who is asking, for the admins who answer. Never throws: without it a request says what it said before. */
@@ -152,6 +154,7 @@ export async function joinRequestPeople(ids: string[]): Promise<Map<string, Join
         instrument: text(r.instrument),
         byLink: r.by_link === true,
         wasHere: r.was_here === 'removed' || r.was_here === 'left' ? r.was_here : null,
+        closed: r.closed === true,
       });
     }
   } catch {
@@ -165,7 +168,7 @@ export function bandLinkMessage(band: string, token: string, admin?: string | nu
   return [
     t('Join {band} on BandWith: gigs, rehearsals and setlists in one app.', { band }),
     admin ? t('Sign up with any email and ask to join. {name} lets you in.', { name: admin }) : t('Sign up with any email and ask to join.'),
-    inviteLink(token),
+    bandLinkUrl(token),
     ...whereTheAppIs(),
   ].join('\n');
 }

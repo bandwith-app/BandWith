@@ -10,7 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
-import { demoBandLinkRpc, demoLinkDecide, demoLinkInInvitations, type DemoLinkCtx } from './demoBandLink';
+import { demoBandLinkRpc, demoLinkDecide, type DemoLinkCtx } from './demoBandLink';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -2490,7 +2490,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_request_join_with_invite':
     case 'bw_invite_details': {
       ({ data, error } =
-        demoLinkInInvitations(fn, args, linkCtx()) ?? demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
+        demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
       break;
     }
     // The band's one link (demoBandLink.ts, 349).
