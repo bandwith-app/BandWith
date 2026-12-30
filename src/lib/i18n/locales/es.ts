@@ -10651,6 +10651,22 @@ const dict: Dictionary = {
   "Mark as done": "Marcar como hecho",
   "Open again": "Reabrir",
   "Other answers": "Otras respuestas",
+  "Close Band": "Cerrar Banda",
+  "Open Band": "Abrir Banda",
+  "Music & stage": "Música y escenario",
+  "People & files": "Gente y archivos",
+  "Your things": "Tus cosas",
+  "App lock, your data, delete account": "Bloqueo de la app, tus datos, eliminar cuenta",
+  "1 song to learn": "1 canción por aprender",
+  "{count} songs to learn": "{count} canciones por aprender",
+  "1 contract to sign": "1 contrato por firmar",
+  "{count} contracts to sign": "{count} contratos por firmar",
+  "1 to-do due this week": "1 tarea para esta semana",
+  "{count} to-dos due this week": "{count} tareas para esta semana",
+  "Not everything could be checked.": "No se pudo comprobar todo.",
+  "Songs, to-dos, gear and papers: nothing is waiting.": "Canciones, tareas, equipo y papeles: no hay nada pendiente.",
+  "What this page shows": "Qué muestra esta página",
+  "You & settings": "Tú y ajustes",
 };
 
 export default dict;

@@ -1,9 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { leftScroll } from '@/app/nav/leftOpen';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificationPrefs';
-import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
 import { supabase as authClient } from '@/lib/supabase';
 import { FIT, FitText } from '@/app/components/bw/FitText';
@@ -22,7 +21,6 @@ import {
   Users,
   Wallet,
   Mail,
-  Download,
   IconSettings,
   Check,
   Upload,
@@ -38,7 +36,9 @@ import {
   Search,
   UserPlus,
 } from '@/app/components/icons';
-import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { requestInviteSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { askSpot } from '@/lib/spotlight';
+import { usePaymentOnItsWay } from '@/lib/planArrival';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar } from '@/app/components/bw';
 import { IconButton, NavBackButton, SearchField } from '@/app/components/bw/Screen';
@@ -60,12 +60,11 @@ import { useBand } from '@/lib/BandContext';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
 import { BandColorPicker } from '@/app/components/band/BandColorPicker';
-import { PlanCard } from '@/app/components/plans/PlanCard';
 import { memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
 import { notificationStatusText } from '@/lib/notificationStatus';
 import { Capacitor } from '@capacitor/core';
 import { usePlan } from '@/lib/usePlan';
-import { planName } from '@/lib/planText';
+import { mustNotBuy, planLine, planName, planUpgradeShown } from '@/lib/planText';
 import { usePosture } from '@/lib/posture';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import {
@@ -123,6 +122,9 @@ interface NotificationGroup {
   items: NotificationItem[];
 }
 
+/** The Band page's two tabs: the band's, and the person's own with the app's settings. */
+export type BandHalf = 'band' | 'you';
+
 export interface IdentityHubProps {
   isOpen: boolean;
   onClose: () => void;
@@ -134,7 +136,7 @@ export interface IdentityHubProps {
   onNotificationClick?: (ids: number[], actionType: string) => void;
   onMarkAsRead?: (id: number) => void;
   onMarkGroupAsRead?: (ids: number[]) => void;
-  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts; unread?: AssetId[] };
+  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts; unread?: AssetId[]; bandId?: string };
   onEntityDetailClick?: (label: string) => void;
   onEditProfile?: () => void;
   onEditBand?: () => void;
@@ -154,10 +156,15 @@ export interface IdentityHubProps {
   onOpenDeputyGigs?: () => void;
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
+  /** Which of the page's two tabs is shown: the band's, or the person's own with the app's settings. */
+  half?: BandHalf;
+  /** A tab picked: what was open beside the list leaves first. */
+  onHalf?: (half: BandHalf) => void;
+  /** The tab left, put back on the way back to this opening of the page (src/app/nav/leftOpen.ts). */
+  onRestoreHalf?: (half: BandHalf) => void;
+  /** Delete band, for an admin alone in it: Members opens with its sheet. */
+  onDeleteBand?: (bandId: string) => void;
   /** The page that stands beside this one on a wide screen: its row says so. */
-  /** Which of the page's two halves is shown: the band's, or the person's own with the app's settings. */
-  half?: 'band' | 'you';
-  onHalf?: (half: 'band' | 'you') => void;
   openBeside?: 'profile' | 'files' | 'pricing' | 'money' | 'band' | 'newBand' | null;
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
@@ -198,6 +205,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onOpenMyMoney,
   half: halfAsked = 'band',
   onHalf,
+  onRestoreHalf,
+  onDeleteBand,
   openBeside = null,
   onOpenMySongs,
   mySongsLine,
@@ -243,16 +252,30 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   const [isScrolled, setIsScrolled] = useState(false);
   const isScrolledRef = useRef(false);
+  // With no band there is one page, the person's own: no tabs.
+  const half: BandHalf = isSolo ? 'you' : halfAsked;
+  // Each tab keeps its own place in the scroll.
+  const scroller = useRef<HTMLDivElement>(null);
+  const tabScroll = useRef<Record<BandHalf, number>>({ band: 0, you: 0 });
+  const shownHalf = useRef(half);
+  useLayoutEffect(() => {
+    if (shownHalf.current === half) return;
+    shownHalf.current = half;
+    if (scroller.current) scroller.current.scrollTop = tabScroll.current[half];
+  }, [half]);
+  useLeftOpen<BandHalf>('identity', 'half', half, (was) => onRestoreHalf?.(was), { inList: true });
 
   useEffect(() => {
     if (!isOpen) {
       isScrolledRef.current = false;
       setIsScrolled(false);
+      tabScroll.current = { band: 0, you: 0 };
     }
   }, [isOpen]);
 
   const handleContainerScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const top = e.currentTarget.scrollTop;
+    tabScroll.current[shownHalf.current] = top;
     if (!isScrolledRef.current && top > 20) {
       isScrolledRef.current = true;
       setIsScrolled(true);
@@ -565,22 +588,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   // E-6: no master toggle here (it set push AND email, undoing Settings' own choices); the row opens Settings.
 
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-  const handleExport = async () => {
-    if (exporting) return;
-    setExporting(true);
-    setExportError(null);
-    try {
-      await exportMyData();
-    } catch (err) {
-      setExportError(userMessage(err, t('Couldn’t export your data.')));
-    } finally {
-      setExporting(false);
-    }
-  };
-
-
   // Sending queued offline edits first can take a few seconds: one tap only.
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
@@ -631,6 +638,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // E-4: members see the band's plan as one line under their band (a member who pays keeps the card).
   const bandPlan = usePlan(!isSolo && activeBandDetails?.id ? String(activeBandDetails.id) : null);
   const memberPlan = memberPlanRowShown(bandPlan);
+  // Just paid: the plan is on its way, so nothing here sells one (walk 12-28, G3).
+  const { payment } = usePaymentOnItsWay(bandPlan?.isAdmin && activeBandDetails?.id ? String(activeBandDetails.id) : null);
 
   const displayName = personName({ full_name: profile?.full_name, email: user?.email }, t('User'));
   const displayEmail = user?.email || t('No email attached');
@@ -667,11 +676,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     documents: entityCounts?.documents ?? 0,
     templates: entityCounts?.templates ?? 0,
   });
-  /** Could not be counted (no signal, never counted here): no number, never "0 songs". */
-  const uncounted = (id: AssetId) => !!entityCounts?.unread?.includes(id);
+  // Counted for this band, or nothing is known yet: not "0 songs", not "All in order".
+  const counted = !!entityCounts?.bandId && (!activeBandDetails?.id || entityCounts.bandId === String(activeBandDetails.id));
+  /** Could not be counted (no signal, never counted here) or not read yet: no number, never "0 songs". */
+  const uncounted = (id: AssetId) => !counted || !!entityCounts?.unread?.includes(id);
   /** A tool's row: how many and how it stands ("17 songs · 2 learning"), and the same words for a screen reader. */
   const toolRow = (id: AssetId, title: string, icon: React.ReactNode, count?: number, unit?: string) => {
-    const parts = statusParts[id];
+    const parts = counted ? statusParts[id] : [];
     const said = count === undefined || uncounted(id) ? [] : [`${count} ${unit}`];
     const words = parts.map(statusPartText);
     return (
@@ -693,6 +704,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     .map((m) => m.stage_name || personName(m.profile, ''))
     .filter(Boolean);
   const askAdmin = adminNames.length > 0 ? t('Ask {name}', { name: adminNames.slice(0, 2).join(` ${t('or')} `) }) : t('Ask a band admin');
+
+  // Alone in the band (a test band): leaving it is deleting it (216).
+  const aloneAdmin = isAdmin && rosterMembers.filter((m) => m.is_active !== false).length === 1 && rosterMembers.some((m) => m.user_id === user?.id);
 
   const leaveBandForm = () => {
     if (!savingBandDetails) bandGuard.leave(closeBandForm);
@@ -850,6 +864,21 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 />
                 </fieldset>
 
+                {aloneAdmin && activeBandDetails?.id && onDeleteBand && !bandSave.refused && (
+                  <div className="flex flex-col gap-2 pt-2">
+                    <PillButton
+                      type="button"
+                      variant="outline"
+                      onClick={() => onDeleteBand(String(activeBandDetails.id))}
+                      icon={<Trash2 aria-hidden className="w-5 h-5" />}
+                      className="border-destructive text-destructive"
+                    >
+                      {t('Delete band')}
+                    </PillButton>
+                    <p className="px-1 bw-body-sm text-muted-foreground">{t('You are the only one in it')}</p>
+                  </div>
+                )}
+
                 {bandChangedElsewhere.length > 0 && (
                   <p role="status" className="bw-body-sm text-muted-foreground">
                     {bandChangedElsewhere.length > 1
@@ -915,7 +944,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             id: 'band',
             words: w.bandDetails,
             title: t('Band details'),
-            inside: [t('Band name'), t('Band logo'), t('Band color'), t('Home base city'), t('Band bio')],
+            inside: [t('Band name'), t('Band logo'), t('Band color'), t('Home base city'), t('Band bio'), ...(aloneAdmin ? [t('Delete band')] : [])],
             open: isAdmin ? () => { setQuery(''); setIsEditingBandDetails(true); } : noop,
             locked: isAdmin ? undefined : askAdmin,
           },
@@ -990,17 +1019,30 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     </button>
   );
 
-  const half = isSolo ? 'you' : halfAsked;
+  // The band's plan, as words in its row: an upgrade when the plans are on, a payment on its way, what is wrong with one.
+  const planTrouble = !!bandPlan?.enforced && (bandPlan.status === 'past_due' || mustNotBuy(bandPlan));
+  const planSays = !bandPlan
+    ? t('Checking your band’s plan…')
+    : payment
+      ? payment.mine
+        ? t('Payment received, turning your plan on')
+        : t('A payment for this plan is on its way')
+      : planUpgradeShown(bandPlan)
+        ? `${planName(bandPlan)} · ${t('Upgrade')}`
+        : planTrouble || (bandPlan.enforced && (bandPlan.source === 'trial' || bandPlan.source === 'grant' || (!!bandPlan.billing?.holds && bandPlan.billing.state !== 'active')))
+          ? `${planName(bandPlan)} · ${planLine(bandPlan, new Date())}`
+          : planName(bandPlan);
+  const planRow = onOpenSettings && <HubRow testId="plan-row" icon={<Crown />} title={t('Plan')} line={planSays} attention={planTrouble && !payment} onClick={() => openSettings('plan')} />;
   const bandGroup = !isSolo && (
     <>
-      <HubGroup title={t('Music & stage')} label={t('Current band')}>
+      <HubGroup title={t('Music & stage')}>
         {toolRow('REPERTOIRE', t('Repertoire'), <Music />, entityCounts?.repertoire ?? 0, t('songs'))}
         <HubRow
           icon={<CheckSquare />}
           testId="hub-todos"
           title={t('To-dos')}
-          line={statusParts.TEMPLATES.length > 0 ? statusParts.TEMPLATES.map(statusPartText).join(' · ') : t('What each gig still needs')}
-          attention={statusParts.TEMPLATES.some((p) => p.attention)}
+          line={counted && statusParts.TEMPLATES.length > 0 ? statusParts.TEMPLATES.map(statusPartText).join(' · ') : t('What each gig still needs')}
+          attention={counted && statusParts.TEMPLATES.some((p) => p.attention)}
           onClick={() => openTool('TODOS')}
         />
         <HubRow icon={<ScrollText />} testId="hub-riders" title={t('Riders & stage')} line={ridersLine ?? t('Stage plot, inputs, who brings what')} onClick={() => openTool('RIDERS')} />
@@ -1029,7 +1071,22 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             open={isEditingBandDetails}
             onClick={() => setIsEditingBandDetails(true)}
           />
-          {onOpenSettings && <HubRow icon={<Crown />} title={t('Plan')} line={planName(bandPlan)} onClick={() => openSettings('plan')} />}
+          {planRow}
+        </HubGroup>
+      )}
+      {/* A member who pays for the band still reaches the plan; any other member reads one line (E-4). */}
+      {!isAdmin && !!bandPlan && onOpenSettings && (
+        <HubGroup title={t('Plan')}>
+          {memberPlan ? (
+            <HubRow
+              testId="member-plan-row"
+              icon={<Crown />}
+              title={t('{band} is on {plan}', { band: activeBandDetails?.name || selectedBand.name, plan: planName(bandPlan) })}
+              line={t('Your admin manages the plan; you never pay for the band.')}
+            />
+          ) : (
+            planRow
+          )}
         </HubGroup>
       )}
     </>
@@ -1044,7 +1101,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   );
 
   const mineGroup = (
-    <HubGroup title={t('Your things')} label={t('Your profile')}>
+    <HubGroup title={t('Your things')}>
       <HubRow
         leading={profileFace}
         title={displayName}
@@ -1080,7 +1137,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     if (p.key === 'repair') return n === 1 ? t('1 item in repair') : t('{count} items in repair', { count: n });
     return statusPartText(p);
   };
-  const looks: StartRow[] = ([
+  // What could not be read (offline, an error) is never taken for "nothing waiting". Contracts are the admins'.
+  const notAllRead = !!entityCounts?.unread?.some((id) => isAdmin || id !== 'DOCUMENTS');
+  const looks: StartRow[] = !counted ? [] : ([
     ['REPERTOIRE', t('Repertoire'), <Music key="r" />, () => openTool('REPERTOIRE')],
     ['TEMPLATES', t('To-dos'), <CheckSquare key="t" />, () => openTool('TODOS')],
     ['INVENTORY', t('Gear'), <Box key="g" />, () => openTool('INVENTORY')],
@@ -1089,24 +1148,39 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     // Songs that are ready ask for nothing: only what is still to do.
     .map(([id, title, icon, onClick]) => ({ icon, title: statusParts[id].filter((p) => ['learning', 'repair', 'missing', 'toSign', 'drafts', 'overdue', 'due'].includes(p.key)).map(lookText).join(' · '), line: title, onClick }))
     .filter((r) => r.title);
-  const people: StartRow[] = rosterMembers.filter((m) => m.is_active !== false).slice(0, 8).map((m) => {
+  // Everybody who plays, the column scrolls; one tapped opens their page in Members.
+  const people: StartRow[] = rosterMembers.filter((m) => m.is_active !== false).map((m) => {
     const name = m.stage_name || personName(m.profile, 'M');
     return {
+      id: String(m.id),
       icon: m.profile?.avatar_url ? <img src={m.profile.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover" /> : <span className="bw-label-md">{initialsOf(name, 'M')}</span>,
       title: name,
       line: [formatInstrument(m.instrument), m.role === 'admin' ? t('Admin') : null].filter(Boolean).join(' · '),
-      onClick: openMembers,
+      onClick: () => {
+        if (m.user_id) askSpot({ kind: 'member', id: String(m.user_id) });
+        openMembers();
+      },
     };
   });
+  const invite = () => {
+    requestInviteSheet();
+    openMembers();
+  };
+  const nothingWaiting = counted && !notAllRead && looks.length === 0;
   const besideTheBand = isOpen && half === 'band' && !openBeside && !isEditingBandDetails && (
     <StartColumn
-      title={looks.length > 0 ? t('Needs a look') : t('All in order')}
-      line={looks.length > 0 ? undefined : t('Songs, to-dos, gear and papers: nothing is waiting.')}
+      title={nothingWaiting ? t('All in order') : t('Needs a look')}
+      line={
+        !counted ? t('Checking…')
+          : notAllRead ? t('Not everything could be checked.')
+          : nothingWaiting ? t('Songs, to-dos, gear and papers: nothing is waiting.')
+          : undefined
+      }
       rows={looks}
       testId="band-start"
-      action={isAdmin ? <PillButton variant={people.length > 1 ? 'outline' : undefined} icon={<UserPlus aria-hidden className="w-5 h-5" />} onClick={openMembers}>{t('Invite')}</PillButton> : undefined}
+      action={isAdmin ? <PillButton variant={people.length > 1 ? 'outline' : undefined} icon={<UserPlus aria-hidden className="w-5 h-5" />} onClick={invite}>{t('Invite', { context: 'verb' })}</PillButton> : undefined}
     >
-      <section className="flex flex-col gap-3"><HomeLabel>{t('Who plays')}</HomeLabel><StartRows rows={people} /></section>
+      {people.length > 0 && <section aria-label={t('Who plays')} className="flex flex-col gap-3"><HomeLabel>{t('Who plays')}</HomeLabel><StartRows rows={people} /></section>}
     </StartColumn>
   );
 
@@ -1156,8 +1230,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          ref={scroller}
           onScroll={handleContainerScroll}
-          {...leftScroll('identity', 'page')}
+          {...leftScroll('identity', half)}
           className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen outline-none"
           style={{
             overscrollBehaviorX: 'none',
@@ -1223,7 +1298,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
           <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
             {!isSolo && !query.trim() && (
-              <SegmentedTabs label={t('What this page shows')} tabs={[{ value: 'band', label: t('The band') }, { value: 'you', label: t('You & settings') }]} value={half} onChange={(v) => onHalf?.(v)} className="-mb-4" />
+              <SegmentedTabs label={t('What this page shows')} tabs={[{ value: 'band', label: t('The band'), name: true }, { value: 'you', label: t('You & settings'), name: true }]} value={half} onChange={(v) => { if (v !== half) onHalf?.(v); }} panelId={(v) => `bw-band-tab-${v}`} className="-mb-4" />
             )}
             {!laptop && searchField}
             <NoMatch read when={found.length === 0} query={query} onClear={() => setQuery('')} />
@@ -1236,15 +1311,16 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             ) : (
               <>
                 {nameAsk}
+                {/* The tab picked, as a tab panel; with no band there are no tabs. */}
+                <div
+                  id={`bw-band-tab-${half}`}
+                  {...(isSolo ? {} : { role: 'tabpanel', 'aria-label': half === 'band' ? t('The band') : t('You & settings') })}
+                  className="flex flex-col gap-8"
+                >
                 {half === 'band' ? bandGroup : <>
                 {noBandGroup}
                 {mineGroup}
                 {appGroup}
-                {exportError && (
-                  <p role="alert" className="-mt-4 bw-body-sm text-destructive">
-                    {exportError}
-                  </p>
-                )}
                 {signOutError && (
                   <p role="alert" className="bw-body-sm text-destructive">
                     {signOutError}
@@ -1267,6 +1343,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   {appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}
                 </p>
                 </>}
+                </div>
               </>
             )}
 
