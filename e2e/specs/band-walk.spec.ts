@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import type { Locator } from '@playwright/test';
 import { openHub, showHalf, type BandHalf } from '../support/hub';
 import { systemBack } from '../support/flows';
 
@@ -31,7 +32,12 @@ const state = (app: App, half: BandHalf) =>
 
 /** No page of the app: on a phone the store opens; on a computer a sheet with both, which one Back closes. */
 async function leaveReview(app: App, row: Locator, say: (what: string) => void) {
-  const store = app.page.context().waitForEvent('page', { timeout: 4000 }).catch(() => null);
+  // The store is another app: what is asked of the browser is noted, nothing leaves the page.
+  await app.page.evaluate(() => {
+    const w = window as unknown as { __bwStore: string[] };
+    w.__bwStore = [];
+    window.open = (url) => (w.__bwStore.push(String(url)), window);
+  });
   await row.click();
   await app.settle();
   const sheet = app.page.getByRole('dialog', { name: app.t('Leave a review'), exact: true });
@@ -41,9 +47,8 @@ async function leaveReview(app: App, row: Locator, say: (what: string) => void) 
     await app.settle();
     return;
   }
-  const page = await store;
-  if (page) await page.close();
-  else say('neither the store nor the sheet opened');
+  const asked = await app.page.evaluate(() => (window as unknown as { __bwStore: string[] }).__bwStore);
+  if (!/apps\.apple\.com|play\.google\.com/.test(asked.join(' '))) say('neither the store nor the sheet opened');
 }
 
 async function walk(app: App, half: BandHalf, problems: string[]) {
@@ -56,7 +61,7 @@ async function walk(app: App, half: BandHalf, problems: string[]) {
     const name = ((await row.getAttribute('aria-label')) ?? (await row.innerText())).split('\n')[0];
     const say = (what: string) => problems.push(`${half} / ${name}: ${what}`);
     // Clear of the head that stays on top: a row half under it would be scrolled by the click itself (a short screen).
-    await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await row.evaluate((el) => el.scrollIntoView({ block: 'end' }));
     // Where the click would put it: the pointer over the row first.
     await row.hover();
     await app.settle();
