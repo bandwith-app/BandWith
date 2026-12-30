@@ -42,8 +42,8 @@ interface Shelf {
   setlists: ListedSetlist[];
 }
 
-/** How often an open repertoire reads again. */
-export const READ_AGAIN_MS = 15_000;
+/** How often an open repertoire reads again by itself: every song, so not often. */
+export const READ_AGAIN_MS = 60_000;
 
 /** The band's songs and setlists: the copy on this device at once, then what the server says. */
 function useShelf(place: LivePlace) {
@@ -54,17 +54,19 @@ function useShelf(place: LivePlace) {
   React.useEffect(() => {
     let alive = true;
     let answered = false;
-    let [asks, drawn] = [0, 0];
+    let [asks, drawn, reading] = [0, 0, 0];
     setFailed(false);
     void readRepertoire(place.userId, bandId).then((kept) => {
       if (alive && !answered && kept) setShelf({ songs: kept.songs, setlists: kept.setlists });
     });
     const read = () => {
       const mine = ++asks;
+      reading += 1;
       void Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]).then(([songs, setlists]) => {
         // A read that began before the one already drawn says nothing.
         if (!alive || mine < drawn) return;
-        if (songs.data && setlists.data) {
+        // A setlist whose songs couldn't be read is no empty setlist: what is shown stays.
+        if (songs.data && setlists.data && (setlists.data as ListedSetlist[]).every((s) => s.rows)) {
           answered = true;
           drawn = mine;
           const next: Shelf = { songs: songs.data, setlists: setlists.data as ListedSetlist[] };
@@ -72,6 +74,8 @@ function useShelf(place: LivePlace) {
           setShelf((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
           setFailed(false);
         } else setFailed(true);
+      }).finally(() => {
+        reading -= 1;
       });
     };
     read();
@@ -87,7 +91,9 @@ function useShelf(place: LivePlace) {
       for (const table of ['setlist_songs', 'setlists']) channel.on('postgres_changes', { event: '*', schema: 'public', table }, later);
       channel.subscribe();
     }
-    const every = window.setInterval(read, READ_AGAIN_MS);
+    const every = window.setInterval(() => {
+      if (!reading && document.visibilityState !== 'hidden') read();
+    }, READ_AGAIN_MS);
     const back = () => document.visibilityState === 'visible' && later();
     window.addEventListener('online', later);
     window.addEventListener(SETLIST_ORDER_SAVED, later);

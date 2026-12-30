@@ -6,11 +6,11 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 const song = (id: string, title: string, more: object = {}) => ({ id, band_id: 'b1', title, artist: 'A', status: 'ready', ...more });
 const row = (song_id: string, position: number, set_number: number, set_name: string | null, spare = false, key: string | null = null) => ({ id: `r-${song_id}`, setlist_id: 's1', song_id, position, set_number, set_name, spare, key });
 vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => null }));
-const band = vi.hoisted(() => ({ aKey: 'A' as string, name: 'Alpha', order: false, rowIds: 'r' }));
+const band = vi.hoisted(() => ({ aKey: 'A' as string, name: 'Alpha', order: false, rowIds: 'r', unread: false }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: async () => ({ data: [song('a', band.name, { key: 'G', audio_url: 'sb://a.mp3', lyrics: '[G]Here [C]we go' }), song('b', 'Bravo'), song('c', 'Charlie'), song('d', 'Delta')] }),
   // As kept: the Spares' row among the others by position.
-  getSetlists: async () => ({ data: [{ id: 's1', name: 'Friday', rows: [row('d', 0, 3, null, true), { ...row('a', band.order ? 2 : 1, 1, 'Dinner', false, band.aKey), id: `${band.rowIds}-a` }, row('b', band.order ? 1 : 2, 1, 'Dinner'), row('c', 3, 2, 'Dancing')].sort((x, y) => x.position - y.position) }] }),
+  getSetlists: async () => (band.unread ? { data: [{ id: 's1', name: 'Friday' }] } : { data: [{ id: 's1', name: 'Friday', rows: [row('d', 0, 3, null, true), { ...row('a', band.order ? 2 : 1, 1, 'Dinner', false, band.aKey), id: `${band.rowIds}-a` }, row('b', band.order ? 1 : 2, 1, 'Dinner'), row('c', 3, 2, 'Dancing')].sort((x, y) => x.position - y.position) }] }),
 }));
 const played = vi.hoisted(() => [] as unknown[][]);
 vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<object>()), playTrack: async (...a: unknown[]) => void played.push(a), stopPlayer: () => {} }));
@@ -129,7 +129,7 @@ describe('"BandWith is locked"', () => {
 });
 
 describe('a change the band makes while it is open', () => {
-  afterEach(() => Object.assign(band, { aKey: 'A', name: 'Alpha', order: false, rowIds: 'r' }));
+  afterEach(() => Object.assign(band, { aKey: 'A', name: 'Alpha', order: false, rowIds: 'r', unread: false }));
   const told = async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     act(() => live.tell.forEach((f) => f()));
@@ -152,5 +152,15 @@ describe('a change the band makes while it is open', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: /^Play/ }));
     const [track] = played[played.length - 1] as [{ setKey?: string }];
     expect(track.setKey).toBe('B');
+  });
+
+  it('a weak signal, the setlist read without its songs: what is shown stays', async () => {
+    live.tell.length = 0;
+    const page = await openFriday();
+    fireEvent.click(rowOf(page, 'a'));
+    band.unread = true;
+    await told();
+    expect(page.querySelector('[data-locked-song-page]')).toBeTruthy();
+    expect([...page.querySelectorAll('[data-locked-song]')].map((e) => e.getAttribute('data-locked-song'))).toEqual(['a', 'b', 'c', 'd']);
   });
 });
