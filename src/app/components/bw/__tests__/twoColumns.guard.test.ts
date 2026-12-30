@@ -14,7 +14,9 @@ const readCss = async (file: string) => {
 };
 
 describe('a page with a list and what is open beside it', () => {
-  const hubs = using(/<HubLayout\b/);
+  // Sub gigs takes the shell upright only, for the page that slides over; its two columns are DeputyGigsBeside.
+  const UPRIGHT_ONLY = '/src/app/components/deputy/DeputyGigsScreen.tsx';
+  const hubs = using(/<HubLayout\b/).filter((f) => f !== UPRIGHT_ONLY);
   it('is a HubLayout', () => {
     const views = ['BandMembersView', 'BandTodosView', 'ContractsView', 'InventoryView', 'RidersView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`);
     expect(hubs).toEqual(['/src/app/components/deputy/DeputyGigsBeside.tsx', ...views]);

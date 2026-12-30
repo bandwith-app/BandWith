@@ -697,11 +697,15 @@ export const DeputyGigsList: React.FC<{
   const waits = useHubWaits('deputy');
   const drafts = React.useRef(new Map<string, string>()).current;
   useLeftOpen('deputy', 'picked', picked, setPicked, { ready: !!gigs, inList: true });
-  // The request a notification is about opens on its own page.
+  const open = sortDeputyGigs(gigs ?? []).open;
+  const lead = open.find(subWaits);
+  // Tonight's gig as before, and the first request waiting: both without a tap.
+  const whole = [...open.filter(playsToday), ...(lead && !playsToday(lead) ? [lead] : [])];
+  // The request a notification is about: on top already, or its own page (one Back, never two cards of it).
   const ask = useSpotAsk('request');
   const asked = ask?.id && gigs?.some((g) => g.id === ask.id) ? ask : null;
   React.useEffect(() => {
-    if (asked?.id) setPicked(asked.id);
+    if (asked?.id) setPicked(whole.some((g) => g.id === asked.id) ? null : asked.id);
     // Once for each tap on a notification, when its request is in the list.
   }, [asked?.at]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -715,10 +719,6 @@ export const DeputyGigsList: React.FC<{
   if (gigs.length === 0) {
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
-  const { open } = sortDeputyGigs(gigs);
-  const lead = open.find(subWaits);
-  // Tonight's gig as before, and the first request waiting: both without a tap.
-  const whole = [...open.filter(playsToday), ...(lead && !playsToday(lead) ? [lead] : [])];
   const mine = subClashes(gigs);
   const current = inFront ? undefined : gigs.find((g) => g.id === picked);
   return (

@@ -1,6 +1,7 @@
 /** Sub gigs on one column: what is for now stands whole on top, the others are rows that open their own page. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { askSpot } from '@/lib/spotlight';
 import { DeputyGigsList, groupDeputyGigs } from '../DeputyGigsList';
 import type { DeputyGig } from '@/lib/services/deputies';
 
@@ -36,6 +37,15 @@ describe('Sub gigs, one column', () => {
     expect(within(page).getByText('$250')).toBeTruthy();
     fireEvent.click(within(page).getByRole('button', { name: 'Back' }));
     await vi.waitFor(() => expect(screen.queryByTestId('deputy-pane')).toBeNull());
+  });
+
+  it('a notification about the request on top stays there; about another, opens its page', async () => {
+    const { rerender } = render(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    act(() => askSpot({ kind: 'request', id: 'g1' }));
+    expect(screen.queryByTestId('deputy-pane')).toBeNull();
+    act(() => askSpot({ kind: 'request', id: 'g2' }));
+    rerender(<DeputyGigsList gigs={gigs} onChanged={() => {}} />);
+    expect(screen.getByTestId('deputy-pane')).toHaveTextContent('Harbor Lights');
   });
 
   it('the groups: waiting, booked, the rest', () => {

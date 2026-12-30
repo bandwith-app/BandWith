@@ -45,7 +45,7 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
   bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
   repertoire: [{ detail: () => ({}), page: (app) => hub(app, 'Repertoire') }],
   songSuggestions: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true })).last(), backs: 2 }],
-  deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('Sub gigs'), exact: true })).last() }],
+  deputyGigs: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: app.t('Sub gigs') }).last() }],
   bandFiles: [{ detail: () => ({}), page: bandFiles }],
   plan: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-pane-detail, .fixed.inset-0').filter({ has: app.page.getByTestId('plan-section') })).last() }],
   home: [{ detail: () => ({}), page: home }],
