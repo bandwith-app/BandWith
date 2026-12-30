@@ -5,6 +5,17 @@ import { cn } from '@/app/components/ui/utils';
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 /** Stop needs a hold this long (no song cut off by a stray tap on stage). */
 const HOLD_MS = 700;
+/**
+ * A press no finger or mouse made: a screen reader or a switch pressing as a pointer does (no size, or a "mouse" with no
+ * pressure). Not on Android for the first: some real touches there say no size.
+ */
+const virtualPress = (e: React.PointerEvent) => {
+  const n = e.nativeEvent;
+  return (
+    (!/android/i.test(navigator.userAgent) && n.width === 0 && n.height === 0) ||
+    (n.width === 1 && n.height === 1 && n.pressure === 0 && n.detail === 0 && n.pointerType === 'mouse')
+  );
+};
 /** How long a button says how it works. */
 const TOLD_MS = 2000;
 
@@ -71,6 +82,8 @@ export const HoldButton: React.FC<{
   /** A hold has just acted under the pointer: the click its lift makes is nothing more (what a tap does may have changed). */
   const acted = useRef(false);
   const swallow = useRef(-Infinity);
+  /** The press under way was a screen reader's or a switch's: its click acts, nothing is held. */
+  const virtual = useRef(false);
   const [holding, setHolding] = useState(false);
   const [told, setTold] = useState(false);
   const cancel = () => {
@@ -135,6 +148,10 @@ export const HoldButton: React.FC<{
       aria-label={hint ? `${label} · ${hint}` : label}
       title={hint}
       onClick={(e) => {
+        if (virtual.current) {
+          virtual.current = false;
+          return act();
+        }
         if (e.detail !== 0 && performance.now() < swallow.current) return;
         if (!tap && (e.detail !== 0 || performance.now() - pressed.current < holdMs)) return;
         act();
@@ -143,9 +160,12 @@ export const HoldButton: React.FC<{
         acted.current = false;
         swallow.current = -Infinity;
         pressed.current = performance.now();
+        virtual.current = virtualPress(e);
+        if (virtual.current) return;
         start(e.pointerId, e.nativeEvent.timeStamp);
       }}
       onPointerUp={(e) => {
+        if (virtual.current) return;
         pressed.current = performance.now();
         lift(e.pointerId, e.nativeEvent.timeStamp);
         if (acted.current) swallow.current = performance.now() + 400;

@@ -1133,9 +1133,11 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Nor "Looking" for a step made with no signal: nothing takes it back until there is one (X1).
   const v2Mode = (live?.followMode === 'following' && followsNow({ leads: live.isLeader, leaderHere: live.leaderHere }) === 'waiting') || (live?.followMode === 'peeking' && !live.peekUntil) ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
-  const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
+  // (A follower's own beat light plays nothing for the band: it holds nothing.)
+  const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
+  const songPlays = countUi.counting || trackOn || ((playheadHere || bandClick) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
-  const stepHint = useStepHint(songPlays);
+  const stepHint = useStepHint(songPlays, current);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
   // The Duo folded like a laptop: the same finger on the half the song is on.
   useSwipeNav(uprightHalf, !!laptopSong && !!live && uprightThere, swiped);
