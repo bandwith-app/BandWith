@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { groupQuotes, quoteStepLabel } from '@/lib/quoteTurn';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1489,6 +1490,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onClear={() => setQuery('')}
             filter={listFilter === 'all' ? null : { name: listFilter === 'sent' ? t('Sent') : t('Accepted'), onClear: () => setListFilter('all') }}
           />
+          <SaidBeside.Provider value={resting && loadFailed && !realQuotes ? [t('Couldn’t load your quotes')] : []}>
           {quotes.length === 0 && loadFailed && !realQuotes ? (
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
@@ -1507,11 +1509,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               onStep={takeStep}
             />
           )}
+          </SaidBeside.Provider>
           {resting && (
             <StartColumn
               testId="quotes-start"
               title={none ? t('No quotes yet') : t('Your quotes')}
-              line={none ? t('Create your first quote to get started.') : loadFailed && !realQuotes ? t('Couldn’t load your quotes') : shownQuotes.length && !(loading && !realQuotes) ? t('Tap a quote to read it here.') : undefined}
+              children={loadFailed && !realQuotes ? <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} /> : undefined}
+              line={none ? t('Create your first quote to get started.') : !(loadFailed && !realQuotes) && shownQuotes.length && !(loading && !realQuotes) ? t('Tap a quote to read it here.') : undefined}
               action={
                 <PillButton variant={limeRow ? 'outline' : 'primary'} icon={<Plus className="w-5 h-5" />} onClick={startNewQuote}>
                   {t('New quote')}

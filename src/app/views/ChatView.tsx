@@ -36,6 +36,7 @@ import { dateName, useT } from '@/lib/i18n';
 import { daysSince } from '@/lib/chatListTime';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { ChatStart, type ChatWays, type NewChatTab } from '@/app/components/chat/ChatStart';
 import { useSideBySide } from '@/app/components/bw/StartPage';
@@ -333,7 +334,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const startLine = loading
     ? t('Loading chats')
     : loadFailed
-      ? t('Could not load your chats')
+      ? undefined // said under it, with its retry
       : noMatch
         ? undefined // said by the list
         : noChats
@@ -586,7 +587,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
         ) : loadFailed ? (
-          <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
+          <SaidBeside.Provider value={side && resting ? [t('Could not load your chats')] : []}>
+            <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
+          </SaidBeside.Provider>
         ) : chatSearch.trim() ? null : startHere ? (
           <ChatStart ways={ways} onStart={(tab) => onStartChat?.(tab)} />
         ) : side && noChats ? null /* said beside, with the ways to start */ : !noChats && chatFilter !== 'all' ? (
@@ -598,7 +601,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
         )}
       </div>
 
-      {resting && <ChatStart column ways={ways} onStart={(tab) => onStartChat?.(tab)} line={startLine} />}
+      {resting && (
+        <ChatStart column ways={ways} onStart={(tab) => onStartChat?.(tab)} line={startLine}>
+          {loadFailed && !loading ? <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} /> : undefined}
+        </ChatStart>
+      )}
 
       <RemoveChatSheet
         open={!!pendingDelete}

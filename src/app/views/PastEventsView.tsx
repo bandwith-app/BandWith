@@ -22,7 +22,8 @@ import { EmptyState } from '@/app/components/ui/EmptyState';
 import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { AlertCircle, CheckCircle, ChevronRight, Clock, MapPin, Wallet } from '@/app/components/icons';
-import { StartColumn } from '@/app/components/bw/StartPage';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { clockLabel } from '@/lib/clock';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
@@ -255,10 +256,12 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
 
   // Two columns, nothing opened yet: the latest one stands on the right (bw/StartPage.tsx).
   const latest = groups[0]?.events[0];
+  const side = useSideBySide();
   const latestDate = latest && normalizeDateStr(latest.event.date);
   // (A series' row says how often and how many nights, nothing of one night's money.)
   const latestSaid = latest && !latest.series ? saidOf(latest.event) : null;
   const emptyWords = activePayFilter === 'Paid' ? t('No paid gigs yet.') : activePayFilter === 'Unpaid' ? t('Every past gig is paid.') : t('No completed gigs or rehearsals recorded yet.');
+  const said = !side || !resting ? [] : unread ? [t('Couldn’t load your dates')] : latest ? [] : [t('No past events found')];
 
   return (
     <motion.div
@@ -330,6 +333,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         )}
 
         {/* Event rows grouped by month */}
+        <SaidBeside.Provider value={said}>
         {unread ? (
           <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} />
         ) : groups.length > 0 ? (
@@ -389,11 +393,14 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
             {emptyWords}
           </EmptyState>
         )}
+        </SaidBeside.Provider>
       </div>
-      {resting && !unread && (
+      {resting && (
         <StartColumn
           testId="past-start"
-          {...(latest
+          {...(unread
+            ? { title: t('Past Events'), children: <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} /> }
+            : latest
             ? {
                 title: latest.series ? latest.series.row.title : latest.event.title,
                 date: latestDate || undefined,

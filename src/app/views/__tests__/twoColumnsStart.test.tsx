@@ -26,6 +26,9 @@ vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () =
 afterEach(cleanup);
 
 const right = () => document.querySelector('[data-start-slot]') as HTMLElement | null;
+/** Said on the page once, and announced once. */
+const once = (words: RegExp) => expect(screen.getAllByText(words)).toHaveLength(1);
+const oneAlert = () => expect(screen.getAllByRole('alert')).toHaveLength(1);
 
 describe('To-dos', () => {
   const show = (state: Record<string, unknown>, canEdit = true) => {
@@ -41,6 +44,8 @@ describe('To-dos', () => {
     expect(right()).toHaveTextContent('Write what a gig still needs');
     expect(within(right()!).getByRole('button', { name: 'Add to-do' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Add to-do' })).toHaveLength(1);
+    once(/Nothing to do yet/);
+    once(/Write what a gig still needs/);
   });
 
   it('none yet, for who can’t add: the sentence alone', () => {
@@ -55,6 +60,8 @@ describe('To-dos', () => {
     expect(right()).not.toHaveTextContent('Nothing to do yet');
     fireEvent.click(within(right()!).getByRole('button', { name: 'Try again' }));
     expect(state.reload).toHaveBeenCalled();
+    once(/Couldn’t load the to-dos/);
+    oneAlert();
   });
 
   it('still loading: no claim', () => {
@@ -69,19 +76,23 @@ describe('Riders & stage', () => {
     render(<RidersView onBack={() => {}} band={{ id: 'b1', name: 'Velvet Static', members: [] } as never} isAdmin userId="me" askWho="Ask Leo M." onNewGig={() => {}} />);
   };
 
-  it('no gigs: the sentence and the band rider', async () => {
+  it('no gigs: said on the right; the band rider stays in the list, once', async () => {
     show(Promise.resolve({ data: [], error: null }));
     await waitFor(() => expect(right()).toHaveTextContent('No gigs coming up'));
     expect(right()).toHaveTextContent('Each gig gets its own rider');
-    fireEvent.click(within(right()!).getByRole('button', { name: /Band rider/ }));
+    once(/No gigs coming up/);
+    once(/Each gig gets its own rider/);
+    fireEvent.click(screen.getByRole('button', { name: /Band rider/ }));
     expect(await screen.findByText('the band rider')).toBeTruthy();
   });
 
-  it('not loaded: what the list says, with its retry', async () => {
+  it('not loaded: said on the right only, with its retry', async () => {
     show(Promise.resolve({ data: [], error: new Error('x') }));
     await waitFor(() => expect(right()).toHaveTextContent('Couldn’t load the riders'));
     expect(right()).not.toHaveTextContent('No gigs coming up');
     expect(within(right()!).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    once(/Couldn’t load the riders/);
+    oneAlert();
   });
 
   it('still loading: no claim', () => {
@@ -99,6 +110,7 @@ describe('Sub gigs', () => {
     show({ data: none as never });
     expect(right()).toHaveTextContent('No requests right now.');
     expect(within(right()!).queryByRole('button')).toBeNull();
+    once(/No requests right now\./);
   });
 
   it('not loaded: what the list says, with its retry', () => {
@@ -108,6 +120,8 @@ describe('Sub gigs', () => {
     expect(right()).not.toHaveTextContent('No requests right now.');
     fireEvent.click(within(right()!).getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
+    once(/Couldn’t load your sub gigs/);
+    oneAlert();
   });
 
   it('still loading: no claim', () => {

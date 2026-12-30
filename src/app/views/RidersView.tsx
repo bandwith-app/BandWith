@@ -424,18 +424,10 @@ export const RidersView: React.FC<{
   /** No gig to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
   const start = gigs === null
     ? failed
-      ? { title: t('Riders & stage'), children: <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} /> }
+      ? { failed: { message: t('Couldn’t load the riders'), onRetry: () => void load() } }
       : undefined
     : gigs.length === 0
-      ? {
-          title: t('No gigs coming up'),
-          line: t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.'),
-          rows: isAdmin
-            ? [{ icon: <ScrollText />, title: t('Band rider'), line: t('The one new gigs start from'), onClick: () => setBandOpen(true) }]
-            : mine.length > 0
-              ? [{ icon: <Mic2 />, title: t('Input list'), line: toChoose ? t('Say how you plug in') : undefined, onClick: () => setListOpen(true) }]
-              : undefined,
-        }
+      ? { empty: true, title: t('No gigs coming up'), line: t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.') }
       : undefined;
 
   return (

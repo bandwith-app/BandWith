@@ -293,10 +293,10 @@ export const BandTodosView: React.FC<{
   /** Nothing to open beside the list: the right column says what the list says (bw/StartPage.tsx). */
   const start = !groups
     ? failed
-      ? { title: t('To-dos'), children: <LoadFailed message={t('Couldn’t load the to-dos')} onRetry={() => void reload()} /> }
+      ? { failed: { message: t('Couldn’t load the to-dos'), onRetry: () => void reload() } }
       : undefined
     : nothing
-      ? { title: emptyTitle, line: emptyLine }
+      ? { empty: true, title: emptyTitle, line: emptyLine }
       : undefined;
   const newEvent = <BottomAction words={t('Create')} about={t('New gig or rehearsal')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={onNewEvent} />;
   const list = (

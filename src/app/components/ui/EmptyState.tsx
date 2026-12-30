@@ -1,4 +1,5 @@
 import React from 'react';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { motion } from 'motion/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from './utils';
@@ -32,6 +33,9 @@ export interface EmptyStateProps {
  *   <EmptyState>Nothing for you right now.</EmptyState>
  */
 export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions, sheet = false, bare = false, variant = 'card', className, ...rest }) => {
+  // Said, with its action, by the right column of two.
+  const beside = React.useContext(SaidBeside);
+  if ((!!title && beside.includes(title)) || (typeof children === 'string' && beside.includes(children))) return null;
   if (variant === 'line') {
     return (
       <motion.p {...presets.content} className={cn('bw-body-md text-muted-foreground py-2', className)} role="status">

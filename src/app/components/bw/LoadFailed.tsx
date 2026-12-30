@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertCircle, RefreshCw, WifiOff } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { useT } from '@/lib/i18n';
 import { updatedWhen } from '@/lib/lastSynced';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -30,7 +31,10 @@ export const LoadFailed: React.FC<{
   noSignal?: string;
 }> = ({ message, onRetry, retrying, compact, className, noSignal }) => {
   const t = useT();
-  const quiet = useNoSignal(onRetry);
+  // Said by the right column: nothing here, and that one is the one that reads again.
+  const said = React.useContext(SaidBeside).includes(message);
+  const quiet = useNoSignal(said ? undefined : onRetry);
+  if (said) return null;
   if (quiet) {
     return (
       <NoSignal className={cn(compact ? 'py-1' : 'py-4', className)}>

@@ -19,10 +19,12 @@ interface Props {
   onStart: (tab?: NewChatTab) => void;
   /** The one sentence under the title: what is true of the list right now. */
   line?: React.ReactNode;
+  /** Under the ways: the chats not read, with its retry. */
+  children?: React.ReactNode;
 }
 
 /** "Start a conversation": beside the chat list while none is open, and the Chat page itself while there is none. */
-export const ChatStart: React.FC<Props & { column?: boolean }> = ({ ways, onStart, line, column }) => {
+export const ChatStart: React.FC<Props & { column?: boolean }> = ({ ways, onStart, line, column, children }) => {
   const t = useT();
   const { name, off } = useOfflineNamed(t('New chat'), true);
   const rows: StartRow[] = [
@@ -37,5 +39,5 @@ export const ChatStart: React.FC<Props & { column?: boolean }> = ({ ways, onStar
     </PillButton>
   );
   const Page = column ? StartColumn : StartPage;
-  return <Page title={t('Start a conversation')} line={line} rows={rows} action={action} {...(column ? { testId: 'chat-start' } : {})} />;
+  return <Page title={t('Start a conversation')} line={line} rows={rows} action={action} {...(column ? { testId: 'chat-start' } : {})}>{children}</Page>;
 };

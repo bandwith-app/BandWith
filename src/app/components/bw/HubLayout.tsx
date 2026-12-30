@@ -13,6 +13,8 @@ import { useNavOptional } from '@/app/nav/useNav';
 import { watchSize } from '@/lib/watchSize';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { StartPage, type StartProps } from './StartPage';
+import { LoadFailed } from './LoadFailed';
+import { SaidBeside } from './saidBeside';
 import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
@@ -90,7 +92,13 @@ export interface HubLayoutProps {
    * Two columns, nothing to open: what stands on the right. The title is the page's unless said, the action is
    * `primary`, which is then there and not at the list's foot.
    */
-  start?: Partial<StartProps> & { testId?: string };
+  start?: Partial<StartProps> & {
+    testId?: string;
+    /** The list is empty, or couldn't be read: said on the right only, the list stays quiet (saidBeside.ts). */
+    empty?: boolean;
+    /** `quiet`: other sentences of the list about the same failed read. */
+    failed?: { message: string; quiet?: string[]; onRetry?: () => void; retrying?: boolean; noSignal?: string };
+  };
   /** The one sentence there, without `start`. */
   emptyDetail?: React.ReactNode;
   className?: string;
@@ -237,9 +245,14 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     </div>
   );
 
+  const said: unknown[] = !nothing ? []
+    : start?.failed ? [start.failed.message, ...(start.failed.quiet ?? [])]
+      : start?.empty ? [start.title, start.line] : [];
   const startPage = nothing && (
     <div data-testid={start?.testId} data-start-slot className="flex-1 min-h-0 flex flex-col">
-      <StartPage column {...start} title={start?.title ?? title} line={start?.line ?? emptyDetail} action={primary?.('primary')} />
+      <StartPage column {...start} title={start?.title ?? title} line={start?.line ?? emptyDetail} action={primary?.('primary')}>
+        {start?.failed ? <LoadFailed {...start.failed} /> : start?.children}
+      </StartPage>
     </div>
   );
 
@@ -272,7 +285,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {extra}
           </div>
           <section aria-label={title} onKeyDown={moveInList} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
-            {children}
+            <SaidBeside.Provider value={said}>{children}</SaidBeside.Provider>
           </section>
         </motion.div>
         {/* The trailing page while nothing is open there. */}
@@ -314,7 +327,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         </div>
       )}
       <section aria-label={title} onKeyDown={moveInList} className={cn('bw-hub-list flex-1 flex flex-col gap-3 px-4 pb-6', rail ? 'pt-3' : 'pt-4')}>
-        {children}
+        <SaidBeside.Provider value={said}>{children}</SaidBeside.Provider>
         {rail && context && (
           <div data-testid="hub-total" className="pt-2">
             <ContextLine tone={contextTone}>{context}</ContextLine>

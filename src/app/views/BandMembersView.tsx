@@ -1562,7 +1562,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           waiting={loading || (activeTab === 'deputies' && deputyCount === undefined)}
           onCloseDetail={() => runGuarded(() => setDetailId(null))}
           // Said only with somebody in the list to pick (a sub's row has no page of gigs and pay).
-          emptyDetail={loadFailed && members.length === 0 ? t('Couldn’t load your band') : showMemberList && visibleMembers.length > 0 ? t('Pick someone to see their gigs and pay.') : undefined}
+          start={
+            loading
+              ? undefined
+              : loadFailed && members.length === 0
+                ? { failed: { message: t('Couldn’t load your band'), onRetry: () => void fetchMembers() } }
+                : members.length === 0
+                  ? { empty: true, title: t('No members yet'), line: t('Invite your bandmates to collaborate.') }
+                  : undefined
+          }
+          emptyDetail={showMemberList && visibleMembers.length > 0 ? t('Pick someone to see their gigs and pay.') : undefined}
         >
           {memberContent}
         </HubLayout>

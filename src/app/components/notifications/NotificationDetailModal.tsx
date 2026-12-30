@@ -1,6 +1,7 @@
 import { goneNotice } from '@/lib/leftBandNotice';
 import { reaskWas } from '@/lib/askedAgain';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -869,12 +870,18 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       </div>
     );
   }
+  /** What the right column says of an empty or unread inbox, so the list doesn't (saidBeside.ts). */
+  function saidOnRight(): string[] {
+    if (loadFailed && allNotifications.length === 0) return [t('Couldn’t load your notifications')];
+    return displayedRows.length ? [] : [t('All caught up'), t('No notifications yet')];
+  }
+
   /**
    * The right half while nothing is picked: the first one that waits for me, else the newest, with what it says and the
    * one button that opens it. Only shown: nothing is read or answered, and it is no step of Back.
    */
   function renderStart() {
-    if (loadFailed && allNotifications.length === 0) return <StartPage column title={t('Your inbox')} line={t('Couldn’t load your notifications')} />;
+    if (loadFailed && allNotifications.length === 0) return <StartPage column title={t('Your inbox')}><LoadFailed message={t('Couldn’t load your notifications')} onRetry={onRetry} retrying={retrying} /></StartPage>;
     // The list's own rows: on "Unread" with all read there is none.
     const waits = displayedRows.find((r) => needsAnswer(r.row));
     const first = waits ?? displayedRows[0];
@@ -1477,7 +1484,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
-              {renderList()}
+              <SaidBeside.Provider value={side ? saidOnRight() : []}>{renderList()}</SaidBeside.Provider>
             </div>
           </div>
         </motion.div>

@@ -149,3 +149,71 @@ for (const lang of ['en', 'de'] as const)
       expect(await cut(), 'large text').toEqual([]);
     });
   });
+
+/** Sentences (three words or more) that stand twice in the list and beside it, the alerts, and the retries. */
+const saidTwice = (app: App, again: string) =>
+  app.page.evaluate(
+    ([where, retry]) => {
+      const shown = (e: Element) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('[aria-hidden="true"], [inert]');
+      const all = new Set<Element>();
+      document.querySelectorAll(where).forEach((root) => [root, ...root.querySelectorAll('*')].forEach((e) => all.add(e)));
+      const seen: string[] = [];
+      let alerts = 0;
+      let retries = 0;
+      for (const e of all) {
+        if (!shown(e)) continue;
+        if (e.getAttribute('role') === 'alert' && e.textContent?.trim()) alerts++;
+        if (e.tagName === 'BUTTON' && e.textContent?.trim() === retry) retries++;
+        const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+        if (own.split(' ').length >= 3) seen.push(own);
+      }
+      return { twice: seen.filter((s, i) => seen.indexOf(s) !== i), alerts: Math.max(0, alerts - 1), retries: Math.max(0, retries - 1) };
+    },
+    [`${LIST}, ${RIGHT}`, again],
+  );
+
+/**
+ * Each section with a list to read, the tables that hold it, and what it says when there is nothing or no answer.
+ * `boot`: the app reads it as it starts, so the tables fail from a reload on. What the demo can't be left without
+ * (Past events, the quotes not read) is in the unit tests (saidOnce, PastEventsView.start).
+ */
+const READS: { name: string; tables: string[]; empty?: string; failed?: string; boot?: boolean }[] = [
+  { name: 'To-do lists', tables: ['task_templates'], empty: 'No to-do lists yet', failed: "Couldn't load the to-do lists" },
+  { name: 'To-dos', tables: ['rehearsal_tasks'], failed: 'Couldn’t load the to-dos' },
+  { name: 'Riders & stage', tables: ['events'], empty: 'No gigs coming up', failed: 'Couldn’t load the riders' },
+  { name: 'Members', tables: ['band_members'], failed: 'Couldn’t load your band' },
+  { name: 'Repertoire', tables: ['songs', 'setlists'], empty: 'No songs in library', failed: 'Could not load your songs and setlists' },
+  { name: 'My songs', tables: ['songs', 'setlists'], empty: 'Songs of your own', failed: 'Could not load your songs and setlists' },
+  { name: 'Gear & inventory', tables: ['inventory', 'gear_kits'], failed: 'Couldn’t load your gear' },
+  { name: 'Contracts & docs', tables: ['contracts'], empty: 'No documents yet', failed: "Couldn't load documents" },
+  { name: 'Inbox', tables: ['notifications'], empty: 'No notifications yet', failed: 'Couldn’t load your notifications', boot: true },
+  { name: 'Search events', tables: ['events'], failed: 'Couldn’t load your calendar', boot: true },
+  { name: 'Quotes', tables: ['quotes'], empty: 'No quotes yet', boot: true },
+  { name: 'Chat', tables: ['chats', 'chat_participants'], failed: 'Could not load your chats', boot: true },
+];
+
+for (const read of READS)
+  for (const fault of ['empty', 'fail'] as const) {
+    const words = fault === 'empty' ? read.empty : read.failed;
+    if (!words) continue;
+    test(`@smoke @desktop two columns, ${read.name}: ${fault === 'empty' ? 'an empty list' : 'a failed load'} is said once`, async ({ app }) => {
+      await twoColumns(app);
+      const faults = Object.fromEntries(read.tables.map((t) => [t, fault]));
+      const set = (f: Record<string, string>) => void ((window as unknown as { __bwDemoReads?: Record<string, string> }).__bwDemoReads = f);
+      if (read.boot) {
+        await app.page.addInitScript(set, faults);
+        // No copy kept from the start above, before the app can read it: it has to say it has nothing.
+        await app.page.addInitScript(() => void indexedDB.deleteDatabase('bandwith_offline_db'));
+        await app.page.reload();
+        await app.settle();
+      } else await app.page.evaluate(set, faults);
+      await SECTIONS.find((s) => s.name === read.name)!.open(app);
+      await app.settle();
+      await expect(app.page.getByText(app.t(words), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      const said = await saidTwice(app, app.t('Try again'));
+      // The page's own name heads both sides.
+      said.twice = said.twice.filter((w) => w !== read.name);
+      expect(said).toEqual({ twice: [], alerts: 0, retries: 0 });
+      await app.page.screenshot({ path: test.info().outputPath(`${fault}.png`) });
+    });
+  }
