@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["Songdetails", "BPM", "Tonart", "Dauer", "Genre", "Aufnahme", "Chart", "YouTube", "Notizen", "Songtext"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Tippe auf der Seite des Songs auf **Song ändern**. Der Editor hat drei Tabs: **Details**, **Text & Akkorde** und **Chart**. Ein einziges **Speichern** speichert alles. Auf dem Handy liegen die selteneren Werkzeuge unter **Weitere Werkzeuge**, am Ende von **Details**." },
+        { type: "p", text: "Tippe auf der Seite des Songs auf **Song ändern**. Der Editor hat drei Tabs: **Details**, **Text & Akkorde** und **Chart**. Ein einziges **Speichern** speichert alles. Auf dem Handy liegen die selteneren Werkzeuge unter **Weitere Werkzeuge**, am Ende von **Details**. **Song ändern** öffnet den Tab, den du zuletzt auf diesem Gerät benutzt hast, beim ersten Mal **Details**. Eine Taste für eine bestimmte Sache, etwa **Songtext hinzufügen**, öffnet die Stelle, wo diese Sache steht." },
         {
           type: "table",
           head: ["Feld", "Wo", "Was es macht"],

@@ -724,10 +724,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     setPreferred(v);
   };
 
-  /** The editor opens on what is being read: the words, the chart; with neither, on Details. */
-  const here: SongStep | null = !reading ? null : read.view === 'structure' ? 'structure' : read.view === 'lyrics' || read.view === 'chords' ? 'lyrics' : null;
-  /** A member's: the editor itself on the new page, the sheet on today's. */
-  const suggestChange = (step: SongStep | null = here) => {
+  /** A member's: the editor itself on the new page, the sheet on today's. No step: the part used last. */
+  const suggestChange = (step: SongStep | null = null) => {
     if (!reading) return onSuggestChange(current);
     setFilesOpen(false);
     setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1, suggest: true }));
@@ -961,7 +959,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             draftKept || sentWaiting.length || mySongs?.state || owner || (isAdmin && wantsFollowHint(current.id)) ? (
               <div className="flex flex-col gap-2">
                 <FollowHint song={current} canEdit={isAdmin} onAdd={() => edit('count')} />
-                {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={!isAdmin ? t('Not sent yet') : mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => (isAdmin ? edit(here) : suggestChange())} />}
+                {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={!isAdmin ? t('Not sent yet') : mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => (isAdmin ? edit(null) : suggestChange())} />}
                 {sentWaiting.length > 0 && (
                   <OpenRow
                     icon={<MessageSquare />}
@@ -977,7 +975,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           bandNote={bandNotes.notes || null}
           play={play}
           canPlay={!none || play.sources.length > 0}
-          onEdit={(step) => edit(step ?? here)}
+          onEdit={edit}
           onSuggest={() => suggestChange('lyrics')}
           onSaved={(patch) => saved({ ...current, ...patch })}
           options={{
@@ -986,7 +984,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
             main: [
               ...(isAdmin
-              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(here) }]
+              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
               ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),

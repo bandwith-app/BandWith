@@ -145,7 +145,7 @@ const music: AreaModule = {
       keywords: ["song details", "bpm", "key", "duration", "genre", "recording", "chart", "youtube", "notes", "lyrics"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "On the song's page, tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**." },
+        { type: "p", text: "On the song's page, tap **Edit song**. The editor has three tabs: **Details**, **Lyrics & chords** and **Chart**. One **Save** saves them all. On a phone, the less common tools wait under **More tools**, at the end of **Details**. **Edit song** opens on the tab you used last on this device, and on **Details** the first time. A button for one thing, such as **Add lyrics**, opens where that thing is." },
         {
           type: "table",
           head: ["Field", "Where", "What it does"],

@@ -127,6 +127,8 @@ describe('the pages of a score, in the editor', () => {
     expect(screen.getByRole('tab', { name: 'Lyrics & chords' }).getAttribute('aria-selected')).toBe('true');
     cleanup();
     open();
+    // It opens on the part used last (the words): the pages are in Details.
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     await screen.findByRole('button', { name: /^Follow Play/ });
     expect(screen.queryByText(/^These pages stay still/)).toBeNull();
   });

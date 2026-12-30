@@ -130,7 +130,7 @@ const music: AreaText = {
       keywords: ["detalles de la canción", "bpm", "tono", "duración", "género", "grabación", "cifrado", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**." },
+        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**. **Editar tema** se abre en la última pestaña que usaste en este dispositivo, y en **Detalles** la primera vez. Un botón para algo concreto, como **Añadir la letra**, abre el sitio donde está eso." },
         {
           type: "table",
           head: ["Campo", "Dónde", "Qué hace"],

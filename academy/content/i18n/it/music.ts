@@ -135,7 +135,7 @@ const music: AreaText = {
       keywords: ["dettagli brano", "bpm", "tonalità", "durata", "genere", "registrazione", "spartito", "youtube", "note", "testo"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**." },
+        { type: "p", text: "Nella pagina del brano, tocca **Modifica**. L’editor ha tre schede: **Dettagli**, **Testo e accordi** e **Griglia**. Un solo **Salva** le salva tutte. Sul telefono gli strumenti meno usati stanno in **Altri strumenti**, in fondo a **Dettagli**. **Modifica** si apre sull’ultima scheda che hai usato su questo dispositivo, e su **Dettagli** la prima volta. Un pulsante per una cosa precisa, come **Aggiungi il testo**, apre il punto in cui sta quella cosa." },
         {
           type: "table",
           head: ["Campo", "Dove", "Cosa fa"],

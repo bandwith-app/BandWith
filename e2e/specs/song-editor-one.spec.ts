@@ -17,8 +17,7 @@ async function openEditor(app: App) {
   await options.click();
   await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
   await expect(songEditor(app)).toBeVisible();
-  // On what was being read; these tests start from Details.
-  await expect(songEditor(app)).toHaveAttribute('data-editor', 'words');
+  // On the part used last (Details the first time); these tests start from Details.
   await songEditor(app).locator('[data-tab="details"]').click();
   await app.settle();
   return songEditor(app);
@@ -55,6 +54,28 @@ test('a change closed without saving is back at the next opening, and Save gives
   await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(songEditor(app)).toHaveCount(0);
   await expect(songPage(app).getByRole('heading', { level: 1 })).toContainText('Paper Boats (slow)');
+});
+
+test('Edit song opens on the part used last on this device, Details the first time', async ({ app }) => {
+  await on(app);
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  const editor = songEditor(app);
+  const options = async () => {
+    const page = songPage(app);
+    const button = page.getByRole('button', { name: app.t('Options'), exact: true });
+    if (!(await button.isVisible())) await page.locator('[data-way-in]').click();
+    await button.click();
+    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
+    await expect(editor).toBeVisible();
+  };
+  await options();
+  await expect(editor).toHaveAttribute('data-editor', 'details');
+  await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
+  await app.page.getByRole('button', { name: app.t('Close the editor'), exact: true }).filter({ visible: true }).first().click();
+  await expect(editor).toHaveCount(0);
+  await options();
+  await expect(editor).toHaveAttribute('data-editor', 'chart');
 });
 
 test('Add song: a title is enough, and a song the band has is said while typing', async ({ app, profileId }) => {
