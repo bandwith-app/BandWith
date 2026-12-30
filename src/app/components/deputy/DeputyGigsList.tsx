@@ -698,7 +698,8 @@ export const DeputyGigsList: React.FC<{
   const drafts = React.useRef(new Map<string, string>()).current;
   useLeftOpen('deputy', 'picked', picked, setPicked, { ready: !!gigs, inList: true });
   const open = sortDeputyGigs(gigs ?? []).open;
-  const lead = open.find(subWaits);
+  // The same one as beside the list on two columns: an answer asked for comes before a change to confirm.
+  const lead = open.find((g) => subWaits(g) === 'answer') ?? open.find(subWaits);
   // Tonight's gig as before, and the first request waiting: both without a tap.
   const whole = [...open.filter(playsToday), ...(lead && !playsToday(lead) ? [lead] : [])];
   // The request a notification is about: on top already, or its own page (one Back, never two cards of it).
