@@ -650,7 +650,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   // Copy to my bands (case 55): an admin of another band too.
   const copyTo = useCopyToBands(current, isAdmin && !mySongs?.own);
-  const askTo = useAskToPractise(current, isAdmin && !mySongs?.own);
+  const askTo = useAskToPractise(mySongs?.own ? null : current, isAdmin);
   // What Delete does, before the tap: the words its question has when it asks.
   const withFiles = isStoredSongFile(current.audio_url) || isStoredSongFile(current.chart_url);
   const deleteHint =

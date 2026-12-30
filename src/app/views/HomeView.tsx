@@ -892,7 +892,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         plugAsks,
         owing,
         practise: practiseGroups.map((g) => {
-          return isAsk(g.notes[0]) ? { ...g, asked: { by: askedBy(g.notes[0]) ?? t('An admin'), words: g.notes[0].body || t('Practice this song') } } : g;
+          return isAsk(g.notes[0]) ? { ...g, asked: { by: g.notes[0].onlyMe ? '' : askedBy(g.notes[0]) ?? t('An admin'), words: g.notes[0].body || t('Practice this song') } } : g;
         }),
         todos: myTodos,
         accepted: dueReminders

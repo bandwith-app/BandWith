@@ -11,8 +11,9 @@ import { keepVoiceParts, normalizeVoiceLines, stripVoiceMarkers } from './voiceP
  *   chords    the same text where only the chords change, or a chord chart
  *   note      a note for the whole band (goes into songs.notes)
  *   version   a member's own version of the song: only the parts that differ
+ *   practice  the band should practice the song (371): an admin answers by asking it, never by accepting
  */
-export type SuggestionKind = 'new_song' | 'lyrics' | 'chords' | 'note' | 'version';
+export type SuggestionKind = 'new_song' | 'lyrics' | 'chords' | 'note' | 'version' | 'practice';
 export type SuggestionStatus = 'pending' | 'accepted' | 'accepted_edited' | 'rejected' | 'withdrawn';
 
 export interface SuggestionPerson {

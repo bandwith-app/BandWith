@@ -117,6 +117,8 @@ export async function suggestSongChange(input: {
     const proposed =
       input.kind === 'note'
         ? { note: (input.note || '').trim() }
+        : input.kind === 'practice'
+        ? {}
         : {
             ...(input.lyrics !== undefined ? { lyrics: input.lyrics } : {}),
             ...(input.chordChart ? { chord_chart: input.chordChart } : {}),

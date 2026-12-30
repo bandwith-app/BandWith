@@ -33,7 +33,8 @@ The iPhone Focus keeps its name, "BandWith Live": people have already made it.
 
 | English | Italian | German | Spanish | French | Portuguese (Brazil) |
 | --- | --- | --- | --- | --- | --- |
-| Ask to practice (an admin, from the song) | Chiedi di studiarlo | Zum Üben schicken | Pedir que la practiquen | Demander de le travailler | Pedir para praticar |
+| Ask to practice (from the song: an admin asks the band; a member, for themselves or as an idea for the band) | Chiedi di studiarlo | Zum Üben schicken | Pedir que la practiquen | Demander de le travailler | Pedir para praticar |
+| {name}’s idea (a member’s, in the ask) | Idea di {name} | Idee von {name} | Idea de {name} | Idée de {name} | Ideia de {name} |
 | Mark practiced → Practiced | Segna provato → Provato | Als geübt markieren → Geübt | Marcar practicado → Practicado | Marquer travaillé → Travaillé | Marcar praticado → Praticado |
 | Practice (alone) | Esercitati | Üben | Practicar | Travailler | Praticar |
 | Rehearse | In prova | Proben | Ensayar | Répéter | Ensaiar |

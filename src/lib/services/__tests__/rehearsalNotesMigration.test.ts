@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import sql132 from '../../../../supabase/migrations/132_rehearsal_notes.sql?raw';
+import sql371 from '../../../../supabase/migrations/371_practice_from_members.sql?raw';
 import sql167 from '../../../../supabase/migrations/167_rehearsal_note_line.sql?raw';
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 import { NOTE_COLUMNS, ASSIGNEE_COLUMNS } from '../rehearsalNotes';
@@ -52,7 +53,8 @@ describe('132 rehearsal notes', () => {
   it('the app reads only granted columns', () => {
     const line = sql167.replace(/--.*$/gm, '').match(/GRANT SELECT \(([^)]+)\), INSERT \(\1\), UPDATE \(\1\) ON public\.rehearsal_notes TO authenticated/);
     expect(line?.[1]).toBe('line');
-    expect([...grantList('SELECT', 'rehearsal_notes'), 'line'].sort()).toEqual(cols(NOTE_COLUMNS));
+    const mine = sql371.replace(/--.*$/gm, '').match(/GRANT SELECT \(([^)]+)\) ON public\.rehearsal_notes TO authenticated/);
+    expect([...grantList('SELECT', 'rehearsal_notes'), 'line', ...mine![1].split(',').map((c) => c.trim())].sort()).toEqual(cols(NOTE_COLUMNS));
     expect(grantList('SELECT', 'rehearsal_note_assignees')).toEqual(cols(ASSIGNEE_COLUMNS));
   });
 });

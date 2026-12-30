@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, openSongOptions, songPage } from '../support/songs';
 
-/** "Ask to practice" (370): an admin asks some of the band for a song; it is in their To practice, and one line in the song's menu. */
+/** "Ask to practice" (370, 371): an admin asks some of the band for a song; it is in their To practice, and one line in the song's menu. A member keeps it for themselves, or suggests it. */
 const SONG = 'Last Train to Bay Ridge';
 const WORDS = 'Listen to the ending';
 type Rows = Record<string, Array<Record<string, unknown>>>;
@@ -88,12 +88,107 @@ test('@smoke @desktop who is asked: To practice, the song with one line in its m
   await expect.poll(async () => !!(await asks(app))[0].people[0].practised_at).toBe(true);
 });
 
-test('a member has no way to ask', async ({ app }) => {
+/** A member of the band suggests it. */
+const suggestedBy = (app: App, who: RegExp, n: number, message: string | null) =>
+  app.editDb((raw) => {
+    const db = raw as unknown as Rows;
+    const song = db.songs.find((s) => s.title === SONG)!;
+    const by = db.profiles.find((p) => who.test(String(p.full_name)))!;
+    const at = new Date(Date.now() - n * 60_000).toISOString();
+    (db.song_suggestions = db.song_suggestions ?? []).unshift({ id: `00000000-0000-4000-8000-0000000a5d0${n}`, band_id: song.band_id, song_id: song.id, song_title: song.title, kind: 'practice', proposed: {}, original: {}, message, status: 'pending', reason: null, applied: null, created_by: by.id, created_at: at, reviewed_by: null, reviewed_at: null });
+  });
+const ideas = async (app: App) => (((await app.readDb()) as unknown as Rows).song_suggestions ?? []).filter((g) => g.kind === 'practice');
+const forSheet = (app: App) => app.page.getByRole('dialog', { name: app.t('Who is it for?') });
+async function openFor(app: App) {
+  await openSongOptions(app);
+  await app.page.getByRole('dialog').filter({ visible: true }).last().getByText(app.t('Ask to practice'), { exact: true }).click();
+  await expect(forSheet(app)).toBeVisible();
+}
+
+test('@smoke @desktop a member, only for me: in my To practice, marked it goes; no admin is asked anything', async ({ app }) => {
   await app.setRole('member');
   await openRepertoire(app);
   await openSong(app, SONG);
-  await openSongOptions(app);
-  await expect(app.page.getByRole('dialog').filter({ visible: true }).last().getByText(app.t('Ask to practice'), { exact: true })).toHaveCount(0);
+  await openFor(app);
+  await forSheet(app).getByLabel(app.t('A few words (optional)')).fill(WORDS);
+  await app.check('Ask to practice, a member');
+  await forSheet(app).getByRole('button', { name: app.t('Add'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  await expect.poll(async () => (await asks(app)).map((n) => [(n as Record<string, unknown>).only_me, (n as Record<string, unknown>).body, n.people.length])).toEqual([[true, WORDS, 1]]);
+  expect(await ideas(app)).toHaveLength(0);
+  await expect(asked(app)).toContainText(WORDS);
+  await asked(app).getByRole('button', { name: app.t('Mark practiced'), exact: true }).click();
+  await expect.poll(async () => !!(await asks(app))[0].people[0].practised_at).toBe(true);
+});
+
+test('@smoke @desktop a member, for the band: it goes to the admins, and the song says it waits', async ({ app }) => {
+  await app.setRole('member');
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await openFor(app);
+  await forSheet(app).getByRole('radio', { name: new RegExp(`^${app.t('The band')}`) }).click();
+  await forSheet(app).getByLabel(app.t('A few words (optional)')).fill(WORDS);
+  await app.check('An idea for the band');
+  await forSheet(app).getByRole('button', { name: app.t('Send'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  await expect.poll(async () => (await ideas(app)).map((g) => [g.message, g.status])).toEqual([[WORDS, 'pending']]);
+  expect(await asks(app)).toHaveLength(0);
+  // Said again: it takes the place of the first.
+  await openFor(app);
+  await expect(forSheet(app).getByRole('radio', { name: new RegExp(app.t('You suggested it already. Sending again takes its place.')) })).toBeVisible();
+  await forSheet(app).getByRole('radio', { name: new RegExp(`^${app.t('The band')}`) }).click();
+  await forSheet(app).getByRole('button', { name: app.t('Send'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  await expect.poll(async () => (await ideas(app)).map((g) => g.status).sort()).toEqual(['pending', 'withdrawn']);
+});
+
+/** The admin's list of suggestions, from the Repertoire. */
+async function openSuggestions(app: App) {
+  await openRepertoire(app);
+  await app.page.getByRole('button', { name: new RegExp(app.t('Suggestions from members')) }).filter({ visible: true }).last().click();
+  const list = app.page.getByRole('dialog', { name: app.t('Suggestions'), exact: true });
+  await expect(list).toBeVisible();
+  return list;
+}
+
+test('@smoke @desktop two members suggest the same song: one row, the sheet filled in, sent to the whole band; the list is still there', async ({ app }) => {
+  await suggestedBy(app, /Sam/, 2, WORDS);
+  await suggestedBy(app, /Marta/, 1, null);
+  const list = await openSuggestions(app);
+  const row = list.getByRole('button', { name: new RegExp(SONG) });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(/Marta.*Sam/);
+  await app.check('A song to practice, suggested');
+  await row.click();
+  const sheet = askSheet(app);
+  await expect(sheet.locator('[data-idea]')).toContainText(/Marta.*Sam/);
+  await expect(sheet.getByRole('checkbox', { checked: false })).toHaveCount(0);
+  await expect(sheet.getByLabel(app.t('A few words (optional)'))).toHaveValue(WORDS);
+  await app.check('The ask filled in');
+  await sheet.getByRole('button', { name: app.t('Send'), exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect.poll(async () => (await asks(app)).map((n) => [(n as Record<string, unknown>).body, n.people.length])).toEqual([[WORDS, 4]]);
+  await expect.poll(async () => (await ideas(app)).map((g) => g.status)).toEqual(['accepted', 'accepted']);
+  await expect(list).toBeVisible();
+  await expect(row).toHaveCount(0);
+});
+
+test('@smoke @desktop Not now: nobody is asked, and Back from the sheet leaves it to answer', async ({ app }) => {
+  await suggestedBy(app, /Sam/, 1, WORDS);
+  const list = await openSuggestions(app);
+  const row = list.getByRole('button', { name: new RegExp(SONG) });
+  await row.click();
+  await expect(askSheet(app).locator('[data-idea]')).toBeVisible();
+  await askSheet(app).getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+  await expect(askSheet(app)).toBeHidden();
+  await expect(row).toBeVisible();
+  await row.click();
+  await askSheet(app).getByRole('button', { name: app.t('Not now'), exact: true }).click();
+  await expect(askSheet(app)).toBeHidden();
+  await expect(row).toHaveCount(0);
+  await expect(list).toBeVisible();
+  expect((await ideas(app)).map((g) => g.status)).toEqual(['rejected']);
+  expect(await asks(app)).toHaveLength(0);
 });
 
 test('@smoke @desktop its notification opens the song with what was asked', async ({ app }) => {

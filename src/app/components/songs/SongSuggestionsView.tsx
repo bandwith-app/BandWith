@@ -72,6 +72,8 @@ import { useMusicPage } from '@/lib/musicPlace';
 import { Facts } from '@/app/components/strong/Facts';
 import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
 import { DiffView } from './DiffView';
+import { listWords } from '@/lib/listWords';
+import { AskToPractiseSheet } from './AskToPractise';
 import { SongDiff } from './SongDiff';
 import { canDraw, ChartPair } from './ChartPair';
 import { SongReviewPage } from './editor/SongReviewPage';
@@ -386,7 +388,12 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
 
   const pending = (items || []).filter((s) => s.status === 'pending');
   const reviewed = (items || []).filter((s) => s.status !== 'pending');
-  const shown = tab === 'pending' ? pending : reviewed;
+  // To practice (371): the same song from two members is one row, with both names.
+  const together = (s: SongSuggestion) => (isAdmin && s.kind === 'practice' && s.status === 'pending' ? pending.filter((x) => x.kind === 'practice' && x.song_id === s.song_id) : [s]);
+  const rows = pending.filter((s) => together(s)[0] === s);
+  const shown = tab === 'pending' ? rows : reviewed;
+  /** Answered on the same sheet that asks the band, over the list. */
+  const ideas = selected?.kind === 'practice' && selected.song_id && isAdmin && selected.status === 'pending' ? together(selected) : null;
   // The list as read from the server (not while loading, nor after a failed first read).
   const ready = !!items && !listFailed;
   const songStatus = (s: SongSuggestion): SongStatus =>
@@ -421,7 +428,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 void load();
               }}
             />
-          ) : selected ? (
+          ) : selected && !ideas ? (
             <SuggestionDetail
               key={selected.id}
               userId={me}
@@ -447,7 +454,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 title={isAdmin ? t('Suggestions') : t('My suggestions')}
               >
                 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
-                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending ?? pending.length : undefined}>
+                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? (totals.pending ?? pending.length) - (pending.length - rows.length) : undefined}>
                     {t('Waiting')}
                   </Selector>
                   <Selector size="md" selected={tab === 'reviewed'} onClick={() => setTab('reviewed')} count={ready ? totals.reviewed ?? reviewed.length : undefined}>
@@ -488,7 +495,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                             <SongFactsRow artist={songs[s.song_id ?? '']?.artist} songKey={songs[s.song_id ?? '']?.key} state={kindLabel(s, t)} />
                             <Facts className="bw-label-xs text-muted-foreground">
                               {s.status !== 'pending' && <span className="text-foreground">{statusLabel(s.status, t)}</span>}
-                              {isAdmin && <span className="[overflow-wrap:anywhere]">{authorName(s.created_by, s.author, t('Member'), t('Former member'))}</span>}
+                              {isAdmin && <span className="[overflow-wrap:anywhere]">{listWords([...new Set(together(s).map((x) => authorName(x.created_by, x.author, t('Member'), t('Former member'))))])}</span>}
                               <span className="whitespace-nowrap">{shortDate(s.created_at)}</span>
                             </Facts>
                           </span>
@@ -508,7 +515,19 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           )}
           {/* The last suggestion rests above the mini player (12-20 case 26). */}
           {/* (One to answer: its bar does.) */}
-          {!(selected && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
+          {!(selected && !ideas && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
+          {ideas && (
+            <AskToPractiseSheet
+              key={selected!.id}
+              open
+              song={{ id: selected!.song_id!, band_id: selected!.band_id, title: selected!.song_title }}
+              ideas={ideas}
+              onClose={() => {
+                back();
+                void load();
+              }}
+            />
+          )}
           <span ref={raiseAboveOpenPanes} hidden aria-hidden />
         </motion.div>
       )}
@@ -531,7 +550,7 @@ const olderThan = (a: Pick<SongSuggestion, 'created_at' | 'id'>, b: Pick<SongSug
   a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
 
 const kindLabel = ({ kind: k, message }: Pick<SongSuggestion, 'kind' | 'message'>, t: (s: string) => string) =>
-  k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : k === 'version' ? t('Their own version') : t('Note for the band');
+  k === 'practice' ? t('To practice') : k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : k === 'version' ? t('Their own version') : t('Note for the band');
 
 const shortDate = (iso?: string | null) => {
   if (!iso) return '';
@@ -1007,7 +1026,7 @@ export const SuggestionDetail: React.FC<{
           <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p>
         )}
 
-        {details ? null : s.kind === 'new_song' ? (
+        {details || s.kind === 'practice' ? null : s.kind === 'new_song' ? (
           <NewSongSummary song={song} gone={songState === 'gone'} />
         ) : editing && !work ? (
           <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">

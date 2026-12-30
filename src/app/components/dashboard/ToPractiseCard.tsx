@@ -8,7 +8,7 @@ import { isAsk, myNoteState, type RehearsalNote } from '@/lib/rehearsalNotes';
 import type { PractiseGroup } from '@/lib/toPractise';
 import { NoteText } from '@/app/components/ui/Accidentals';
 import { noteHeadline } from './RehearsalNotes';
-import { useAskedBy } from '@/app/components/songs/useAskedBy';
+import { useAskedBy, useIdeaOf } from '@/app/components/songs/useAskedBy';
 
 /** Songs shown on Home; the rest are counted. */
 const MAX_SONGS = 4;
@@ -35,13 +35,14 @@ export const PractiseNoteRow: React.FC<{
   const done = myNoteState(note, userId) === 'practised';
   const headline = noteHeadline(note, t, lyrics);
   const asker = useAskedBy()(note);
+  const idea = useIdeaOf(userId)(note);
   return (
     <li className="flex items-center gap-3 min-h-11 py-1" aria-label={headline}>
       <span className="flex flex-col min-w-0 flex-1">
         <span className="bw-body-md min-w-0 break-words"><NoteText text={headline} /></span>
         <span className="bw-body-sm text-muted-foreground">
           {note.body && note.preset && <><NoteText text={note.body} />{' · '}</>}
-          {[author ?? (!askerSaid && isAsk(note) && (asker ? t('From {name}', { name: asker }) : t('An admin asks you to practice it'))), shortDay(note.date)].filter(Boolean).join(' · ')}
+          {[author ?? (!askerSaid && isAsk(note) && (note.onlyMe ? t('Only you see this') : asker ? t('From {name}', { name: asker }) : t('An admin asks you to practice it'))), idea, shortDay(note.date)].filter(Boolean).join(' · ')}
         </span>
       </span>
       {mine && onPractised && (

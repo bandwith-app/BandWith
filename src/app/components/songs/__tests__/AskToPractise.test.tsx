@@ -9,6 +9,7 @@ const s = vi.hoisted(() => ({
   proceed: null as null | (() => unknown),
   people: { data: [{ id: 'u-marta', full_name: 'Marta Cole', instrument: 'Drums' }, { id: 'u-sam', full_name: 'Sam Ortiz' }] as unknown, error: null as unknown },
   kept: true as boolean,
+  ideas: [] as unknown[],
 }));
 const saveNote = vi.fn();
 const add = vi.fn((_n: unknown) => s.kept);
@@ -21,11 +22,20 @@ vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-m
 vi.mock('@/lib/BandContext', () => ({
   useOptionalBand: () => ({ isAdmin: true, selectedBand: { id: 'b', members: [{ user_id: 'u-me', profile: { full_name: 'Me' } }, { user_id: 'u-lena', profile: { full_name: 'Lena Park' } }, { user_id: 'u-marta' }, { user_id: 'u-sam' }] } }),
 }));
+const review = vi.fn(async (..._a: unknown[]) => ({ status: 'rejected', error: null as unknown }));
+const suggest = vi.fn(async (_i: unknown): Promise<{ data: null; error: unknown; queued?: true }> => ({ data: null, error: null }));
+const ideasRead = vi.fn();
+vi.mock('@/lib/services/songSuggestions', () => ({
+  listSongSuggestions: async (_b: string, o: unknown) => (ideasRead(o), { data: s.ideas, error: null }),
+  reviewSongSuggestion: (...a: unknown[]) => review(...a),
+  suggestSongChange: (i: unknown) => suggest(i),
+  notifySuggestionsChanged: () => undefined,
+}));
 vi.mock('@/lib/flags', () => ({ useBandFlag: () => true }));
 vi.mock('@/lib/liveLock', () => ({ lockGate: (go?: () => unknown) => ((s.proceed = go ?? null), s.locked) }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => toast(...a) }));
 
-import { useAskToPractise } from '../AskToPractise';
+import { AskToPractiseSheet, useAskToPractise } from '../AskToPractise';
 
 const SONG = { id: 's1', band_id: 'b', title: 'Paper Boats' };
 const Page = ({ song = SONG, on = true }: { song?: typeof SONG & { status?: string }; on?: boolean }) => {
@@ -39,6 +49,7 @@ beforeEach(() => {
   s.notes = [];
   s.locked = false;
   s.kept = true;
+  s.ideas = [];
   s.people = { data: [{ id: 'u-marta', full_name: 'Marta Cole', instrument: 'Drums' }, { id: 'u-sam', full_name: 'Sam Ortiz' }], error: null };
   vi.clearAllMocks();
   saveNote.mockResolvedValue({ error: null });
@@ -126,8 +137,116 @@ describe('Ask to practice', () => {
     expect(await screen.findByRole('checkbox', { name: /Sam/ })).toBeTruthy();
   });
 
-  it('not for a member, nor for a song only suggested or put away', () => {
-    render(<><Page on={false} /><Page song={{ ...SONG, status: 'archived' }} /><Page song={{ ...SONG, status: 'suggested' }} /></>);
+  it('not for a song only suggested or put away, for anybody', () => {
+    render(<>{['archived', 'suggested'].flatMap((status) => [true, false].map((on) => <Page key={`${status}${on}`} on={on} song={{ ...SONG, status }} />))}</>);
     expect(screen.queryByRole('button', { name: /^Ask to practice/ })).toBeNull();
+  });
+});
+
+const idea = (id: string, name: string, message: string | null) => ({ id, kind: 'practice', song_id: 's1', created_by: `u-${id}`, author: { full_name: name }, message });
+
+describe('a member suggested it (371)', () => {
+  it('whoever opens it finds the whole band and the words in; the ask says which ideas it answers', async () => {
+    s.ideas = [idea('g1', 'Sam Ortiz', 'The ending'), idea('g2', 'Marta Cole', null), { ...idea('g3', 'Lena Park', 'x'), kind: 'note' }];
+    render(<Page />);
+    open();
+    expect(await screen.findByText('Sam Ortiz and Marta Cole suggest the band practices it.')).toBeTruthy();
+    expect(ideasRead).toHaveBeenCalledWith({ status: 'pending', songId: 's1' });
+    expect(screen.getByRole('checkbox', { name: 'The whole band' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('A few words (optional)')).toHaveValue('The ending');
+    send();
+    await waitFor(() => expect(saveNote).toHaveBeenCalledTimes(1));
+    expect(saveNote.mock.calls[0][0]).toMatchObject({ ideas: ['g1', 'g2'], assignees: [{ userId: 'u-marta' }, { userId: 'u-sam' }] });
+    expect(review).not.toHaveBeenCalled();
+  });
+
+  it('Not now answers each of them, and nobody is asked; refused, it stays open and says so', async () => {
+    const onClose = vi.fn();
+    render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)] as never} />);
+    review.mockResolvedValueOnce({ status: null as never, error: { message: 'Only band admins can review suggestions', code: '42501' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), 'error'));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(review.mock.calls.slice(1).map((c) => [(c[0] as { id: string }).id, c[1]])).toEqual([['g1', 'reject'], ['g2', 'reject']]);
+    expect(saveNote).not.toHaveBeenCalled();
+    expect(ideasRead).not.toHaveBeenCalled();
+  });
+
+  it('nobody suggested it: the plain sheet, with no Not now', async () => {
+    render(<Page />);
+    open();
+    expect(await screen.findByRole('checkbox', { name: 'The whole band' })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
+  });
+
+  it('what an admin once kept for themselves isn’t counted as asked', () => {
+    s.notes = [{ id: 'n', bandId: 'b', eventId: '', songId: 's1', createdBy: 'u-me', onlyMe: true, createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'u-me', practisedAt: null }] }];
+    render(<Page />);
+    expect(screen.getByRole('button', { name: 'Ask to practice: The whole band, or only some' })).toBeTruthy();
+  });
+});
+
+describe('Ask to practice, a member (371)', () => {
+  const pick = (name: RegExp) => fireEvent.click(screen.getByRole('radio', { name }));
+  it('only me, from the start: a note nobody else reads; no suggestion is sent', async () => {
+    render(<Page on={false} />);
+    open();
+    expect(screen.getByRole('radio', { name: /^Only me/ })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.change(screen.getByLabelText('A few words (optional)'), { target: { value: ' The bridge ' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('It’s in your To practice.', 'success'));
+    expect(saveNote.mock.calls[0][0]).toMatchObject({ onlyMe: true, eventId: '', body: 'The bridge', preset: null, createdBy: 'u-me', assignees: [{ userId: 'u-me' }] });
+    expect(suggest).not.toHaveBeenCalled();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('only me with no signal: kept here, with the same id', async () => {
+    saveNote.mockResolvedValue({ error: new TypeError('Failed to fetch') });
+    render(<Page on={false} />);
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Add/ }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    expect(add.mock.calls[0][0]).toMatchObject({ onlyMe: true, preset: 'review', id: (saveNote.mock.calls[0][0] as RehearsalNote).id });
+  });
+
+  it('the band: a suggestion to the admins, not a note; with no signal it says it goes later', async () => {
+    render(<Page on={false} />);
+    open();
+    fireEvent.keyDown(screen.getByRole('radio', { name: /^Only me/ }), { key: 'ArrowDown' });
+    expect(screen.getByRole('radio', { name: /^The band/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /^The band/ })).toHaveFocus();
+    fireEvent.change(screen.getByLabelText('A few words (optional)'), { target: { value: 'The ending' } });
+    send();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Sent to the admins', 'success'));
+    expect(suggest).toHaveBeenCalledWith({ bandId: 'b', songId: 's1', kind: 'practice', message: 'The ending' });
+    expect(saveNote).not.toHaveBeenCalled();
+    suggest.mockResolvedValue({ data: null, error: null, queued: true });
+    open();
+    pick(/^The band/);
+    send();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Saved on this device/), 'success'));
+  });
+
+  it('refused: it says so and stays open with the words', async () => {
+    suggest.mockResolvedValue({ data: null, error: { code: '42501', message: 'no' } });
+    render(<Page on={false} />);
+    open();
+    pick(/^The band/);
+    fireEvent.change(screen.getByLabelText('A few words (optional)'), { target: { value: 'The ending' } });
+    send();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), 'error'));
+    expect(screen.getByLabelText('A few words (optional)')).toHaveValue('The ending');
+  });
+
+  it('kept already, suggested already: both rows say so, and the row in the menu too', async () => {
+    s.notes = [{ id: 'n', bandId: 'b', eventId: '', songId: 's1', createdBy: 'u-me', onlyMe: true, createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'u-me', practisedAt: null }] }];
+    s.ideas = [idea('g1', 'Me', null)];
+    render(<Page on={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ask to practice: In your To practice' }));
+    expect(await screen.findByRole('radio', { name: /^The band.*suggested it already/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /^Only me.*Already in your To practice/ })).toBeTruthy();
+    expect(ideasRead).toHaveBeenCalledWith({ status: 'pending', createdBy: 'u-me', songId: 's1' });
   });
 });

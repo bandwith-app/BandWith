@@ -6,13 +6,13 @@ import { useBandFlag } from '@/lib/flags';
 import { isAsk, myNoteState } from '@/lib/rehearsalNotes';
 import { songNotes } from '@/lib/toPractise';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
-import { useAskedBy } from '@/app/components/songs/useAskedBy';
+import { useAskedBy, useIdeaOf } from '@/app/components/songs/useAskedBy';
 import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 
 /**
- * Somebody asked me to practice this song: one line in the song's menu, who and their words, with
- * its button. It comes and goes with the menu, so the page itself stays only the song.
+ * Somebody asked me to practice this song, or I keep it for myself: one line in the song's menu, who and
+ * their words, with its button: practiced once, it is for all of them. It comes and goes with the menu, so the page itself stays only the song.
  */
 export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId, bandId }) => {
   const t = useT();
@@ -20,15 +20,17 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, practised } = useBandNotes(bandId, userId, on);
   const askedBy = useAskedBy();
+  const ideaOf = useIdeaOf(userId);
   /** Marked here: it stays for this visit, to take it back. */
   const [here, setHere] = React.useState<ReadonlySet<string>>(new Set());
   if (!on) return null;
-  const note = songNotes(notes, songId, userId).find(
+  const asks = songNotes(notes, songId, userId).filter(
     (n) => isAsk(n) && n.assignees.some((a) => a.userId === userId) && (myNoteState(n, userId) !== 'practised' || here.has(n.id)),
   );
+  const note = asks[0];
   if (!note) return null;
   const done = myNoteState(note, userId) === 'practised';
-  const who = askedBy(note);
+  const who = [askedBy(note), ideaOf(note)].filter(Boolean).join(' · ');
   return (
     <div data-asked className="px-4 pb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
       <p className="flex-[1_1_10em] min-w-0 max-h-24 overflow-y-auto bw-body-sm break-words">
@@ -40,8 +42,8 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
         aria-pressed={done}
         onClick={() => {
           haptic.tap();
-          setHere((was) => new Set(was).add(note.id));
-          practised(note.id, !done);
+          setHere((was) => new Set([...was, ...asks.map((n) => n.id)]));
+          for (const n of asks) practised(n.id, !done);
         }}
         className={cn('shrink-0 min-h-11 px-3 rounded-full flex items-center gap-1.5 bw-label-sm whitespace-nowrap border', done ? 'bg-foreground text-background border-foreground' : 'border-border')}
       >

@@ -54,6 +54,12 @@ export interface RehearsalNote {
   okAt: string | null;
   createdAt: string;
   assignees: NoteAssignee[];
+  /** An ask I made to myself (371): nobody else reads it. */
+  onlyMe?: boolean;
+  /** The members' suggestions this ask answers (371). Written, never read back. */
+  ideas?: string[];
+  /** Whose idea it was (371). */
+  ideaBy?: string[];
 }
 
 export const MAX_BODY = 1000;
@@ -142,20 +148,21 @@ export function myNoteState(n: RehearsalNote, userId: string | null | undefined)
 /** An admin asked for this song from its own page (370), not a note from a rehearsal. */
 export const isAsk = (n: Pick<RehearsalNote, 'eventId'>) => !n.eventId;
 
-/** One ask a song for each person, the newest, as the database keeps it (370): also with one still waiting on this device. */
+/** One ask a song for each person, the newest, and one of their own beside it (371), as the database keeps them: also with one still waiting on this device. */
 export function oneAskEach(notes: RehearsalNote[]): RehearsalNote[] {
   const asks = notes.filter(isAsk);
   if (asks.length < 2) return notes;
+  const lane = (n: RehearsalNote, who: string) => `${n.songId} ${who}${n.onlyMe ? ' mine' : ''}`;
   const newest = new Map<string, RehearsalNote>();
   for (const n of asks)
     for (const a of n.assignees) {
-      const key = `${n.songId} ${a.userId}`;
+      const key = lane(n, a.userId);
       const was = newest.get(key);
       if (!was || n.createdAt > was.createdAt) newest.set(key, n);
     }
   return notes.flatMap((n) => {
     if (!isAsk(n)) return [n];
-    const assignees = n.assignees.filter((a) => newest.get(`${n.songId} ${a.userId}`)?.id === n.id);
+    const assignees = n.assignees.filter((a) => newest.get(lane(n, a.userId))?.id === n.id);
     return assignees.length === n.assignees.length ? [n] : assignees.length ? [{ ...n, assignees }] : [];
   });
 }
@@ -215,6 +222,8 @@ export interface NoteRow {
   line?: string | null;
   /** An ask (370): seconds since it was asked, when it is sent. Not the time: this device's clock may be wrong. */
   asked_ago?: number;
+  only_me?: true;
+  ideas?: string[];
 }
 
 /** What the app writes (created_by, ok_by, ok_at and times are set by the database). */
@@ -233,6 +242,8 @@ export const toNoteRow = (n: RehearsalNote): NoteRow => ({
   status: n.status,
   marked_at_s: n.markedAtS,
   ...(n.eventId ? {} : { asked_ago: Math.max(0, Math.round((Date.now() - Date.parse(n.createdAt)) / 1000)) || 0 }),
+  ...(n.onlyMe ? { only_me: true as const } : {}),
+  ...(n.ideas?.length ? { ideas: n.ideas } : {}),
   // '' = the line was taken off an edited note: clear it (null); null/undefined = no line, not sent.
   ...(n.line?.trim() ? { line: n.line.trim().slice(0, MAX_LINE) } : n.line === '' ? { line: null } : {}),
 });
@@ -290,5 +301,7 @@ export function fromNoteRow(row: unknown): RehearsalNote | null {
     okAt: str(row.ok_at),
     createdAt: str(row.created_at) ?? new Date(0).toISOString(),
     assignees,
+    ...(row.only_me === true ? { onlyMe: true } : {}),
+    ...(Array.isArray(row.idea_by) && row.idea_by.length ? { ideaBy: row.idea_by.filter((u): u is string => typeof u === 'string') } : {}),
   };
 }

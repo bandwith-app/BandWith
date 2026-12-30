@@ -435,6 +435,9 @@ const guardNote = (row: Row, before?: Row) => {
     row.created_by = row.created_by ?? demoUid();
     row.ok_by = null;
     row.ok_at = null;
+    // 371: whose idea an ask was.
+    const by = table('song_suggestions').filter((g) => (row.ideas ?? []).includes(g.id) && g.kind === 'practice').map((g) => g.created_by);
+    row.idea_by = by.length ? by : null;
     return;
   }
   if (row.status === 'ok' && before.status !== 'ok') {
@@ -444,6 +447,13 @@ const guardNote = (row: Row, before?: Row) => {
     row.ok_by = null;
     row.ok_at = null;
   }
+};
+
+/** 371: somebody is asked, so the ideas the ask came from are accepted. */
+const takeIdeas = (noteId: unknown) => {
+  const note = table('rehearsal_notes').find((n) => n.id === noteId);
+  for (const g of table('song_suggestions'))
+    if (g.kind === 'practice' && g.status === 'pending' && (note?.ideas ?? []).includes(g.id)) Object.assign(g, { status: 'accepted', reviewed_by: demoUid(), reviewed_at: new Date().toISOString() });
 };
 
 // ----------------------------------------------------------- query builder --
@@ -760,6 +770,7 @@ class DemoQuery implements PromiseLike<Result> {
             const row = this.withDefaults(r);
             if (this.name === 'rehearsal_notes') guardNote(row);
             t.push(row);
+            if (this.name === 'rehearsal_note_assignees') takeIdeas(row.note_id);
             emitChange({ table: this.name, eventType: 'INSERT', new: clone(row), old: null });
             out.push(row);
           }
@@ -1355,6 +1366,11 @@ function demoReadable(name: string, r: Row): boolean {
     // 108: a member reads their own suggestions, an admin the band's.
     case 'song_suggestions':
       return r.created_by === demoUid() || isDemoAdmin(r.band_id);
+    // 371: what somebody keeps to practice is theirs alone.
+    case 'rehearsal_notes':
+      return !r.only_me || r.created_by === demoUid();
+    case 'rehearsal_note_assignees':
+      return !table('rehearsal_notes').some((n) => n.id === r.note_id && n.only_me && n.created_by !== demoUid());
     // 314: nothing from who I blocked.
     case 'messages':
       return !isDemoBlocked(table, demoUid(), r.sender_id);
@@ -1445,8 +1461,12 @@ function fillSuggestion(row: Row) {
   row.applied = null;
   row.reviewed_by = null;
   row.reviewed_at = null;
+  // 371: one idea waiting a song for each member.
+  if (row.kind === 'practice')
+    for (const g of table('song_suggestions'))
+      if (g.kind === 'practice' && g.status === 'pending' && g.song_id === row.song_id && g.created_by === row.created_by) Object.assign(g, { status: 'withdrawn', reviewed_at: new Date().toISOString() });
   row.original =
-    row.kind === 'note' ? { notes: song?.notes ?? null } : row.kind === 'new_song' ? {} : { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null };
+    row.kind === 'note' ? { notes: song?.notes ?? null } : row.kind === 'new_song' || row.kind === 'practice' ? {} : { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null };
 }
 
 function suggestedSongRow(song: Row) {
@@ -1461,6 +1481,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   const g = table('song_suggestions').find((r) => r.id === args.p_id);
   if (!g || !isDemoAdmin(g.band_id)) return { data: null, error: { message: 'Only band admins can review suggestions', code: '42501' } };
   if (g.status !== 'pending') return { data: null, error: { message: 'This suggestion was already reviewed', code: '55000' } };
+  if (g.kind === 'practice' && args.p_decision !== 'reject') return { data: null, error: { message: 'Update BandWith to review this', code: '55000', hint: 'app_update' } };
   const song = table('songs').find((s) => s.id === g.song_id);
   const now = new Date().toISOString();
   let files: string[] = [];
@@ -1500,7 +1521,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   if (g.created_by !== g.reviewed_by) {
     table('notifications').push({
       id: uuid(), user_id: g.created_by, band_id: g.band_id, type: 'song_suggestion_reviewed',
-      title: `${g.status === 'rejected' ? 'Suggestion not accepted' : g.status === 'accepted_edited' ? 'Accepted with changes' : 'Suggestion accepted'} · ${g.song_title}`,
+      title: `${g.kind === 'practice' ? 'Not now' : g.status === 'rejected' ? 'Suggestion not accepted' : g.status === 'accepted_edited' ? 'Accepted with changes' : 'Suggestion accepted'} · ${g.song_title}`,
       body: [g.reason, g.status === 'rejected' && g.from_my_songs && 'It’s still in My songs: change it and suggest it again when you like.'].filter(Boolean).join(' '), data: { suggestion_id: g.id, song_id: g.song_id, status: g.status, reason: g.reason }, read: false,
       reference_id: g.id, reference_type: 'song_suggestion', created_at: now,
     });

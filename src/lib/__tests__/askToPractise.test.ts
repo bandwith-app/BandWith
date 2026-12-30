@@ -41,6 +41,25 @@ describe('a song asked for from its own page (370)', () => {
     expect(oneAskEach([ask('c', '2026-12-31T10:00:00Z', [['me', false], ['sam', false]]), was]).map((n) => n.id)).toEqual(['c']);
   });
 
+  it('what I keep for myself and what I was asked stay side by side, each the newest of its own (371)', () => {
+    const asked = ask('a', '2026-12-29T10:00:00Z', [['me', false], ['sam', false]]);
+    const mine = ask('m', '2026-12-30T10:00:00Z', [['me', false]], { createdBy: 'me', onlyMe: true });
+    const mineBefore = ask('m0', '2026-12-28T10:00:00Z', [['me', false]], { createdBy: 'me', onlyMe: true });
+    expect(oneAskEach([mine, asked, mineBefore]).map((n) => [n.id, n.assignees.length])).toEqual([['m', 1], ['a', 2]]);
+    expect(toPractise([mine, asked], 'me')[0].notes.map((n) => n.id)).toEqual(['m', 'a']);
+  });
+
+  it('is written as mine alone, or with the ideas it answers; read back with whose idea it was (371)', () => {
+    expect(toNoteRow(ask('m', '2026-12-30T10:00:00Z', [['me', false]], { onlyMe: true }))).toMatchObject({ only_me: true });
+    expect(toNoteRow(ask('a', '2026-12-30T10:00:00Z', [['me', false]], { ideas: ['g1'] }))).toMatchObject({ ideas: ['g1'] });
+    const plain = toNoteRow(ask('p', '2026-12-30T10:00:00Z', [['me', false]]));
+    expect('only_me' in plain || 'ideas' in plain).toBe(false);
+    const row = { ...plain, created_by: 'admin', created_at: '2026-12-30T10:00:00Z' };
+    expect(fromNoteRow({ ...row, only_me: true })?.onlyMe).toBe(true);
+    expect(fromNoteRow({ ...row, only_me: false, idea_by: ['sam'] })).toMatchObject({ ideaBy: ['sam'] });
+    expect(fromNoteRow({ ...row, only_me: false, idea_by: null })).not.toHaveProperty('ideaBy');
+  });
+
   it('is no rehearsal’s note: not "From last time", not a badge in Live, not a focus song', () => {
     const a = ask('a', '2026-12-30T10:00:00Z', [['me', false]]);
     expect(fromLastTime([a], ['s1'], '2027-01-07')).toEqual([]);
