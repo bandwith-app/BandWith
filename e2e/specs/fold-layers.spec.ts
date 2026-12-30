@@ -385,7 +385,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     test.describe('a member', () => {
       test.use({ role: 'member' });
       test('@laptop Delete account: the word to type is in sight', async ({ app }) => {
-        await openHub(app);
+        await openHub(app, 'you');
         await hubRow(app, 'Settings & account').click();
         await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Privacy & account'))) }).first().click();
         await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).first().click();
@@ -399,7 +399,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
 
     test('@laptop Account hub: the band details rest on the Display', async ({ app, duo }) => {
       await openHub(app);
-      await app.page.getByRole('region', { name: app.t('Current band') }).getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
+      await app.page.getByRole('region', { name: app.t('Admins only') }).getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
       const name = app.page.locator('#hub-band-name');
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);

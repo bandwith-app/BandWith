@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openChatTab, openHub, openHubPage, hubRow } from '../support/hub';
+import { halfOf, hubRow, openChatTab, openHub, openHubPage } from '../support/hub';
 import { systemBack } from '../support/flows';
 import { largeText } from '../support/largeText';
 
@@ -46,7 +46,7 @@ const SECTIONS: Section[] = [
   { name: 'Quotes', open: async (a) => { await a.tab('Home'); await button(a, /quotes/i).click(); } },
   ...['Members', 'Repertoire', 'Gear & inventory', 'Contracts & docs', 'Band settings'].map(hubPage),
   ...['My songs', 'Band files', 'My money', 'Edit profile', 'Edit band details', 'App settings'].map(
-    (name): Section => ({ name, open: async (a) => { await openHub(a); await hubRow(a, name).click(); } }),
+    (name): Section => ({ name, open: async (a) => { await openHub(a, halfOf(name)); await hubRow(a, name).click(); } }),
   ),
   ...['To-dos', 'Riders & stage', 'Sub gigs'].map(hubPage),
 ];

@@ -49,7 +49,7 @@ test.describe('Calendar link made before 182', () => {
 
   test('@smoke asked in Settings → Calendar sync; Make a new link says to add it again', async ({ app }) => {
     await askAgain(app);
-    await openHub(app);
+    await openHub(app, 'you');
     await hubRow(app, 'Settings & account').click();
     await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Calendar sync'))}`) }).filter({ visible: true }).first().click();

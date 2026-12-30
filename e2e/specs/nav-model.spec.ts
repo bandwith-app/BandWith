@@ -3,7 +3,7 @@ import { lastTabName } from '../support/tabs';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, leaveForm, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
-import { hubRow, openHub, openHubPage } from '../support/hub';
+import { halfOf, hubRow, openHub, openHubPage } from '../support/hub';
 import { itemForm } from '../support/gear';
 import { serveTrack } from '../support/practice';
 import { openSongMenus, playersOnScreen, playOnPage, transport } from '../support/songs';
@@ -87,7 +87,7 @@ test.describe('navigation model', () => {
   test('9: every Settings page closes back to Settings', async ({ app }) => {
     test.skip(await isWide(app), 'the hub stays beside its pages on wide screens');
     for (const row of ['Settings & account', 'Gear & inventory']) {
-      await openHub(app);
+      await openHub(app, halfOf(row));
       await hubRow(app, row).click();
       await app.settle();
       await systemBack(app);

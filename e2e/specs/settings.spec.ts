@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { goBack, hubRow, openHub, openHubPage } from '../support/hub';
+import { goBack, halfOf, hubRow, openHub, openHubPage, showHalf } from '../support/hub';
 
 /**
  * The Account hub (Settings) and its pages: Members, Pricing (every tab),
@@ -14,9 +14,11 @@ const PRICING_PARTS = { rates: 'Lineup & rates', services: 'Sets & add-ons', pro
 test.describe('Account hub as admin', () => {
   test('@smoke the hub lists identity, band, band assets and app settings', async ({ app }) => {
     await openHub(app);
-    for (const row of ['Sub gigs', 'Repertoire', 'Gear & inventory', 'Contracts & docs', 'To-do lists']) {
+    for (const row of ['Repertoire', 'Gear & inventory', 'Contracts & docs', 'To-do lists', 'Sub gigs']) {
+      await showHalf(app, halfOf(row));
       await expect(hubRow(app, row), row).toBeVisible();
     }
+    await showHalf(app, 'band');
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first()).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first()).toBeVisible();
     await app.check('Account hub');

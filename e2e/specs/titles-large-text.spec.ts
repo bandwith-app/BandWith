@@ -104,7 +104,7 @@ for (const lang of ['en', 'de'] as const) {
     test.use({ lang });
     test('Delete account?: the question whole', async ({ app }) => {
       await app.page.setViewportSize({ width: 360, height: 780 });
-      await openHub(app);
+      await openHub(app, 'you');
       await hubRow(app, 'Settings & account').click();
       await app.settle();
       await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();

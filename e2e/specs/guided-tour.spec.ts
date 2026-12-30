@@ -272,8 +272,8 @@ for (const when of ['before it came', 'once it is up'] as const) {
     }
     const step = await card();
     await tap('[data-tour="settings"]');
-    await page.waitForFunction(() => !!document.querySelector('[data-testid="plan-card"]'));
-    await tap('[data-testid="plan-card"]');
+    await page.waitForFunction(() => !!document.querySelector('[data-testid="plan-row"]'));
+    await tap('[data-testid="plan-row"]');
     await page.waitForTimeout(6000);
     expect(await card(), 'over the page').toBeNull();
     // The way home: the Home tab, after Back where the rail has only that on a page (Duo).
