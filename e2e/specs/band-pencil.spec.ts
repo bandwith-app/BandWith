@@ -110,6 +110,26 @@ test('each list has its own eraser and Undo; members read the bandâ€™s and canâ€
   await expect(marks(app, true)).toHaveCount(0);
 });
 
+/** The dot's middle is the capitals' middle, at whatever size they are. */
+const onCapitals = async (app: App) => {
+  for (const name of ['For the band', 'Only me'] as const) {
+    const off = await who(app, name).locator('[data-dot]').evaluate((dot) => {
+      const line = dot.parentElement!;
+      const base = document.createElement('span');
+      base.style.cssText = 'display:inline-block;width:0;height:0';
+      line.append(base);
+      const c = getComputedStyle(line);
+      const pen = document.createElement('canvas').getContext('2d')!;
+      pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+      const middle = base.getBoundingClientRect().bottom - pen.measureText('H').actualBoundingBoxAscent / 2;
+      base.remove();
+      const d = dot.getBoundingClientRect();
+      return Math.abs(d.y + d.height / 2 - middle);
+    });
+    expect(off, `${name}: px off the capitals' middle`).toBeLessThanOrEqual(1);
+  }
+};
+
 test('the two choices are whole with larger text and in German @smoke @desktop', async ({ app }) => {
   await open(app);
   await take(app);
@@ -119,7 +139,9 @@ test('the two choices are whole with larger text and in German @smoke @desktop',
   await expect(dot).toHaveCSS('background-color', 'rgb(111, 149, 255)');
   await expect(who(app, 'Only me').locator('[data-dot]')).toHaveCSS('background-color', 'rgb(194, 0, 78)');
   expect(await dot.evaluate((d) => parseFloat(getComputedStyle(d).marginRight))).toBeGreaterThanOrEqual(8);
+  await onCapitals(app);
   await largeText(app);
+  await onCapitals(app);
   await expect(who(app, 'For the band')).toBeInViewport();
   expect(await cutText(bar(app).getByRole('tablist', { name: app.t('Who sees it') }))).toEqual([]);
 });
@@ -251,6 +273,34 @@ test('another song picked in the list, or Edit song opened over it: the word bei
     await app.settle();
     await expect.poll(async () => JSON.stringify(await rows(app, 'song_band_pencil_marks'))).toContain('loud');
   }
+});
+
+test('the app killed with a word half typed: the word is back in its field, for whom it was begun @smoke @desktop', async ({ app }) => {
+  await open(app);
+  await take(app);
+  await who(app, 'Only me').click();
+  await half(app, 0, 'soft');
+  // Closed by the phone: nothing of the page gets to run its goodbyes.
+  await app.page.waitForTimeout(300);
+  const kill = async () => {
+    await app.page.evaluate(() => {
+      const kept = Object.entries(localStorage);
+      addEventListener('pagehide', () => { localStorage.clear(); for (const [k, v] of kept) localStorage.setItem(k, v); });
+    });
+    await app.page.reload();
+    await app.settle();
+    await openRepertoire(app);
+    await openSong(app, 'Paper Boats');
+    await take(app);
+  };
+  await kill();
+  await expect(field(app)).toHaveValue('soft');
+  await field(app).press('Enter');
+  await expect(marks(app, false)).toHaveCount(1);
+  await expect(marks(app, true)).toHaveCount(0);
+  // Written: it is not asked about again.
+  await kill();
+  await expect(field(app)).toBeHidden();
 });
 
 test.describe('in German', () => {

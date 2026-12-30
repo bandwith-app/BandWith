@@ -304,8 +304,11 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   const overInk = view === 'score' ? '' : undefined;
   const aimColor = forBand ? BLUE : PINK;
   /** The band's highlights keep their color, with a blue line under them: told apart without the color alone. */
-  const lines = highlights.filter((d) => d.src.band).flatMap((d) => d.shapes);
-  const heard = (band: boolean) => shown.drawn.filter((d) => !!d.src.band === band);
+  const lines = highlights.filter((d) => d.src.band && !d.src.unsent).flatMap((d) => d.shapes);
+  /** Whose ink: what the band didn't take is in neither color. */
+  const inkOf = (m: PencilMark) => (m.unsent ? 'unsent' : m.band ? 'band' : 'mine');
+  const heard = (whose: 'band' | 'unsent' | 'mine') => shown.drawn.filter((d) => inkOf(d.src) === whose);
+  const dashed = highlights.filter((d) => d.src.unsent).flatMap((d) => d.shapes);
   return (
     // Live is black in light mode too.
     <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', (scope?.stage || (bandOnly && onStageNow())) && 'dark')}>
@@ -323,16 +326,17 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
           <Again letters={letters} />
         </div>
       )}
-      {[true, false].map((band) => (
-        <div key={String(band)} aria-hidden data-band-ink={band ? '' : undefined} className="absolute inset-0" style={{ color: `var(--accent-${band ? 'rehearsal' : 'personal'}-ink)` }}>
-          {inks.filter((d) => !!d.src.band === band).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
-          {band && lines.map((s, i) => <span key={`line ${i}`} data-band-line className="absolute block h-[3px] rounded-full bg-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
-          {line && forBand === band && <FreeLine pts={line} />}
+      {(['band', 'unsent', 'mine'] as const).map((whose) => (
+        <div key={whose} aria-hidden data-band-ink={whose === 'band' ? '' : undefined} data-unsent-ink={whose === 'unsent' ? '' : undefined} className={cn('absolute inset-0', whose === 'unsent' && 'text-muted-foreground')} style={whose === 'unsent' ? undefined : { color: `var(--accent-${whose === 'band' ? 'rehearsal' : 'personal'}-ink)` }}>
+          {inks.filter((d) => inkOf(d.src) === whose).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
+          {whose === 'band' && lines.map((s, i) => <span key={`line ${i}`} data-band-line className="absolute block h-[3px] rounded-full bg-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
+          {whose === 'unsent' && dashed.map((s, i) => <span key={`line ${i}`} data-unsent-line className="absolute block border-t-[3px] border-dashed border-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
+          {line && whose === (forBand ? 'band' : 'mine') && <FreeLine pts={line} />}
         </div>
       ))}
-      {[true, false].map((band) => heard(band).length > 0 && (
-        <ul key={String(band)} className="sr-only" aria-label={band ? tr('The band’s marks') : tr('My pencil')}>
-          {heard(band).map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
+      {(['band', 'unsent', 'mine'] as const).map((whose) => heard(whose).length > 0 && (
+        <ul key={whose} className="sr-only" aria-label={whose === 'band' ? tr('The band’s marks') : whose === 'unsent' ? tr('Not sent to the band') : tr('My pencil')}>
+          {heard(whose).map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
         </ul>
       ))}
       {on && pencil && <Hand key={`${pencil.tool} ${pencil.rub} ${pencil.who}`} {...{ root, page, shown: reach, lyrics, pencil, aimNotes, called, setAim, setLine, setOff, setShift }} />}

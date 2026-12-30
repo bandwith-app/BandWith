@@ -195,7 +195,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
       tapped.current = false;
       const to = spotFor(page, now.d.on === 'note', Math.max(0, x + now.dx), Math.max(0, y + now.dy), lyrics);
       if (!to) return;
-      now.to = { ...to, id: now.d.src.id, t: now.d.src.t };
+      now.to = { ...to, id: now.d.src.id, t: now.d.src.t, band: now.d.src.band };
       setShift(now.to);
     } else if (now.k === 'aim') {
       const j = nearest(list, x, y, 60);
