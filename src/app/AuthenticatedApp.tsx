@@ -3523,7 +3523,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   }, [convertedChats, bandRows, chatFilter, chatSearch]);
 
   // "Start a conversation" (ChatStart): which ways have somebody, and whether there is any chat at all.
-  const noChats = !chatsLoading && !chatsError && convertedChats.length + bandRows.length === 0;
+  const noChats = !chatsLoading && !chatsError && !!removedBands && convertedChats.length + bandRows.length === 0;
   const chatResting = !nav.top.hub && !nav.top.detail && !nav.top.over;
   const chatWays = useMemo(() => {
     const today = todayLocal();

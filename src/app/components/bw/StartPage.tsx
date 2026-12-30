@@ -23,7 +23,7 @@ export interface StartRow {
 export interface StartProps {
   title: string;
   line?: React.ReactNode;
-  /** In place of the title: a gig's dotted date and name (PaneHead). */
+  /** Above the title: a gig's dotted date. */
   head?: React.ReactNode;
   rows?: StartRow[];
   children?: React.ReactNode;
@@ -71,14 +71,12 @@ export const StartPage: React.FC<StartProps & { column?: boolean }> = ({ title, 
   const size = useWordFit(titleRef, column ? WORD_FIT_STEPS.xl : WORD_FIT_STEPS.hub);
   return (
     <div data-start-page className={cn('flex flex-col gap-6 w-full', column && 'flex-1 max-w-2xl mx-auto')}>
-      {head ?? (
-        <div className={cn('flex flex-col gap-3', column && 'px-4')} style={column ? { paddingTop: 'calc(var(--safe-top, 0px) + 20px)' } : { paddingTop: 8 }}>
-          <h2 ref={titleRef} className={cn(column ? 'bw-display-lg' : 'bw-h1', 'text-foreground [overflow-wrap:anywhere]')} style={size ? { fontSize: size } : undefined}>{title}</h2>
-          {line && <p className="bw-body-lg text-muted-foreground [overflow-wrap:anywhere]">{line}</p>}
-        </div>
-      )}
+      <div className={cn('flex flex-col gap-3', column && 'px-4')} style={column ? { paddingTop: 'calc(var(--safe-top, 0px) + 20px)' } : { paddingTop: 8 }}>
+        {head}
+        <h2 ref={titleRef} className={cn(column ? 'bw-display-lg' : 'bw-h1', 'text-foreground [overflow-wrap:anywhere]')} style={size ? { fontSize: size } : undefined}>{title}</h2>
+        {line && <p className="bw-body-lg text-muted-foreground [overflow-wrap:anywhere]">{line}</p>}
+      </div>
       <div className={cn('flex flex-col gap-6', column && 'flex-1 px-4')}>
-        {!!head && line && <p className="bw-body-lg text-muted-foreground [overflow-wrap:anywhere]">{line}</p>}
         {!!rows?.length && <StartRows rows={rows} />}
         {children}
         {action && (column ? <PageAction>{action}</PageAction> : <div>{action}</div>)}
