@@ -166,7 +166,7 @@ test('@smoke Turned to the other layout, the open to-do, the open request and a 
   }
   // Another request: its page stays open through the turns. (Nothing typed, or it asks first.)
   await pane(app, 'deputy-pane').getByRole('textbox').fill('');
-  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('Rehearsal') }).filter({ visible: true }).click();
   await expect(pane(app, 'deputy-pane')).toContainText(app.t('For {gig}', { gig: 'Nutley Wedding' }));
   for (let i = 0; i < 2; i++) {
     await turn(app);

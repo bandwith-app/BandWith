@@ -417,7 +417,7 @@ export const LyricsViewer: React.FC = () => {
   });
   // A notification or a menu item opens its page in front, never behind the reader.
   useCloseOnNavigate(!!doc, closeLyrics);
-  useLeavesWithList(!!doc, closeLyrics);
+  useLeavesWithList(!!doc, closeLyrics, { back: () => doc && openLyrics(doc) });
   // Opened with no page that plays under it (from Home), the song is the reader's own.
   useMusicPage(doc?.songId ? `reader:${doc.songId}` : null);
 

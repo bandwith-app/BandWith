@@ -24,11 +24,15 @@ test('@smoke a quote, Prepare contract, Save for later, Back: the quote again', 
   await app.settle();
   await app.page.getByRole('button', { name: app.t('Save for later'), exact: true }).filter({ visible: true }).first().click();
   await app.settle();
-  const close = app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true });
+  // Not the dimmed list behind a panel that slid over it (iPad upright): it is named Close too.
+  const close = app.page.getByRole('button', { name: app.t('Close'), exact: true }).and(app.page.locator(':not(.bw-hub-scrim)')).filter({ visible: true });
   if (await close.count()) await close.first().click();
+  // Where the document slides over its list, it closes first too, as on the phone.
+  else if (await app.page.locator('.bw-hub-scrim').filter({ visible: true }).count()) await back(app);
   await app.settle();
   await back(app);
-  await expect(app.page.getByRole('button', { name: app.t('Prepare contract') }).or(app.page.getByRole('button', { name: /draft/i })).filter({ visible: true }).first()).toBeVisible();
+  // The quote again, its contract now a saved draft.
+  await expect(app.page.getByRole('button', { name: app.t('Finish the contract'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(openGig(app)).toBeVisible();
 });
 

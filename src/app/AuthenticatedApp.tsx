@@ -32,6 +32,7 @@ import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { useProfileBeside } from '@/app/nav/useProfileBeside';
 import { useBandDetailsPage } from '@/app/nav/useBandDetailsPage';
 import { useLeavesWithList, leaveForNotice } from '@/app/nav/useLeavesWithList';
+import { ReadAgain } from '@/app/components/academy/ReadAgain';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -2710,7 +2711,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (choice === "switch") await new Promise((r) => setTimeout(r, 150));
       }
       // A form or sheet still drawn over the app would cover what opens (a poll is a sheet of its own, on top).
-      if (d.screen !== "poll") leaveForNotice();
+      const read = d.screen !== "poll" ? leaveForNotice() : null;
       reopen = pageInFrontRef.current;
       // Another page takes Quotes or the Repertoire off screen: Back opens the quote, or the suggestions, again.
       // One that only waited beneath is there as it was left.
@@ -2719,6 +2720,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       const suggestions = suggestionsInFrontRef.current;
       if (!reopen && typeof quote === "string") reopen = () => { if (quotePageInFrontRef.left !== quotesLeft) setQuoteFocus(quote); };
       if (!reopen && suggestions) reopen = () => { if (!songSuggestionsOpen()) openSongSuggestions(suggestions); };
+      // What was only read over all this (the guide, the Terms, My money, a song's words) comes back on top.
+      if (read) {
+        const page = reopen;
+        reopen = () => { page?.(); read(); };
+      }
       /** A page drawn over the gig or chat beneath: the same one asked for comes in front of it as a step of its own. */
       const again = !!reopen || !!quote || !!suggestions;
       const from = nav.now();
@@ -7954,6 +7960,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         <MyMoneySheet
           open={!!myMoney}
           onClose={() => setMyMoney(null)}
+          onAgain={() => setMyMoney(myMoney)}
           bandId={realBand?.id ?? formerBands[0].id}
           bandName={realBand?.name ?? formerBands[0].name}
           userId={user.id}
@@ -9052,6 +9059,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       <LeadingCompanionSlot />
       <MiniPlayer bandName={selectedBand?.name} />
       <LyricsViewer />
+      <ReadAgain />
       <SongSuggestionsView frontKey={frontKey} pageInFrontRef={suggestionsInFrontRef} />
       <ToPractisePage />
       {/* The band's shared files (audit 12-15 D-20): opened with openBandFiles(). */}

@@ -26,6 +26,12 @@ interface Options {
    * by itself and Back returns to it. Closed for the notification, it was gone from Back.
    */
   ofTheModel?: boolean;
+  /**
+   * A page only read (the guide, the Terms, My money, the words of a song): closed for a notification, this opens
+   * it again on Back. Read as it closes, so it says what was shown then; it must not need the page that opened it,
+   * which may be gone by then (readAgain.ts).
+   */
+  back?: () => void;
 }
 interface Open extends Options {
   close: () => void;
@@ -130,26 +136,37 @@ function onClick(e: MouseEvent) {
 /**
  * A notification's page is about to open: every form and page drawn over the app goes, or it opened under
  * them (owner, iPad). The caller has asked about what was typed (runGuarded) before.
+ * Returns what brings back the pages that were only read, or null.
  */
-const forNotice = new Set<() => void>();
-export const leaveForNotice = (): void => [...forNotice].forEach((close) => close());
-export function useLeavesForNotice(shown: boolean, close: () => void): void {
-  const latest = useRef(close);
-  latest.current = close;
+const forNotice = new Set<{ close: () => void; back?: () => void }>();
+export const leaveForNotice = (): (() => void) | null => {
+  const pages = [...forNotice];
+  const backs = pages.map((p) => p.back).filter((b): b is () => void => !!b);
+  pages.forEach((p) => p.close());
+  return backs.length ? () => backs.forEach((back) => back()) : null;
+};
+export function useLeavesForNotice(shown: boolean, close: () => void, back?: () => void): void {
+  const latest = useRef({ close, back });
+  latest.current = { close, back };
   useEffect(() => {
     if (!shown) return;
-    const leave = () => latest.current();
-    forNotice.add(leave);
+    const page = {
+      close: () => latest.current.close(),
+      get back() {
+        return latest.current.back;
+      },
+    };
+    forNotice.add(page);
     return () => {
-      forNotice.delete(leave);
+      forNotice.delete(page);
     };
   }, [shown]);
 }
 
-export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false }: Options = {}): void {
+export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false, back }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
-  useLeavesForNotice(shown && !ofTheModel, close);
+  useLeavesForNotice(shown && !ofTheModel, close, back);
   useEffect(() => {
     if (!shown) return;
     const page: Open = { close: () => latest.current(), ownRow, typed, place: placeOnScreen() };

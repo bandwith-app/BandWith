@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { AnimatePresence, motion } from 'motion/react';
 import { NavProvider, useNavStore, type Nav } from '../useNav';
 import { layerIn } from '../navModel';
 import { hasLeftOpen, leftScroll, useLeftOpen, useLeftScroll } from '../leftOpen';
@@ -207,4 +208,28 @@ it('two columns: under a gig opened since, the person waits for it to go', () =>
   expect(shown()).toBe('list band');
   go(() => nav.back());
   expect(shown()).toBe('Nina band');
+});
+
+/** Quotes is drawn anew at each opening, the one before still fading out: it hands nothing to the new one. */
+it('a page fading out writes nothing under the opening that takes its place: asked for again, the list', () => {
+  const List: React.FC = () => {
+    const [open, setOpen] = useState<string | null>(null);
+    useLeftOpen('members', 'person', open, setOpen);
+    pick = setOpen;
+    return <motion.div exit={{ opacity: 0 }} data-testid="page">{open ?? 'list'}</motion.div>;
+  };
+  const Fading: React.FC = () => {
+    nav = useNavStore('Home');
+    return (
+      <NavProvider value={nav}>
+        <AnimatePresence>{layerIn(nav.top, 'members') && <List key={nav.top.hub!.key} />}</AnimatePresence>
+      </NavProvider>
+    );
+  };
+  render(<Fading />);
+  go(() => nav.openHub('members'));
+  go(() => pick('Nina'));
+  go(() => nav.openHub('members', undefined, { step: true }));
+  const pages = screen.getAllByTestId('page');
+  expect(pages[pages.length - 1].textContent).toBe('list');
 });
