@@ -49,6 +49,8 @@ interface Options {
   units?: StageUnits;
   /** The gig's load-in, soundcheck and show times, printed on the tech pack (plan R3). */
   times?: ShowTimes;
+  /** Only looked at (a list's preview): nothing is written, a refused save isn't tried again from here. */
+  preview?: boolean;
 }
 
 /**
@@ -135,7 +137,7 @@ export function stageStart(
  * from the lineup until they save it), the linked rider and the actions on
  * them. `available` is false on databases without migrations 092 / 093.
  */
-export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, eventCreatedAt, isAdmin, disabled, units = 'metric', times }: Options): EventStageShape {
+export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueName, lineup, eventCreatedAt, isAdmin, disabled, units = 'metric', times, preview = false }: Options): EventStageShape {
   const t = useT();
   const [readStage, setStage] = useState<StageData | null>(null);
   const [savedThere, setSaved] = useState(false);
@@ -439,7 +441,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   // Refused because another admin's came first: asked here, once the stage as it is now is read. Once per opening.
   const asked = useRef<string | null>(null);
   askAgain.current = () => {
-    const op = eventId && isAdmin ? refusedStages(eventId)[0] : undefined;
+    const op = eventId && isAdmin && !preview ? refusedStages(eventId)[0] : undefined;
     if (!op || op.kind !== 'action' || op.reason !== 'changed' || keptRef.current || asked.current === refusedId(op)) return;
     asked.current = refusedId(op);
     const { next, expected, from } = op.mutation.payload as KeptStage;
