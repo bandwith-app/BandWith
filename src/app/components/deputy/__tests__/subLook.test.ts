@@ -12,3 +12,9 @@ it('the calendar buttons are outlined, as Directions is', () => {
   expect(row).not.toContain('variant="ghost"');
   expect(row.match(/variant="outline"/g)).toHaveLength(3);
 });
+
+// Walk 12-30: "Vocals" stayed English for an Italian or German sub. A name the app's list has is said in
+// their language; what the band typed stays.
+it('the instrument is said as the app says instruments', () => {
+  expect(list).toContain("label={t('You play')} value={instrumentText(gig.role)}");
+});

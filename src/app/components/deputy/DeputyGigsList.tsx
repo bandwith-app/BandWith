@@ -52,6 +52,7 @@ import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls, useSubPolls, t
 import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
 import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
 import { subOver } from '@/lib/subOver';
+import { instrumentText } from '@/lib/instruments';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -342,7 +343,7 @@ export const DeputyGigCard: React.FC<{
         venue: gig.venue_name,
         city: gig.venue_city,
         address,
-        role: gig.role,
+        role: instrumentText(gig.role) || gig.role,
       }
     : null;
   const oneOff = feedUrl(gig.gig_calendar_token, 'gig');
@@ -598,7 +599,7 @@ export const DeputyGigCard: React.FC<{
               trailing={!rehearsal && showAnswers && <TravelLine to={toReach} className="!self-center px-4 rounded-full border-[1.5px] border-foreground [&_span]:no-underline" />}
             />
           )}
-          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={gig.role} />}
+          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={instrumentText(gig.role)} />}
           {gig.fee != null && !rehearsal && <FactRow icon={<Wallet />} label={t('Fee offered')} value={money(gig.fee, gig.currency)} />}
         </FactRows>
       )}
