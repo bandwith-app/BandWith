@@ -28,6 +28,8 @@ async function renameClient(app: App, name: string, said = false) {
   // Said on the spot, before the save.
   await expect(note(app)).toHaveCount(said ? 1 : 0);
   if (said) {
+    // The old client's address is still in the form: named, never cleared.
+    await expect(note(app)).toContainText(app.t('The email is still {email}. Check it’s the new client’s.', { email: 'ops@northwind.example' }));
     await note(app).scrollIntoViewIfNeeded();
     await shot(app, 'quote-new-link-said');
   }
@@ -47,6 +49,16 @@ test('@smoke another client name on a sent quote: a new link, still to send', as
   const db = await app.readDb();
   expect(db.quote_link_retired.map((l) => l.token)).toContain(before.token);
   expect(db.quotes.find((q) => q.id === GALA)!.status).toBe('draft');
+
+  // Send: where it goes is on the screen before it goes, with a way to change it.
+  await quotePage(app).getByRole('button', { name: app.t('Send to {name}', { name: 'Harbor Events' }) }).click();
+  const to = app.page.getByTestId('quote-send-to');
+  await expect(to).toContainText(app.t('To {address}', { address: 'ops@northwind.example' }));
+  await app.settle();
+  await shot(app, 'quote-send-to');
+  await to.getByRole('button', { name: app.t('Change') }).click();
+  await expect(wizard(app)).toBeVisible();
+  await expect(wizard(app).getByLabel(app.t('Client email'), { exact: true }).filter({ visible: true }).first()).toHaveValue('ops@northwind.example');
 });
 
 test('the same name written with other capitals and spaces keeps the link', async ({ app }) => {
