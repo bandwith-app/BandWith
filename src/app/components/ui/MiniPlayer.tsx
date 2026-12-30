@@ -1,4 +1,5 @@
 import React from 'react';
+import { inPlay } from '@/lib/setMarks';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Loader2, Music, Pause, Play, SkipBack, SkipForward, Square, X } from '@/app/components/icons';
@@ -208,7 +209,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                   </span>
                 ) : setlist ? (
                   <span className="bw-body-sm text-sheet-foreground/70 truncate" data-testid="mini-player-place">
-                    {p.preparing ? tr('Preparing…') : tr('{n} of {total} · {name}', { n: setlist.index + 1, total: setlist.songs.length, name: setlist.name! })}
+                    {p.preparing ? tr('Preparing…') : setlist.songs[setlist.index]?.spare ? `${tr('Spares')} · ${setlist.name}` : tr('{n} of {total} · {name}', { n: setlist.index + 1, total: inPlay(setlist.songs).length, name: setlist.name! })}
                   </span>
                 ) : (
                   <span className="bw-body-sm text-sheet-foreground/70 truncate">

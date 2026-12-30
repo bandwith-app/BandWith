@@ -42,6 +42,8 @@ interface StripSong {
   id?: string;
   title: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 /** The words of LiveStatus when it isn't who leads. `elsewhere`: the song shown isn't the one played, so where the band is in it isn't drawn. */
@@ -229,7 +231,7 @@ export const StageV2Strip: React.FC<{
   const titleLines = stripTitleLines(useContentWidth(root, !!line));
   if (!line) return null;
   const peeking = mode === 'peeking' && !!peekUntil;
-  const where = `${pad2(line.position)}/${pad2(line.total)}`;
+  const where = line.spare ? t('Spares') : `${pad2(line.position)}/${pad2(line.total)}`;
   return (
     <div ref={root} data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
       <div data-v2-strip-row className={cn('flex gap-2 min-h-14', sideways ? 'items-start' : 'items-center')}>

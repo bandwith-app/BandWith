@@ -44,7 +44,7 @@ import {
   ListChecks,
   ArrowDown,
 } from '@/app/components/icons';
-import { closePracticePage, keyInPractice, hasTrack, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, setSongGoesOn, songGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
+import { closePracticePage, keyInPractice, hasTrack, openPracticeReader, practiceNeighbour, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, setSongGoesOn, songGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { keepNewer, useFollowSongFiles } from '@/lib/useFollowSongFiles';
 import { songFilesChanged } from '@/lib/takenOffFiles';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -156,7 +156,7 @@ import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetlistSongs, SetlistSummary } from '@/app/components/setlist/SetlistSongs';
-import { groupSets, hasMarks, headShown, marksFields, setLabel } from '@/lib/setMarks';
+import { groupSets, hasMarks, headShown, inPlay, marksFields, setLabel } from '@/lib/setMarks';
 import { exportSetlistPdf } from '@/lib/services/exportSetlist';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addBlock, addSongsToSet, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
@@ -2265,17 +2265,21 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     };
     const { rowId, id } = list[index] ?? {};
     // As on its row: after the last one nothing comes.
-    const ownAfter = !!setlistId && !!list[index] && index < list.length - 1 && hasTrack(list[index]);
+    const before = practiceNeighbour(setPage, -1);
+    const after = practiceNeighbour(setPage, 1);
+    const spare = !!list[index]?.spare;
+    const ownAfter = !!setlistId && !!list[index] && !spare && after !== null && hasTrack(list[index]);
     return {
       name,
       index,
-      total: list.length,
+      total: inPlay(list).length,
+      ...(spare ? { spare: true, backAt: after ?? undefined } : {}),
       key: list[index]?.setKey ?? null,
       // On another version of the song: not from there, the setlist plays the band's.
       changeKey: isAdmin && rowId && !look ? () => setKeyRow({ rowId, songId: id, setlistId: setlistId ?? null, name }) : undefined,
       gig: setPage.gig && rowId && !look ? { rowId, singers: list[index]?.setSingers } : undefined,
-      prev: of(index - 1),
-      next: of(index + 1),
+      prev: before === null ? null : of(before),
+      next: after === null ? null : of(after),
       go: (dir, start) => void practiceStep(dir, { auto: start }),
       ended: () => void practiceStep(1, { auto: true, ended: true }),
       start: setPage.start ?? null,
@@ -2289,7 +2293,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** On the rows of a setlist read here: what comes after a song with a backing track. The others have nothing of the kind. */
   const afterRow = (item: EditorItem) => {
     const song = songsById.get(item.songId);
-    if (!songPages || editMode || !editingSetlistId || !song || !hasTrack(song) || editorRows[editorRows.length - 1]?.item.uid === item.uid) return null;
+    // After the last one, and after a spare, the setlist starts nothing by itself.
+    const reserve = new Set(editorBlocks.filter((b) => b.spare).flatMap((b) => b.songs.map((x) => x.uid)));
+    if (!songPages || editMode || !editingSetlistId || !song || !hasTrack(song) || reserve.has(item.uid) || [...editorRows].reverse().find((r) => !reserve.has(r.item.uid))?.item.uid === item.uid) return null;
     const there = { ...song, rowId: item.rowId };
     const on = songGoesOn(editingSetlistId, there);
     const Its = on ? ArrowDown : Pause;
@@ -3397,7 +3403,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   >
                     {laptop && songPages && !editMode && editorRows.length > 0 && (
                       <SetGlance
-                        songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url }))}
+                        songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url, spare: !!editorBlocks[(editorSets[editorRows.findIndex((r) => r.item.uid === item.uid)] ?? 1) - 1]?.spare }))}
                         index={practicedRow ? editorRows.findIndex((r) => r.item.uid === practicedRow) : null}
                         playing={practicePlays}
                       />

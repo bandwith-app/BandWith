@@ -25,6 +25,7 @@
  * Every Practice also carries the song's score (case 46), its YouTube video
  * (49) and Spotify track (50), so the reader can show them.
  */
+import { inPlay } from '@/lib/setMarks';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { onPlayerChange, onPlayerEnded, playTrack, playerState, restartPlayer, stopPlayer, togglePlay } from './audioPlayer';
@@ -62,6 +63,8 @@ export interface PracticeSongRow {
   /** In a setlist: its row there, and the key it is played in only there (330). */
   rowId?: string;
   setKey?: string | null;
+  /** It is one of the setlist's Spares: the setlist never goes there by itself (366). */
+  spare?: boolean;
   /** Who sings it there, when it isn't who usually does (setlist_songs.vocal_parts), as read with the setlist. */
   setSingers?: unknown;
   first_downbeat_ms?: unknown;
@@ -74,6 +77,8 @@ export interface PracticeSession {
   index: number;
   /** The setlist's name (null: one song). */
   name: string | null;
+  /** On a spare: the setlist's song it was left from (`songs` index), where Next and Previous go back. */
+  from?: number;
   /** The setlist practiced (its page shows it is running). */
   setlistId?: string | null;
   /** Opened from its gig: its songs are sung by who sings them there. */
@@ -221,9 +226,19 @@ export const readerOnSession = (s: PracticeSession | null = session, doc: Lyrics
 
 /** The song `delta` away: any song with the reader open, the nearest one with a recording without it. */
 function songAt(s: PracticeSession, delta: 1 | -1, reader: boolean): number | null {
-  for (let i = s.index + delta; i >= 0 && i < s.songs.length; i += delta) if (reader || s.songs[i].audio_url) return i;
+  // From a spare, either way goes back to where the setlist was.
+  if (s.songs[s.index]?.spare) {
+    const at = s.from ?? lastInSet(s.songs);
+    return at >= 0 && (reader || s.songs[at].audio_url) ? at : null;
+  }
+  for (let i = s.index + delta; i >= 0 && i < s.songs.length; i += delta) if (!s.songs[i].spare && (reader || s.songs[i].audio_url)) return i;
   return null;
 }
+
+const lastInSet = (songs: PracticeSongRow[]): number => songs.reduce((at, x, i) => (x.spare ? at : i), -1);
+
+/** The song before or after in the setlist (366: never a spare; from a spare, the one it was left from). */
+export const practiceNeighbour = (s: PracticeSession, delta: 1 | -1): number | null => songAt(s, delta, true);
 
 /** Which way a setlist can move now (null: one song, or nothing practiced). */
 export function practiceSides(s: PracticeSession | null = session, doc: LyricsDoc | null = currentLyricsDoc()): { previous: boolean; next: boolean } | null {
@@ -391,7 +406,8 @@ function openReader(opts: { chart?: SongChart | null; auto?: boolean; offline?: 
   if (!session || !song) return;
   if (session.page) return askForPage();
   const { songs, index, name, view } = session;
-  const queue = name && songs.length > 1 ? { index, total: songs.length, name, next: songs[index + 1]?.title ?? null } : null;
+  const after = songAt(session, 1, true);
+  const queue = name && songs.length > 1 ? { index, total: inPlay(songs).length, name, next: after === null ? null : songs[after].title, ...(songs[index]?.spare ? { spare: true } : {}) } : null;
   openLyrics(practiceDocOf(song, { view, chart: opts.chart, queue, autoStart: opts.auto, offline: opts.offline }));
 }
 
@@ -419,10 +435,14 @@ export function startPractice(
   } = {},
 ): void {
   if (!songs.length) return;
+  // Going to a spare: where the setlist was, if it was already running.
+  const was = session && opts.setlistId && session.setlistId === opts.setlistId ? session : null;
+  const left = was ? (was.songs[was.index]?.spare ? (was.from === undefined ? undefined : was.songs[was.from]) : was.songs[was.index]) : undefined;
+  const from = left ? songs.findIndex((x) => !x.spare && (left.rowId ? x.rowId === left.rowId : x.id === left.id)) : -1;
   byItself = null;
   failedFrom = null;
   retried = false;
-  session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
+  session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view, ...(from >= 0 ? { from } : {}) };
   if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false, ...(opts.start === 'tap' ? { tap: true } : {}) } } : {}) };
   pageOpen = !!opts.page;
   pageAsked = false;
@@ -439,6 +459,8 @@ export function startPractice(
 export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song has just ended. */ ended?: boolean } = {}): boolean {
   if (!session) return false;
   if (opts.ended && session.page && !songGoesOn(session.setlistId, session.songs[session.index])) return false;
+  // A spare that ends starts nothing by itself.
+  if (opts.auto && session.songs[session.index]?.spare) return false;
   const reader = !session.name || readerOnSession();
   const next = songAt(session, delta, reader);
   if (next === null) {
@@ -451,7 +473,7 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song
   byItself = opts.auto ? delta : null;
   if (!opts.auto) failedFrom = null;
   retried = false;
-  session = { ...session, index: next, done: false, start: session.page && reader && opts.auto ? { n: ++starts, wait: !!opts.ended } : undefined };
+  session = { ...session, from: session.songs[next]?.spare ? session.index : undefined, index: next, done: false, start: session.page && reader && opts.auto ? { n: ++starts, wait: !!opts.ended } : undefined };
   emit();
   show({ auto: opts.auto, reader });
   return true;
@@ -464,7 +486,7 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song
 export function updatePractice(setlistId: string, songs: PracticeSongRow[], name: string): void {
   const s = session;
   if (!s?.name || s.setlistId !== setlistId) return;
-  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null, x.rowId ?? null, x.setKey ?? null])]);
+  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null, x.rowId ?? null, x.setKey ?? null, !!x.spare])]);
   if (key(songs, name) === key(s.songs, s.name)) return;
   const now = s.songs[s.index]?.id;
   const at = songs.map((x, i) => (x.id === now ? i : -1)).filter((i) => i >= 0);
@@ -472,7 +494,9 @@ export function updatePractice(setlistId: string, songs: PracticeSongRow[], name
   // In the setlist more than once: the one nearest to where it was.
   const index = at.reduce((a, b) => (Math.abs(b - s.index) < Math.abs(a - s.index) ? b : a));
   failedFrom = null;
-  session = { ...s, songs, name, index };
+  const left = s.from === undefined ? undefined : s.songs[s.from];
+  const from = left ? songs.findIndex((x) => !x.spare && (left.rowId ? x.rowId === left.rowId : x.id === left.id)) : -1;
+  session = { ...s, songs, name, index, from: from >= 0 ? from : undefined };
   emit();
 }
 

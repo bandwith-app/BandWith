@@ -10,6 +10,8 @@
  *
  * Pure: no React, no clock, no words (the screen translates the parts).
  */
+import { inSetCount, stepOver } from './stageLive';
+import { groupSets, headShown, setLabel } from './setMarks';
 import { sharesInstrument } from './instruments';
 import { isChordToken } from './lyrics';
 import type { PlayheadPosition, Timeline } from './playhead';
@@ -162,17 +164,39 @@ export interface SetlistLineSong {
   title: string;
   /** setlist_songs.set_number. */
   setNumber?: number;
+  setName?: string;
+  /** One of the Spares (366). */
+  spare?: boolean;
+  /** The song the setlist was on when a spare was opened. */
+  back?: boolean;
 }
 
 const setOf = (s: { setNumber?: number }) => (typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1);
 
 /**
- * The set each place of the live order is in (1, 2, …), as the gig's page counts them; null when the night has one
- * set, which has no name. A song moved across the break takes the set of its new place, as it is saved (reorderRows).
+ * The head over each place of the live order where a set starts ("Set 2", its name, "Spares"), as the gig's page
+ * says them; no head at all when the night has one set with no name. A song moved across the break takes the set
+ * of its new place, as it is saved (reorderRows).
  */
-export function liveSets(songs: readonly { setNumber?: number }[]): number[] | null {
-  const slots = songs.map(setOf).sort((a, b) => a - b);
-  const numbers = [...new Set(slots)];
+export function liveHeads(songs: readonly { setNumber?: number; setName?: string; spare?: boolean }[], t: (key: string, vars?: Record<string, string | number>) => string): (string | undefined)[] {
+  const slots = songs
+    .map((s) => ({ n: setOf(s), name: s.setName, spare: s.spare }))
+    .sort((a, b) => Number(!!a.spare) - Number(!!b.spare) || a.n - b.n);
+  const sets = groupSets(slots, (s) => s);
+  const heads: (string | undefined)[] = [];
+  if (!headShown(sets)) return heads;
+  let at = 0;
+  sets.forEach((set, i) => {
+    heads[at] = setLabel(sets, i, t);
+    at += set.items.length;
+  });
+  return heads;
+}
+
+/** The set each place is in (1, 2, …), the Spares 0; null when the night has one set. */
+export function liveSets(songs: readonly { setNumber?: number; spare?: boolean }[]): number[] | null {
+  const slots = songs.map((s) => (s.spare ? Infinity : setOf(s))).sort((a, b) => a - b);
+  const numbers = [...new Set(slots.filter((n) => n !== Infinity))];
   return numbers.length > 1 ? slots.map((n) => numbers.indexOf(n) + 1) : null;
 }
 
@@ -190,6 +214,8 @@ export interface SetlistLine {
   struck: boolean;
   /** This is the last song of that set to be played, and the night goes on with the next set. */
   ends: number | null;
+  /** This song is a spare: it has no place; `next` is where the setlist was. */
+  spare?: boolean;
 }
 
 /** "4/12 Superstition · Next: Valerie" (next steps over the struck songs). */
@@ -198,15 +224,20 @@ export function setlistLine(songs: SetlistLineSong[], index: number, skipped: Re
   if (!song) return null;
   const isStruck = (s: SetlistLineSong) => !!s.id && skipped.has(s.id);
   let next: SetlistLine['next'] = null;
-  for (let i = index + 1; i < songs.length; i++) {
+  if (song.spare) {
+    const back = stepOver(songs, index, 1, skipped);
+    if (back !== index) next = { index: back, title: songs[back].title };
+  }
+  // The Spares don't come by themselves.
+  for (let i = index + 1; !song.spare && i < songs.length && !songs[i].spare; i++) {
     if (!isStruck(songs[i])) {
       next = { index: i, title: songs[i].title };
       break;
     }
   }
-  const sets = next && liveSets(songs);
+  const sets = next && !song.spare ? liveSets(songs) : null;
   const ends = next && sets && sets[next.index] !== sets[index] ? sets[index] : null;
-  return { position: index + 1, total: songs.length, title: song.title, next, struck: isStruck(song), ends };
+  return { position: index + 1, total: inSetCount(songs), title: song.title, next, struck: isStruck(song), ends, ...(song.spare ? { spare: true } : {}) };
 }
 
 /** Up next shows in the last section, or in the last 8 bars. */

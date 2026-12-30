@@ -47,6 +47,8 @@ export interface RegiaSong extends LiveTrackSong {
   id?: string;
   songId?: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
   title: string;
   /** songs.audio_url: a stored-file ref or an https link. */
   audio?: string;
@@ -1705,8 +1707,11 @@ export function useStageRegia({
    */
   const nextPlayable = useMemo(() => {
     const at = songs.findIndex((s) => s.id === (loadedId ?? currentId));
-    const from = at < 0 ? Math.max(0, songs.findIndex((s) => s.id === currentId)) : at + 1;
-    for (let i = from; i < songs.length; i++) {
+    let from = at < 0 ? Math.max(0, songs.findIndex((s) => s.id === currentId)) : at + 1;
+    // It stops before the Spares; on a spare, what comes next is back in the setlist (366).
+    const here = songs.findIndex((s) => s.id === (loadedId ?? currentId));
+    if (songs[here]?.spare) from = stepOver(songs, here, 1, skipped ?? new Set());
+    for (let i = from; i < songs.length && !songs[i].spare; i++) {
       const s = songs[i];
       if (!s.audio || !s.id || skipped?.has(s.id)) continue;
       const a = audio[s.audio];

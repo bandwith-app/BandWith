@@ -37,6 +37,8 @@ interface LineSong {
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 const howText = (how: CueHow, t: T): string =>
@@ -162,7 +164,8 @@ export const StageSetEnd: React.FC<{
   const line = setlistLine(songs, index, skipped);
   if (!line || line.next) return null;
   const seen = (s: LineSong) => !!s.id && !!playedOut?.has(s.id);
-  const played = songs.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? songs.filter(seen).length : 0;
+  const set = songs.filter((s) => !s.spare);
+  const played = set.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? set.filter(seen).length : 0;
   return (
     <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
       <div className="flex-1 min-w-[180px]">

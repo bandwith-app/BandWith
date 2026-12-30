@@ -4,7 +4,7 @@ import { SetHead, StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDec
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, useSongFacts, type V2View } from './StageV2';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { liveSets, setlistLine } from '@/lib/setlistAware';
+import { liveHeads, setlistLine } from '@/lib/setlistAware';
 import { followsNow } from '@/lib/followsNow';
 import { transportState } from '@/lib/liveTransport';
 import { useKeepReading } from './useKeepReading';
@@ -13,7 +13,7 @@ import { undoLive, type Step } from '@/lib/swipeNav';
 import { nowMs } from '@/lib/stageClick';
 import { useNoStrayTaps } from './useNoStrayTaps';
 import { moved, placeBack, placeLeft, type LiveUndo } from '@/lib/undoPlace';
-import { stepOver } from '@/lib/stageLive';
+import { inSetCount, liveNumber, stepOver } from '@/lib/stageLive';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, Square, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
@@ -141,6 +141,8 @@ export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongF
   /** songs.id, needed to save a new order. */
   songId?: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
   title: string;
   artist?: string;
   duration?: string;
@@ -409,6 +411,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   useKeepAwake(true);
   const [now, setNow] = useState(() => new Date());
   const current = live && songs.length > 0 ? live.index : -1;
+  // Next stops before the Spares; on a spare it goes back into the setlist (366).
+  const canNext = songs[current]?.spare ? inSetCount(songs) > 0 : current < songs.length - 1 && !songs[current + 1]?.spare;
   // Struck off tonight by the leader (crossed out; Prev / Next skip them).
   const isStruck = (song: StageSong) => !!song.id && !!live?.skipped?.has(song.id);
   const struckCount = live?.skipped ? songs.filter((s) => !!s.id && live.skipped!.has(s.id)).length : 0;
@@ -1495,7 +1499,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         index={Math.max(0, current)}
         sync={regiaSync}
         canPrev={current > 0}
-        canNext={current < songs.length - 1}
+        canNext={canNext}
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
         onOptions={p.onOptions}
@@ -1507,7 +1511,7 @@ const StageScreen: React.FC<StageModeProps> = ({
       <StageV2Transport
         state={transport}
         canPrev={current > 0}
-        canNext={current < songs.length - 1}
+        canNext={canNext}
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
         onPlay={playSong}
@@ -1534,7 +1538,7 @@ const StageScreen: React.FC<StageModeProps> = ({
     ) : null;
 
   // The setlist's rows say the same on every screen of the stage: "Up next", how the recording is doing here, how long it is.
-  const sets = liveSets(songs);
+  const heads = liveHeads(songs, t);
   const upNext = live?.v2 ? setlistLine(songs, Math.max(0, current), live.skipped)?.next?.index ?? -1 : -1;
   const songSays = (song: StageSong, i: number) => [i === upNext && t('Up next'), regiaOn && rowSays(regia!, song, t)].filter(Boolean).join(' · ') || null;
   /** Mid-song, the second tap of a double one never moves the band again, as on the stage manager's screen. */
@@ -1882,7 +1886,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                 const isCurrent = i === current;
                 return (
                   <React.Fragment key={song.id ?? `${song.title}-${i}`}>
-                  {sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1' : 'pt-4 pb-1'} />}
+                  {heads[i] && <SetHead label={heads[i]} className={i === 0 ? 'pb-1' : 'pt-4 pb-1'} />}
                   <li className="border-b border-white/10 last:border-b-0">
                     <button
                       type="button"
@@ -1899,7 +1903,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                         className="bw-num text-[14px] font-medium w-6 shrink-0"
                         style={{ ...MONO, color: isCurrent ? accentColor : 'rgba(255,255,255,0.5)' }}
                       >
-                        {String(i + 1).padStart(2, '0')}
+                        {liveNumber(songs[i], i)}
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                         <span
@@ -2006,7 +2010,7 @@ const StageScreen: React.FC<StageModeProps> = ({
               <span className="flex items-baseline gap-3 min-w-0">
                 <span className="bw-label-sm text-white shrink-0">{t('Setlist')}</span>
                 <span className="bw-num text-[14px] font-medium text-white/70 whitespace-nowrap truncate" style={MONO}>
-                  {songsLoading ? '…' : songs.length === 1 ? t('{count} song', { count: songs.length }) : t('{count} songs', { count: songs.length })}
+                  {songsLoading ? '…' : inSetCount(songs) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: inSetCount(songs) })}
                   {/* A phone: the short count, so the line stays one line and the list stays where it is. */}
                   {!songsLoading && struckCount > 0 && (phone ? <><span aria-hidden> −{struckCount}</span><span className="sr-only"> · {struckText}</span></> : ` · ${struckText}`)}
                 </span>
@@ -2097,7 +2101,7 @@ const StageScreen: React.FC<StageModeProps> = ({
               <>
               <div className="flex items-center gap-3 shrink-0 pb-2">
                 <span className="bw-num text-[16px] font-medium shrink-0" style={{ ...MONO, color: accentColor }}>
-                  {String(Math.max(0, current) + 1).padStart(2, '0')}
+                  {liveNumber(songs[Math.max(0, current)], Math.max(0, current))}
                 </span>
                 <span className="flex-1 min-w-0 bw-h2 normal-case leading-[1.15] line-clamp-2 [overflow-wrap:anywhere]" style={{ color: accentColor }} aria-live="polite">
                   {lyricsSong.title}
@@ -2339,7 +2343,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                   live?.move(from, to);
                 }}
                 label={t('Setlist')}
-                rowHead={(i) => sets && sets[i] !== sets[i - 1] && <SetHead n={sets[i]} className={i === 0 ? 'pb-1 [@media(max-height:700px)]:pb-0' : 'pt-5 pb-1'} />}
+                rowHead={(i) => heads[i] && <SetHead label={heads[i]} className={i === 0 ? 'pb-1 [@media(max-height:700px)]:pb-0' : 'pt-5 pb-1'} />}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
                 rowPad={deckList ? 'py-1.5' : regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
@@ -2409,7 +2413,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                         className="bw-num text-[16px] font-medium w-7 shrink-0"
                         style={{ ...MONO, color: isCurrent ? accentColor : struck ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.5)' }}
                       >
-                        {String(index + 1).padStart(2, '0')}
+                        {liveNumber(songs[index], index)}
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span
@@ -2509,7 +2513,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             {bandButton ?? countButton}
             <button
               type="button"
-              disabled={current >= songs.length - 1}
+              disabled={!canNext}
               onClick={() => {
                 haptic.tap();
                 stepSong(1);
@@ -2532,14 +2536,15 @@ const StageScreen: React.FC<StageModeProps> = ({
         <StageSongOnly
           title={lyricsSong.title}
           index={Math.max(0, current)}
-          count={songs.length}
+          count={inSetCount(songs)}
+          spare={songs[Math.max(0, current)]?.spare}
           song={lyricsContent}
           view={songView}
           size={lyricsSize.size}
           semitones={semitones}
           songKey={lyricsKey}
           canPrev={!!live && current > 0}
-          canNext={!!live && current < songs.length - 1}
+          canNext={!!live && canNext}
           onStep={(d) => stepSong(d < 0 ? -1 : 1)}
           undo={undoBar('mx-4')}
           accent={accentColor}

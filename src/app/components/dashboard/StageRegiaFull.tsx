@@ -7,7 +7,7 @@ import { TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpo
 import { setShift } from '@/lib/songPage/setKeys';
 import { accidentals } from '@/lib/ireal';
 import { useT } from '@/lib/i18n';
-import { stepOver } from '@/lib/stageLive';
+import { inSetCount, stepOver } from '@/lib/stageLive';
 import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { liveLayout, lyricColumns } from '@/lib/liveLayout';
@@ -226,6 +226,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const [sheet, setSheet] = useState<'says' | NonNullable<ReturnType<typeof rowFailure>> | null>(null);
 
   const total = songs.length;
+  /** The setlist's own songs: the Spares have no number (366). */
+  const inSet = inSetCount(songs);
   const loadedIndex = regia.loadedId ? songs.findIndex((s) => s.id === regia.loadedId) : -1;
   const active = regia.status === 'playing' || regia.status === 'paused' || regia.status === 'loading';
   // The song on air: the one loaded while it plays, else the band's. Paused and the band gone on: the band's, which
@@ -682,7 +684,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           options.onCountIn!();
         } : null}
       />
-      <BwSheet open={listOpen} onClose={() => setListOpen(false)} title={total === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: total })} tone="dark" zIndex={140}>
+      <BwSheet open={listOpen} onClose={() => setListOpen(false)} title={inSet === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: inSet })} tone="dark" zIndex={140}>
         <div className="flex flex-col gap-3 text-white">
           {readyLine}
           <SetlistRows songs={songs} index={onAir} next={next ?? -1} skipped={skipped} onSelect={cueTo} accent={accent} {...rows} />
