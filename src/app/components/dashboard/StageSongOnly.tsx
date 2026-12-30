@@ -52,7 +52,7 @@ export const StageSongOnly: React.FC<{
 }> = ({ title, index, count, song, view, size, semitones, songKey, canPrev, canNext, onStep, held = false, click, clickFrame, onShowAll, accent, follow, undo }) => {
   const lockOk = useLockOk();
   const t = useT();
-  const stepHint = useStepHint(held);
+  const stepHint = useStepHint(held, index);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     bodyRef.current?.scrollTo?.({ top: 0 });

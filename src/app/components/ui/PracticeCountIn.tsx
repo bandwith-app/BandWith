@@ -1,13 +1,13 @@
 import React from 'react';
 import { Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
-import { countInAt, countInPlan, countInSounds, type CountInState } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, type CountInState, tickHushed, type CountFile } from '@/lib/countIn';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { useHoldSound } from '@/lib/liveMode';
 import { setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
-import { sayTicks } from '@/lib/track/countRight';
+import { sayTicks, type Said } from '@/lib/track/countRight';
 import { startsLate } from '@/lib/trackStart';
 import { cn } from './utils';
 
@@ -30,32 +30,43 @@ const Chip: React.FC<{ on: boolean; onPress: () => void; children: React.ReactNo
  * changes place when the menus come and go, and the count goes on. `quiet`: heard some other way (on the right, with
  * the track's click), never on both sides.
  */
-export function useCountSound(state: CountInState | null, quiet = false) {
+export function useCountSound(state: CountInState | null, quiet = false, file: CountFile = 'none') {
+  const fileRef = React.useRef(file);
+  fileRef.current = file;
+  const madeWith = startsLate() && state?.quiet ? file : null;
   const prefs = usePracticeCountIn();
   const plan = React.useMemo(() => (state ? countInPlan(state) : null), [state]);
+  // Android's count is a file: stopped with its count, not when it is only made again (the recording began).
+  const countFile = React.useRef<Said | null>(null);
+  React.useEffect(
+    () => () => {
+      countFile.current?.stop();
+      countFile.current = null;
+    },
+    [plan, state, prefs.sound, quiet],
+  );
   // The count out loud (on by default in Practice), on this device's speaker or headphones.
   React.useEffect(() => {
-    if (!state?.on || !plan || !prefs.sound || quiet || state.quiet) return;
+    if (!state?.on || !plan || !prefs.sound || quiet) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
-    const onContext = () => startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
+    const onContext = () => startAudioScheduler((from, to) => sounds.filter((s) => !tickHushed(state, s.at - state.startAt, fileRef.current) && s.at >= from - 5 && s.at <= to));
     if (!startsLate()) return onContext();
     // Android: out of a player, as the recording after it is, so the two are heard together (as Live's count).
     let off: (() => void) | undefined;
     const now = wallNow();
-    const said = sayTicks(
+    countFile.current = sayTicks(
       sounds.flatMap((s, i) => {
         if (plan.events[i].go) return []; // on the one the song plays
         const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
-        return [{ inMs: s.at - now, hz: its.hz, level: its.gain, wave: 'triangle' as const }];
+        const level = tickHushed(state, s.at - state.startAt, fileRef.current) ? 0 : its.gain;
+        return [{ inMs: s.at - now, hz: its.hz, level, wave: 'triangle' as const }];
       }),
       !clickIsRight(),
       () => (off = onContext()),
+      countFile.current,
     );
-    return () => {
-      said.stop();
-      off?.();
-    };
-  }, [plan, state, prefs.sound, quiet]);
+    return () => off?.();
+  }, [plan, state, prefs.sound, quiet, madeWith]);
 }
 
 /** The count on screen now; felt too, as chosen on this device. */

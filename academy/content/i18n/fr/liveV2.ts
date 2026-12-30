@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Bon à savoir",
         items: [
           "Les mesures, la mesure 1 et les changements de tempo appartiennent à ce fichier. Mets un autre fichier sur le morceau et la ligne **Faire suivre les paroles** te demande de revérifier le tempo.",
-          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus. Si la batterie de l’enregistrement joue avant la mesure 1, active là **Batterie avant la mesure 1** : le décompte affiche les chiffres et notre clic se tait quand un téléphone joue le fichier.",
+          "Le décompte utilise le tempo de la mesure 1. Si la bande compte déjà seule, l’app le dit sous **Décompte** : **Utiliser ce décompte** n’ajoute aucun clic par-dessus. Si la batterie de l’enregistrement joue avant la mesure 1, active là **Batterie avant la mesure 1** : le décompte affiche les chiffres et notre clic se tait dès que l’enregistrement s’entend, si le téléphone qui le joue l’a prêt. Mets l’app à jour sur tous les téléphones.",
           "Un morceau sans changement de tempo se joue à un seul BPM.",
           "Les changements de tempo ne servent pas quand le groupe joue son propre ordre de sections (voir [[live-v2-arrangement]]).",
           "Avec Pro, l’app peut aussi jouer le clic à part, sur un côté, en rythme avec la bande. La bande telle quelle reste gratuite.",

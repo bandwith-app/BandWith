@@ -444,7 +444,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Conviene saber",
         items: [
           "Los compases, el compás 1 y los cambios de tempo pertenecen a ese archivo. Pon otro archivo en la canción y la fila **Haz que la letra siga** te pide revisar el tempo otra vez.",
-          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima. Si antes del compás 1 suena la batería de la propia grabación, activa ahí **Batería antes del compás 1**: la cuenta muestra los números y nuestro clic se calla cuando un teléfono reproduce el archivo.",
+          "La cuenta usa el tempo del compás 1. Si la pista ya cuenta sola, la app lo dice en **Cuenta**: **Usar esa cuenta** no añade clics encima. Si antes del compás 1 suena la batería de la propia grabación, activa ahí **Batería antes del compás 1**: la cuenta muestra los números y nuestro clic se calla en cuanto se oye la grabación, si el teléfono que la reproduce la tiene lista. Actualiza la app en todos los teléfonos.",
           "Una canción sin cambios de tempo suena a un solo BPM.",
           "Los cambios de tempo no se usan mientras la banda toca su propio orden de secciones (ver [[live-v2-arrangement]]).",
           "Con Pro, la app también puede tocar el clic aparte, en un lado, a tempo con la pista. La pista tal como es sigue siendo gratis.",

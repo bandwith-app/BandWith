@@ -51,8 +51,28 @@ export interface CountInState {
   style: CountInStyle;
   /** First count, in the sender's clock (ms since epoch). */
   startAt: number;
-  /** The recording's own drums play over this count: the numbers as ever, our click silent. */
+  /** The recording's own drums play over this count: the numbers as ever, our click silent once they are heard. */
   quiet?: true;
+  /** With `quiet`: when the recording starts, ms from startAt (absent: before the count). Earlier ticks click. */
+  quietFrom?: number;
+}
+
+/**
+ * What this phone knows of the recording: nothing, or not there ('none'); the phone that plays it has this very file,
+ * ready to sound ('ready'); it is sounding ('playing').
+ */
+export type CountFile = 'none' | 'ready' | 'playing';
+/** A recording told to start is heard, and said to be playing, within this. */
+export const COUNTIN_HEARD_GRACE_MS = 600;
+
+/**
+ * Whether our tick `at` ms after startAt is left unsaid. Only over a recording that is there: in doubt we click, as a
+ * count heard twice is a nuisance and a silent one stops the band.
+ */
+export function tickHushed(state: Pick<CountInState, 'quiet' | 'quietFrom'>, at: number, file: CountFile): boolean {
+  if (!state.quiet || file === 'none') return false;
+  const from = state.quietFrom ?? 0;
+  return at >= from - 1 && (file === 'playing' || at < from + COUNTIN_HEARD_GRACE_MS);
 }
 
 export interface CountEvent {
@@ -118,7 +138,7 @@ export function parseCountInState(payload: unknown): CountInState | null {
     style: p.style,
     startAt: p.startAt as number,
     ...(p.perTick === true ? { perTick: true } : {}),
-    ...(p.quiet === true ? { quiet: true as const } : {}),
+    ...(p.quiet === true ? { quiet: true as const, ...(num(p.quietFrom, 0, 600_000) ? { quietFrom: p.quietFrom as number } : {}) } : {}),
   };
 }
 
@@ -166,7 +186,7 @@ const round = (v: number, per: number) => Math.round(v * per) / per;
  *
  *   q seq · o on (1/0) · b bpm · t time · g groups · n bars (2) · p pickup
  *   u 1 = counting up · a startAt (to 0.1 ms) · k 1 = the BPM counts every tick
- *   m 1 = no click (the recording's drums are heard)
+ *   m 1 = no click (the recording's drums are heard) · h from when, ms after a
  *
  * Released apps (Android 1.0.14, TestFlight 202611222310) carry 'countin' in
  * the frame and do nothing with it, in either form.
@@ -182,10 +202,11 @@ export function countInBleWire(s: CountInState): Record<string, unknown> {
     ...(s.groups ? { g: s.groups } : {}),
     ...(s.bars === 2 ? { n: 2 } : {}),
     ...(s.pickup ? { p: s.pickup } : {}),
-    ...(s.style === 'up' ? { u: 1 } : {}),
+    // (A quiet count is one of today's, which only count up: its `m` says so, and the frame has no byte to spare.)
+    ...(s.style === 'up' && !s.quiet ? { u: 1 } : {}),
     a: round(s.startAt, 10),
     ...(s.perTick ? { k: 1 } : {}),
-    ...(s.quiet ? { m: 1 } : {}),
+    ...(s.quiet ? { m: 1, ...(s.quietFrom ? { h: Math.round(s.quietFrom) } : {}) } : {}),
   };
 }
 
@@ -208,10 +229,11 @@ export function parseCountInBle(payload: unknown): CountInState | null {
     groups: p.g ?? null,
     bars: p.n ?? 1,
     pickup: p.p ?? 0,
-    style: p.u === 1 ? 'up' : 'down',
+    style: p.u === 1 || p.m === 1 ? 'up' : 'down',
     startAt: p.a,
     perTick: p.k === 1,
     quiet: p.m === 1,
+    quietFrom: p.h,
   });
 }
 

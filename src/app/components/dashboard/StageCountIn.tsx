@@ -14,7 +14,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
 import { clickForSong } from '@/lib/stageClick';
 import { startPlayhead, stopPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
-import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState } from '@/lib/countIn';
+import { countInAt, countInPlan, countInSounds, GO_MS, startCountIn, stopCountIn, type CountInState, tickHushed, type CountFile } from '@/lib/countIn';
 import { countInAudible, setCountInPrefs, useCountInPrefs } from '@/lib/countInPrefs';
 import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { sayTicks, type Said } from '@/lib/track/countRight';
@@ -276,7 +276,11 @@ export function useCountInUi(opts: {
       const filed = regiaOn && !!song.id && !!song.firstDownbeatMs && !!regiaCueOf(plan.playhead, 0, [song as CueSong]);
       if (filed) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
       // Some phone plays the file, and its own drums are heard before bar 1: ours would only fight them.
-      if (filed && plan.countIn.on && drumsBeforeBar1(song.trackPlan, song.audio, song)) plan = { ...plan, countIn: { ...plan.countIn, quiet: true } };
+      if (filed && plan.countIn.on && drumsBeforeBar1(song.trackPlan, song.audio, song)) {
+        // The file is heard from its own start: a count longer than what comes before bar 1 clicks until then.
+        const quietFrom = Math.max(0, Math.round(countInPlan(plan.countIn).endAt - song.firstDownbeatMs!));
+        plan = { ...plan, countIn: { ...plan.countIn, quiet: true, quietFrom } };
+      }
       countIn.set(plan.countIn);
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
@@ -363,6 +367,8 @@ export const StageCountInOverlay: React.FC<React.ComponentProps<typeof CountInOv
 const CountInOverlay: React.FC<{
   state: CountInState;
   offset: number;
+  /** What this phone knows of the recording (a quiet count). */
+  file?: CountFile;
   title?: string;
   accent: string;
   /** Leader: Stop for everyone; others: hide here. */
@@ -374,13 +380,16 @@ const CountInOverlay: React.FC<{
   aside?: boolean;
   /** Live v2: the song's first chord, under the numbers. */
   firstChord?: string | null;
-}> = ({ state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
+}> = ({ file = 'none', state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
   const lockOk = useLockOk();
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
   const output = useAudioOutput();
-  const audible = countInAudible(prefs, output) && !state.quiet;
+  const audible = countInAudible(prefs, output);
+  // Read as each tick is laid: the file may not start, or its phone be silenced, in the middle of the count.
+  const fileRef = React.useRef(file);
+  fileRef.current = file;
   const [phase, setPhase] = React.useState<'before' | 'count' | 'go' | 'done'>(() => countInAt(plan, state, wallNow(), offset).stage);
   const [beat, setBeat] = React.useState<CountBeat | null>(null);
   const [hiddenSeq, setHiddenSeq] = React.useState<number | null>(null);
@@ -444,6 +453,8 @@ const CountInOverlay: React.FC<{
   if (Math.abs(offset - fileOffset.current) > 20) fileOffset.current = offset;
   const madeFor = startsLate() ? fileOffset.current : 0;
   const countFile = React.useRef<Said | null>(null);
+  // Android's count is a file made ahead: made again as what is known of the recording changes.
+  const madeWith = startsLate() && state.quiet ? file : null;
   // Stopped with its count (not when it is only made again).
   React.useEffect(
     () => () => {
@@ -457,7 +468,10 @@ const CountInOverlay: React.FC<{
     const sounds = countInSounds(plan, state, 0, { voice: null });
     const onContext = () =>
       startAudioScheduler((from, to) =>
-        sounds.map((s) => ({ ...s, at: s.at - offsetRef.current })).filter((s) => s.at >= from - 5 && s.at <= to),
+        sounds
+          .filter((s) => !tickHushed(state, s.at - state.startAt, fileRef.current))
+          .map((s) => ({ ...s, at: s.at - offsetRef.current }))
+          .filter((s) => s.at >= from - 5 && s.at <= to),
       );
     if (!startsLate()) return onContext();
     let off: (() => void) | undefined;
@@ -465,7 +479,9 @@ const CountInOverlay: React.FC<{
     countFile.current = sayTicks(
       sounds.map((s) => {
         const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
-        return { inMs: s.at - madeFor - now, hz: its.hz, level: its.gain, wave: 'triangle' };
+        // (Left unsaid as silence, so every tick keeps its place in the list.)
+        const level = tickHushed(state, s.at - state.startAt, fileRef.current) ? 0 : its.gain;
+        return { inMs: s.at - madeFor - now, hz: its.hz, level, wave: 'triangle' };
       }),
       // Both sides, unless the track is beside it on this phone.
       !clickIsRight(),
@@ -473,7 +489,7 @@ const CountInOverlay: React.FC<{
       countFile.current,
     );
     return () => off?.();
-  }, [plan, state, audible, toCome, madeFor]);
+  }, [plan, state, audible, toCome, madeFor, madeWith]);
 
   // On the one the band plays: nothing left to read.
   const counts = state.on && (phase === 'before' || phase === 'count') && typeof document !== 'undefined';

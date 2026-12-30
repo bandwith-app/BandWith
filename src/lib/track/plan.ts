@@ -136,6 +136,14 @@ export function drumsBeforeBar1(raw: unknown, audio: string | null | undefined, 
   return !!p && p.drums === true && !!audio && p.file === audio && p.ok.grid && p.bar1 > 0;
 }
 
+/**
+ * The file and the place in it, when its own drums play before bar 1; else null. The phone that plays it says this
+ * once it holds it ready, and the others go silent only on the same words.
+ */
+export function drumsToken(raw: unknown, audio: string | null | undefined, times: TimesHeld = {}): string | null {
+  return drumsBeforeBar1(raw, audio, times) ? `${audio}|${planAgainst(raw, times)!.bar1}` : null;
+}
+
 export const meterFor = (song: { timeSignature?: string | null; chart?: unknown }): Meter => songMeter({ timeSignature: song.timeSignature || null, chart: asSongChart(song.chart) });
 
 export const clockOf = (p: Pick<TrackPlan, 'bpm' | 'bar1' | 'segments'>, meter: Meter): TapClock => ({

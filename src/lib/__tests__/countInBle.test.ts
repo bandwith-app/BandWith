@@ -37,6 +37,8 @@ const NOW = 1_795_000_000_123.4567;
 const heavy: CountInState = {
   ...startCountIn({ from: LEADER, songId: SONG, bpm: 132.25, meter: meterOf('11/8', [3, 3, 3, 2], true), bars: 2, pickup: 3, now: NOW }),
   seq: 4_000_000_003,
+  quiet: true,
+  quietFrom: 599_999,
 };
 const plain: CountInState = startCountIn({ from: LEADER, songId: SONG, bpm: 120, meter: meterOf('4/4'), now: NOW });
 

@@ -2,7 +2,7 @@
 // playing a tap is enough, as ever. A screen reader, the keyboard and a pedal need no holding.
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/services/countsIn', () => ({ getCountsIn: vi.fn(async () => 'app'), setCountsIn: vi.fn(async () => ({ error: null })) }));
@@ -67,7 +67,7 @@ describe.each([['with Live v2’s bar', true], ['with the older footer', false]]
     press(next(), 100);
     expect(l.go).not.toHaveBeenCalled();
     expect(screen.getByText('Hold to change song')).toBeTruthy();
-    wait(2500);
+    wait(4500);
     expect(screen.queryByText('Hold to change song')).toBeNull();
     press(next(), 520);
     expect(l.go).toHaveBeenCalledTimes(1);
@@ -113,4 +113,40 @@ it('a screen reader (a click with no press), the keyboard and a pedal need no ho
   expect(l.go).toHaveBeenCalledTimes(2);
   fireEvent.keyDown(window, { key: 'ArrowRight' });
   expect(l.go).toHaveBeenCalledTimes(3);
+});
+
+/** A screen reader or a switch pressing as a pointer: no size (iOS), or a "mouse" with no pressure (Android). */
+it.each([
+  ['with no size', { width: 0, height: 0 }],
+  ['as a mouse with no pressure', { width: 1, height: 1, pressure: 0, pointerType: 'mouse' }],
+])('a screen reader that presses %s changes song', (_how, shape) => {
+  const l = playing();
+  stage(l);
+  const button = next();
+  for (const kind of ['pointerDown', 'pointerUp'] as const) {
+    const e = createEvent[kind](button, { pointerId: 1 });
+    for (const [k, v] of Object.entries(shape)) Object.defineProperty(e, k, { value: v });
+    Object.defineProperty(e, 'detail', { value: 0 });
+    fireEvent(button, e);
+  }
+  fireEvent.click(button, { detail: 1 });
+  expect(l.go).toHaveBeenCalledTimes(1);
+});
+
+it.each([['Live v2’s bar', true], ['the older footer', false]])('a press that can’t be told from a tap: the words are a button that changes song with one tap (%s)', (_bar, v2) => {
+  const l = playing({ v2 });
+  stage(l);
+  press(prev(), 80);
+  const words = screen.getByRole('button', { name: 'Hold to change song · Previous song' });
+  fireEvent.click(words, { detail: 1 });
+  expect(l.go).toHaveBeenCalledTimes(1);
+  expect(l.go).toHaveBeenCalledWith(-1);
+  expect(screen.queryByText('Hold to change song')).toBeNull();
+});
+
+it('a member’s own beat light holds nothing: the band plays nothing', () => {
+  const l = playing({ isLeader: false, canReorder: false });
+  stage(l);
+  press(next(), 40);
+  expect(screen.queryByText('Hold to change song')).toBeNull();
 });

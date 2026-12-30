@@ -6,7 +6,7 @@ import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/ap
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
 import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
-import { countInPlan, type CountInState } from '@/lib/countIn';
+import { countInPlan, type CountInState, tickHushed, COUNTIN_HEARD_GRACE_MS, type CountFile } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
 import type { SongChart } from '@/lib/ireal';
@@ -125,6 +125,8 @@ export interface SongPlay {
   /** The song says no tempo (nor its chart): 120 is counted, and said to be ours, not the song's (walk D4). */
   noTempo: boolean;
   /** The count-in can be chosen: the app has it, and something here is counted. */
+  /** What this phone knows of the recording (a quiet count). */
+  countFile: CountFile;
   canCount: boolean;
   bars: 0 | 1 | 2;
   setBars: (n: 0 | 1 | 2) => void;
@@ -365,7 +367,11 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     });
     seq.current = plan.countIn.seq;
     // From the top, over a file whose own drums play before bar 1: the numbers, no click of ours.
-    const count: CountInState = fileMode && drumsBeforeBar1(song.track_plan, file, song) ? { ...plan.countIn, quiet: true } : plan.countIn;
+    // (Heard from its own start: a count longer than what comes before bar 1 clicks until then.)
+    const count: CountInState =
+      fileMode && drumsBeforeBar1(song.track_plan, file, song)
+        ? { ...plan.countIn, quiet: true, quietFrom: Math.max(0, Math.round(countInPlan(plan.countIn).endAt - (downbeat ?? 0))) }
+        : plan.countIn;
     return { count, playhead: plan.playhead, startAt: plan.bar1At };
   };
   const light = (startAt: number, bar: number) => {
@@ -387,13 +393,39 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     countStop.current?.();
     countStop.current = null;
   };
+  /** What a quiet count may rely on: this song's own recording, loaded here as asked (RegiaState.holds, on one phone). */
+  const countFile = (): CountFile => {
+    const p = playerState();
+    if (!mine || p.previous || p.otherwise || p.status === 'error' || p.status === 'loading') return 'none';
+    return p.status === 'playing' ? 'playing' : p.duration > 0 ? 'ready' : 'none';
+  };
   /** The count on the click's side. `bar1At`: when it is over. */
   const countOnRight = (count: CountInState, bar1At: number) => {
     const level = clickLevel(file);
-    if (level == null || count.quiet) return;
+    if (level == null) return;
     const { events, endAt } = countInPlan(count);
     endCount();
-    countStop.current = countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
+    const beats = () => events.filter((e) => !e.go).map((e) => ({ at: e.at, inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat }));
+    const now = beats();
+    const left = now.filter((b) => !tickHushed(count, b.at, countFile()));
+    const stop = countRight(left, level);
+    if (left.length === now.length) {
+      countStop.current = stop;
+      return;
+    }
+    // Left to the recording's drums: if it hasn't begun by then, ours after all.
+    let rest: (() => void) | undefined;
+    const late = window.setTimeout(
+      () => {
+        if (playerState().status !== 'playing') rest = countRight(beats().filter((b) => !left.some((x) => x.at === b.at)), level);
+      },
+      Math.max(0, bar1At - endAt + (count.quietFrom ?? 0) + COUNTIN_HEARD_GRACE_MS - nowMs()),
+    );
+    countStop.current = () => {
+      window.clearTimeout(late);
+      stop();
+      rest?.();
+    };
   };
   // Try-out builds: the file against our clock, from the moment it was counted for.
   const countedAt = React.useRef<number | null>(null);
@@ -759,6 +791,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     count: run?.count ?? null,
     countBpm: saidBpm(run?.count.bpm ?? countAt(0).bpm, songBpm),
     noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
+    countFile: countFile(),
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     split: split && source === 'track',

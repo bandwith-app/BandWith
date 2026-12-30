@@ -6,6 +6,10 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
+vi.mock('@/lib/liveAudio', async (orig) => {
+  const real = await orig<typeof import('@/lib/liveAudio')>();
+  return { ...real, startAudioScheduler: vi.fn(real.startAudioScheduler) };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => {
   const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'me', instrument: 'Guitar' }] }, isAdmin: true });
@@ -180,6 +184,7 @@ import { StageCountInOverlay } from '@/app/components/dashboard/StageCountIn';
 import { startCountIn } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
 import { stopMusicForGood } from '@/lib/musicPlace';
+import { startAudioScheduler } from '@/lib/liveAudio';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -271,6 +276,40 @@ describe('one count at a time', () => {
     expect(state()).not.toBe('counting');
     wait(COUNTED);
     expect(state()).not.toBe('playing');
+  });
+});
+
+describe('a recording with its own drums before bar 1', () => {
+  const url = 'https://example.com/harbor.mp3';
+  // A one-second fill before a two-second count.
+  const plan = { v: 1, file: url, key: '', bpm: 120, segments: [{ at: 1000, bpm: 120 }], bar1: 1000, from: 'audio', ok: { grid: true, sections: true, lyrics: false }, sections: [{ name: 'Verse', bars: 8, lines: [] }], track: 1, click: 0.7, drums: true };
+  const drummed = { ...withFile, track_plan: plan, first_downbeat_ms: 1000 } as unknown as Song;
+  /** The ticks the count lays, ms from its start. */
+  const ticks = () => {
+    const due = vi.mocked(startAudioScheduler).mock.calls[vi.mocked(startAudioScheduler).mock.calls.length - 1][0];
+    const laid = due(0, 1e15).filter((x) => x.key.startsWith('countin:'));
+    return laid.map((x) => Math.round(x.at - laid[0].at));
+  };
+  beforeEach(() => void vi.mocked(startAudioScheduler).mockClear());
+  it('loaded here: we click up to where the file is heard, not over it', async () => {
+    show({ song: drummed });
+    press();
+    await flush();
+    expect(state()).toBe('counting');
+    // On the one, not told to play yet: it would still click.
+    expect(ticks()).toEqual([0, 500, 2000]);
+    // It plays (from a second before bar 1): that one too is left to it.
+    wait(2900);
+    await flush();
+    expect(audio.get().status).toBe('playing');
+    expect(ticks()).toEqual([0, 500]);
+  });
+  it('not loaded when the count begins without it: we click all of it', async () => {
+    audio.next = { duration: 0 };
+    show({ song: drummed });
+    press();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(2600)));
+    expect(ticks()).toEqual([0, 500, 1000, 1500, 2000]);
   });
 });
 
