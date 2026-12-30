@@ -305,10 +305,10 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);
     cleanup();
     stage(live({ connected: false, bluetooth: 'connected' }).controls);
-    expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline · band via Bluetooth');
+    expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline · Bluetooth');
     cleanup();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, bluetooth: 'connected' }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
-    expect(document.querySelector('[data-v2-offline]')?.textContent).toMatch(/^Offline · content from /);
+    expect(document.querySelector('[data-v2-offline]')?.textContent).toMatch(/^Offline · /);
     cleanup();
     // Wide: in the title row.
     size(1194, 834);
@@ -323,8 +323,8 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
   // Walk 5, Z5: Bluetooth was on, nobody had joined it, and Live said the band was there.
   it.each([
     [0, 'Offline'],
-    [1, 'Offline · band via Bluetooth'],
-    [undefined, 'Offline · band via Bluetooth'],
+    [1, 'Offline · Bluetooth'],
+    [undefined, 'Offline · Bluetooth'],
   ])('leading by Bluetooth with no signal, %s phones on it: %s', (bluetoothFollowers, says) => {
     stage(live({ isLeader: true, connected: false, bluetooth: 'leading', bluetoothFollowers }).controls);
     expect(document.querySelector('[data-v2-offline]')!.textContent).toBe(says);
@@ -363,11 +363,11 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const { rerender } = render(view({}));
     // (The pack's time stays the word for who still follows.)
     act(() => reportNetworkStatus(false));
-    expect(status()).toBe('Offline · not following');
+    expect(status()).toBe('Offline · alone');
     rerender(view({ bluetooth: 'outdated' }));
-    expect(status()).toBe('Offline · not following');
+    expect(status()).toBe('Offline · alone');
     rerender(view({ bluetooth: 'bt-off' }));
-    expect(status()).toBe('Offline · not following');
+    expect(status()).toBe('Offline · alone');
     expect(screen.queryByTestId('stage-ble-notice')).toBeNull();
     // Why, and what to do, is one tap away, whole.
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
@@ -421,11 +421,11 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     size(1194, 834);
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, bluetooth: 'connected' }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
     const status = document.querySelector('[data-v2-title-row] [data-v2-status]')!;
-    const words = within(status as HTMLElement).getByText(/^Offline · content from /);
+    const words = within(status as HTMLElement).getByText(/^Offline · /);
     // Its words never decide the width (the e2e test measures it); they are never cut.
     expect(words.parentElement).toHaveClass('w-0', 'min-w-full');
     expect(words).not.toHaveClass('truncate');
-    expect(status.querySelector('[data-room]')?.getAttribute('data-room')).toBe('Offline · band via Bluetooth');
+    expect(status.querySelector('[data-room]')?.getAttribute('data-room')).toBe('Offline · Bluetooth');
   });
 
   it('no signal when Live opens: the app\'s bar says where the songs come from, Live only that it is offline', () => {
@@ -846,13 +846,14 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(railKey.querySelector('[data-acc] .bw-acc-char')?.textContent).toBe('♭');
   });
 
+  // (But for the next title on the phone's strip: one line there, the same height for every song.)
   it.each([[1194, 834], [834, 1194], [390, 844]])('a long name is never cut, now or next (%i × %i)', (w, h) => {
     size(w, h);
     const long = 'The Long Way Home Through Greenpoint on a Sunday Night';
     const two = [cued[0], { ...cued[1], title: long }];
     const { rerender } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={two} bandId="band-1" live={live().controls} onClose={onClose} />);
     const cut = () =>
-      [...document.querySelectorAll('[data-v2-rail] *, [data-v2-top-deck] *, [data-v2-title-row] *, [data-v2-strip-next] *')]
+      [...document.querySelectorAll('[data-v2-rail] *, [data-v2-top-deck] *, [data-v2-title-row] *')]
         .filter((e) => e.textContent?.includes(long) && /truncate|line-clamp/.test(e.getAttribute('class') ?? ''))
         .map((e) => e.className);
     expect(document.querySelector('[data-bw-stage]')).toHaveTextContent(long);

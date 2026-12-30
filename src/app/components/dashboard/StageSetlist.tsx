@@ -87,6 +87,12 @@ export function useStartCue(song: LineSong | null | undefined, me: CrewMember | 
 }
 
 /** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
+/** "Last of set 2", or by the set's own name. */
+export const lastOf = (t: ReturnType<typeof useT>, n: number, song: unknown): string => {
+  const name = (song as { setName?: string } | undefined)?.setName;
+  return name ? t('Last of {name}', { name }) : t('Last of set {n}', { n });
+};
+
 export const StageUpNext: React.FC<{
   follow: FollowTempo;
   songs: LineSong[];
@@ -117,7 +123,7 @@ export const StageUpNext: React.FC<{
       style={cue?.mine ? { backgroundColor: accent } : undefined}
     >
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
-        {line?.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}
+        {line?.ends ? `${lastOf(t, line.ends, songs[index])} · ` : ''}
         {t('Up next')}
         {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
         {inKey && <span className="normal-case"> · {inKey[0]}<KeyTag own={next.ownKey ?? next.key!} inSet={next.key} />{inKey[1]}</span>}

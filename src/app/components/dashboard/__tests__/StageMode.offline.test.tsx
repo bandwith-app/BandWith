@@ -27,19 +27,19 @@ const songs: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Paper Boats', lyri
 
 /** Live mode with no signal (plan §3.4): the songs say where they come from. */
 describe('Stage mode offline', () => {
-  it('shows "Offline · content from …" when the songs come from the live pack', () => {
+  it('shows "Offline · …" when the songs come from the live pack', () => {
     const savedAt = new Date();
     savedAt.setHours(18, 2, 0, 0);
     render(
       <StageMode title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" steps={[]} songs={songs} offlineFrom={savedAt.toISOString()} onClose={vi.fn()} />,
     );
-    expect(screen.getByRole('status')).toHaveTextContent('Offline · content from 6:02 PM');
+    expect(screen.getByRole('status')).toHaveTextContent('Offline · 6:02 PM');
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
   });
 
   it('no tag with signal', () => {
     render(<StageMode title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" steps={[]} songs={songs} onClose={vi.fn()} />);
-    expect(screen.queryByText(/Offline · content from/)).toBeNull();
+    expect(screen.queryByText(/Offline ·/)).toBeNull();
   });
 });
 

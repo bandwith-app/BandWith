@@ -87,14 +87,14 @@ describe('Live v2 with no leader connected', () => {
     expect(screen.queryByText(/Auto in/)).toBeNull();
   });
 
-  // Second walk, 2-E E1: "Offline · not following" on top, and under it the switch on: "Following, Leo leads".
+  // Second walk, 2-E E1: "Offline · alone" on top, and under it the switch on: "Following, Leo leads".
   it.each([
     ['the browser says so before the channel does', { leaderHere: true, connected: true }, true],
     ['the channel is closed', { leaderHere: false, connected: false }, false],
   ])('no signal here (%s): one truth, and it follows again by itself', (_, over, offline) => {
     render(<Stage c={live(null, 0, true, { ...over, leaderName: 'Leo' })} />);
     if (offline) act(() => reportNetworkStatus(false));
-    expect(screen.getAllByText('Offline · not following').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Offline · alone').length).toBeGreaterThan(0);
     const said = document.querySelector('[data-state="cut"]');
     expect(said).toHaveTextContent('No signal');
     // Whole, on two lines if need be (in German it was cut on a tablet).

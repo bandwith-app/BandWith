@@ -93,6 +93,7 @@ import type { CountFile } from '@/lib/countIn';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
+import { dateName } from '@/lib/i18n';
 import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
 import type { WithScore } from '@/lib/score/stage';
@@ -126,6 +127,12 @@ export interface StageStep {
 
 export type StageStepKind = 'loadIn' | 'soundcheck' | 'show' | 'end';
 const GIG_STEP_ORDER: StageStepKind[] = ['loadIn', 'soundcheck', 'show', 'end'];
+
+/** The saved copy's time in the top line's few letters: today its hour, before that its day. */
+const shortSaved = (savedAt: string, t: ReturnType<typeof useT>) => {
+  const d = new Date(savedAt);
+  return d.toDateString() === new Date().toDateString() ? packSavedLabel(savedAt, t) : dateName(d, { day: 'numeric', month: 'short' });
+};
 
 /**
  * The run of show: load in, soundcheck, show, end, each by its own name (a
@@ -271,7 +278,7 @@ interface StageModeProps {
   songsError?: boolean;
   /**
    * No signal: the songs come from the live pack downloaded at this time
-   * (ISO). Shows "Offline · content from …" (plan §3.4).
+   * (ISO). Shows "Offline · …" (plan §3.4).
    */
   offlineFrom?: string;
   /** Signed-in person: "N changes waiting for signal" (plan §3.5). */
@@ -967,13 +974,13 @@ const StageScreen: React.FC<StageModeProps> = ({
   const v2Offline = !live?.v2 || unsure
     ? null
     : cutOff && live.followMode !== 'own'
-      ? t('Offline · not following')
+      ? t('Offline · alone')
       : offlineFrom && !barUp
-        ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
+        ? t('Offline · {time}', { time: shortSaved(offlineFrom, t) })
         : !bandCut
           ? null
           : (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0) || bleLinked(live.bluetooth)
-            ? t('Offline · band via Bluetooth')
+            ? t('Offline · Bluetooth')
             : t('Offline');
   const countHint = (i: number) => {
     if (byBand) return undefined;
@@ -1837,7 +1844,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                 className="self-start inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs text-white/80 whitespace-nowrap overflow-hidden text-ellipsis"
               >
                 <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/60" />
-                <span className="truncate">{t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })}</span>
+                <span className="truncate">{t('Offline · {time}', { time: shortSaved(offlineFrom, t) })}</span>
               </span>
             )}
             {!appOffline && <WaitingChangesTag userId={currentUserId} stage />}

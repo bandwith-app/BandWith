@@ -25,7 +25,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**; bei einer Probe **Probe verlassen**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
-          "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
+          "Ohne Internet steht dort **Offline**, **Offline · Bluetooth** oder „Offline · …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
         ],
       },
       {

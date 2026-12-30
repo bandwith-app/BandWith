@@ -5122,7 +5122,7 @@ const dict: Dictionary = {
   "No chord chart in this file": "Nessuna griglia di accordi in questo file",
   "Offline: the setlist couldn’t be loaded.": "Offline: non è stato possibile caricare la scaletta.",
   // Live pack (offline live mode, plan §3)
-  "Offline · content from {time}": "Offline · contenuti di {time}",
+  "Offline · {time}": "Offline · {time}",
   "yesterday {time}": "ieri {time}",
   "Offline ready · updated {time}": "Pronto offline · aggiornato {time}",
   "Not on this device yet": "Non ancora su questo dispositivo",
@@ -6408,8 +6408,8 @@ const dict: Dictionary = {
   "1 song played": "1 brano suonato",
   "{n} songs played": "{n} brani suonati",
   "First chord": "Primo accordo",
-  "Offline · band via Bluetooth": "Offline · band via Bluetooth",
-  "Offline · not following": "Offline · non segui",
+  "Offline · Bluetooth": "Offline · Bluetooth",
+  "Offline · alone": "Offline · da solo",
   "Track + band": "Traccia + band",
   "Controls": "Comandi",
   // Live v2: arrangements (plan S3).
@@ -10392,6 +10392,7 @@ const dict: Dictionary = {
   "{title} stopped. Press Play to start it again.": "{title} si è fermato. Premi Play per farlo ripartire.",
   "Nobody is leading": "Nessuno guida",
   "Last of set {n}": "Ultimo del set {n}",
+  "Last of {name}": "Ultimo di {name}",
   "Live plays the setlist as it is saved. Without them, your changes stay here.": "Live suona la scaletta salvata. Se apri senza, le modifiche restano qui.",
   "Save and open": "Salva e apri",
   "Open without them": "Apri senza",

@@ -25,7 +25,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
           "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**; in prova, **Esci dalla prova**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
-          "Senza internet, un’etichetta dice **Offline**, **Offline · band via Bluetooth**, oppure “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
+          "Senza internet, un’etichetta dice **Offline**, **Offline · Bluetooth**, oppure “Offline · …” con l’ora in cui i brani sono stati salvati sul dispositivo.",
         ],
       },
       {
