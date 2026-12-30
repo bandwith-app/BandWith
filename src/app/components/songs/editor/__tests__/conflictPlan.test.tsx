@@ -259,6 +259,8 @@ it('a backing track picked after the plan was made on the recording: no plan nam
   fireEvent.click(screen.getByRole('button', { name: /^Add a backing track/ }));
   await giveFile('minus.m4a');
   await screen.findByText('minus.m4a');
+  // Played over from the next moment on: on a busy machine Save could come before it.
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'Play over it' }).getAttribute('aria-checked')).toBe('true'));
   await pressSave();
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   // The plan stays the recording's, now where the recording is.

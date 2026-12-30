@@ -159,5 +159,6 @@ describe('the count on the right, on Android', () => {
       expect(next.ticks[1] - next.ticks[0]).toBeCloseTo(BEAT, -1);
     }
     stop();
-  });
+    // Three plays, timer by timer: over 5 s on a busy machine.
+  }, 30_000);
 });
