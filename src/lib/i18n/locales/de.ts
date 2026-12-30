@@ -3581,6 +3581,8 @@ const dict: Dictionary = {
   "Couldn't undo it. Check your connection and try again.": "Konnte nicht rückgängig gemacht werden. Prüfe deine Verbindung und versuche es erneut.",
   "Date updated": "Datum aktualisiert",
   "Fee & payment: the fee is {fee}, due on the event date.": "Gage und Zahlung: Die Gage beträgt {fee}, fällig am Tag der Veranstaltung.",
+  "Fee & payment: the fee is {fee}, paid in full.": "Gage und Zahlung: Die Gage beträgt {fee} und ist vollständig bezahlt.",
+  "The client has paid it all. The text still says money is due. Change it before you send.": "Der Kunde hat alles bezahlt. Im Text steht noch, dass Geld offen ist. Ändern Sie ihn vor dem Senden.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung; der Restbetrag von {balance} ist bis zum {date} fällig.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.": "Gage und Zahlung: Die Gage beträgt {fee}. Eine Anzahlung von {percent} % ({deposit}) bestätigt die Buchung; der Restbetrag von {balance} ist am Tag der Veranstaltung fällig.",

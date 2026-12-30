@@ -64,7 +64,7 @@ import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, whatClientGet
 import { useGigNow } from '@/app/components/contracts/useGigNow';
 import { placeIn } from '@/lib/contractPlace';
 import { dropOver, keepOver, readOver } from '@/lib/contractOver';
-import { apartIn, factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
+import { apartIn, factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, stillAsksPaid, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
 import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
 import { quoteTermsByGig } from '@/lib/services/contractStart';
 import { apartText } from '@/lib/services/quoteVersion';
@@ -1672,6 +1672,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const terms = text.trim() ? gigNow.terms : null;
     const moved = !!terms && (known?.fee ? !sameMoney({ fee: known.fee, deposit: known.deposit ?? '' }, terms) : neverSent(c));
     const money = !terms || !moved ? [] : !saysAmount(text, terms.fee) ? [moneyWords('fee', terms.fee, t)] : !saysDeposit(text, terms.deposit) ? [moneyWords('deposit', terms.deposit, t)] : [];
+    if (stillAsksPaid(text, gigNow.terms)) money.push(t('The client has paid it all. The text still says money is due. Change it before you send.'));
     const older = olderDateIn(text, known);
     if (older && !all.some((x) => x.what === 'date')) money.push(otherDateWords(older));
     const other = otherFeeIn(text, known, c.event_id ?? null, gigNow.terms);

@@ -128,6 +128,9 @@ export const saysDeposit = (text: string, deposit: string): boolean => !depositA
 /** What of the quote isn't as accepted: a sum only when this text says it (one already put right is no news), a condition always. */
 export const apartIn = (text: string, terms: Pick<QuoteTerms, 'apart'> | null | undefined): NonNullable<QuoteTerms['apart']>['lines'] =>
   (terms?.apart?.lines ?? []).filter((d) => !['price', 'deposit'].includes(d.fact) || d.named || (d.quote ? saysAmount(text, d.quote) : !!d.client && !saysAmount(text, d.client)));
+/** All of it came in and the text still has the app's sentence that asks for it (written before the payment). */
+export const stillAsksPaid = (text: string, terms: Pick<QuoteTerms, 'settled'> | null | undefined): boolean =>
+  !!terms?.settled?.some((line) => text.includes(line));
 /** The same money, whatever the language it was written in. */
 export const sameMoney = (a: Pick<QuoteTerms, 'fee' | 'deposit'>, b: Pick<QuoteTerms, 'fee' | 'deposit'>): boolean =>
   digits(a.fee) === digits(b.fee) && digits(a.deposit) === digits(b.deposit);

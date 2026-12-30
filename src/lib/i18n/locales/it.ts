@@ -3580,6 +3580,8 @@ const dict: Dictionary = {
   "Couldn't undo it. Check your connection and try again.": "Non è stato possibile annullare. Controlla la connessione e riprova.",
   "Date updated": "Data aggiornata",
   "Fee & payment: the fee is {fee}, due on the event date.": "Compenso e pagamento: il compenso è di {fee}, da pagare il giorno dell’evento.",
+  "Fee & payment: the fee is {fee}, paid in full.": "Compenso e pagamento: il compenso è di {fee}, pagato per intero.",
+  "The client has paid it all. The text still says money is due. Change it before you send.": "Il cliente ha pagato tutto. Il testo dice ancora che c’è un importo da pagare. Cambialo prima di inviare.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.": "Compenso e pagamento: il compenso è di {fee}. Un acconto del {percent}% ({deposit}) conferma la prenotazione; il saldo di {balance} va pagato entro il {date}.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.": "Compenso e pagamento: il compenso è di {fee}. Un acconto del {percent}% ({deposit}) conferma la prenotazione.",
   "Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.": "Compenso e pagamento: il compenso è di {fee}. Un acconto del {percent}% ({deposit}) conferma la prenotazione; il saldo di {balance} va pagato il giorno dell’evento.",
