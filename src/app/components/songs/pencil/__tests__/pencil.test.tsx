@@ -38,7 +38,7 @@ import type { Song } from '@/lib/services/songs';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { handleBackFromStack } from '@/lib/backStack';
-import { __resetMyMarks, bandMarksOf, marksOf, writeMarks } from '@/lib/songPage/myMarks';
+import { __resetMyMarks, bandMarksOf, marksOf, sendMarks, writeMarks } from '@/lib/songPage/myMarks';
 import { MARKS_MAX, type PencilMark } from '@/lib/songPage/pencil';
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'G', bpm: 88, status: 'ready', priority: 'normal', lyrics: 'Harbor lights are low\nEvery boat is home' } as unknown as Song;
@@ -336,6 +336,81 @@ describe('nothing is lost, and what went wrong is said', () => {
     expect(kinds()).toEqual(['circle']);
     fireEvent.click(within(bar()).getByRole('button', { name: 'Rub out' }));
     expect(kinds()).toEqual([]);
+  });
+});
+
+describe('the band’s pencil, and who I am by the time it is written', () => {
+  const as = (isAdmin: boolean) => <><SongPage {...({ song, isAdmin, pane: false, onClose: vi.fn(), onPlay: vi.fn(), onOpenChart: vi.fn(), onEdit: vi.fn(), onSuggestChange: vi.fn(), onSetStatus: vi.fn(), onDelete: vi.fn(), onOpenExternal: vi.fn() } as SongPageProps)} /><PersonalLayerSheets /></>;
+  const field = () => within(bar()).getByRole('textbox', { name: 'What to write' });
+  const type = (value: string) => fireEvent.change(field(), { target: { value } });
+  const word: PencilMark = { id: '11111111-0000-4000-8000-000000000001', a: 'harbor lights are low|0|1', k: 'text', t: 'soft' };
+
+  it('a word begun for the band by an admin demoted before Write goes to the band’s list; refused, it is said and can be made mine', async () => {
+    const view = render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('softly');
+    db.write = { code: '42501', message: 'row-level security' };
+    view.rerender(as(false));
+    tool('Write');
+    expect(marksOf('song-1')).toEqual([]);
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    await act(() => sendMarks());
+    await waitFor(() => expect(help()).toBe('1 mark wasn’t sent to the band: only an admin writes for it.'));
+    // Not in the band's color, as nothing of the band's has it.
+    expect(page().querySelector('[data-unsent-ink]')).toHaveTextContent('softly');
+    expect(page().querySelector('[data-band-ink]')).not.toHaveTextContent('softly');
+    tool('Copy to mine');
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('a correction to a band word by an admin demoted meanwhile is not dropped; Remove gives back the band’s', async () => {
+    writeMarks('song-1', [word], true);
+    const view = render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('loud');
+    db.write = { code: '42501', message: 'row-level security' };
+    view.rerender(as(false));
+    tool('Write');
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['loud']);
+    await act(() => sendMarks());
+    await waitFor(() => expect(bandMarksOf('song-1')[0]?.unsent).toBe(true));
+    tool('Remove');
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('the word being corrected is rubbed out by the other admin: said, the words stay, and Write puts them back', () => {
+    writeMarks('song-1', [word], true);
+    render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('loud');
+    act(() => void writeMarks('song-1', [], true));
+    tool('Write');
+    expect(within(bar()).getByRole('alert')).toHaveTextContent('Somebody rubbed that word out. Write puts yours back.');
+    expect(field()).toHaveValue('loud');
+    tool('Write');
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['loud']);
+  });
+
+  it('a band word pulled somewhere else stays in the band’s color while it moves', () => {
+    writeMarks('song-1', [word], true);
+    render(as(true));
+    take();
+    tool('Text');
+    // On the word written under the line's word.
+    const from = { clientX: 16, clientY: 31 };
+    const to = { clientX: 122, clientY: 91 };
+    fireEvent.pointerDown(hand(), { ...finger, ...from });
+    fireEvent.pointerMove(hand(), { ...finger, ...to });
+    expect(page().querySelector('[data-band-ink]')).toHaveTextContent('soft');
+    fireEvent.pointerUp(hand(), { ...finger, ...to });
+    expect(bandMarksOf('song-1')[0].a).toContain('every boat');
   });
 });
 

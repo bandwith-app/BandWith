@@ -162,22 +162,34 @@ const KEY_PREFIX = 'bw:live_outbox:';
 export const LIVE_OUTBOX_EVENT = 'bw:live-outbox';
 const keyOf = (userId: string) => `${KEY_PREFIX}${userId}`;
 
-export function readLiveOutbox(userId: string | null | undefined): LiveOp[] {
-  if (!userId) return [];
+/**
+ * The band's pencil waits apart: a page still open on the version before would send it as the person's own
+ * (it doesn't know `band`), and stops at a kind it doesn't know. It never reads this key.
+ */
+const bandKeyOf = (userId: string) => `${KEY_PREFIX}band:${userId}`;
+const forBand = (op: { kind: string }) => op.kind === 'marks' && !!(op as { band?: true }).band;
+
+const listAt = <T,>(key: string): T[] => {
   try {
-    const v = JSON.parse(localStorage.getItem(keyOf(userId)) || '[]');
-    return Array.isArray(v) ? (v as LiveOp[]) : [];
+    const v = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(v) ? (v as T[]) : [];
   } catch {
     return [];
   }
+};
+
+export function readLiveOutbox(userId: string | null | undefined): LiveOp[] {
+  return userId ? [...listAt<LiveOp>(keyOf(userId)), ...listAt<LiveOp>(bandKeyOf(userId))] : [];
 }
 
 /** False when the device refused to store it (full or blocked). */
 export function writeLiveOutbox(userId: string, ops: LiveOp[]): boolean {
   let ok = true;
   try {
-    if (ops.length) localStorage.setItem(keyOf(userId), JSON.stringify(ops));
-    else localStorage.removeItem(keyOf(userId));
+    for (const [key, list] of [[bandKeyOf(userId), ops.filter(forBand)], [keyOf(userId), ops.filter((o) => !forBand(o))]] as const) {
+      if (!list.length) localStorage.removeItem(key);
+      else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
+    }
   } catch {
     /* storage full or blocked: the change stays in memory for this visit */
     ok = false;
@@ -202,8 +214,10 @@ export const LIVE_REFUSED_EVENT = 'bw:live-refused';
 export const refusedKey = (userId: string) => `${REFUSED_PREFIX}${userId}`;
 /** Kept apart: a web page still open on the version before can't show these, and stopped at the first. */
 const refusedActionsKey = (userId: string) => `${REFUSED_PREFIX}actions:${userId}`;
+/** The band's pencil, apart too: that page's "Try again" would send it as the person's own. */
+const refusedBandKey = (userId: string) => `${REFUSED_PREFIX}band:${userId}`;
 /** A `storage` event about this account's list (null: everything was cleared). */
-export const isRefusedKey = (key: string | null, userId: string) => key === null || key === refusedKey(userId) || key === refusedActionsKey(userId);
+export const isRefusedKey = (key: string | null, userId: string) => key === null || key === refusedKey(userId) || key === refusedActionsKey(userId) || key === refusedBandKey(userId);
 
 /**
  * A gig setlist edited offline (the gig wizard) that met someone else's newer
@@ -293,15 +307,7 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
 
 export function readRefusedLiveOps(userId: string | null | undefined): RefusedLiveOp[] {
-  if (!userId) return [];
-  return [refusedKey(userId), refusedActionsKey(userId)].flatMap((key) => {
-    try {
-      const v = JSON.parse(localStorage.getItem(key) || '[]');
-      return Array.isArray(v) ? (v as RefusedLiveOp[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  return userId ? [refusedKey(userId), refusedActionsKey(userId), refusedBandKey(userId)].flatMap((key) => listAt<RefusedLiveOp>(key)) : [];
 }
 export const refusedListFull = (userId: string | null | undefined) => readRefusedLiveOps(userId).length >= REFUSED_LIMIT;
 /**
@@ -333,6 +339,7 @@ export function discardRefusedChanges(userId: string | null | undefined): void {
   try {
     localStorage.removeItem(refusedKey(userId));
     localStorage.removeItem(refusedActionsKey(userId));
+    localStorage.removeItem(refusedBandKey(userId));
     localStorage.removeItem(`bw:rehearsal_notes_rejected:${userId}`);
   } catch {
     /* storage blocked */
@@ -350,7 +357,7 @@ function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp
   try {
     const apart = (o: RefusedLiveOp) => o.kind === 'action' || o.kind === 'setKey' || o.kind === 'delete';
     const actions = ops.filter(apart);
-    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => !apart(o))], [refusedActionsKey(userId), actions]] as const) {
+    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => !apart(o) && !forBand(o))], [refusedActionsKey(userId), actions], [refusedBandKey(userId), ops.filter(forBand)]] as const) {
       if (!list.length) localStorage.removeItem(key);
       else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
     }
@@ -537,6 +544,9 @@ export const isDefiniteRefusal = (error: unknown): boolean => {
   return DEFINITE_REFUSALS.has(code) || /^22[0-9A-Z]{3}$/.test(code) || (/^23[0-9A-Z]{3}$/.test(code) && code !== '23505');
 };
 
+/** The band's pencil before the database has its table (365): it waits, and holds nothing else back. */
+const notYet = (op: LiveOp, error: unknown): boolean => forBand(op) && ['PGRST205', '42P01'].includes(String((error as { code?: unknown } | null)?.code ?? ''));
+
 /**
  * The stuck cap: a change the server keeps failing (a trigger answering 500,
  * 57014, a bare 403) never blocks the ones behind it. After 10 tries over at
@@ -621,7 +631,9 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       let dropped = 0;
       // Another account signed in on this device: its session never sends this outbox.
       const notMine = async () => !!api.isSessionUser && !(await api.isSessionUser(userId));
-      for (let op = waitingOps(userId)[0], n = 0; op && n < 500; op = waitingOps(userId)[0], n++) {
+      const later = new Set<string>();
+      const next = () => waitingOps(userId).find((o) => !later.has(JSON.stringify(o)));
+      for (let op = next(), n = 0; op && n < 500; op = next(), n++) {
         if (await notMine()) break;
         // Written down before it goes: closed in between, the next change knows this one may have landed.
         if ((op.kind === 'setKey' || op.kind === 'order') && !op.sent) {
@@ -640,6 +652,10 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         // Refused because the session changed meanwhile: kept for its account, not dropped.
         if (error && (await notMine())) break;
         const same = JSON.stringify(op);
+        if (error && notYet(op, error)) {
+          later.add(same);
+          continue;
+        }
         // Moved again meanwhile, or saved with its setlist: only the newer one has something to say.
         if (error && op.kind === 'order' && !readLiveOutbox(userId).some((o) => JSON.stringify(o) === same)) continue;
         // Not a refusal for good (a server error): kept, tried again later,

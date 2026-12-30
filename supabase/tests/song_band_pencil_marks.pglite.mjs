@@ -76,6 +76,15 @@ const read = async (uid, song = HARBOR) => (await as(uid, `SELECT id, mark FROM 
 ok((await save(ANA, breath, M1)).n === 1, 'an admin writes for the band');
 ok((await save(ANA, breath, M1)).n === 1 && (await read(ANA)).length === 1, 'sent again after a lost answer: still one');
 ok((await q(`SELECT written_by FROM song_band_pencil_marks WHERE id = $1`, [M1]))[0].written_by === ANA, 'who wrote it is the database\'s to say');
+const writer = async (mid) => (await q(`SELECT written_by FROM song_band_pencil_marks WHERE id = $1`, [mid]))[0]?.written_by;
+await as(ANA, `INSERT INTO song_band_pencil_marks (id, song_id, written_by, mark) VALUES ($1, $2, $3, $4)`, [M3, HARBOR, LEO, JSON.stringify(breath)]);
+ok((await writer(M3)) === ANA, 'nobody writes in another\'s name');
+await as(ANA, `UPDATE song_band_pencil_marks SET written_by = NULL WHERE id = $1`, [M3]);
+ok((await writer(M3)) === ANA, 'nor takes a name off');
+await q(`UPDATE song_band_pencil_marks SET written_by = NULL WHERE id = $1`, [M3]);
+ok((await writer(M3)) === ANA, 'nor does the database, while the account is there');
+ok((await save(ANA, breath, M3)).n === 1 && (await writer(M3)) === ANA, 'sent again: the same row, the same writer');
+await as(ANA, `DELETE FROM song_band_pencil_marks WHERE id = $1`, [M3]);
 ok((await read(LEO)).length === 1, 'a member reads it');
 ok((await save(LEO, breath, M2)).code === '42501', 'a member writes nothing');
 ok((await save(LEO, { ...breath, k: 'circle' }, M1)).code === '42501', 'nor over one by its id');
@@ -115,6 +124,8 @@ ok((await marksWere()) === was, 'band signs and everyone\'s own marks are as the
 const copied = await as(ANA, `SELECT bw_copy_song_to_band($1, $2, p_new_id => $3) AS r`, [HARBOR, LARKS, COPY]);
 ok(!copied.error, `copied to another band (${copied.error ?? 'ok'})`);
 ok((await read(ANA, COPY)).length === (await read(ANA)).length, 'with the band\'s marks');
+const writers = async (song) => (await q(`SELECT written_by FROM song_band_pencil_marks WHERE song_id = $1`, [song])).map((r) => r.written_by).sort().join();
+ok((await writers(COPY)) === (await writers(HARBOR)) && (await writers(COPY)).includes(PRIYA), 'the copy keeps who wrote each');
 ok(!(await q(`SELECT 1 FROM song_personal_marks WHERE song_id = $1`, [COPY])).length, 'and nobody\'s own');
 await as(ANA, `SELECT bw_copy_song_to_band($1, $2, p_new_id => $3) AS r`, [HARBOR, LARKS, COPY]);
 ok((await read(ANA, COPY)).length === 2, 'asked again: not twice');

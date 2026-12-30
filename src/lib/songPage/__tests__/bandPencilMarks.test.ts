@@ -6,6 +6,10 @@ const db = vi.hoisted(() => ({
   tables: {} as Record<string, unknown[]>,
   admin: true,
   me: 'ana',
+  /** The table isn't there yet (365 not applied). */
+  missing: false,
+  /** A read waits for this. */
+  hold: null as null | Promise<void>,
 }));
 const BAND = 'song_band_pencil_marks';
 const MINE = 'song_personal_marks';
@@ -22,7 +26,12 @@ vi.mock('@/lib/supabase', () => {
       const match = (r: Row) => Object.entries(eq).every(([k, v]) => (r as unknown as Record<string, unknown>)[k] === v) && (!ids || ids.includes(r.id));
       // Row security: a member reads the band's, writes none, and a delete just touches nothing.
       const closed = table === BAND && !db.admin;
-      if (doing === 'read') return { data: rows(table).filter(match).sort((a, b) => a.id.localeCompare(b.id)), error: null };
+      if (table === BAND && db.missing) return { data: null, error: { code: 'PGRST205', message: 'Could not find the table' } };
+      if (doing === 'read') {
+        const data = rows(table).filter(match).sort((a, b) => a.id.localeCompare(b.id));
+        await db.hold;
+        return { data, error: null };
+      }
       if (doing === 'delete') {
         const gone = closed ? [] : rows(table).filter(match);
         db.tables[table] = rows(table).filter((r) => !gone.includes(r));
@@ -49,8 +58,9 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/sessionUser', async (orig) => ({ ...(await orig<object>()), sessionUserId: async () => db.me }));
 
 import { __resetDeviceAccount, setDeviceAccount } from '../../deviceAccount';
-import { readLiveOutbox, readRefusedLiveOps, waitingChanges } from '../../liveOutbox';
-import { __resetMyMarks, bandMarkChanged, bandMarksOf, marksOf, readBandMarks, readMyMarks, sendMarks, useOnlyHere, writeMarks } from '../myMarks';
+import { queueLiveOp, readLiveOutbox, readRefusedLiveOps, waitingChanges } from '../../liveOutbox';
+import { isPendingWriteKey, pendingWriteAccount } from '../../offline/storage';
+import { __resetMyMarks, bandMarkChanged, bandMarksOf, dropUnsent, marksOf, readBandMarks, readMyMarks, sendMarks, useOnlyHere, writeMarks } from '../myMarks';
 import { renderHook } from '@testing-library/react';
 import type { PencilMark } from '../pencil';
 
@@ -64,6 +74,8 @@ beforeEach(() => {
   localStorage.clear();
   db.tables = {};
   db.admin = true;
+  db.missing = false;
+  db.hold = null;
   __resetDeviceAccount();
   __resetMyMarks();
   setDeviceAccount('ana');
@@ -145,5 +157,67 @@ describe('the band’s pencil', () => {
     expect(bandMarkChanged({ eventType: 'INSERT' })).toBe(true);
     expect(bandMarkChanged({ eventType: 'DELETE', old: { id: 'elsewhere' } })).toBe(false);
     expect(bandMarkChanged({ eventType: 'DELETE', old: { id: '11111111-0000-4000-8000-000000000001' } })).toBe(true);
+  });
+});
+
+describe('the band’s pencil and everything else on the device', () => {
+  const at = (key: string) => localStorage.getItem(key) ?? '';
+  it('waits where a page of the version before never looks, and survives that page writing its own queue', () => {
+    online(false);
+    writeMarks('s1', [circle], true);
+    writeMarks('s1', [breath]);
+    // All that page reads: its own key. It would send a band mark there as the person's own.
+    expect(at('bw:live_outbox:ana')).not.toContain('circle');
+    localStorage.setItem('bw:live_outbox:ana', '[]');
+    expect(readLiveOutbox('ana')).toMatchObject([{ kind: 'marks', band: true }]);
+  });
+  it('refused, it is kept apart too: that page’s Try again would make it private', async () => {
+    db.admin = false;
+    writeMarks('s1', [circle], true);
+    await sendMarks();
+    expect(at('bw:live_refused:ana')).not.toContain('circle');
+    expect(readRefusedLiveOps('ana')).toMatchObject([{ kind: 'marks', band: true }]);
+    expect(bandMarksOf('s1')).toMatchObject([{ unsent: true }]);
+    dropUnsent('s1');
+    expect(bandMarksOf('s1')).toEqual([]);
+  });
+  it('its waiting changes are kept at sign-out, as the others', () => {
+    const key = 'bw:live_outbox:band:0a000000-0000-4000-8000-00000000000a';
+    expect(isPendingWriteKey(key)).toBe(true);
+    expect(pendingWriteAccount(key)).toBe('0a000000-0000-4000-8000-00000000000a');
+  });
+  it('before the database has the table (365) it waits, never refused, and holds nothing else back', async () => {
+    db.missing = true;
+    online(false);
+    writeMarks('s1', [circle], true);
+    writeMarks('s2', [circle], true);
+    writeMarks('s1', [breath]);
+    online(true);
+    await sendMarks();
+    expect(rows(MINE)).toHaveLength(1);
+    expect(readRefusedLiveOps('ana')).toEqual([]);
+    expect(readLiveOutbox('ana')).toHaveLength(2);
+    expect(readLiveOutbox('ana').some((o) => o.failedTries)).toBe(false);
+    // Queued after them, it goes too.
+    queueLiveOp('ana', { kind: 'marks', songId: 's3', set: { x: breath } });
+    await sendMarks();
+    expect(rows(MINE)).toHaveLength(2);
+    db.missing = false;
+    await sendMarks();
+    expect(rows(BAND)).toHaveLength(2);
+    expect(waitingChanges('ana')).toBe(0);
+  });
+  it('a change told while they are being read is read again', async () => {
+    let go!: () => void;
+    db.hold = new Promise<void>((r) => (go = r));
+    const first = readBandMarks();
+    await new Promise((r) => setTimeout(r, 0));
+    db.tables[BAND] = [row('11111111-0000-4000-8000-000000000001', breath)];
+    // Realtime.
+    const second = readBandMarks();
+    db.hold = null;
+    go();
+    await Promise.all([first, second]);
+    expect(bandMarksOf('s1').map((m) => m.k)).toEqual(['breath']);
   });
 });

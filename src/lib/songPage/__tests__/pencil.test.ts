@@ -179,3 +179,22 @@ it('Undo takes back its own change only: what another device wrote meanwhile sta
   // A mark changed: back as it was, once.
   expect(undone([{ ...a, t: 'new' }, other], { before: [{ ...a, t: 'old' }], after: [{ ...a, t: 'new' }] })).toEqual([{ ...a, t: 'old' }, other]);
 });
+
+describe('Undo takes back only its own step, on two devices', () => {
+  const a: PencilMark = { id: 'a', a: 'every boat is home|0|0', k: 'text', t: 'old' };
+  const b: PencilMark = { id: 'b', a: 'every boat is home|0|1', k: 'circle' };
+  const hers = { ...b, k: 'stop' as const };
+  it('the eraser: what it took comes back, a mark the other one changed since stays as they left it', () => {
+    expect(undone([hers], { before: [a, b], after: [b] })).toEqual([hers, a]);
+  });
+  it('a correction the other one corrected again stays theirs', () => {
+    const theirs = { ...a, t: 'theirs' };
+    expect(undone([theirs], { before: [a], after: [{ ...a, t: 'mine' }] })).toEqual([theirs]);
+  });
+  it('a mark I put down and they changed since is not taken away', () => {
+    expect(undone([hers], { before: [], after: [b] })).toEqual([hers]);
+  });
+  it('read back with its keys in another order it is the same mark', () => {
+    expect(undone([{ k: 'text', t: 'mine', a: a.a, id: 'a', band: true }], { before: [a], after: [{ ...a, t: 'mine' }] })).toEqual([a]);
+  });
+});
