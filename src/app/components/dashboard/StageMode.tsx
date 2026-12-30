@@ -2003,8 +2003,8 @@ const StageScreen: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && lockOffer && <LockOfferRow className="pb-2" />}
-          {live && !lockOffer && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
+          {live && !laptopSong && lockOffer && <LockOfferRow className="pb-2" />}
+          {live && !laptopSong && !lockOffer && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
           {!regiaUp && regiaCard}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
@@ -2324,6 +2324,9 @@ const StageScreen: React.FC<StageModeProps> = ({
                     <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                     <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={
                         <div className="flex flex-col gap-2">
+                          {/* The page under this pose is covered: its one-time and silence rows are here, at the hands. */}
+                          {lockOffer && <LockOfferRow />}
+                          {!lockOffer && !regiaInDeck && <QuietLiveRow regia={regia} started={showOn} />}
                           {setEnd()}
                           {undoBar()}
                           {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}

@@ -67,4 +67,17 @@ describe('the lock’s layer', () => {
     expect(renderHook(() => lock.useLiveLock()).result.current.current).toBe(true);
     void queryByTestId;
   });
+
+  it('once it gives up, the way asked for is called off: no Live arrives later by itself', async () => {
+    localStorage.setItem('bw-live-lock-v1', JSON.stringify({ eventId: 'e1', at: Date.now(), locked: true }));
+    const { LiveLockLayer } = await load();
+    const off = vi.fn();
+    window.addEventListener('bw:reopen-live-off', off);
+    render(<LiveLockLayer />);
+    for (let i = 0; i < 8; i++) await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(off).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i++) await act(() => vi.advanceTimersByTimeAsync(1_500));
+    window.removeEventListener('bw:reopen-live-off', off);
+    expect(off).toHaveBeenCalledTimes(1);
+  });
 });

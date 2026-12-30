@@ -17,7 +17,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
 import { occurrenceDate } from '@/lib/rehearsalSession';
-import { REOPEN_LIVE_EVENT } from '@/app/components/livelock/LiveLockLayer';
+import { REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
@@ -2396,8 +2396,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       window.clearTimeout(forget);
       forget = window.setTimeout(() => setStageOnOpen((cur) => (cur === eventId ? null : cur)), REOPEN_WAIT_MS);
     };
+    // The lock gave up: a gig that still opens, late, opens as its page, not as Live.
+    const off = () => {
+      window.clearTimeout(forget);
+      reopening.current = null;
+      setStageOnOpen(null);
+    };
     window.addEventListener(REOPEN_LIVE_EVENT, again);
-    return () => window.removeEventListener(REOPEN_LIVE_EVENT, again);
+    window.addEventListener(REOPEN_OFF_EVENT, off);
+    return () => {
+      window.removeEventListener(REOPEN_LIVE_EVENT, again);
+      window.removeEventListener(REOPEN_OFF_EVENT, off);
+    };
   }, [navigateToEvent]);
 
   // Changes made with no signal (notes, suggestions, the leader's order): sent when back online.
