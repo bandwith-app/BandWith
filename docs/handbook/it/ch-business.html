@@ -378,6 +378,7 @@
   </ul>
   <p>I preventivi compaiono anche nel calendario come eventi provvisori, con il filtro <b class="ui">Quote</b>.</p>
   <p>Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente (<a data-ref="client-confirmation">seguire un preventivo inviato</a>), <b class="ui">Prices</b> con voci, subtotale, sconto, tasse e acconto, e <b class="ui">Client and event</b>. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto <b class="ui">Options</b>.</p>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">L'elenco resta a sinistra e il preventivo toccato si apre a destra. Finché non se ne tocca uno, lì c'è <b class="ui">New quote</b>.</div>
 
   <h3 id="art-quote-statuses" data-roles="admin">Stati del preventivo</h3>
   <table class="grid">
@@ -412,7 +413,7 @@
     <div data-role="deputy">Nessun accesso.</div>
   </div>
   <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene la ricerca, le schede <b class="ui">All</b>, <b class="ui">Contracts</b> e <b class="ui">Riders</b> con i loro conteggi, l'elenco con i tre totali alla fine e, in fondo, <b class="ui">New contract</b> (<b class="ui">New rider</b> nella scheda dei rider). Accanto è sempre aperto un documento, per primo quello che aspetta l'admin, e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l'elenco e il documento scorre sopra l'elenco da destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">New contract</b> accanto. Il documento toccato si apre sulla pagina destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e <b class="ui">New contract</b> accanto. Un documento è aperto sulla pagina destra fin dall'inizio, il primo che ha bisogno di qualcosa; toccare una riga per cambiarlo.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop i tre totali stanno nella metà superiore.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Creare o modificare un contratto</h3>
@@ -485,7 +486,7 @@
       <tr><td><b class="ui">Sent</b></td><td>Condiviso con il cliente. La scheda dice, per esempio, <b class="ui">Sent Nov 10 · not opened yet</b>. Finché il cliente non lo apre, il pulsante principale è <b class="ui">Resend</b>; poi diventa <b class="ui">Mark as signed</b>.</td></tr>
       <tr><td><b class="ui">Viewed</b></td><td>Il cliente ha aperto il link del contratto. Solo contratti: un rider resta <b class="ui">Sent</b>. La scheda dice <b class="ui">Viewed Nov 14 · not signed yet</b>.</td></tr>
       <tr><td><b class="ui">Marked as signed</b></td><td>È stato toccato <b class="ui">Mark as signed</b>: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può visualizzare, scaricare o eliminare, non modificare. La scheda dice <b class="ui">Marked as signed Nov 20 · no signed copy yet</b>, oppure <b class="ui">signed copy saved</b>.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato. La scheda dice <b class="ui">Expired · never signed</b>.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Mostrato quando la data <b class="ui">Valid until</b> è passata, o quando è passata la data dell'evento senza firma. Il documento non viene modificato: cambia solo come è mostrato. La scheda dice <b class="ui">Expired · never signed</b>. A gig finito non resta niente da inviare: con <b class="ui">Edit</b> gli dai una nuova data e lo rimandi, oppure <b class="ui">Mark as signed</b>. Un rider di un gig già suonato non scade mai: è sotto <b class="ui">Done</b>, senza più niente da inviare.</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Changed since you sent it</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
@@ -696,7 +697,7 @@
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">Le liste di cose da fare</h3>
   <p>Una lista è un insieme di cose da fare con un nome, scritto una volta e usato tante volte: che cosa fare, chi lo fa e quando, contando dal giorno dell'evento. Usarla su un gig, una prova o un preventivo copia le sue cose da fare sull'evento, con date reali. Da lì in poi sono dell'evento: cambiarle lì non cambia la lista.</p>
-  <p>Si apre <b class="ui">To-do lists</b> da Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-dos</b> &gt; <b class="ui">To-do lists</b>, o dalla pagina <b class="ui">Band</b> &gt; <b class="ui">To-dos</b>.</p>
+  <p>Nella pagina <b class="ui">Band</b> toccare <b class="ui">To-dos</b>, o nella Home <b class="ui">Band tools</b> &gt; <b class="ui">To-dos</b>. <b class="ui">To-do lists</b> è la riga sotto <b class="ui">Ready lists</b>.</p>
   <ul>
     <li>Una scheda per lista, con il nome, quante cose da fare ha e le prime. Le liste iniziali cominciano con <b class="ui">Default list</b>.</li>
     <li>Con più di 6 liste, <b class="ui">Search to-do lists</b> ne trova una dal nome, dalla descrizione o dalle cose da fare.</li>
@@ -710,6 +711,7 @@
     <div data-role="deputy">Nessuna lista di cose da fare.</div>
   </div>
   <aside class="note tip">Le liste iniziali sono scritte in inglese e mostrate nella lingua dell'app finché non vengono modificate.</aside>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">Le liste restano a sinistra. Per gli admin a destra all'inizio c'è <b class="ui">New list</b>, e la lista da cambiare si apre lì.</div>
 
   <h3 id="art-create-a-todo-list" data-roles="admin">Creare o modificare una lista</h3>
   <ol class="steps">
@@ -758,6 +760,15 @@
     <li>In cima alla sezione c'è <b class="ui">{done} of {total} done</b>. Ogni riga mostra chi la fa e <b class="ui">Due {date}</b>, o <b class="ui">Was due {date}</b> quando il suo giorno è passato.</li>
   </ol>
   <p>Tutti quelli dell’evento vedono le stesse cose da fare, e le spunte si aggiornano per tutti. Quelle ancora aperte contano nella preparazione del gig, e nella pagina <b class="ui">Band</b> la riga <b class="ui">To-dos</b> dice quante scadono questa settimana o sono in ritardo.</p>
+  <p class="steps-title">Tutte le cose da fare della band in un posto</p>
+  <ul>
+    <li>Nella pagina <b class="ui">Band</b>, toccare <b class="ui">To-dos</b>: prima <b class="ui">Yours</b>, poi <b class="ui">The rest of the band</b>, poi <b class="ui">Done</b>, chiuso.</li>
+    <li>La casella a sinistra di una riga la spunta con un tocco, con <b class="ui">Undo</b>.</li>
+    <li>Un tocco sulle parole apre la pagina della cosa da fare: <b class="ui">For</b> (il suo gig o la sua prova; un tocco lo apre), <b class="ui">Who</b>, <b class="ui">Due</b> e <b class="ui">Mark as done</b>, o <b class="ui">Open again</b> quando è fatta.</li>
+    <li>Gli admin la cambiano con la matita in alto, che apre il gig su quella cosa da fare, e ne scrivono una nuova con <b class="ui">Add to-do</b>.</li>
+    <li><b class="ui">To-do lists</b> è sotto <b class="ui">Ready lists</b> (<a data-ref="todo-and-task-templates">Le liste di cose da fare</a>).</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">Nella pagina <b class="ui">To-dos</b> l'elenco resta a sinistra e una cosa da fare è aperta a destra, all'inizio la prima delle proprie.</div>
   <p>Chi riceve una cosa da fare ha una notifica, e la trova nella Home in <b class="ui">Your turn</b> (<a data-ref="home-screen">La schermata Home</a>). Se ne riceve diverse in pochi minuti, arrivano in una sola: <b class="ui">3 to-dos for you</b>. Darne una a sé stessi non manda nulla. Su un preventivo, i membri vengono avvisati quando è confermato.</p>
   <p>Senza segnale, una cosa da fare dice <b class="ui">Waiting for connection</b> e parte da sola quando il segnale torna. Se non è stato possibile salvarla, resta nella pagina con <b class="ui">Try again</b>.</p>
   <div class="roles">

@@ -11,7 +11,7 @@ import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { nextNight, type NightRow } from '@/lib/nextNight';
 import { occursOn } from '@/lib/recurrenceSkips';
 import { currencySymbol } from '@/lib/currency';
-import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
+import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, roundCents, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
 import { effectiveStatus, isRider, type Contract } from '@/lib/services/contracts';
 
@@ -40,7 +40,7 @@ export interface GigLike {
   series?: NightRow;
 }
 
-/** A gig's day; one that repeats: its nights. */
+/** A gig's day, or its row: its hours too, and the nights of one that repeats. */
 export type GigDate = string | null | NightRow;
 const onNight = (gig: NightRow, day: string | null | undefined): boolean => !!day && occursOn({ date: gig.event_date, is_recurring: true, recurrence_rule: gig.recurrence_rule }, day);
 
@@ -166,8 +166,8 @@ const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationT
  * #165: "Prepare contract" on an accepted quote. Its fee, deposit, date,
  * times and place, and its cancellation policy, in the app's language and
  * the quote's currency, so the contract never says something else than the
- * quote the client accepted. `received`: what already came in of the deposit; it changes no term, and is a line of
- * its own, true on the day the text is written.
+ * quote the client accepted. `received`: what already came in; a line of its own, true on
+ * the day the text is written. Up to the deposit it changes no term; past it, the balance is what is left.
  */
 export const quoteContractTerms = (q: Partial<Quote>, received?: number | null): QuoteTerms => {
   const sym = currencySymbol(q.currency || 'USD');
@@ -189,22 +189,16 @@ export const quoteContractTerms = (q: Partial<Quote>, received?: number | null):
   const whenWhere = [date, time, venue].filter(Boolean).join(' · ');
   const cancel = cancellationClause({ cancellationPolicy: q.cancellationPolicy ?? 'moderate', cancellationTerms: q.cancellationTerms });
   const balanceDue = fullDate(q.balanceDueDate);
+  // More than the deposit came in: only the rest is still due, and nothing once all of it is there.
+  const balance = Math.max(0, roundCents(total - Math.max(depositAmount, received ?? 0)));
+  const paid = { fee, percent: dp, deposit: money(depositAmount), balance: money(balance), date: balanceDue };
   const payment =
     dp > 0
-      ? balanceDue
-        ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.', {
-            fee,
-            percent: dp,
-            deposit: money(depositAmount),
-            balance: money(total - depositAmount),
-            date: balanceDue,
-          })
-        : t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.', {
-            fee,
-            percent: dp,
-            deposit: money(depositAmount),
-            balance: money(total - depositAmount),
-          })
+      ? balance <= 0
+        ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.', paid)
+        : balanceDue
+          ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.', paid)
+          : t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.', paid)
       : t('Fee & payment: the fee is {fee}, due on the event date.', { fee });
   const lines = [
     whenWhere ? t('When and where: {details}.', { details: whenWhere }) : '',
@@ -265,14 +259,22 @@ export const gigMovedTo = (
   if (!c.event_id || !c.event_date) return null;
   const at = gigDates[c.event_id];
   // One of the nights it repeats on is its own.
-  if (at && typeof at === 'object' && onNight(at, c.event_date)) return null;
-  const gig = at && typeof at === 'object' ? nextNight(at) : at;
+  if (at && typeof at === 'object' && at.is_recurring && onNight(at, c.event_date)) return null;
+  const gig = at && typeof at === 'object' ? (at.is_recurring ? nextNight(at) : at.event_date) : at;
   if (!gig) return null;
   const a = c.event_date.slice(0, 10);
   const b = gig.slice(0, 10);
   // Review M3: "Keep this date" for this move; the gig moving again asks again.
   if (c.gig_date_kept && c.gig_date_kept.slice(0, 10) === b) return null;
   return a === b ? null : b;
+};
+
+/** The document with the hours of its gig (gigPlayed), when the gig is on the document's own night. */
+export const withGigHours = <C extends Pick<Contract, 'event_id' | 'event_date'>>(c: C, gigDates: Record<string, GigDate | undefined>): C & Pick<Contract, 'gig_start' | 'gig_end'> => {
+  const at = c.event_id ? gigDates[c.event_id] : null;
+  if (!at || typeof at !== 'object') return c;
+  const its = at.is_recurring ? onNight(at, c.event_date) : (at.event_date ?? '').slice(0, 10) === (c.event_date ?? '').slice(0, 10);
+  return its ? { ...c, gig_start: at.start_time, gig_end: at.end_time } : c;
 };
 
 /**

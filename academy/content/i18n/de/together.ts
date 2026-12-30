@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Kommst du?** in der Leiste unten, bis du antwortest; danach **Deine Antwort** mit **Ändern** ([[answer-a-rehearsal-invite]]).",
-            "**Proben** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin leitet ([[stage-mode]]). Am Probentag ist **Proben** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
+            "**Üben**, der große Button unten: die Songs, um sie für dich durchzugehen (oben rechts, solange unten **Kommst du?** steht). Ab einer halben Stunde vor der Probe, oder sobald jemand sie startet, heißt der Button **Proben**: Texte, Akkorde und Taktlicht, der Admin leitet ([[stage-mode]]). Davor steht **Proben** unter **Optionen**. Gibt es am Probentag noch keine Songs, sieht der Admin **Songs auswählen**.",
             "Tag, Uhrzeit und Dauer zusammen. Admins tippen darauf, um sie zu ändern. Der Ort steht unter dem Titel, mit **Route**.",
             "**Regie** unter den Songs (Admins): Ein Mitglied kann nur für diese Probe den Ton abspielen und alle Bildschirme steuern ([[stage-manager]]).",
             "**Dabei**, **Notizen** und **Aufgaben**: ein Tipp zu allen, die kommen, und ihren Antworten, zu den Notizen aus den Songs und zu dem, was vorzubereiten ist.",
@@ -634,20 +634,20 @@ const together: AreaText = {
           type: "list",
           items: [
             "Filtere mit **ALLE**, **DIREKT**, **BANDS** oder **EVENTS**. Jeder Filter zeigt seine eigene Zahl ungelesener Nachrichten.",
-            "Chats mit ungelesenen Nachrichten stehen oben. Eine Zeile zeigt den Namen („ · Band“ beim Bandchat), die Uhrzeit, die letzte Nachricht und entweder die Zahl der ungelesenen oder die Häkchen deiner eigenen letzten Nachricht.",
+            "Chats mit ungelesenen Nachrichten stehen oben. Eine Zeile zeigt den Namen, die Uhrzeit, die letzte Nachricht und entweder die Zahl der ungelesenen oder die Häkchen deiner eigenen letzten Nachricht. Darunter steht, worum es im Chat geht: **Band** oder die Art und der Tag des Events.",
             "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
             "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche leeren**, um zurückzugehen. Gibt es keinen Treffer, sagt es die Seite, und **Leeren** leert die Suche.",
             "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
-            "Starte einen neuen Chat mit dem Stift-Button (**Neuer Chat**) oben ([[start-a-chat]]).",
+            "Starte einen neuen Chat oben mit **Neuer Chat** ([[start-a-chat]]). Gibt es noch keine Chats, ist die Seite selbst **Starte eine Unterhaltung**.",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "Der Chat-Posteingang mit den Filtern nach Chat-Typ." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Die Liste und die geöffnete Unterhaltung stehen nebeneinander; der geöffnete Chat ist in der Liste hervorgehoben." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Die Liste bleibt links, und der Chat, den du antippst, öffnet sich rechts, mit markierter Zeile. Bis dahin steht rechts **Starte eine Unterhaltung**: **Eine Person aus der Band**, **Die ganze Band**, **Die Leute eines Gigs** und **Neuer Chat**." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf einem Dual-Screen-Handy sitzt das Suchfeld in der seitlichen Leiste." },
           ],
         },
@@ -670,7 +670,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in **Chat** oben auf den Stift-Button (**Neuer Chat**).",
+            "Tippe in **Chat** oben auf **Neuer Chat**. Auf einem Tablet im Querformat, einem Computer oder einem aufgeklappten Dual-Screen-Handy ist es der große Button rechts, solange kein Chat offen ist.",
             "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**. Das Blatt öffnet sich auf **BAND**.",
             "Such eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
             "Tippe auf die Zeile: Der Chat öffnet sich.",
@@ -795,12 +795,12 @@ const together: AreaText = {
           type: "devices",
           rows: [
             {
-              devices: ["tablet", "duoBook", "duoLand"],
+              devices: ["tablet", "web", "duoBook", "duoLand"],
               text: "Auf einem großen Bildschirm (ab 1400 px Breite) oder einem aufgeklappten Dual-Screen-Handy zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat mit Event-Leiste. Auf einem Tablet steht der Kontextbereich daneben." },
+        { type: "shot", id: "shot-event-chat", caption: "Ein Event-Chat mit Event-Leiste. Auf einem breiten Bildschirm steht der Kontextbereich daneben." },
         {
           type: "note",
           tone: "tip",

@@ -670,6 +670,10 @@ const business: AreaText = {
         },
         { type: "p", text: "I preventivi stanno anche nel calendario come eventi provvisori. Usa lì il filtro **Preventivo**." },
         { type: "p", text: "Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente ([[client-confirmation]]), **Prezzi** con voci, subtotale, sconto, tasse e acconto, e **Cliente ed evento**. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto **Opzioni**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "L’elenco resta a sinistra e il preventivo che tocchi si apre a destra. Finché non ne tocchi uno, lì c’è **Nuovo preventivo**." }],
+        },
       ],
     },
     {
@@ -732,7 +736,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene la ricerca, le schede **Tutto**, **Contratti** e **Rider** con i loro conteggi, l’elenco con i tre totali alla fine e, in fondo, **Nuovo contratto** (**Nuovo rider** nella scheda dei rider). Accanto all’elenco è sempre aperto un documento, per primo quello che aspetta te, e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l’elenco e il documento scorre sopra l’elenco da destra." },
-            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e **Nuovo contratto** accanto. Il documento che tocchi si apre sulla pagina destra." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e **Nuovo contratto** accanto. Un documento è aperto sulla pagina destra fin dall’inizio, il primo che ha bisogno di te; tocca una riga per cambiarlo." },
             { devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." },
           ],
         },
@@ -862,7 +866,7 @@ const business: AreaText = {
             ["**Inviato**", "Condiviso con il cliente. La scheda dice, per esempio, “Inviato il 10 nov · non ancora aperto”. Finché il cliente non lo apre, il pulsante principale è **Reinvia**; poi diventa **Segna come firmato**."],
             ["**Visualizzato**", "Il cliente ha aperto il link del contratto. Solo per i contratti: un rider resta su **Inviato**. La scheda dice “Visualizzato il 14 nov · non ancora firmato”."],
             ["**Segnato come firmato**", "Hai toccato **Segna come firmato**: è una nota della band, non una firma fatta dal cliente in BandWith. Definitivo: si può vedere, scaricare o eliminare, non modificare. La scheda dice “Segnato come firmato il 20 nov · manca la copia firmata”, oppure “copia firmata salvata”."],
-            ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato. La scheda dice “Scaduto · mai firmato”."],
+            ["**Scaduto**", "Compare quando la data **Valido fino al** è passata, oppure quando è passata la data dell’evento mentre il documento non era ancora firmato. Il documento non cambia; cambia solo come viene mostrato. La scheda dice “Scaduto · mai firmato”. Finito il gig non resta niente da inviare: con **Modifica** gli dai una nuova data e lo rimandi, oppure tocca **Segna come firmato**. Un rider di un gig già suonato non scade mai: è sotto **Fatto**, senza più niente da inviare."],
           ],
         },
         { type: "p", text: "**Modificato dopo l’invio**: un contratto che hai modificato dopo averlo inviato. Il cliente ha ancora la versione inviata prima: tocca **Invia di nuovo**. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato." },
@@ -1291,7 +1295,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una checklist è un insieme di cose da fare con un nome, scritto una volta e usato tante volte: che cosa fare, chi lo fa e quando, contando dal giorno dell’evento. Usando una checklist su un gig, una prova o un preventivo, le sue cose da fare vengono copiate su quell’evento, con date reali. Da quel momento sono dell’evento: cambiarle lì non cambia la checklist." },
-        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Cose da fare** > **Checklist**, oppure dalla pagina **Band** > **Cose da fare**." },
+        { type: "p", text: "Nella pagina **Band** tocca **Cose da fare**, o nella Home **Strumenti della band** > **Cose da fare**. **Checklist** è la riga sotto **Liste pronte**." },
         {
           type: "list",
           items: [
@@ -1308,6 +1312,12 @@ const business: AreaText = {
             { role: "admin", text: "Crea, cambia, duplica, elimina e usa le checklist, e scrive le cose da fare sugli eventi." },
             { role: "member", text: "Apre le Checklist dalla pagina **Band**, in **Cose da fare**, e le legge, senza **+** né **⋯**: una riga nella checklist dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare." },
             { role: "deputy", text: "Nessuna checklist." },
+          ],
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Le checklist restano a sinistra. Per gli admin a destra all’inizio c’è **Nuova lista**, e la lista che cambi si apre lì." },
           ],
         },
         { type: "note", tone: "tip", text: "Le liste di base sono scritte in inglese e mostrate nella lingua della tua app finché non le modifichi." },
@@ -1404,6 +1414,17 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tutti quelli dell’evento vedono le stesse cose da fare, e le spunte si aggiornano per tutti. Quelle ancora aperte contano nella preparazione del gig, e nella pagina **Band** la riga **Cose da fare** dice quante scadono questa settimana o sono in ritardo." },
+        {
+          type: "list",
+          title: "Tutte le cose da fare della band in un posto",
+          items: [
+            "Nella pagina **Band**, tocca **Cose da fare**: prima **Tue**, poi **Il resto della band**, poi **Fatte**, chiuso.",
+            "La casella a sinistra di una riga la spunta con un tocco, con **Annulla**.",
+            "Un tocco sulle parole apre la pagina della cosa da fare: **Per** (il suo gig o la sua prova; tocca per aprirlo), **Chi**, **Scadenza** e **Segna come fatto**, o **Riapri** quando è fatta.",
+            "Gli admin la cambiano con la matita in alto, che apre il gig su quella cosa da fare, e ne scrivono una nuova con **Aggiungi**.",
+            "Le **Checklist** sono sotto **Liste pronte** ([[todo-and-task-templates]]).",
+          ],
+        },
         { type: "p", text: "Chi riceve una cosa da fare ha una notifica, e la trova nella Home sotto **Tocca a te** ([[home-screen]]). Se ne riceve diverse in pochi minuti, arrivano in una sola: “3 cose da fare per te”. Darne una a sé stessi non manda nulla. Su un preventivo, i membri vengono avvisati quando è confermato." },
         { type: "p", text: "Senza segnale, una cosa da fare dice **In attesa di connessione** e parte da sola quando il segnale torna. Se non è stato possibile salvarla, resta nella pagina con **Riprova**." },
         {
@@ -1412,6 +1433,10 @@ const business: AreaText = {
             { role: "admin", text: "Aggiunge, cambia, toglie e spunta le cose da fare." },
             { role: "member", text: "Spunta le cose da fare. Il campo e le frecce ci sono solo per gli admin." },
           ],
+        },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Nella pagina **Cose da fare** l’elenco resta a sinistra e una è aperta a destra, all’inizio la prima delle tue." }],
         },
       ],
     },

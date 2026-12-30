@@ -2,7 +2,10 @@ import React from 'react';
 import { useT } from '@/lib/i18n';
 import type { ScoreForm } from '@/lib/score/parts';
 import { namedChords, teachChords } from '@/lib/score/labels';
+import { placeTab, tabWithNotes, type TabGaps } from '@/lib/score/frets';
+import { renderWithRests } from '@/lib/score/rests';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
+import type { Added } from '@/lib/songPage/freehand';
 import { cn } from '@/app/components/ui/utils';
 
 /**
@@ -36,6 +39,8 @@ export interface Box {
   top: number;
   width: number;
   height: number;
+  /** The staves put over a tab in this key, from the top of the box. */
+  added?: Added[];
   /** A bar inside a rest of several: which one, and of how many. */
   rest?: [number, number];
 }
@@ -50,8 +55,37 @@ export const inkOptions = (ink: string) => ({
   defaultColorChordSymbol: ink,
 });
 
+/** Which staff of its file each one drawn is; `added`: of notes put over that one, a tab (`tabWithNotes`). */
+export interface OwnStaff { staff: number; added?: true; /** The id of its part. */ part: string }
+export function ownStaves(osmd: Osmd, withNotes: string): OwnStaff[] {
+  const ids = withNotes.split(' ');
+  let before = 0;
+  return osmd.Sheet.Instruments.flatMap((part) => {
+    const all = part.Staves.length;
+    const own = ids.includes(part.IdString) ? all / 2 : all;
+    const first = before;
+    before += own;
+    return Array.from({ length: all }, (_, i): OwnStaff => ({ part: part.IdString, staff: first + (i % own), ...(own < all && i < own ? { added: true } : {}) }));
+  });
+}
+/** The five lines, in the engraver's units. */
+const LINES = 4;
+/** The staves put over a tab, among those of a bar: `top`, in units from the top of its box, which stands 2 over the first. */
+function addedIn(staves: { top: number; own?: OwnStaff }[], k: number): Added[] {
+  return staves.flatMap(({ top, own }, i) => {
+    if (!own?.added || staves[i - 1]?.own?.added) return [];
+    // As many tabs under them.
+    const count = staves.slice(i).findIndex((s) => !s.own?.added);
+    const [first, last] = [staves[i + count], staves[i + 2 * count - 1]];
+    if (!first || !last) return [];
+    // Halfway to the staff over it; on top, everything over it (chord names too) is its own.
+    const reach = i ? (top - staves[i - 1].top - LINES) / 2 : 1000;
+    return [{ part: own.part, at: (top + 2) * k, to: (first.top + 2) * k, size: (last.top - first.top + LINES * 1.25) * k, reach: reach * k }];
+  });
+}
+
 /** Where each measure was drawn. In a rest of several bars, each bar is the whole rest. */
-export function measureBoxes(osmd: Osmd): Box[] {
+export function measureBoxes(osmd: Osmd, own: OwnStaff[] = []): Box[] {
   const out: Box[] = [];
   const list = osmd.GraphicSheet?.MeasureList ?? [];
   const k = UNIT * osmd.Zoom;
@@ -59,7 +93,8 @@ export function measureBoxes(osmd: Osmd): Box[] {
   let left = 0;
   let bars = 0;
   list.forEach((staves, measure) => {
-    const drawn = staves.filter((s) => s?.PositionAndShape && s.isVisible?.() !== false);
+    const seen = staves.flatMap((m, i) => (m?.PositionAndShape && m.isVisible?.() !== false ? [{ m, own: own[i] }] : []));
+    const drawn = seen.map((s) => s.m);
     const first = drawn[0];
     const last = drawn[drawn.length - 1];
     if (left > 0 && rest) {
@@ -70,8 +105,10 @@ export function measureBoxes(osmd: Osmd): Box[] {
     if (!first || !last) return;
     const a = first.PositionAndShape;
     const y = a.AbsolutePosition.y;
-    const box = {
+    const added = own.some((s) => s.added) ? addedIn(seen.map((s) => ({ top: s.m.PositionAndShape.AbsolutePosition.y - y, own: s.own })), k) : [];
+    const box: Box = {
       measure,
+      ...(added.length ? { added } : {}),
       left: a.AbsolutePosition.x * k,
       width: a.Size.width * k,
       // Room for the notes above and below the five lines.
@@ -110,7 +147,8 @@ export function roomyBoxes(boxes: Box[], drawn: { names: Drawn[]; notes: Drawn[]
     above = top + height;
     return line.map((b) => {
       const by = b.left === left ? Math.min(5, left) : 0;
-      return { ...b, left: b.left - by, width: b.width + by, top: up, height: down - up };
+      const added = b.added?.map((s) => ({ ...s, at: s.at + b.top - up, to: s.to + b.top - up }));
+      return { ...b, left: b.left - by, width: b.width + by, top: up, height: down - up, ...(added ? { added } : {}) };
     });
   });
 }
@@ -130,7 +168,9 @@ function drawnIn(host: HTMLElement): { names: Drawn[]; notes: Drawn[] } {
 /** One moment of a bar on one staff, a note, a chord or a rest: `t` from the start of its bar, in whole notes. */
 export interface NoteBox {
   measure: number;
+  /** The staff in its file; `added`: on the notes put over it, a tab, in this key. */
   staff: number;
+  added?: true;
   t: number;
   /** The heads. */
   x: number;
@@ -142,7 +182,7 @@ export interface NoteBox {
   ink: [number, number];
 }
 /** Where each note was drawn, in playing order. */
-export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
+export function measureNotes(osmd: Osmd, host: HTMLElement, own: OwnStaff[] = []): NoteBox[] {
   const out: NoteBox[] = [];
   const o = host.getBoundingClientRect();
   const k = UNIT * osmd.Zoom;
@@ -166,7 +206,7 @@ export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
             const x = Math.min(was?.x ?? Infinity, r.left - o.left);
             const top = Math.min(was?.y ?? Infinity, r.top - o.top);
             seen.set(t, {
-              measure, staff, t, x, y: top,
+              measure, staff: own[staff]?.staff ?? staff, ...(own[staff]?.added ? { added: true } : {}), t, x, y: top,
               w: Math.max(was ? was.x + was.w : 0, r.right - o.left) - x,
               h: Math.max(was ? was.y + was.h : 0, r.bottom - o.top) - top,
               lines: [y, y + 4 * k],
@@ -180,6 +220,30 @@ export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
     }),
   );
   return out;
+}
+
+const scrollerOf = (el: HTMLElement): Element => {
+  for (let up = el.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY) && up.scrollHeight > up.clientHeight) return up;
+  return document.scrollingElement ?? document.documentElement;
+};
+/** A bar, how far down the screen it was, and where the page was scrolled to. */
+interface Place { measure: number; y: number; at: number }
+/**
+ * Where the person is: the bar being played, while it is on the screen; else the first one a quarter of the way down,
+ * under the song's name, once the page has scrolled into the score. One key after another, it is the same bar (`was`)
+ * until they scroll.
+ */
+function barInSight(root: HTMLElement | null, boxes: Box[], was: Place | null): Place | null {
+  if (!root) return null;
+  const page = scrollerOf(root);
+  const edge = page === document.scrollingElement ? 0 : page.getBoundingClientRect().top;
+  const { top } = root.getBoundingClientRect();
+  const from = (y: number) => (b: Box) => top + b.top + b.height / 2 > y;
+  const played = root.querySelector<HTMLElement>('[data-measure][data-follow-now]')?.dataset.measure;
+  const lit = boxes.find((b) => `${b.measure}` === played && from(edge)(b) && top + b.top < window.innerHeight);
+  if (!lit && was && Math.abs(page.scrollTop - was.at) < 2) return was;
+  const bar = lit ?? (top < edge ? boxes.find(from(edge + page.clientHeight / 4)) : undefined);
+  return bar ? { measure: bar.measure, y: top + bar.top, at: page.scrollTop } : null;
 }
 
 export const ScoreSheet: React.FC<{
@@ -207,7 +271,20 @@ export const ScoreSheet: React.FC<{
   const root = React.useRef<HTMLDivElement | null>(null);
   const host = React.useRef<HTMLDivElement | null>(null);
   const osmd = React.useRef<Osmd | null>(null);
-  const [loaded, setLoaded] = React.useState<string | null>(null);
+  const engraver = React.useRef<Awaited<ReturnType<typeof loadEngraver>> | null>(null);
+  /** What the tab leaves out in this key. */
+  const [gaps, setGaps] = React.useState<TabGaps | null>(null);
+  /** The parts with nothing but a tab that need their notes over it in this key, by id. */
+  const [need, setNeed] = React.useState<{ xml: string; parts: string } | null>(null);
+  const withNotes = need?.xml === xml ? need.parts : '';
+  // The engraver itself, not the file's text: the same file read again is a new one to draw. `el`: its drawing.
+  const [loaded, setLoaded] = React.useState<{ o: Osmd; el: HTMLElement; withNotes: string } | null>(null);
+  /** The score in hand: read again with its notes, it stays on the page until the new drawing is there. */
+  const shown = React.useRef<unknown[]>([]);
+  /** The bar in sight when the key changed, and where it was. */
+  const place = React.useRef<Place | null>(null);
+  const moved = React.useRef(false);
+  const drawn = React.useRef<{ boxes: Box[]; by: number }>({ boxes: [], by: 0 });
   const [failed, setFailed] = React.useState<'file' | 'engraver' | null>(null);
   const [boxes, setBoxes] = React.useState<Box[]>([]);
   const [notes, setNotes] = React.useState<NoteBox[]>([]);
@@ -245,9 +322,16 @@ export const ScoreSheet: React.FC<{
     const el = host.current;
     if (!el) return;
     let live = true;
-    setLoaded(null);
+    if (shown.current[0] !== xml || shown.current[1] !== names || shown.current[2] !== page) {
+      shown.current = [xml, names, page];
+      osmd.current = null;
+      drawn.current = { boxes: [], by: 0 };
+      place.current = null;
+      el.replaceChildren();
+      setLoaded(null);
+      setBoxes([]);
+    }
     setFailed(null);
-    setBoxes([]);
     void (async () => {
       try {
         // Not on this device yet, and no signal: the file is fine.
@@ -257,7 +341,8 @@ export const ScoreSheet: React.FC<{
           setFailed('engraver');
           return;
         }
-        const o = new lib.OpenSheetMusicDisplay(el, {
+        const sheet = document.createElement('div');
+        const o = new lib.OpenSheetMusicDisplay(sheet, {
           backend: 'svg',
           autoResize: false,
           drawTitle: false,
@@ -293,40 +378,71 @@ export const ScoreSheet: React.FC<{
           rules.MaximumLyricsElongationFactor = 5;
           rules.ChordSymbolTextHeight = 2.4;
         }
-        const text = namedChords(xml);
+        const text = namedChords(withNotes ? tabWithNotes(xml, withNotes.split(' ')) : xml);
         teachChords(lib, rules);
         await o.load(text);
         if (!live) return;
         osmd.current = o;
-        setLoaded(xml);
+        engraver.current = lib;
+        setLoaded({ o, el: sheet, withNotes });
       } catch {
         if (live) setFailed('file');
       }
     })();
     return () => {
       live = false;
-      osmd.current = null;
-      el.replaceChildren();
     };
-  }, [xml, names, page]);
+  }, [xml, names, page, withNotes]);
 
   // Drawn again only when something it depends on changed.
   React.useEffect(() => {
     const o = osmd.current;
-    if (!o || loaded !== xml || !look.width) return;
+    const lib = engraver.current;
+    const el = host.current;
+    if (!o || !lib || !el || loaded?.o !== o || !look.width) return;
     try {
       o.setOptions(inkOptions(page ? 'currentColor' : look.ink || '#000'));
       o.Zoom = zoom;
       o.Sheet.Transpose = semitones;
+      const left = placeTab(o.Sheet, lib, o.EngravingRules.TabTransposeMaxFret, loaded.withNotes.split(' '));
+      // A part with nothing but a tab, and a key its strings can't play all of: its notes over it, to read the "?" from.
+      const parts = left.bare.join(' ');
+      setNeed((was) => ((was?.xml === xml ? was.parts : '') === parts ? was : { xml, parts }));
+      if (parts !== loaded.withNotes) return;
+      if (drawn.current.by !== semitones) {
+        place.current = barInSight(root.current, drawn.current.boxes, place.current);
+        moved.current = true;
+      }
+      setGaps(left);
+      // As tall as it was while it is drawn again: nothing under it moves.
+      el.style.minHeight = `${el.offsetHeight}px`;
+      if (loaded.el.parentNode !== el) el.append(loaded.el);
       o.updateGraphic();
-      o.render();
-      host.current?.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
-      if (wantsNotes && host.current) setNotes(measureNotes(o, host.current));
-      setBoxes(host.current ? roomyBoxes(measureBoxes(o), drawnIn(host.current)) : measureBoxes(o));
+      renderWithRests(o);
+      el.replaceChildren(loaded.el);
+      el.style.minHeight = '';
+      el.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
+      // The notes put over a part's tab are not in its file: what is written on a staff stays on that staff.
+      const own = ownStaves(o, loaded.withNotes);
+      if (wantsNotes) setNotes(measureNotes(o, el, own));
+      const next = roomyBoxes(measureBoxes(o, own), drawnIn(el));
+      drawn.current = { boxes: next, by: semitones };
+      setBoxes(next);
     } catch {
+      el.style.minHeight = '';
       setFailed('file');
     }
   }, [loaded, xml, look, zoom, semitones, page, wantsNotes]);
+  // The key changed: the bar in sight is where it was.
+  React.useLayoutEffect(() => {
+    const was = moved.current ? place.current : null;
+    moved.current = false;
+    const now = was && boxes.find((b) => b.measure === was.measure);
+    if (!was || !now || !root.current) return;
+    const page = scrollerOf(root.current);
+    page.scrollTop += root.current.getBoundingClientRect().top + now.top - was.y;
+    was.at = page.scrollTop;
+  }, [boxes]);
 
   /** Measure → the chart cells it is ("section:bar"). */
   const cells = React.useMemo(() => {
@@ -344,7 +460,15 @@ export const ScoreSheet: React.FC<{
   }, [boxes, cells, barsDrawn]);
 
   const ready = boxes.length > 0 && !failed;
+  /** What the tab can't say in this key, said over it. */
+  const said = !ready ? [] : [
+    ...(gaps?.lighter ? [t('Some chords don’t fit the strings in this key: the tab leaves out doubled notes.')] : []),
+    ...(gaps?.none ? [t('The ? in the tab marks what these strings can’t play in this key: read the notes.')] : []),
+  ];
   return (
+    <>
+    {/* Always here, so what comes into it is read out. */}
+    <p aria-live="polite" data-tab-says={said.length ? '' : undefined} className={said.length ? cn('bw-body-sm', muted) : 'sr-only'}>{said.join(' ')}</p>
     <div ref={root} data-score-sheet={failed ? 'error' : ready ? 'ready' : 'loading'} className={cn('relative w-full min-w-0', className)}>
       <div ref={host} role="img" aria-label={label} className={cn('relative w-full overflow-hidden', !ready && 'invisible h-0')} />
       {boxes.map((b) => (
@@ -354,6 +478,7 @@ export const ScoreSheet: React.FC<{
           data-cell={cells.get(b.measure)?.split(' ')[0] || undefined}
           data-cells={cells.get(b.measure)?.includes(' ') ? cells.get(b.measure) : undefined}
           data-measure={b.measure}
+          data-added={b.added && JSON.stringify(b.added)}
           // The bars of a long rest lie one on the other: held, it is its first bar.
           className={cn('absolute rounded-[6px]', b.rest && b.rest[0] > 1 && 'pointer-events-none')}
           style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
@@ -369,5 +494,6 @@ export const ScoreSheet: React.FC<{
         </p>
       )}
     </div>
+    </>
   );
 };

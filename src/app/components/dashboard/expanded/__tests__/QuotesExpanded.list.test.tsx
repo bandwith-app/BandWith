@@ -96,6 +96,11 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
     </>
   ),
 }));
+const columns = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => { const now = real.useRailLayout(); return columns.on ? { ...now, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : now; } };
+});
 vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: (p: { quote?: { id: string } | null; kind?: string; initialKind?: string }) => (p.quote ? <div data-testid="share">{p.quote.id}</div> : null) }));
 
 globalThis.ResizeObserver = class {
@@ -930,5 +935,18 @@ describe('opened from Home’s row: what the same button does here', () => {
   it('no step (its notice): the quote', async () => {
     renderList(ALL, { focusQuoteId: GALA.id });
     expect((await screen.findByRole('button', { name: 'detail duplicate' })).dataset.start).toBe('');
+  });
+});
+
+describe('the right side says what the list knows', () => {
+  it('a filter or a search that shows none: no quote is offered to tap', async () => {
+    columns.on = true;
+    renderList([DRAFT]);
+    const right = await screen.findByTestId('quotes-start');
+    expect(right.textContent).toContain('Tap a quote');
+    fireEvent.click(screen.getByRole('button', { name: 'Search quotes' }));
+    fireEvent.change(await screen.findByPlaceholderText('Client or event'), { target: { value: 'zither' } });
+    await waitFor(() => expect(screen.getByTestId('quotes-start').textContent).not.toContain('Tap a quote'));
+    columns.on = false;
   });
 });

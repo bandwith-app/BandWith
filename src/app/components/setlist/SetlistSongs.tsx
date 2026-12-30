@@ -93,7 +93,7 @@ export function SetlistSongs<S extends SortableSong>({
   note?: (item: S) => React.ReactNode;
   /** Reading: the key at the end of its row. Editing, it is with the artist. */
   keyAtEnd?: boolean;
-  /** Reading: what comes after the song, under its key. */
+  /** Reading: what comes after a song with a backing track, before its key. */
   after?: (item: S) => React.ReactNode;
 }) {
   const t = useT();
@@ -130,9 +130,9 @@ export function SetlistSongs<S extends SortableSong>({
           <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>
         );
         return then ? (
-          <span className="flex flex-col items-end shrink-0 pb-2">
-            {its}
+          <span className="flex items-center shrink-0">
             {then}
+            {its}
           </span>
         ) : its;
       } : undefined}

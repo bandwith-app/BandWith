@@ -178,7 +178,7 @@ test('@smoke inbox: one dialog over both pages, Tab moves between the list and t
   await expect(inbox).toBeVisible();
   test.skip(!(await app.page.locator('html[data-bw-two-pane]').count()), 'one page: the inbox is a single dialog');
   // 2.0: nothing is opened until one is tapped (a tap on news with no page of its own opens it here).
-  await expect(inbox.getByText(app.t('Tap a notification to open it here.'))).toHaveCount(tablet ? 0 : 1);
+  await expect(inbox.getByTestId('inbox-start')).toHaveCount(1);
   if (tablet) {
     await inbox.getByText(NOTICE).first().click();
     await expect(inbox.getByRole('region', { name: NOTICE })).toBeVisible();
@@ -245,7 +245,8 @@ test('@smoke folding the Duo with Edit kit open: focus stays in the editor, abov
   await openHubPage(app, 'Gear & inventory');
   await app.page.getByRole('tab', { name: new RegExp(`^${app.t('Kits')}`) }).click();
   // Two pages: the first kit opens beside the list.
-  const kitPage = app.page.locator('[role="region"].bw-pane-detail');
+  // (The item that stood beside the items' list leaves with that list.)
+  const kitPage = app.page.locator('[role="region"].bw-pane-detail:not([data-testid="gear-item-detail"])');
   await expect(kitPage).toBeVisible();
   const kitName = (await kitPage.getAttribute('aria-label'))!;
   await kitPage.getByRole('button', { name: app.t('Edit'), exact: true }).click();

@@ -418,7 +418,7 @@ export const getChats = async (
     if (eventIds.length > 0) {
       const { data: eventsData, error: eventsError } = await supabase
         .from('events')
-        .select('id, event_type, status, event_date, date, is_recurring, recurrence_rule')
+        .select('id, band_id, event_type, status, event_date, date, start_time, end_time, is_recurring, recurrence_rule')
         .in('id', eventIds);
       if (!eventsError && eventsData) {
         eventMap = new Map(

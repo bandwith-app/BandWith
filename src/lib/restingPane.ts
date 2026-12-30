@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
-import { useNavOptional } from '@/app/nav/useNav';
+import { useCallback, useEffect, useRef } from 'react';
+import { runGuarded } from '@/lib/unsavedGuard';
+import type { LayerId } from '@/app/nav/navModel';
+import { hubCovered, useNavOptional } from '@/app/nav/useNav';
 
 /**
  * Two columns (tablet on its side, computer): the right one is never empty (owner, Dec 27). Until a row is
@@ -61,6 +63,35 @@ export function useHubInFront(): boolean {
   const nav = useNavOptional();
   return !!nav?.top.detail && !nav.top.detail.own;
 }
+
+/**
+ * A row picked on two columns (`pick` puts it on the page beside): what is typed there is asked about first, and a
+ * gig or a chat opened since over that column leaves it, so the page picked is the one seen.
+ */
+export function usePickBeside(): (pick: () => void) => void {
+  const nav = useNavOptional();
+  const latest = useRef(nav);
+  latest.current = nav;
+  return useCallback((pick: () => void) => {
+    runGuarded(() => {
+      const front = latest.current?.top.detail;
+      if (front && !front.own) latest.current?.close(front.id);
+      pick();
+    });
+  }, []);
+}
+
+/** A gig, a chat or a page opened since is in front of the page `hub`, and of what it has open (not Home's next gig, shown by itself). */
+export function useHubWaits(hub: LayerId): boolean {
+  const nav = useNavOptional();
+  return !!nav && !(nav.top.detail?.own && !nav.top.over) && hubCovered(nav, nav.top, hub);
+}
+
+/**
+ * On what a page has open, while something opened since is in front of it: upright on a tablet both slide over the
+ * same place, and this one stood over the gig or the chat, so the tap on its notification looked dead (tablet.css).
+ */
+export const waitsUnder = (waits: boolean) => (waits ? { 'data-bw-waits': '' } : {});
 
 /** How a detail comes in: beside its list it is simply there, and nothing moves when another row is tapped; over it, it slides. */
 export const paneMotion = (beside: boolean) =>

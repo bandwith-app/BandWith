@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
-            "**Répéter**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Répéter** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
+            "**Travailler**, le grand bouton du bas : les morceaux, à revoir de ton côté (en haut à droite tant que **Tu viens ?** est en bas). À partir d’une demi-heure avant la répétition, ou dès que quelqu’un la lance, le bouton est **Répéter** : paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Avant, **Répéter** est dans **Options**. Sans morceaux le jour de la répétition, l’admin voit **Choisir les morceaux**.",
             "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **Itinéraire**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
             "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
@@ -634,20 +634,20 @@ const together: AreaText = {
           type: "list",
           items: [
             "Filtre avec **TOUT**, **PRIVÉS**, **GROUPES** ou **ÉVÉNEMENTS**. Chaque filtre affiche son propre nombre de non lus.",
-            "Les discussions avec des messages non lus passent en premier. Une ligne affiche le nom (« · Groupe » pour la discussion du groupe), l’heure, le dernier message, et soit le nombre de non lus, soit les coches de ton dernier message.",
+            "Les discussions avec des messages non lus passent en premier. Une ligne affiche le nom, l’heure, le dernier message, et soit le nombre de non lus, soit les coches de ton dernier message. Dessous, de quoi parle la discussion : **Groupe**, ou le type et le jour de l’événement.",
             "Chaque groupe dont tu fais partie a sa discussion de groupe dans la liste dès le départ, même avant que quelqu’un écrive (« Dis bonjour au groupe ») : touche-la pour l’ouvrir.",
             "Si tu fais partie de deux groupes ou plus, une ligne indique aussi à quel groupe elle appartient.",
             "Un point vert sur une discussion privée veut dire que la personne est en ligne.",
             "Saisis au moins deux lettres dans **Rechercher…** pour trouver des discussions, des personnes et des mots dans les messages : les résultats sont regroupés en **DISCUSSIONS**, **PERSONNES** et **MESSAGES**. Touche un message pour ouvrir sa discussion à ce message, mis en évidence, même s’il est loin. Touche **Effacer la recherche** pour revenir. S’il n’y a aucun résultat, la page te le dit, et **Effacer** vide la recherche.",
             "Fais glisser une discussion vers la gauche et touche **Retirer** pour l’enlever de ta liste. Les autres gardent la conversation ([[delete-a-chat]]).",
-            "Lance une nouvelle discussion avec le bouton crayon (**Nouvelle discussion**) en haut ([[start-a-chat]]).",
+            "Lance une nouvelle discussion avec **Nouvelle discussion** en haut ([[start-a-chat]]). S’il n’y a pas encore de discussion, la page elle-même est **Commence une discussion**.",
           ],
         },
         { type: "shot", id: "shot-chat-inbox", caption: "La liste des discussions avec les filtres par type." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La liste et la discussion ouverte sont côte à côte ; la discussion ouverte est surlignée dans la liste." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "La liste reste à gauche et la discussion que tu touches s’ouvre à droite, avec sa ligne marquée. Tant que tu n’en as touché aucune, la droite affiche **Commence une discussion** : **Une personne du groupe**, **Tout le groupe**, **Les gens d’un concert** et **Nouvelle discussion**." },
             { devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur un téléphone à double écran, le champ de recherche se trouve dans le rail latéral." },
           ],
         },
@@ -670,7 +670,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Chat**, touche le bouton crayon (**Nouvelle discussion**) en haut.",
+            "Dans **Chat**, touche **Nouvelle discussion** en haut. Sur une tablette en paysage, un ordinateur ou un téléphone à double écran ouvert, sans discussion ouverte, c’est le grand bouton à droite.",
             "Choisis le **Type de discussion** : **PRIVÉS**, **GROUPE** ou **ÉVÉNEMENT**. La feuille s’ouvre sur **GROUPE**.",
             "Cherche une personne (**Rechercher des admins…** ou **Rechercher des membres…**), un groupe (**Rechercher des groupes…**) ou un événement (**Rechercher des événements…**).",
             "Touche la ligne : la discussion s’ouvre.",
@@ -795,12 +795,12 @@ const together: AreaText = {
           type: "devices",
           rows: [
             {
-              devices: ["tablet", "duoBook", "duoLand"],
+              devices: ["tablet", "web", "duoBook", "duoLand"],
               text: "Sur un grand écran (1400 px de large ou plus) ou un téléphone à double écran ouvert, un panneau de contexte à côté du fil affiche les horaires (**Arrivée**, **Balance**, **Concert**, **Fin**), le lieu, le statut, **Dans ce chat · Formation {count}/{total}** et qui est en ligne, avec **Ouvrir le concert**.",
             },
           ],
         },
-        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement avec le bandeau de l’événement. Sur une tablette, le panneau de contexte est à côté." },
+        { type: "shot", id: "shot-event-chat", caption: "Une discussion d’événement avec le bandeau de l’événement. Sur un écran large, le panneau de contexte est à côté." },
         {
           type: "note",
           tone: "tip",

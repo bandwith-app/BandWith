@@ -18,6 +18,7 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { canUse, limitFor } from '@/lib/plans';
 import { notePlanUse } from '@/lib/planNudge';
 import { showPlanLimit } from '@/lib/planLimit';
+import { onApple, pickerAccept } from '@/lib/filePick';
 
 export const SONG_FILES_BUCKET = 'song-files';
 const REF_PREFIX = `sb://${SONG_FILES_BUCKET}/`;
@@ -41,7 +42,7 @@ export const SONG_FILE_ACCEPT = [
  * (an .m4a from Drive with no extension, a voice memo shared oddly), so it
  * gets none: the file is checked once read (prepareSongFile).
  */
-export const songFileAccept = (): string | undefined => (Capacitor.getPlatform() === 'ios' ? undefined : SONG_FILE_ACCEPT);
+export const songFileAccept = (): string | undefined => (onApple() ? undefined : pickerAccept(SONG_FILE_ACCEPT));
 
 export type SongFileKind = 'audio' | 'chart';
 
@@ -101,6 +102,7 @@ export const validateSongFile = (file: Pick<File, 'name' | 'type' | 'size'>): st
   const kind = classifySongFile(file);
   if (!kind) return t('Use an audio file (MP3, M4A, WAV…) or a chart (PDF or image).');
   if (!songFileContentType(file)) return unsupportedTypeMessage();
+  if (!file.size) return t('{name} is empty.', { name: file.name });
   const max = kind === 'audio' ? SONG_AUDIO_MAX_BYTES : SONG_CHART_MAX_BYTES;
   if (file.size > max) {
     const mb = Math.round(max / 1024 / 1024);

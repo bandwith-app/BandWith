@@ -9,6 +9,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { usePageLayers } from '../pageLayers';
 import { useFocusTrap } from '../focusTrap';
 import { anyLayerOpen } from '@/app/hooks/useLayerOpen';
+import { useHeldForPage } from '../stageSong';
 
 // jsdom has no layout: a page is as wide as its data-w says, else the window.
 const size = (name: 'offsetWidth' | 'offsetHeight', of: (el: HTMLElement) => number) =>
@@ -451,3 +452,100 @@ it.each([['the full screen', { 'data-regia-full': '' }], ['the halves of the Duo
     await waitFor(() => expect(at()).toBe(button('Options')));
   },
 );
+
+describe('back on a page that is scrolled, as the one in front closes', () => {
+  // Band files or New gig from a notification: the person's page is drawn again beneath, then the one in front goes.
+  const Two: React.FC = () => {
+    usePageLayers();
+    const [step, setStep] = useState(0);
+    return (
+      <>
+        <button data-testid="next" onClick={() => setStep((s) => s + 1)}>Next</button>
+        {step >= 1 && (
+          <div className="bw-pane-detail" data-testid="person" style={{ zIndex: 72 }}>
+            <h1>Jonah R.</h1>
+            <button>Back</button>
+          </div>
+        )}
+        {step < 2 && (
+          <div className="bw-pane-detail" data-testid="files" style={{ zIndex: 74 }}>
+            <h1>Band files</h1>
+          </div>
+        )}
+      </>
+    );
+  };
+  const frames = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
+  for (const out of [true, false])
+    it(out ? 'its first button is over the top: the page has the focus' : 'its first button is in sight: it has the focus', async () => {
+      const scrolled = vi.fn();
+      Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrolled, configurable: true, writable: true });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const top = this.textContent === 'Back' ? (out ? -152 : 8) : 0;
+        const height = this.tagName === 'BUTTON' ? 44 : window.innerHeight;
+        return { top, bottom: top + height, left: 0, right: 300, width: 300, height, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+      });
+      try {
+        render(<Two />);
+        await frames();
+        fireEvent.click(screen.getByTestId('next'));
+        await frames();
+        fireEvent.click(screen.getByTestId('next'));
+        await frames();
+        expect(at()).toBe(out ? screen.getByTestId('person') : button('Back'));
+        expect(scrolled).not.toHaveBeenCalled();
+      } finally {
+        delete (Element.prototype as unknown as Record<string, unknown>).scrollIntoView;
+      }
+    });
+});
+
+// The offline bar comes and goes with the next page: a section's own pages (a setlist's, a song's) are pages too.
+describe('what waits for the next page', () => {
+  const App: React.FC<{ value: boolean; song: boolean; w?: string }> = ({ value, song, w }) => {
+    usePageLayers();
+    const { shown } = useHeldForPage(value, 'Band|repertoire');
+    return (
+      <>
+        <p>{shown ? 'bar' : 'no bar'}</p>
+        <div className="bw-pane-hub"><h2>Repertoire</h2></div>
+        {song && <div className="bw-pane-detail" data-w={w}><h2>Valerie</h2></div>}
+      </>
+    );
+  };
+  // An iPad upright shows a strip of the list, dimmed, under it.
+  it.each([['a phone', undefined], ['an iPad upright', '700']])('%s: a song opened over its list, and the way back', async (_, w) => {
+    const view = render(<App value song={false} w={w} />);
+    await waitFor(() => expect(screen.getByText('Repertoire').closest('[role="dialog"]')).not.toBeNull());
+    view.rerender(<App value={false} song={false} />);
+    expect(screen.getByText('bar')).toBeInTheDocument();
+    view.rerender(<App value={false} song w={w} />);
+    await waitFor(() => expect(screen.getByText('no bar')).toBeInTheDocument());
+    view.rerender(<App value song w={w} />);
+    expect(screen.getByText('no bar')).toBeInTheDocument();
+    view.rerender(<App value song={false} />);
+    await waitFor(() => expect(screen.getByText('bar')).toBeInTheDocument());
+  });
+  it('a date picker over a form: the same page, open and closed', async () => {
+    const view = render(<App value song />);
+    await waitFor(() => expect(screen.getByText('Valerie').closest('[role="dialog"]')).not.toBeNull());
+    const shown = screen.getByText(/bar$/).textContent;
+    view.rerender(<App value={false} song />);
+    view.container.setAttribute('aria-hidden', 'true');
+    view.container.setAttribute('data-aria-hidden', 'true');
+    const picker = document.body.appendChild(document.createElement('div'));
+    picker.className = 'bw-pane-detail';
+    await act(async () => void (await new Promise((r) => setTimeout(r, 120))));
+    expect(screen.getByText(/bar$/).textContent).toBe(shown);
+    picker.remove();
+  });
+  it('beside its list (tablet, computer): the list stays where it is', async () => {
+    document.documentElement.setAttribute('data-bw-two-pane', '');
+    const view = render(<App value song={false} />);
+    await waitFor(() => expect(screen.getByText('Repertoire').closest('[role="dialog"]')).not.toBeNull());
+    view.rerender(<App value={false} song w="400" />);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 120))));
+    expect(screen.getByText('bar')).toBeInTheDocument();
+    document.documentElement.removeAttribute('data-bw-two-pane');
+  });
+});

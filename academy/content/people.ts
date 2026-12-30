@@ -57,7 +57,7 @@ const people: AreaModule = {
           rows: [
             { devices: ['duoLaptop'], text: 'The three counters sit on the top half; the list of people is on the bottom half.' },
             { devices: ['tablet'], text: 'In landscape a column on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Subs** and **Admins** with their counts (**Everyone** and **Subs** for admins only), the list and **Invite member** at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite member** beside it and the same tabs. A person’s page opens on the right page.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite member** beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.' },
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Members.' },
           ],
         },
@@ -553,19 +553,20 @@ const people: AreaModule = {
           title: 'Each request',
           items: [
             'The gig title and band, with a status: **Waiting for your answer**, **You\'re booked**, **You\'ll confirm later**, **You said you can\'t**, **Already covered**, **Request withdrawn**, **Gig canceled** or **Gig over**.',
-            'Date, load-in, soundcheck, show, venue, city, role and **Fee offered**. The address appears after a yes.',
+            'The facts, one per row: **When** (the times, the load-in and the soundcheck), **Where**, **You play** and **Fee offered**. The street address appears after a yes. **How far is it?**, in the **Where** row, asks once where you start from, then says the time and the distance by car. That address stays on your device.',
             'To answer: **I\'m in**, **Not sure yet** or **I can\'t**, with an optional message. Later, **Change your answer**.',
             'If the gig changed: **Something changed**, then **Still OK** or **I can\'t anymore**.',
             'After a yes: **Directions**, **Add to calendar**, **Google Calendar** and **Subscribe to my gigs**.',
           ],
         },
-        { type: 'p', text: 'Open requests come first; closed ones are under **Past and closed**. Requests show from 30 days ago on. The line at the top lists “Bands that call you as a sub”.' },
+        { type: 'p', text: 'The groups, from the top: **Waiting for your answer**, **Booked**, **Other answers** and **Past and closed**. The first request waiting stands whole on top, so you can answer at once. The others are rows: a tap opens the request’s own page. A row also says when the band needs you: **Something changed** or **When can you rehearse?**. Requests show from 30 days ago on. One line lists the “Bands that call you as a sub”.' },
         { type: 'p', text: '**Subscribe to my gigs** adds a calendar feed of your confirmed gigs with that band. It follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.' },
         { type: 'shot', id: 'people-deputy-gigs', caption: 'Sub gigs: a request from another band waiting for an answer.' },
         {
           type: 'devices',
           rows: [
             { devices: ['duoBook', 'duoLand'], text: 'As a home screen, the BandWith brand page sits on the first screen and your gigs on the second, like sign-in.' },
+            { devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'With a band, the requests are rows on the left and one is open on the right, the first one waiting for you to begin with. A tablet held upright shows one page at a time, as a phone does.' },
             { devices: ['duoLaptop'], text: 'As a home screen in Laptop pose, the header stays on the upper half and your requests on the lower half. While you type a message, the box stays in sight, above the keyboard or just above the fold.' },
           ],
         },
@@ -698,7 +699,7 @@ const people: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a column on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, is always open beside the list; in portrait it slides over the list from the right. On **Next gig**, in landscape, the gig opens there with its kit.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. The right page is never empty: the next gig’s kit, an item or a kit is open there from the start, as on a tablet on its side.' },
           ],
         },
       ],

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLeftOpen } from '@/app/nav/leftOpen';
 import { BandScope, useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isRealBand } from '@/lib/bandFeatures';
@@ -113,6 +114,13 @@ export const RepertoirePlaces: React.FC<{
       if (asked) setMine(false);
     }
   }
+
+  // Back on the Repertoire after something opened over it: on the same songs, a band's or mine.
+  useLeftOpen('repertoire', 'place', { mine, picked, within }, (at) => {
+    setMine(at.mine);
+    setPicked(at.picked);
+    setWithin(at.within);
+  }, { scope: openBand?.id, inList: true, same: (a, b) => a.mine === b.mine && a.picked === b.picked && a.within === b.within });
 
   const create = !openBand || mine;
   const has = !!space;

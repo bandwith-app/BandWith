@@ -5,7 +5,8 @@ import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
 import { deviceSoundUrl } from './deviceSound';
 import { savedAudioUrl, standInAudio } from './regiaAudio';
-import { measureStart, settle } from './trackStart';
+import { countNow, measureStart, settle } from './trackStart';
+import { noteStart } from './trackStatus';
 import { PLAYER_DIR as CACHE_DIR } from './savedAudioEvent';
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -15,6 +16,8 @@ import { holdKeepAwake } from './keepAwake';
 import { downloadWhole } from './nativeDownload';
 import { holdSound } from './liveMode';
 import { onDeviceAccountLeaves } from './deviceAccount';
+import { forgetTakenOff, isTakenOff, playerForTakenOff } from './takenOffFiles';
+import { playThroughSilentSwitch } from './playbackSession';
 
 /**
  * One in-app audio player for song recordings (stored files and https links,
@@ -139,6 +142,8 @@ const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const SHARE_ONEDRIVE = () =>
   t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
+const NOTHING_IN_IT = () => t('There is nothing to hear in this recording.');
+const TAKEN_OFF = () => t('This recording was changed or removed. Open the song to hear the current one.');
 const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, open its Options, then Files, and tap “Save on this device”.");
 const SLOW = () => t('The recording isn’t loading. The connection may be too weak.');
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
@@ -252,15 +257,24 @@ const element = (): HTMLAudioElement => {
   audio.addEventListener('waiting', () => {
     waiting = { at: audio!.currentTime };
   });
-  audio.addEventListener('durationchange', () => set({ duration: Number.isFinite(audio!.duration) ? audio!.duration : 0 }));
+  audio.addEventListener('durationchange', () => {
+    // A recording that lasts no time: said, instead of a Play after which nothing happens.
+    if (audio!.duration === 0 && state.track && !fetching) {
+      linkOver();
+      set({ status: 'error', error: NOTHING_IN_IT(), sourceUrl: null, duration: 0 });
+      return;
+    }
+    set({ duration: Number.isFinite(audio!.duration) ? audio!.duration : 0 });
+  });
   audio.addEventListener('ended', () => {
+    if (state.status === 'error') return;
     const id = state.track?.id ?? null;
     set({ status: 'paused', position: 0 });
     if (id) endedListeners.forEach((l) => l(id));
   });
   audio.addEventListener('error', () => {
     // Nothing in the element yet: it is about the file before.
-    if (!state.track || fetching) return;
+    if (!state.track || fetching || state.error === NOTHING_IN_IT() || state.error === TAKEN_OFF()) return;
     const src = audio!.currentSrc || audio!.src;
     const token = loadToken;
     if (linkPending(token)) {
@@ -331,8 +345,14 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
   linkOver();
   dropCopy();
   waiting = null;
-  fetching = true;
   held = false;
+  // Asked by a screen that still has a file taken off its song: never that one, and never a Play that does nothing.
+  if (isTakenOff(track.id, ref)) {
+    fetching = false;
+    set({ ...NOTHING, track, ref, status: 'error', error: TAKEN_OFF() });
+    return;
+  }
+  fetching = true;
   set({ ...NOTHING, track, ref, status: 'loading', position: at });
   const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
@@ -380,7 +400,8 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0, asItIs 
     return;
   }
   let url = playableAudioUrl(resolved);
-  set({ sourceUrl: resolved });
+  // Only a link of theirs can be opened elsewhere: a file of ours has none to show.
+  if (!ref.startsWith('sb://')) set({ sourceUrl: resolved });
   const driveId = googleDriveFileId(resolved);
   if (driveId && Capacitor.isNativePlatform()) {
     try {
@@ -474,6 +495,7 @@ async function start(a: HTMLAudioElement, url: string, token: number, at: number
   }
   fetching = false;
   if (held) return;
+  playThroughSilentSwitch();
   try {
     await a.play();
   } catch (err) {
@@ -509,11 +531,15 @@ export function togglePlay(asLoaded?: boolean, lead?: number): void {
   if (!a.paused) return a.pause();
   // Asked for, and nothing from its link yet.
   if (linkPending(token)) set({ status: 'loading' });
+  // Try-out builds only.
+  if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(a, lead);
   // Counted in on Android: told to play `lead` ms before its moment (lib/trackStart).
   const measured = lead == null ? null : measureStart(a);
+  const beside = countNow();
   // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
+  playThroughSilentSwitch();
   void a.play()?.then(
-    () => void (measured && token === loadToken && settle(a, lead!, measured)),
+    () => void (measured && token === loadToken && settle(a, lead!, measured, beside)),
     () => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }),
   );
 }
@@ -534,9 +560,6 @@ export function playerClock(): { trackId: string; position: number; playing: boo
     stalled: audio.seeking || (!!waiting && audio.currentTime <= waiting.at),
   };
 }
-
-/** The file in the player, for a silent start beside it (lib/trackStart). */
-export const playerSource = (): string | null => audio?.getAttribute('src') ?? null;
 
 export function seekTo(seconds: number): void {
   if (audio && Number.isFinite(seconds)) audio.currentTime = Math.max(0, seconds);
@@ -642,6 +665,10 @@ export function stopPlayer(): void {
   set(NOTHING);
 }
 
+playerForTakenOff(({ songId, gone }) => {
+  if (state.track?.id === songId && state.ref && gone.includes(state.ref)) stopPlayer();
+});
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -656,6 +683,7 @@ export const onPlayerChange = (l: () => void): (() => void) => {
 };
 // Its account left the device: the next one never hears it, nor finds it in the system's controls.
 onDeviceAccountLeaves(() => {
+  forgetTakenOff();
   if (state.track) stopPlayer();
 });
 

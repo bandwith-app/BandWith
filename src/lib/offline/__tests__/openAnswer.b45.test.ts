@@ -86,6 +86,39 @@ describe('298 (M5): whether the pop-up asks', () => {
   });
 });
 
+// Walk 11, L1: the pop-up asked "Can you make it?" for a gig already played.
+describe('an invitation whose night is over', () => {
+  const says = (event: Record<string, unknown> | null) => mocks.maybeSingle.mockImplementation(async () => (event ? { data: { status: 'pending', ...event }, error: null } : { data: null, error: new Error('offline') }));
+  const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const notice = (event_date: string, more = {}) => ({ data: { event_id: 'jazz', event_date, ...more } });
+  it('closed, by the day of the event as it is now, whatever the notice says', async () => {
+    says({ event_date: day(-3) });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(3)))).toBe('settled');
+    says({ event_date: day(3) });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-3)))).toBe('ask');
+  });
+  // Review of walk 11: at the start the check can run before the bands are loaded, so before their zones are known.
+  it('its day gone on this phone, the band not loaded yet: neither asked nor closed; loaded, by the band’s clock', async () => {
+    const { setBandZones } = await import('@/lib/gigTiming');
+    says({ event_date: day(-1), band_id: 'b1' });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-1)))).toBe('waiting');
+    setBandZones([{ id: 'b1', time_zone: null }]);
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-1)))).toBe('settled');
+    setBandZones([]);
+  });
+  it('a repeating rehearsal and a residency are asked as before', async () => {
+    says({ event_date: day(-30), is_recurring: true });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-30)))).toBe('ask');
+    says({ event_date: day(-3) });
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-3), { residency: true, event_ids: ['jazz', 'b'] }))).toBe('ask');
+  });
+  it('no signal: not asked when the notice itself says a day gone by, and not closed either', async () => {
+    says(null);
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(-3)))).toBe('waiting');
+    expect(await inv.invitePrompt('jazz', 'marta', notice(day(3)))).toBe('ask');
+  });
+});
+
 describe('re-review of #734, low 3: the same answer given again', () => {
   const kept = async () => (await r.pendingRsvps()).map((p) => [p.status, p.note ?? null]);
   const answer = (status: string, note?: string) => q.enqueueMutation('rsvp', { eventId: 'jazz', membershipId: 'm1', status, ...(note ? { note } : {}) });

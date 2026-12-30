@@ -21,6 +21,17 @@ globalThis.ResizeObserver = class {
 
 const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | null }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
+// HubLayout reads the window itself: the same wide one.
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return {
+    ...real,
+    useRailLayout: () => {
+      const layout = real.useRailLayout();
+      return shell.now === 'rail' ? { ...layout, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : layout;
+    },
+  };
+});
 
 import { ContractsView } from '../ContractsView';
 import { handleBackFromStack } from '@/lib/backStack';
@@ -81,6 +92,17 @@ describe('two columns: the paper whose turn it is stands beside the list (owner,
     fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Gala agreement' }));
     expect(await screen.findByRole('region', { name: /Gala agreement/ })).toBeTruthy();
     await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
+  });
+
+  it('a new contract for a gig stands there: no other paper is marked as the open one; a paper tapped is', async () => {
+    docs = [sent, doc('d', 'Rooftop agreement', {})];
+    shell.now = 'rail';
+    render(<ContractsView onBack={() => {}} bandId="b-1" prefill={{ eventId: null, eventName: 'Pier Party', clientName: 'Emma Parker', clientEmail: '', eventDate: '2026-11-21' }} />);
+    await screen.findByTestId('contract-form');
+    await screen.findByRole('heading', { level: 3, name: 'Gala agreement' });
+    expect(document.querySelector('.bw-hub-list [aria-current="true"]')).toBeNull();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Gala agreement' }));
+    await waitFor(() => expect(document.querySelector('.bw-hub-list [aria-current="true"]')?.textContent).toContain('Gala agreement'));
   });
 
   it('no paper yet: nothing beside its next step', async () => {
@@ -182,5 +204,49 @@ describe('upright, the list behind a paper being made or edited is dimmed, as Re
     fireEvent.click(scrim()!);
     expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
     expect(pressed).not.toHaveBeenCalled();
+  });
+});
+
+// Walk 11, L4: a rider of a gig already played was "Expired" under Your turn, with a Resend that wrote to the venue.
+describe.each([['a phone', null], ['two columns', 'rail' as const]])('a rider whose gig has been played, on %s', (_name, now) => {
+  const rider = (over: Record<string, unknown>) => doc('r', 'Rooftop rider', { type: 'rider', event_date: '2026-10-10', client_email: 'venue@example.com', ...over });
+  beforeEach(() => void (shell.now = now));
+  afterEach(() => void (shell.now = null));
+
+  it.each([['sent', { status: 'sent', sent_at: '2026-10-01T10:00:00Z' }], ['never sent', {}]])('%s: done, not expired, nothing to send', async (_what, over) => {
+    docs = [rider(over)];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    expect(titles(await screen.findByTestId('docs-done'))).toEqual(['Rooftop rider']);
+    expect(screen.queryByTestId('docs-turn')).toBeNull();
+    expect(screen.queryByText(/Expired/)).toBeNull();
+    if (!now) fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop rider' }));
+    await waitFor(() => expect(screen.getByTestId('doc-actions')).toBeTruthy());
+    expect(screen.queryAllByRole('button', { name: /^(Send|Resend)/ })).toEqual([]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Actions for Rooftop rider/ })[0]);
+    await screen.findByRole('button', { name: /^(Open PDF|Download PDF)/ });
+    expect(screen.queryAllByRole('button', { name: /^(Send|Resend)/ })).toEqual([]);
+  });
+
+  it('for a gig ahead it is sent and sent again as before; a contract of a past gig is still my turn', async () => {
+    docs = [rider({ event_date: '2099-10-10', status: 'sent', sent_at: '2026-10-01T10:00:00Z' }), doc('c', 'Gala agreement', { status: 'sent', sent_at: '2026-10-01T10:00:00Z', event_date: '2026-10-10' })];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    expect(titles(await screen.findByTestId('docs-done'))).toEqual(['Rooftop rider']);
+    expect(titles(screen.getByTestId('docs-turn'))).toEqual(['Gala agreement']);
+    expect(screen.getAllByText(/Expired/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('the right side says what the list knows', () => {
+  it('a kind and a search that show none: no document is offered to pick', async () => {
+    shell.now = 'rail';
+    docs = [doc('d', 'Rooftop agreement', {}), doc('r', 'Stage plot', { type: 'rider' })];
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await screen.findByTestId('docs-turn');
+    fireEvent.change(screen.getByPlaceholderText('Search'), { target: { value: 'rooftop' } });
+    fireEvent.click(screen.getByRole('tab', { name: /^Riders/ }));
+    await waitFor(() => expect(screen.queryByTestId('docs-turn')).toBeNull());
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeTruthy());
+    expect(document.querySelector('[data-start-page]')!.textContent).not.toContain('Pick a document');
+    shell.now = null;
   });
 });

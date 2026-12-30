@@ -4,6 +4,8 @@ import { X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { useT, getLocale } from '@/lib/i18n';
 import { useCloseOnBack } from '@/lib/overlayBack';
+import { useCloseOnNavigate } from '@/app/nav/useNav';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 
 export type LegalDoc = 'terms' | 'privacy' | 'help';
 
@@ -28,6 +30,9 @@ export const legalUrl = (doc: LegalDoc) => {
 export const LegalSheet: React.FC<{ doc: LegalDoc | null; onClose: () => void }> = ({ doc, onClose }) => {
   const tr = useT();
   useCloseOnBack(!!doc, onClose);
+  // Another menu item, or another row of the list beside it: the text goes with the page it was opened from.
+  useCloseOnNavigate(!!doc, onClose);
+  useLeavesWithList(!!doc, onClose);
   if (!doc || typeof document === 'undefined') return null;
   const title = doc === 'terms' ? tr('Terms of Service') : doc === 'help' ? tr('Help & support') : tr('Privacy Policy');
   return createPortal(

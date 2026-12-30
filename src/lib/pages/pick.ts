@@ -20,6 +20,7 @@ export interface PickedFile {
 const isHeic = (f: File) => /\.hei[cf]$/i.test(f.name) || /^image\/hei[cf]/i.test(f.type);
 
 async function readOne(picked: File): Promise<PickedFile> {
+  if (!picked.size) throw new UserError(t('{name} is empty.', { name: picked.name }));
   if (/^(audio|video)\//.test(picked.type)) throw new UserError(t('Choose a PDF or photos.'));
   if (picked.size > PICKED_MAX_BYTES) throw new UserError(t('This file is too large.'));
   // A photo is made smaller, as in the chat; an iPhone's becomes a JPEG wherever it can be read.

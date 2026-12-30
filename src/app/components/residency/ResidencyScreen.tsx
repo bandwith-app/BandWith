@@ -6,10 +6,13 @@
  * Members see their own nights, their own fee and the logistics only.
  */
 import { isCancelledStatus } from '@/lib/eventStatus';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
-import { Repeat, ArrowRight } from '@/app/components/icons';
+import { Repeat, ArrowRight, Clock, MapPin } from '@/app/components/icons';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -81,6 +84,8 @@ export interface ResidencyScreenProps {
   names: Record<string, string>;
   onClose: () => void;
   onOpenNight?: (eventId: string) => void;
+  /** Nothing is open beside it: the next night stands there (bw/StartPage.tsx). */
+  resting?: boolean;
   /** A message for the app's toast, with an action (Undo) when there is one. */
   onNotify?: (message: string, action?: { label: string; onClick: () => void | Promise<void> }) => void;
   /** A night changed here (cancelled): the app reloads the events its calendar and search read. */
@@ -93,12 +98,13 @@ export interface ResidencyScreenProps {
 
 const day = (s: string) => new Date(`${s}T00:00:00`);
 
-export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, front = false, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp, bandName }) => {
+export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, front = false, isAdmin, currentUserId, names, onClose, onOpenNight, onNotify, onChanged, today: todayProp, bandName, resting = false }) => {
   const t = useT();
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
   const today = todayProp ?? (data ? bandToday(data.time_zone) : todayLocal());
   const [loadFailed, setLoadFailed] = useState(false);
+  const side = useSideBySide();
   const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -254,8 +260,29 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     </div>
   );
 
+  const next = upcoming.find(live);
+  const nextTime = next ? timeText(next.start_time, next.end_time) : '';
+
   return (
     <Shell front={front} onClose={onClose} title={s.title} summary={summary}>
+      {resting && !front && (
+        <StartColumn
+          testId="residency-start"
+          {...(next
+            ? {
+                title: s.title,
+                date: next.date,
+                line: t('The next night.'),
+                rows: [
+                  ...(next.venue_name ? [{ icon: <MapPin />, title: next.venue_name }] : []),
+                  ...(nextTime ? [{ icon: <Clock />, title: nextTime }] : []),
+                ],
+                action: onOpenNight ? <PillButton size="main" onClick={() => onOpenNight(next.id)}>{t('Open', { context: 'action' })}</PillButton> : undefined,
+              }
+            // Nights still listed, all called off: the list says it, nothing is added here.
+            : upcoming.length ? { title: s.title } : { title: t('No upcoming nights.') })}
+        />
+      )}
 
       {past.length > 0 && (
         <Selector size="sm" selected={showPast} onClick={() => setShowPast((v) => !v)}>
@@ -344,7 +371,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         );
       })}
 
-      {upcoming.length === 0 && !showPast && <EmptyState>{t('No upcoming nights.')}</EmptyState>}
+      <SaidBeside.Provider value={side && resting && !front && !upcoming.length ? [t('No upcoming nights.')] : []}>
+        {upcoming.length === 0 && !showPast && <EmptyState>{t('No upcoming nights.')}</EmptyState>}
+      </SaidBeside.Provider>
 
       {sheet === 'edit' && (
         <EditUpcomingSheet
@@ -476,6 +505,7 @@ const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; sum
     animate={{ x: 0 }}
     exit={{ x: '100%' }}
     transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+    {...leftScroll('residency', 'page')}
     className={`bw-pane-hub fixed inset-0 ${front ? 'z-[102]' : 'z-[95]'} bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden`}
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"

@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "**Live** (en un ensayo, **Ensayar**) abre la pantalla en la canción. Una franja arriba dice por dónde va la banda en la setlist, la canción ocupa el centro y abajo están los botones grandes. Todo lo demás está en **Opciones** (ver [[live-v2-options]]).",
+        text: "El día del concierto, **Live** (en un ensayo, **Ensayar**) abre la pantalla en la canción. Una franja arriba dice por dónde va la banda en la setlist, la canción ocupa el centro y abajo están los botones grandes. Todo lo demás está en **Opciones** (ver [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "La pantalla antes de la primera canción: la canción con sus filas de acordes, el tempo de la cuenta junto a la tonalidad, y Play." },
       {
@@ -411,8 +411,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Encontrar el tempo",
         items: [
           "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**. La primera vez la app escucha el archivo en tu dispositivo: tarda unos segundos, más si la canción es larga.",
-          "**Pista** se abre en **Tempo**, con la canción dibujada sobre sus compases. Toca **Reproducir** con **Clic** activado. ¿Los clics caen en el pulso? Entonces toca **Va a tempo**.",
-          "¿No caen? Abre la fila del tempo y toca **Mitad** o **Doble**, o marca el tempo en **Tap**. **Buscarlo otra vez** vuelve a escuchar el archivo.",
+          "**Pista** se abre en **Tempo**, con la canción dibujada sobre sus compases. Toca **Reproducir** con **Clic** activado. La app puede equivocarse: ¿el clic agudo cae en el primer tiempo de cada compás? Entonces toca **Va a tempo**. Si no, **No va a tempo** te lleva al 1.",
+          "¿El tempo mismo está mal, demasiado rápido o demasiado lento? Abre la fila del tempo y toca **Mitad** o **Doble**, o marca el tempo en **Tap**. **Buscarlo otra vez** vuelve a escuchar el archivo.",
           "Cuando el archivo se puede contar de varias maneras, eliges tú: **Usar** toma una, **Conservar** deja lo que hay, y cada una tiene su botón para escucharla. Cuando la canción dice otro BPM que el archivo, la app pregunta cuál es el bueno: **Tempo de pista** o **Tempo de canción**.",
           "Con un archivo en estéreo, la app puede ofrecer después un clic en un lado: **Añadir clic** o **Dejar en estéreo**. Toca **Guardar** arriba en la canción: todo se guarda con ella.",
         ],
@@ -427,8 +427,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Fijar el compás 1",
         items: [
           "En **Tempo**, el 1 sobre el dibujo de la canción es el compás 1: donde termina la cuenta y desde donde se cuenta la música. Arrástralo al primer pulso.",
-          "O abre la fila del tempo: **Compás 1, un tiempo** y **Compás 1, un pelo** lo mueven con − y +. **Escuchar el compás 1** lo reproduce con el clic.",
-          "¿La banda entra antes del compás 1? Ajusta **Anacrusa**: el número de tiempos antes del compás 1.",
+          "Debajo de la respuesta, **Mover el 1** lo mueve un tiempo cada vez con − y +, **Un pelo** un poco, y la línea dice dónde empieza el compás 1. **Escuchar el compás 1** lo reproduce con el clic.",
         ],
       },
       {
@@ -545,7 +544,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Todas antes o después",
         items: [
-          "¿Todas las líneas entran un pelo antes o después? Entonces es el compás 1 el que está desplazado: en **Tempo**, arrastra el 1 o muévelo con **Compás 1, un pelo** (ver [[live-v2-tempo-map]]).",
+          "¿Todas las líneas entran un pelo antes o después? Entonces es el compás 1 el que está desplazado: en **Tempo**, arrastra el 1 o muévelo con **Un pelo** en **Mover el 1** (ver [[live-v2-tempo-map]]).",
           "Las líneas se mueven con los compases.",
         ],
       },

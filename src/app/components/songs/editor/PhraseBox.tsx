@@ -17,10 +17,18 @@ import { clefOf, PLAYERS, playerName, soundsLow, staffAt } from '@/lib/songPage/
 import { Dot, Glyph, Key, KEYS, RestSign, sound } from './musicKeys';
 import { TakeSheet } from './TakeSheet';
 import { songFileTooLarge } from '@/lib/songImport';
+import { pickerAccept } from '@/lib/filePick';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 
 const LENGTH_NAMES: Record<number, string> = { 48: 'Whole', 24: 'Half', 12: 'Quarter', 6: 'Eighth', 3: 'Sixteenth' };
 /** The same in the middle of a sentence. */
 const SAID: Record<number, string> = { 48: 'whole', 24: 'half', 12: 'quarter', 6: 'eighth', 3: 'sixteenth' };
+
+/** A phone offers every file (filePick.ts): what is inside says whether it is a score, not its name. */
+const scoreOnly = (xml: string) => {
+  if (!/<score-(partwise|timewise)\b/.test(xml)) throw new Error('not-musicxml');
+  return xml;
+};
 
 export interface PhraseBoxProps {
   chart: SongChart;
@@ -77,6 +85,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, scoreShi
   const play = () => {
     if (stop.current) return halt();
     if (!ph) return;
+    playThroughSilentSwitch();
     const sp = 60 / (bpm || chart.bpm || 100), list = soundOf(ph).map((n) => ({ ...n, t: n.t * sp, d: n.d * sp })), off = sound(list, low), t0 = performance.now(), end = (total(staff) / QUARTER) * sp;
     const id = setInterval(() => { const x = (performance.now() - t0) / 1000 - 0.06; if (x >= end) halt(); else setNow(Math.max(0, (x / sp) * QUARTER)); }, 50);
     stop.current = () => { clearInterval(id); off(); };
@@ -266,7 +275,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, scoreShi
         )}
       </div>
       {bad && <p role="alert" className="bw-body-sm">{bad}</p>}
-      <input ref={input} type="file" aria-label={t('Phrase file')} accept=".musicxml,.mxl,.xml" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && songFileTooLarge(f.name, f.size)) { setTake(null); setBad(t('This file is too large.')); } else if (f) void open(async () => musicXmlText(new Uint8Array(await f.arrayBuffer())), f.name); }} />
+      <input ref={input} type="file" aria-label={t('Phrase file')} accept={pickerAccept('.musicxml,.mxl,.xml')} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f && songFileTooLarge(f.name, f.size)) { setTake(null); setBad(t('This file is too large.')); } else if (f) void open(async () => scoreOnly(await musicXmlText(new Uint8Array(await f.arrayBuffer()))), f.name); }} />
       <BwSheet tone="light" zIndex={130} open={who} onClose={() => setWho(false)} overline={t('Phrase')} title={t('Who plays it')}>
         <div className="flex flex-wrap gap-2">
           {PLAYERS.map(([x]) => <button key={x} type="button" aria-pressed={x === name} onClick={() => setPlayer(x)} className={cn('h-11 px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case', x === name && 'bg-foreground text-background')}>{playerName(x, t)}</button>)}

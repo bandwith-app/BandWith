@@ -28,7 +28,7 @@ type NotificationScreen =
   // A member's suggestion for a song (admins review it; the author sees the outcome, 108).
   | { screen: 'songSuggestions'; suggestionId?: string }
   // The account's requests as a deputy for other bands (migration 086).
-  | { screen: 'deputyGigs'; requestId?: string }
+  | { screen: 'deputyGigs'; requestId?: string; /** A rehearsal's date poll asks: it is what gets lit. */ pollId?: string }
   // A date on hold (178): its card on Home, where the member answers.
   // To-dos given on several events at once (308): all of them are on Home.
   | { screen: 'home'; holdEventId?: string; todos?: true }
@@ -95,7 +95,7 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
     const parts = Array.isArray(d.files) ? d.files.map((f) => str((f as { id?: unknown } | null)?.id)).filter((id): id is string => !!id) : [];
     return parts.length ? spotOf('files', undefined, { parts }) : undefined;
   }
-  if (target.screen === 'deputyGigs') return target.requestId ? spotOf('request', target.requestId) : undefined;
+  if (target.screen === 'deputyGigs') return target.requestId ? spotOf('request', target.requestId, target.pollId ? { parts: [`poll:${target.pollId}`] } : {}) : undefined;
   if (target.screen === 'bandMembers') return kind === 'member_joined' && str(d.member_user_id) ? spotOf('member', d.member_user_id) : undefined;
   // On Home, their rows: every one it is about.
   if (target.screen === 'home' && target.todos) {
@@ -159,7 +159,8 @@ function notificationScreen(
   // Pushes to a deputy: not their band, so they open their deputy gigs.
   if (kind === 'deputy_request' || kind === 'deputy_gig_changed') {
     const requestId = str(d.deputy_request_id) || str(d.deputyRequestId);
-    return requestId ? { screen: 'deputyGigs', requestId } : { screen: 'deputyGigs' };
+    const pollId = d.kind === 'poll' ? str(d.poll_id) : undefined;
+    return requestId ? { screen: 'deputyGigs', requestId, ...(pollId ? { pollId } : {}) } : { screen: 'deputyGigs' };
   }
   // The setlist ready for offline (170): the event, with the consent sheet.
   if (kind === 'live_pack_ready') return eventId ? { screen: 'event', eventId, livePack: true } : { screen: 'event' };

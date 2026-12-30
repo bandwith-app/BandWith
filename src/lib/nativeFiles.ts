@@ -16,7 +16,7 @@ const blobToBase64 = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-const safeName = (name: string) => readable(name).replace(/[^\w.\- ]+/g, '_').trim() || 'document';
+export const safeName = (name: string) => readable(name).replace(/[^\w.\- ]+/g, '_').trim() || 'document';
 
 const isCancel = (err: unknown) => {
   const e = err as { name?: string; message?: string } | undefined;
@@ -92,6 +92,42 @@ const nativeOpener = (): FileOpener => {
   // BandWithBridgeViewController.swift): ACTION_VIEW / Quick Look.
   fileOpener ??= registerPlugin<FileOpener>('BwFileOpener');
   return fileOpener;
+};
+
+const MIME_BY_EXT: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', aif: 'audio/aiff', aiff: 'audio/aiff', flac: 'audio/flac', ogg: 'audio/ogg', opus: 'audio/ogg', pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', heic: 'image/heic', webp: 'image/webp', txt: 'text/plain' };
+
+/** The ending a file's own first bytes call for, among those a viewer opens; '' when they don't say. */
+export const extByContent = (head: string): string =>
+  head.startsWith('%PDF') ? 'pdf'
+    : head.startsWith('\x89PNG') ? 'png'
+      : head.startsWith('\xff\xd8\xff') ? 'jpg'
+        : head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP' ? 'webp'
+          : /^.{4}ftyp(heic|heix|mif1)/s.test(head) ? 'heic'
+            : '';
+
+export const knownExt = (name: string): string => {
+  const ext = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1].toLowerCase() ?? '';
+  return ext in MIME_BY_EXT ? ext : '';
+};
+
+/**
+ * Opens a file already in the app's cache in the system viewer; the share sheet when its ending names no type
+ * a viewer takes, or there is no viewer.
+ */
+export const openCached = async (uri: string, name: string): Promise<void> => {
+  const mimeType = MIME_BY_EXT[knownExt(name)];
+  if (mimeType) {
+    try {
+      await nativeOpener().open({ path: uri, mimeType });
+      return;
+    } catch (err) {
+      console.warn('[nativeFiles] Open failed, using the share sheet:', err);
+    }
+  }
+  const { Share } = await import('@capacitor/share');
+  await Share.share({ title: name, files: [uri] }).catch((e) => {
+    if (!isCancel(e)) throw e;
+  });
 };
 
 export type FileOpenResult = 'opened' | 'downloaded' | FileShareResult;

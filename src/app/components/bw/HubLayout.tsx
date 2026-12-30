@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
+import type { HubId } from '@/app/nav/navModel';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -6,10 +8,13 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { useHubInFront } from '@/lib/restingPane';
+import { useHubInFront, useHubWaits } from '@/lib/restingPane';
+import { useNavOptional } from '@/app/nav/useNav';
 import { watchSize } from '@/lib/watchSize';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
-import { EmptyPane } from './EmptyPane';
+import { StartPage, type StartProps } from './StartPage';
+import { LoadFailed } from './LoadFailed';
+import { SaidBeside } from './saidBeside';
 import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
@@ -23,7 +28,8 @@ import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader,
  *   in Back's row, the title, the tabs, the search, one row of filters. Title, tabs and filters go up with
  *   the list, the search stays; the totals are at the list's end, the one action at its foot. On the right the row that is open, and one is open from the
  *   start (restingPane.ts): never an empty half, never a third column, and nothing moves when another
- *   row is tapped. With nothing to open (an empty list) it is one page, with its next step.
+ *   row is tapped. With nothing to open (an empty list) the list keeps its column and the right one says what to
+ *   start (StartPage.tsx), with the page's one action.
  * - Tablet upright (`"top"`): the same column, as wide as the window; the detail slides over from the
  *   right with the hub dimmed behind it.
  * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds the header, search with the
@@ -42,6 +48,8 @@ export interface HubTab {
 }
 
 export interface HubLayoutProps {
+  /** The page's place in the navigation: back on it, the list is where it was left (leftOpen.ts). */
+  hub: HubId;
   title: string;
   overline?: React.ReactNode;
   /** The page's totals: under the title; on two columns at the end of the list. */
@@ -80,7 +88,18 @@ export interface HubLayoutProps {
    * may hold unsaved changes passes false and closes it itself, guarded.
    */
   closeDetailOnTab?: boolean;
-  /** Duo book: the sentence on the page beside the list until something is open there. */
+  /**
+   * Two columns, nothing to open: what stands on the right. The title is the page's unless said, the action is
+   * `primary`, which is then there and not at the list's foot.
+   */
+  start?: Partial<StartProps> & {
+    testId?: string;
+    /** The list is empty, or couldn't be read: said on the right only, the list stays quiet (saidBeside.ts). */
+    empty?: boolean;
+    /** `quiet`: other sentences of the list about the same failed read. */
+    failed?: { message: string; quiet?: string[]; onRetry?: () => void; retrying?: boolean; noSignal?: string };
+  };
+  /** The one sentence there, without `start`. */
   emptyDetail?: React.ReactNode;
   className?: string;
   'data-testid'?: string;
@@ -136,6 +155,7 @@ export function moveInList(e: React.KeyboardEvent<HTMLElement>) {
 }
 
 export const HubLayout: React.FC<HubLayoutProps> = ({
+  hub,
   title,
   overline,
   context,
@@ -156,6 +176,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   waiting = false,
   onCloseDetail,
   closeDetailOnTab = true,
+  start,
   emptyDetail,
   className,
   'data-testid': testId,
@@ -165,7 +186,14 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const rail = mode === 'rail';
   const book = mode === 'book';
   const inFront = useHubInFront();
-  const two = rail && (detailOpen || waiting || inFront);
+  const nav = useNavOptional();
+  /** Upright: a gig or a chat opened since stands over the page and what it has open. */
+  const covered = useHubWaits(hub);
+  const scrolls = leftScroll(hub, `list ${tab ?? ''}`);
+  /** Two columns with nothing on the right: it says what to start. */
+  const nothing = (rail || book) && !detailOpen && !waiting && !inFront;
+  /** Two columns: the next step is on the page beside, so the list's own button is outlined. */
+  const two = (rail || book) && !nothing;
   const pickTab = (key: string) => {
     if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
     onTab?.(key);
@@ -217,6 +245,17 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     </div>
   );
 
+  const said: unknown[] = !nothing ? []
+    : start?.failed ? [start.failed.message, ...(start.failed.quiet ?? [])]
+      : start?.empty ? [start.title, start.line] : [];
+  const startPage = nothing && (
+    <div data-testid={start?.testId} data-start-slot className="flex-1 min-h-0 flex flex-col">
+      <StartPage column {...start} title={start?.title ?? title} line={start?.line ?? emptyDetail} action={primary?.('primary')}>
+        {start?.failed ? <LoadFailed {...start.failed} /> : start?.children}
+      </StartPage>
+    </div>
+  );
+
   if (book) {
     return (
       <>
@@ -226,6 +265,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           data-bw-hub-shell="book"
+          {...scrolls}
           data-testid={testId}
           // .bw-pane-hub: the leading page (index.css), never across the fold.
           className={cn('bw-hub-shell bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', className)}
@@ -234,25 +274,25 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           <div className="px-4 pt-2 flex flex-col gap-4">
             {heading}
             {lead}
-            {(searchField || primary) && (
+            {(searchField || (primary && !nothing)) && (
               // Search with the one primary beside it (a/19 a/23).
               <div data-hub-find className="flex items-center gap-3">
                 {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
-                {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary('primary')}</div>}
+                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary(two ? 'outline' : 'primary')}</div>}
               </div>
             )}
             {tabList}
             {extra}
           </div>
           <section aria-label={title} onKeyDown={moveInList} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
-            {children}
+            <SaidBeside.Provider value={said}>{children}</SaidBeside.Provider>
           </section>
         </motion.div>
         {/* The trailing page while nothing is open there. */}
         {!detailOpen &&
           createPortal(
-            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex">
-              <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>
+            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground overflow-y-auto overflow-x-hidden">
+              {waiting ? <div className="w-full px-4 pt-20"><SkeletonRows look="cards" /></div> : startPage}
             </div>,
             document.body,
           )}
@@ -287,14 +327,14 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         </div>
       )}
       <section aria-label={title} onKeyDown={moveInList} className={cn('bw-hub-list flex-1 flex flex-col gap-3 px-4 pb-6', rail ? 'pt-3' : 'pt-4')}>
-        {children}
+        <SaidBeside.Provider value={said}>{children}</SaidBeside.Provider>
         {rail && context && (
           <div data-testid="hub-total" className="pt-2">
             <ContextLine tone={contextTone}>{context}</ContextLine>
           </div>
         )}
       </section>
-      {primary && (
+      {primary && !(rail && nothing) && (
         <div className="bw-sticky-cta shrink-0 sticky bottom-0 z-[19] px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {primary(two ? 'outline' : 'primary')}
         </div>
@@ -309,7 +349,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       data-bw-hub-shell={mode}
-      data-bw-hub-alone={rail && !two ? '' : undefined}
+      {...(rail ? {} : scrolls)}
       data-testid={testId}
       className={cn(
         'bw-hub-shell fixed inset-0 z-[70] bg-background text-foreground flex',
@@ -319,16 +359,15 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     >
       {rail ? (
         <>
-          <div ref={columnRef} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
-          {two && (
-            <div className="bw-hub-detail-slot flex-1 min-w-0" aria-hidden>
-              {!detailOpen && !inFront && (
-                <div className="px-4 pt-20">
-                  <SkeletonRows look="cards" />
-                </div>
-              )}
-            </div>
-          )}
+          <div ref={columnRef} {...scrolls} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
+          <div className="bw-hub-detail-slot flex-1 min-w-0 flex flex-col overflow-y-auto overflow-x-hidden" aria-hidden={nothing ? undefined : true}>
+            {startPage}
+            {waiting && !detailOpen && !inFront && (
+              <div className="px-4 pt-20">
+                <SkeletonRows look="cards" />
+              </div>
+            )}
+          </div>
         </>
       ) : (
         column
@@ -336,13 +375,15 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       {/* The detail slides over from the right; the hub and the tab bar dim
           behind it (a/18 a/21). On <body>, like the detail: inside this
           z-70 screen the scrim stayed under the bar (z-103). */}
-      {!rail && detailOpen &&
+      {!rail && (detailOpen || (covered && nav?.top.detail?.id === 'chat')) &&
         createPortal(
           <button
             type="button"
             aria-label={t('Close')}
             tabIndex={-1}
             onClick={(e) => {
+              // It is in front, not what the page has open: that one stays, and the tap goes back to it.
+              if (covered) return runGuarded(() => nav?.back());
               // Owner 12-18: a tap on the dimmed tab bar or on another
               // row of the list goes where it was aimed at once, instead
               // of only closing the detail and needing a second tap.

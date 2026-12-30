@@ -1,4 +1,5 @@
 import React from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { LinkedText } from '@/app/components/ui/LinkedText';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, FileMusic, FileText, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
@@ -65,6 +66,7 @@ import { TrackStrip, trackStripOn } from '../track/TrackStrip';
 import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
+import { useCountSound } from '@/app/components/ui/PracticeCountIn';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
 import { ReadingButtons } from './ReadingButtons';
@@ -610,6 +612,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && soon?.state !== 'tap' && !read.tab;
   const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
+  useCountSound(play.count, play.split);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
   const video = play.source === 'youtube' && !!play.outside.src;
@@ -785,6 +788,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <div
         ref={body}
         data-song-body
+        {...leftScroll('repertoire', `words ${p.song.id} ${read.tab}`)}
         data-swipeable={!!set || undefined}
         {...(set ? swipe.props : {})}
         data-dock={over ? (short ? 'side' : 'bottom') : undefined}
@@ -932,7 +936,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}
         hasBpm={!!song.bpm}
-        goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
+        goesOn={set ? { on: set.goesOn, set: set.setGoesOn, its: set.goesOnIsIts } : null}
       />
       <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <AcademySheet target={help} onClose={() => setHelp(undefined)} />

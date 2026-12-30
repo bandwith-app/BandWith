@@ -94,7 +94,7 @@
   <p>It opens from the <b class="ui">Calendar</b> or Home. From the top, it has:</p>
   <ul>
     <li><b class="ui">Are you coming?</b> in the bar at the bottom, until the answer; then <b class="ui">Your answer</b>, with <b class="ui">Change</b>.</li>
-    <li><b class="ui">Rehearse</b>, at the top right: the songs with lyrics, chords and the beat light, the admin leading (see <a data-ref="stage-mode">the song screen</a>). On the rehearsal day <b class="ui">Rehearse</b> is the big button at the bottom; with no songs yet, an admin sees <b class="ui">Pick songs</b> there.</li>
+    <li><b class="ui">Practice</b>, the big button at the bottom: the songs, to go over on your own (at the top right while <b class="ui">Are you coming?</b> is at the bottom). From half an hour before the rehearsal, or once somebody starts it, the button is <b class="ui">Rehearse</b>: lyrics, chords and the beat light, the admin leading (see <a data-ref="stage-mode">the song screen</a>). Before that, <b class="ui">Rehearse</b> is in <b class="ui">Options</b>. With no songs yet on the day, an admin sees <b class="ui">Pick songs</b>.</li>
     <li>The day, the hours and how long it lasts, together; admins tap them to change them. The place is under the title, with <b class="ui">Directions</b>.</li>
     <li><b class="ui">Going</b>, <b class="ui">Notes</b> and <b class="ui">To-dos</b>: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.</li>
     <li><b class="ui">Subs for this rehearsal</b>, on a rehearsal for a gig: an admin can ask the booked subs not asked yet.</li>
@@ -242,21 +242,21 @@
   <p><b class="ui">Chat</b> in the bottom bar gathers every band, event and direct chat; the badge counts unread messages.</p>
   <ul>
     <li>Filters <b class="ui">ALL</b>, <b class="ui">DIRECT</b>, <b class="ui">BANDS</b>, <b class="ui">EVENTS</b>, each with its own unread count.</li>
-    <li>Chats with unread messages come first. Each row shows the name (<b class="ui"> · Band</b> for the band chat), the time, the last message, and either the unread count or the ticks of your own last message; with two or more bands, also the band it belongs to.</li>
+    <li>Chats with unread messages come first. Each row shows the name, the time, the last message, and either the unread count or the ticks of your own last message. Under it, what the chat is about: <b class="ui">Band</b>, or the kind and the day of the event; with two or more bands, also the band it belongs to.</li>
     <li>Each band you are in has its band chat in the list from the start, even before anyone writes (<b class="ui">Say hi to the band</b>): tap it to open it.</li>
     <li>A green dot on a direct chat means that person is online.</li>
     <li>Type at least two letters in <b class="ui">Search chats…</b> to find chats, people and words in messages: results are grouped as <b class="ui">CHATS</b>, <b class="ui">PEOPLE</b> and <b class="ui">MESSAGES</b>. Tap a message to open its chat at that message, highlighted, even if it is far back. Tap <b class="ui">Clear search</b> to go back. With no match the page says so, and <b class="ui">Clear</b> empties the search.</li>
     <li>Swipe a chat to the left and tap <b class="ui">Remove</b> to take it off your list. Everyone else keeps the conversation (<a data-ref="delete-a-chat">Remove a chat</a>).</li>
-    <li>Start a new chat with the pencil button (<b class="ui">New chat</b>) at the top (<a data-ref="start-a-chat">Start a chat</a>).</li>
+    <li>Start a new chat with <b class="ui">New chat</b> at the top (<a data-ref="start-a-chat">Start a chat</a>). With no chats yet, the page itself is <b class="ui">Start a conversation</b>.</li>
   </ul>
   <figure class="shot" data-shot="shot-chat-inbox" data-device="phone"><figcaption>The chat inbox with the type filters.</figcaption></figure>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">The list and the open conversation sit side by side; the open chat is highlighted in the list.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">The list stays on the left and the chat you tap opens on the right, with its row marked. Until you tap one, the right side is <b class="ui">Start a conversation</b>: <b class="ui">One bandmate</b>, <b class="ui">The whole band</b>, <b class="ui">The people on a gig</b> and <b class="ui">New chat</b>.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand">On a dual-screen phone the search field lives in the side rail.</div>
   <aside class="note tip">In solo mode (no band) there is no band chat: the <b class="ui">Chat</b> tab shows only while you still have a chat, for example a direct chat kept after leaving a band.</aside>
 
   <h3 id="art-start-a-chat" data-roles="admin,member">Start a chat</h3>
   <ol class="steps">
-    <li>In <b class="ui">Chat</b>, tap the pencil button (<b class="ui">New chat</b>) at the top.</li>
+    <li>In <b class="ui">Chat</b>, tap <b class="ui">New chat</b> at the top. On a tablet on its side, a computer or an open dual-screen phone, with no chat open, it is the big button on the right.</li>
     <li>Pick the <b class="ui">Chat type</b>: <b class="ui">DIRECT</b>, <b class="ui">BAND</b> or <b class="ui">EVENT</b>. The sheet opens on <b class="ui">BAND</b>.</li>
     <li>Find a person (<b class="ui">Search admins…</b> or <b class="ui">Search members…</b>), a band (<b class="ui">Search bands…</b>) or an event (<b class="ui">Search events…</b>).</li>
     <li>Tap the row: the chat opens.</li>
@@ -292,8 +292,8 @@
     <div data-role="admin">Opens the chat of any event of the band.</div>
     <div data-role="member">Sees the button only after answering going. Declining means losing access: <b class="ui">You can only message in events you are participating in.</b></div>
   </div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">With two panes (an iPad in landscape, iPhone Duo open), a context pane beside the conversation shows the times (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), the place, the status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</div>
-  <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>An event chat on iPad with the event strip and the context pane.</figcaption></figure>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">On a large screen (1400 px wide or more) or a dual-screen phone open, a context pane beside the conversation shows the times (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), the place, the status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</div>
+  <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>An event chat on a tablet, with the event strip and the chats beside it.</figcaption></figure>
   <aside class="note tip">Personal gigs have no chat: <b class="ui">Event chats are available for band events.</b></aside>
 
   <h3 id="art-who-can-message-whom" data-roles="admin,member,deputy">Who can message whom</h3>

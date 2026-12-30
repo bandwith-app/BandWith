@@ -24,6 +24,7 @@ export const scoresArticles: Article[] = [
       { type: "list", title: "Follow the band", items: [
         "On the song's page too, your part moves with the song when you tap **Play**.",
         "On your part, **My pencil** writes on a note or on the whole bar. A mark on a note stays on that part; one on a bar shows on the chart and on every part. See [[my-pencil]].",
+        "A tab in another key moves too: its frets are chosen again for one hand, and a note the strings can’t play shows “?”.",
         "While you play, when the song is followed (see [[follow-the-tempo]]), the bar being played lights up on your part. In a long rest, you see the bars counted.",
         "If the score’s bars aren’t the ones the song follows, the score stays still.",
         "With no signal: with **Automatic download** on, the phone and tablet apps keep the scores of your band’s setlists. Get the gig ready while you have internet, and your part opens at the venue. With **Wi-Fi only** on, they wait for Wi-Fi. On the web, open the score once with a connection.",

@@ -66,6 +66,7 @@ import type { StageRegiaBridge } from '../useStageLive';
 import { playForAll, RegiaTransport, type RegiaSync } from '@/app/components/dashboard/StageRegiaTransport';
 import type { StageSong } from '@/app/components/dashboard/StageMode';
 import type { RegiaPlayer, RegiaPlayerSnapshot } from '@/lib/regiaAudio';
+import { watchSound } from '@/test/soundWatch';
 
 /** A player that plays at once and remembers what it was asked. */
 function fakePlayer() {
@@ -847,5 +848,16 @@ describe('a tap on “Preparing…” always does something that shows', () => {
     act(() => h.live.setCue({ ...h.cueAt('r1'), zeroAt: performance.timeOrigin + performance.now() - 200_000 }));
     await pass();
     expect(says()).toContain('“Harbor Lights” is already under way: its track isn’t playing. Start the song again to hear it.');
+  });
+});
+
+describe('Live with its player on, on Android, and nothing pressed', () => {
+  it('plays nothing', async () => {
+    const heard = watchSound();
+    setup();
+    await pass(3000);
+    expect(heard).toEqual([]);
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

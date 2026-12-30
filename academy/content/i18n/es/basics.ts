@@ -610,7 +610,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "El nombre de la banda y la búsqueda se quedan en la mitad superior; el resto se desplaza en la inferior." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La página ocupa toda la ventana hasta que abres algo; entonces pasa a ser la columna de la lista y lo que abriste queda al lado." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Tu perfil (**Editar perfil**) está abierto a la derecha desde el principio. Toca una sección: su lista ocupa el lado izquierdo y lo que está abierto queda a la derecha." },
           ],
         },
       ],
@@ -709,7 +709,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand", "tablet"], text: "La lista se queda en la página izquierda y la notificación elegida, lista para responder, en la derecha." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "La lista se queda a la izquierda y la notificación que tocas está a la derecha, lista para responder. Hasta que toques una, a la derecha está la que espera tu respuesta o, si no, la más reciente, con **Abrir**. Verla ahí no la marca como leída." },
             { devices: ["duoClosed", "duoBook", "duoLand", "duoLaptop"], text: "Atrás en la barra lateral cierra el buzón. Mientras está abierto no se abre nada detrás, así que vuelves a donde estabas." },
             { devices: ["duoLaptop"], text: "En postura portátil, la cabecera del buzón se queda en la mitad de arriba y la lista se desplaza en la de abajo." },
           ],
@@ -763,7 +763,7 @@ const basics: AreaText = {
             "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
             "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",
             "Invitar a gente, crear una encuesta o una residencia, fijar la fecha de un ensayo, marcar un día ocupado.",
-            "Añadir una canción en mitad de un concierto, marcar una tarea en la tarjeta del ensayo, eliminar una sola fecha de un ensayo que se repite.",
+            "Añadir una canción en mitad de un concierto, marcar una tarea en la tarjeta del ensayo, cancelar una sola fecha de un ensayo que se repite.",
             "Añadir un archivo a una canción.",
             "Crear una cuenta o una banda, aceptar o rechazar una invitación, entrar por primera vez en un dispositivo.",
           ] },
@@ -1176,7 +1176,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "El mismo diseño que en vertical. Las pantallas se desplazan enteras cuando el teclado deja poco espacio." },
             { devices: ["tablet"], text: "Lista y detalle lado a lado; las hojas se convierten en tarjetas centradas; la navegación va anclada: una barra a la izquierda en horizontal, abajo en vertical." },
             { devices: ["duoClosed"], text: "La barra lateral sustituye a la barra de pestañas y al Atrás y Buscar de cada pantalla." },
-            { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; hasta que abras algo la página derecha dice **Los detalles se abren en este lado.**, y en Inicio muestra la próxima fecha." },
+            { devices: ["duoBook"], text: "Listas en la página izquierda y lo que está abierto en la derecha, desde el principio: lo primero de la lista, o cómo empezar cuando no hay nada que abrir. En Inicio la página derecha muestra la próxima fecha." },
             { devices: ["duoLaptop"], text: "Lo que se lee de un vistazo en el Display, todos los controles en el Deck, nada sobre el pliegue." },
             { devices: ["duoLand"], text: "Dos páginas iguales en toda la pantalla abierta, como en el modo libro." },
             { devices: ["android"], text: "Atrás sigue las capas de la app; Atrás en Inicio pregunta **Toca otra vez para salir**." },
@@ -1219,8 +1219,8 @@ const basics: AreaText = {
             "En horizontal (o en vertical en las tablets grandes desde 960 px), las listas van en una columna a la izquierda (320–420 px) y lo que abres ocupa el resto. Lo que has elegido sigue resaltado en la lista.",
             "Las pestañas van ancladas, con iconos y nombres: una barra a lo largo del borde izquierdo en horizontal, una barra abajo en vertical. Nada queda debajo de ellas.",
             "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal.",
-            "La página Banda, el buzón y otros centros ocupan toda la ventana hasta que abres algo; entonces se retiran a la columna de la lista.",
-            "**Miembros**, **Repertorio**, **Contratos y docs** y **Equipo** comparten un mismo diseño. En horizontal, dos columnas: a la izquierda el título, las pestañas con su número, la búsqueda, que sigue a la vista al desplazarte, la lista y, al pie, el botón solo con contorno para añadir; a la derecha lo que está abierto, con su fila marcada y su propio botón principal en lima. Hay algo abierto desde el principio. En un ordenador es igual. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
+            "El lado derecho nunca está vacío. Sin nada abierto dice cómo seguir: **Chat** dice **Empieza una conversación**, el buzón muestra la notificación que conviene mirar primero y los eventos pasados, el último. Ahí se dice también si una lista está vacía o no se ha cargado.",
+            "Todas las secciones de la página **Banda** funcionan igual, y también **Chat**, el buzón, los eventos pasados, los presupuestos y las listas de tareas. En horizontal, dos columnas: a la izquierda el título y la lista, con la búsqueda, que sigue a la vista al desplazarte, y las pestañas con su número donde la página las tiene; a la derecha lo que está abierto, con su fila marcada y su propio botón principal en lima. Hay algo desde el principio, y un toque cambia solo el lado derecho. En un ordenador es igual. En vertical, una página cada vez: la lista ocupa todo el ancho y lo que abres se pone encima.",
             "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren en una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa al lado. Se guarda exactamente igual que en el teléfono.",
             "En una pantalla grande, de 1400 px de ancho o más, el chat de un evento tiene una tercera columna con los detalles del evento, para leerlos mientras escribes.",
             "Con un teclado físico, Escape cierra la capa de arriba. En esas listas, las flechas arriba y abajo van de fila en fila y Enter abre una.",
@@ -1243,7 +1243,7 @@ const basics: AreaText = {
           title: "La barra lateral, de arriba abajo",
           items: [
             "Las pestañas: **Inicio**, **Calendario**, **Crear** y **Chat**. Se ocultan mientras hay una página a pantalla completa abierta.",
-            "Atrás, luego las acciones de la pantalla actual (cerrar un concierto nuevo, **Nuevo chat**, **Abrir Live** o **Ensayar**) y luego Buscar.",
+            "Atrás, luego las acciones de la pantalla actual (cerrar un concierto nuevo, **Abrir Live** o **Ensayar**) y luego Buscar. **Nuevo chat** conserva sus palabras, arriba en la página Chat.",
             "Tu perfil, que abre la página Banda sobre cualquier pantalla (**Abrir perfil**).",
           ],
         },
@@ -1260,7 +1260,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "dos páginas", "doble pantalla", "extendido"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que abres, en la derecha. En Inicio la página derecha muestra la próxima fecha y qué ha cambiado. En las demás pantallas, hasta que abras algo, dice **Los detalles se abren en este lado.** o, en Chat, **Toca un chat para leerlo aquí.**" },
+        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que está abierto, en la derecha, desde el primer momento. En Inicio la página derecha muestra la próxima fecha y qué ha cambiado. Cuando no hay nada que abrir, dice cómo empezar: en Chat, **Empieza una conversación**." },
         {
           type: "list",
           title: "Ejemplos",
@@ -1270,7 +1270,7 @@ const basics: AreaText = {
             "Cambiar de banda: la hoja se abre en la página derecha junto a Inicio.",
             "Un concierto nuevo muestra en la página izquierda el concierto tal como se guardará mientras escribes; el del presupuesto muestra el presupuesto tal como lo leerá el cliente.",
             "Registro y bienvenida: la página de marca con los pasos a la izquierda.",
-            "**Miembros**, **Contratos y docs** y **Equipo**: la página izquierda lleva la cabecera, la búsqueda con el único botón principal al lado, las pestañas, los filtros y la lista. La página derecha muestra lo que abres, o un texto breve mientras no hay nada abierto.",
+            "Todas las secciones de la página **Banda**: la página izquierda lleva la cabecera, la búsqueda con el único botón principal al lado, las pestañas, los filtros y la lista. En la página derecha hay algo abierto desde el principio; tocar una fila cambia solo esa página.",
           ],
         },
         { type: "p", text: "La barra lateral se queda en la columna del sistema, como con el móvil cerrado." },

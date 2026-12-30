@@ -109,6 +109,54 @@ test('@smoke a backing track: the tempo found and heard, the sections and the ly
   await expect(songPage(app).locator('[data-play="playing"]')).toHaveCount(0);
 });
 
+test('@smoke “Not in time” brings the moving of the 1 into sight, in hand', async ({ app }) => {
+  // The song says the file's tempo: nothing is asked before the answer.
+  await app.editDb((db) => {
+    db.songs.find((s) => s.title === 'Paper Boats')!.bpm = 120;
+  });
+  const editor = await edit(app, 'Paper Boats');
+  const [picker] = await Promise.all([app.page.waitForEvent('filechooser'), editor.getByRole('button', { name: new RegExp(`^${app.t('Add a backing track')}`) }).click()]);
+  await picker.setFiles({ name: 'paper-boats-track.wav', mimeType: 'audio/wav', buffer: bandTrack() });
+  await expect(editor.getByTestId('slot-track')).toBeVisible();
+  const track = await openTrack(app);
+  await expect(track.locator('[data-can-be-wrong]')).toBeVisible();
+  // Where Pickup was, without opening anything.
+  await expect(track.locator('[data-move-one]')).toBeVisible();
+  await say(app, track, 'Not in time').click();
+  const one = track.locator('[data-move-one]');
+  await expect(one).toBeFocused();
+  // Its first control whole on the screen, not under the head.
+  const later = one.getByRole('button', { name: app.t('One beat later'), exact: true });
+  await expect(later).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => inReach(later)).toBe(true);
+  await app.check('Track: moving the 1');
+  // The BPM, the other answer, right under it; in sight too where both fit (not on a closed Duo or a phone on its side).
+  const slower = track.getByRole('button', { name: app.t('Slower by 1'), exact: true });
+  const card = (await one.boundingBox())!;
+  const tempo = (await track.locator('[data-tempo="0"]').boundingBox())!;
+  expect(tempo.y - (card.y + card.height)).toBeLessThan(40);
+  const foot = (await slower.boundingBox())!;
+  if (foot.y + foot.height - card.y < app.page.viewportSize()!.height / 2) await expect(slower).toBeInViewport({ ratio: 1 });
+  else {
+    await slower.scrollIntoViewIfNeeded();
+    await expect(slower).toBeInViewport({ ratio: 1 });
+  }
+  // No tap is silent, and the click that plays moves with it.
+  const at = one.locator('[aria-live]').first();
+  const was = await at.innerText();
+  await track.getByRole('button', { name: app.t('Play'), exact: true }).first().click();
+  const flag = track.getByRole('button', { name: app.t('The 1. The arrow keys move it'), exact: true });
+  const there = (await flag.getAttribute('style'))!;
+  await later.click();
+  await expect(at).not.toHaveText(was);
+  await expect(later).toBeInViewport({ ratio: 1 });
+  // The 1 moves on the song's drawing too, the bars with it, and one Undo puts it back.
+  await expect(flag).not.toHaveAttribute('style', there);
+  await track.getByRole('button', { name: app.t('Undo'), exact: true }).click();
+  await expect(flag).toHaveAttribute('style', there);
+  await expect(at).toHaveText(was);
+});
+
 test('@smoke no file at all: the bars at the song’s tempo, sections and lyrics on them', async ({ app }) => {
   await app.editDb((db) => {
     Object.assign(db.songs.find((s) => s.title === 'Paper Boats')!, { audio_url: null, bpm: 96 });
@@ -141,27 +189,48 @@ test('a cut version: a section taken out takes its lines with it, and Undo bring
   await expect(track.locator('[data-skipped]')).toHaveCount(0);
 });
 
-test('in a setlist: Stop after a song, and the next one waits for Play; Continue, and it starts', async ({ app }) => {
+test('in a setlist: a song ends and the next one starts; off in its Options or on the song’s row, it doesn’t', async ({ app }) => {
   test.slow();
   await serveTrack(app);
   await setlistOf(app, 'Rooftop set', ['Ferry Lights', 'Valerie'], (of) => {
     of('Valerie').audio_url = of('Ferry Lights').audio_url;
+    of('Ferry Lights').backing_track = true;
   });
-  for (const goesOn of [false, true]) {
+  for (const off of [null, 'song', 'setlist']) {
+    const goesOn = !off;
     const panel = await openSetlist(app, 'Rooftop set');
-    const after = panel.getByRole('button', { name: app.t(goesOn ? 'Continue after {song}' : 'Stop after {song}', { song: 'Ferry Lights' }), exact: true });
-    const other = panel.getByRole('button', { name: app.t(goesOn ? 'Stop after {song}' : 'Continue after {song}', { song: 'Ferry Lights' }), exact: true });
-    await expect(after.or(other)).toBeVisible();
-    if (await other.count()) await other.click();
-    await expect(after).toBeVisible();
-    await app.check(`Setlist: ${goesOn ? 'Continue' : 'Stop'} after a song`);
+    // On the row of a song with a backing track, a small switch; never on the last one's (Antonio, Dec 29).
+    const row = panel.getByRole('switch');
+    await expect(row).toHaveCount(1);
+    // Kept on this device: the last time round it still waits.
+    await expect(row).toHaveAttribute('aria-checked', String(off !== 'setlist'));
+    if (off === 'song') {
+      await row.click();
+      await expect(row).toHaveAttribute('aria-checked', 'false');
+      await app.check('Setlist: after one song, the next waits');
+    }
+    if (off === 'setlist') {
+      await panel.getByRole('button', { name: app.t('Options'), exact: true }).click();
+      const its = app.page.getByRole('switch', { name: app.t('Next song starts by itself') });
+      await expect(its).toHaveAttribute('aria-checked', 'true');
+      await its.click();
+      await expect(its).toHaveAttribute('aria-checked', 'false');
+      await app.check('Setlist: Options, the next song waits');
+      await app.page.keyboard.press('Escape');
+      await expect(its).toHaveCount(0);
+      await expect(row).toHaveAttribute('aria-checked', 'false');
+    }
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     await playing(app);
     await nearTheEnd(app);
-    await expect(songPage(app).locator('[data-set-place]').first()).toContainText(app.t('{n} of {total}', { n: 2, total: 2 }), { timeout: 20_000 });
-    if (goesOn) await playing(app);
-    else {
+    const place = songPage(app).locator('[data-set-place]').first();
+    if (goesOn) {
+      await expect(place).toContainText(app.t('{n} of {total}', { n: 2, total: 2 }), { timeout: 20_000 });
+      await playing(app);
+    } else {
+      await expect(pagePlay(app)).not.toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
       await app.page.waitForTimeout(3000);
+      await expect(place).toContainText(app.t('{n} of {total}', { n: 1, total: 2 }));
       await expect(pagePlay(app)).not.toHaveAttribute('data-play', 'playing');
     }
     await app.editDb(() => {});

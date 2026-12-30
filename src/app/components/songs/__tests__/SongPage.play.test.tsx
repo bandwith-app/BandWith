@@ -24,19 +24,26 @@ const pose = vi.hoisted(() => ({ laptop: false }));
 vi.mock('@/lib/posture', async (orig) => {
   const real = await orig<typeof import('@/lib/posture')>();
   const laptop = { posture: 'tabletop', fold: { orientation: 'horizontal', x: 0, y: 455, width: 669, height: 40 } };
-  return { ...real, usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()) };
+  return {
+    ...real,
+    usePosture: () => {
+      const now = real.usePosture();
+      return pose.laptop ? { ...now, ...laptop } : now;
+    },
+  };
 });
 
-/** The lead's answer, late by this (a silent start still under way). */
-const leadLate = vi.hoisted(() => ({ ms: 0 }));
+/** The lead's answer, no sooner than this. */
+const leadLate = vi.hoisted(() => ({ ms: 0, is: null as number | null }));
 vi.mock('@/lib/trackLead', async (orig) => {
   const real = await orig<typeof import('@/lib/trackLead')>();
   return {
     ...real,
     startLead: async (...a: Parameters<typeof real.startLead>) => {
+      const late = new Promise((r) => setTimeout(r, leadLate.ms));
       const lead = await real.startLead(...a);
-      if (leadLate.ms) await new Promise((r) => setTimeout(r, leadLate.ms));
-      return lead;
+      if (leadLate.ms) await late;
+      return leadLate.is ?? lead;
     },
   };
 });
@@ -111,7 +118,6 @@ vi.mock('@/lib/audioPlayer', async () => {
     usePlayer: () => useSyncExternalStore(sub, audio.get, audio.get),
     usePlayerStatus: () => useSyncExternalStore(sub, () => audio.get().status),
     playerState: audio.get,
-    playerSource: () => null,
     onPlayerChange: sub,
     onPlayerEnded: (l: (id: string) => void) => {
       audio.ended.add(l);
@@ -161,6 +167,7 @@ vi.mock('@/lib/audioPlayer', async () => {
 });
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { isTakenOff } from '@/lib/takenOffFiles';
 import { useSongBehind } from '../reading/useSongFull';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import { handleBackFromStack } from '@/lib/backStack';
@@ -168,6 +175,10 @@ import { APP_TOAST_EVENT } from '@/lib/appToast';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { setKeyAt } from '@/lib/songPage/setKeys';
+import { watchSound } from '@/test/soundWatch';
+import { StageCountInOverlay } from '@/app/components/dashboard/StageCountIn';
+import { startCountIn } from '@/lib/countIn';
+import { meterOf } from '@/lib/meter';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -271,7 +282,7 @@ describe('a recording and a backing track (335)', () => {
   it('on Android the file is told to play before the count’s end by the time its sound takes', async () => {
     const toldAfter = async (ua: string) => {
       const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
-      localStorage.setItem('bw.trackStart', JSON.stringify({ default: [150, 150] }));
+      localStorage.setItem('bw.trackStarts', JSON.stringify({ default: [150, 150] }));
       audio.reset();
       show({ song: alone });
       wait(450);
@@ -297,6 +308,63 @@ describe('a recording and a backing track (335)', () => {
     expect(short.lead).toBeGreaterThan(80);
     expect(short.lead).toBeLessThanOrEqual(100);
   });
+  it('on Android the count is one sound: its card going to another place never makes it again', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    const made: { pause: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal('Audio', function () {
+      const el = Object.assign(document.createElement('audio'), { play: vi.fn(async () => {}), pause: vi.fn(), load: vi.fn() });
+      made.push(el);
+      return el;
+    });
+    URL.createObjectURL ??= () => 'blob:count';
+    URL.revokeObjectURL ??= () => {};
+    const view = show({ song: alone });
+    press();
+    await flush();
+    expect(state()).toBe('counting');
+    wait(900);
+    const card = page().querySelector('[data-song-count]');
+    pose.laptop = true; // half folded mid-count: the card goes to another place
+    view.rerender(<><SongPage {...view.p} /><PersonalLayerSheets /></>);
+    await flush();
+    pose.laptop = false;
+    expect(page().querySelector('[data-song-count]')).not.toBe(card);
+    expect(state()).toBe('counting');
+    expect(made).toHaveLength(1);
+    expect(made[0].pause).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+  // Review 12-29: from the middle the file's moment is the count's end, and that end told the file there and then.
+  it.each([['from the middle', true], ['from the start', false]] as const)('on Android, %s, a file that goes with a count heard late waits for it', async (_, middle) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15; SM-S931U) Chrome/130 Mobile Safari/537.36');
+    const toldAfter = async (lead: number) => {
+      leadLate.is = lead;
+      audio.reset();
+      show({ song: { ...alone, first_downbeat_ms: 0 } as Song });
+      press();
+      await flush();
+      wait(COUNTED + 5000);
+      await flush();
+      press();
+      if (!middle) tap(within(page()).getByRole('button', { name: 'Stop' }));
+      audio.told.length = 0;
+      const from = performance.now();
+      press();
+      await flush();
+      for (let i = 0; i < 6000 && !audio.told.length; i++) await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+      expect(audio.told).toHaveLength(1);
+      wait(10);
+      expect(state()).toBe('playing');
+      cleanup();
+      leadLate.is = null;
+      return { ms: audio.told[0].at - from, lead: audio.told[0].lead };
+    };
+    const onTime = await toldAfter(0);
+    const late = await toldAfter(-300);
+    expect(late.ms - onTime.ms).toBeGreaterThan(290);
+    expect(late.ms - onTime.ms).toBeLessThan(312);
+    expect(late.lead).toBeLessThanOrEqual(-290);
+  });
   // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
   it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {
     show({ song: alone });
@@ -316,6 +384,26 @@ describe('a recording and a backing track (335)', () => {
     expect(state()).toBe('playing');
     expect(audio.log.filter((x) => x === 'play')).toHaveLength(1);
     expect(audio.log).not.toContain('pause');
+  });
+  // Walk 11 M1: a file that sounds keeps its Pause, and one taken off the song is never started again.
+  it('a track added while the recording plays: the page stays on what sounds, with its Pause', async () => {
+    const view = show({ song: { ...song, audio_url: TAKE } as Song });
+    press();
+    await flush();
+    wait(COUNTED);
+    await flush();
+    expect(state()).toBe('playing');
+    view.rerender(<SongPage {...view.p} song={two} />);
+    await flush();
+    expect(state()).toBe('playing');
+    press();
+    expect(audio.get()).toMatchObject({ ref: TAKE, status: 'paused' });
+  });
+  it('the recording removed while the page is open is marked taken off', async () => {
+    const view = show({ song: { ...song, audio_url: TAKE } as Song });
+    view.rerender(<SongPage {...view.p} song={song} />);
+    await flush();
+    expect(isTakenOff(song.id, TAKE)).toBe(true);
   });
   it('Files has both, each with its own Play', async () => {
     show({ song: two });
@@ -351,6 +439,18 @@ describe('with nothing to listen to', () => {
     expect(reader).not.toHaveBeenCalled();
     expect(p.onPlay).not.toHaveBeenCalled();
     expect(audio.log).toEqual([]);
+  });
+
+  // Antonio, 12-29: "Count-in · 133 BPM" under a song that says 132.
+  it('says the song’s number when the first bar’s is within one of it, and the bar’s own when it isn’t', () => {
+    const marked = (bpm: number) => ({ ...song, bpm: 132, chord_chart: { ...(song as { chord_chart: object }).chord_chart, sections: [{ label: `Verse = ${bpm}`, bars: ['G', 'D'].map(bar) }] } }) as unknown as Song;
+    const { unmount } = show({ song: marked(132.527) });
+    press();
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 132 BPM');
+    unmount();
+    show({ song: marked(92) });
+    press();
+    expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 92 BPM');
   });
 
   it('a song with no BPM is counted at 120, and the 120 is not written in it', () => {
@@ -1706,5 +1806,34 @@ describe('no signal in a setlist (walk 9 E2)', () => {
     await open({ total: 1, next: null });
     expect(said).toEqual([]);
     expect(page().querySelector('[data-song-error]')?.textContent).toContain('Not saved here');
+  });
+});
+
+// Android: a start of any file, an empty one too, takes the sound from other apps for a moment.
+describe('the page only opened, on Android', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('plays nothing', async () => {
+    const heard = watchSound();
+    show({ song: withFile });
+    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
+    expect(heard).toEqual([]);
+  });
+
+  // Live lies over the page: the page's own stops are not Live's.
+  it('leaves Live’s count sounding as it comes, goes and stops', async () => {
+    watchSound();
+    const stopped = vi.spyOn(HTMLMediaElement.prototype, 'pause');
+    const state = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: Date.now() + 700 });
+    render(<StageCountInOverlay state={state} offset={0} accent="#000" canStop={false} onStop={vi.fn()} />);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(800)));
+    stopped.mockClear();
+    const view = show({ song: withFile });
+    await flush();
+    view.unmount();
+    expect(stopped).not.toHaveBeenCalled();
   });
 });

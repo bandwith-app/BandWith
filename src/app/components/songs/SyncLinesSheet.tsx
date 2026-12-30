@@ -37,6 +37,7 @@ import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
 import { barsPerLineEstimate, moveLines, msOfTicks, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
 import { draftFor, draftKeyOf, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 import { MoveLines } from './MoveLines';
 import { clockMs } from './TempoMapSheet';
 
@@ -194,8 +195,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const toggle = () => {
     const el = audio.current;
     if (!el) return;
-    if (playing) el.pause();
-    else void el.play()?.catch?.(() => setTrackFailed(true));
+    if (playing) return el.pause();
+    playThroughSilentSwitch();
+    void el.play()?.catch?.(() => setTrackFailed(true));
   };
   // ── Move all lines: timed on this track already, and nothing tapped anew ──
   const [shift, setShift] = React.useState(() => (draft?.shift && stored && draft.from?.join() === stored.at.join() ? draft.shift : 0)); // timed anew since: not on top of that
@@ -223,7 +225,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     resumeAt.current = 0; // from here, not from where the track was going to start
     el.currentTime = Math.max(0, ms / 1000 - 2);
     setNow(el.currentTime);
-    if (!playing) void el.play()?.catch?.(() => setTrackFailed(true));
+    if (playing) return;
+    playThroughSilentSwitch();
+    void el.play()?.catch?.(() => setTrackFailed(true));
   };
   // A keyboard: Space taps (the tap button keeps the focus on a phone).
   React.useEffect(() => {
@@ -445,7 +449,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <>
       <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. The band’s screens then follow the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
-        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Where the song starts first.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.')}</p>
       )}
     </>
   );

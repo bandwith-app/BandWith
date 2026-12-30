@@ -5,6 +5,11 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { APP_TOAST_EVENT } from '@/lib/appToast';
 
 const laptop = vi.hoisted(() => ({ on: false }));
+const wide = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => (wide.on ? { ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const } : real.useRailLayout()) };
+});
 vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => laptop.on }));
 const h = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -78,10 +83,31 @@ describe('To-dos', () => {
     expect(JSON.stringify(toasts[toasts.length - 1])).not.toMatch(/Only band admins/);
   });
 
-  it('a row opens its gig at that to-do', () => {
+  it('a row opens the to-do: for what, who and by when; from there its gig, at that to-do', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));
+    expect(onOpenEvent).not.toHaveBeenCalled();
+    const page = screen.getByTestId('todo-pane');
+    expect(page).toHaveTextContent('Marta');
+    expect(page).toHaveTextContent('No date');
+    fireEvent.click(within(page).getByRole('button', { name: /^For/ }));
     expect(onOpenEvent).toHaveBeenCalledWith('g1', day(3), 't2');
+  });
+
+  it('its page does it with the one tap too', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^Bring the in-ear mixer\./ }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark as done' })); });
+    expect(setDone).toHaveBeenLastCalledWith(expect.objectContaining({ id: 't1' }), true);
+  });
+
+  it('who and when are facts for a member, buttons for who writes the to-dos', () => {
+    show({ canEdit: false });
+    fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));
+    const page = screen.getByTestId('todo-pane');
+    expect(within(page).queryByRole('button', { name: /^(Who|Due)/ })).toBeNull();
+    expect(within(page).queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(within(page).getByRole('button', { name: /^For/ })).toBeTruthy();
   });
 
   it('a member ticks them, and reads who writes them; no button that refuses', () => {
@@ -121,5 +147,19 @@ describe('To-dos on the iPhone Duo as a laptop', () => {
   it('elsewhere there is no second copy of it', () => {
     show();
     expect(screen.queryByTestId('first-todo')).toBeNull();
+  });
+});
+
+describe('To-dos on two columns', () => {
+  it('my first one is already open beside the list, lit, and nothing is done by showing it', () => {
+    wide.on = true;
+    show();
+    expect(screen.getByTestId('todo-pane')).toHaveTextContent('Bring the in-ear mixer');
+    expect(document.querySelectorAll('[data-hub-row][aria-current="true"]')).toHaveLength(1);
+    expect(setDone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));
+    expect(screen.getByTestId('todo-pane')).toHaveTextContent('Book the van');
+    expect(document.querySelectorAll('[data-hub-row][aria-current="true"]')).toHaveLength(1);
+    wide.on = false;
   });
 });

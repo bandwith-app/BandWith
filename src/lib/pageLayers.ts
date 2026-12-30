@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { publishPages } from './stageSong';
 import { drawnOnTop, drawnOver, fillsWindow, heightOf, isTextEntry, trapPage, trapsItself } from './focusTrap';
 
 /**
@@ -89,6 +90,8 @@ export function watchPages(root: HTMLElement = document.body): () => void {
   };
   // A page can be put in front without a new one coming (a song's, over its setlist): the other is then under it.
   const heights = new WeakMap<HTMLElement, number>();
+  const numbers = new WeakMap<HTMLElement, number>();
+  let seen = 0;
   const raised = new MutationObserver((records) => {
     if (records.some((r) => heights.get(r.target as HTMLElement) !== heightOf(r.target as HTMLElement))) plan();
   });
@@ -109,9 +112,17 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       else if ((!document.activeElement || document.activeElement === document.body) && held.opener?.isConnected && !isTextEntry(held.opener)) held.opener.focus({ preventScroll: true });
     }
     for (const el of list) {
-      if (!heights.has(el)) raised.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-under-song'] });
+      if (!heights.has(el)) raised.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-under-song', 'data-bw-waits'] });
       heights.set(el, heightOf(el));
     }
+    // Another one is another page to read: the offline bar comes and goes with it. (On two columns the list stays where it is.)
+    // (A date picker hides them from a screen reader while it is open: they are still the same pages.)
+    const hidden = Array.from(root.querySelectorAll(PAGE)).some((el) => el.closest('[data-aria-hidden]'));
+    if (!hidden) publishPages(
+      (document.documentElement.hasAttribute('data-bw-two-pane') ? [] : list)
+        .map((el) => numbers.get(el) ?? (numbers.set(el, ++seen), seen))
+        .join(' '),
+    );
     // One frame: the page inside another's (or drawn twice for its exit) comes after it.
     for (const el of list) {
       let held = pages.get(el);
@@ -199,6 +210,7 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       held.given.forEach((name) => el.removeAttribute(name));
     }
     pages.clear();
+    publishPages('');
   };
 }
 

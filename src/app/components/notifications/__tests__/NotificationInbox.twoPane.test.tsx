@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-1' } }) }));
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
@@ -61,12 +61,52 @@ describe('inbox on two panes', () => {
     expect(inbox.getAttribute('aria-modal')).toBe('true');
     // Nothing is opened (so nothing is marked read) until I pick one.
     expect(screen.queryByRole('region', { name: 'Lyrics correction' })).toBeNull();
-    expect(screen.getByText('Tap a notification to open it here.')).toBeTruthy();
-    fireEvent.click(screen.getByText('Lyrics correction'));
+    expect(screen.getByRole('heading', { name: 'Lyrics correction', level: 2 })).toBeTruthy();
+    fireEvent.click(screen.getAllByText('Lyrics correction')[0]);
     const detail = await screen.findByRole('region', { name: 'Lyrics correction' });
     expect(inbox.contains(detail)).toBe(true);
     expect(detail.hasAttribute('aria-modal')).toBe(false);
     expect(inbox.contains(screen.getAllByText('Vote on rehearsal dates')[0])).toBe(true);
+  });
+
+  it('nothing picked: the newest one stands on the right with one button, and nothing is read until it is pressed', async () => {
+    const read = vi.fn();
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} onMarkAsRead={read} notifications={[notif('n1', 'Lyrics correction'), notif('n2', 'Vote on rehearsal dates')]} />);
+    const start = await screen.findByTestId('inbox-start');
+    expect(within(start).getByRole('heading', { name: 'Lyrics correction' })).toBeTruthy();
+    expect(within(start).getByText('Body')).toBeTruthy();
+    expect(within(start).getAllByRole('button')).toHaveLength(1);
+    expect(read).not.toHaveBeenCalled();
+    fireEvent.click(within(start).getByRole('button', { name: 'Open' }));
+    await screen.findByRole('region', { name: 'Lyrics correction' });
+    expect(read).toHaveBeenCalledWith('n1');
+  });
+
+  it('an empty inbox keeps a calm sentence, with nothing to press', async () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[]} />);
+    const start = await screen.findByTestId('inbox-start');
+    expect(within(start).getByRole('heading', { name: 'No notifications yet' })).toBeTruthy();
+    expect(within(start).queryByRole('button')).toBeNull();
+  });
+
+  it('on "Unread" with all read, the right side says what the list says, not an old notice', async () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[{ ...notif('n1', 'Lyrics correction'), read: true }]} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Unread/ }));
+    const start = screen.getByTestId('inbox-start');
+    expect(within(start).getByRole('heading', { name: 'All caught up' })).toBeTruthy();
+    expect(within(start).queryByRole('button')).toBeNull();
+  });
+
+  it('on "Unread", the last one opened: the list says nothing is left, the notice being on the right', async () => {
+    const Inbox1: React.FC = () => {
+      const [read, setRead] = React.useState(false);
+      return <NotificationDetailModal isOpen onClose={() => {}} notification={null} onMarkAsRead={() => setRead(true)} notifications={[{ ...notif('n1', 'Lyrics correction'), read }]} />;
+    };
+    render(<Inbox1 />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Unread/ }));
+    fireEvent.click(within(screen.getByTestId('inbox-start')).getByRole('button', { name: 'Open' }));
+    await screen.findByRole('region', { name: 'Lyrics correction' });
+    await waitFor(() => expect(screen.getAllByText('All caught up')).toHaveLength(1));
   });
 
   it('over a sheet, Tab reaches the second notification in the list and moves on from it', async () => {

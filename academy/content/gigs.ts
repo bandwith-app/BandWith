@@ -247,7 +247,7 @@ const gigs: AreaModule = {
             '**Setlist**: **Start from a saved setlist**, or **Add songs** from your repertoire ([[build-a-setlist]]).',
             '**For the band**: sets and how long each is, dress code, meal, parking and entrance, what is already there and your notes. The whole lineup sees it.',
             '**To-dos**: who does what ([[event-tasks]]).',
-            '**What this gig needs**: turn off **Rider & stage** or **Contract** if this gig goes without. The next gig starts the same way.',
+            '**What this gig needs**: which of **Rider & stage** and **Contract** are on goes by the kind of gig: both for a wedding, a corporate event and a festival, only the contract for a private party, neither for the others. Change it, and your next gig of that kind starts your way.',
             '**Repeats every week**: the same venue every week, all the nights at once ([[gig-residency]]).',
           ],
         },
@@ -324,8 +324,9 @@ const gigs: AreaModule = {
           title: 'Times',
           items: [
             '**Starts** and **Ends** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
-            'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
+            'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. With a band in another time zone, its day is over only when it is over there too.',
             '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and on the song screen. Nothing is invented: a time nobody set reads **TBD**.',
+            '**Doors** and **Curfew** are optional: an admin taps a time on the gig and, under **If it has them:**, taps **Doors** or **Curfew**.',
             'A time that isn’t written yet opens near where it is likely, going by the show time, with four quick times around it: check it before you save.',
           ],
         },
@@ -519,7 +520,7 @@ const gigs: AreaModule = {
         },
         { type: 'note', tone: 'warning', text: 'Deleting a gig can’t be undone. To call off a gig and keep its money and notes, use **Cancel gig**.' },
         { type: 'note', tone: 'tip', text: 'If the gig goes back to negotiation instead, use **Revert to quote** in **Options**: it leaves the musicians’ calendars but keeps their answers. See [[create-a-quote]].' },
-        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Canceled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or one date of a repeating rehearsal, needs a connection.' },
+        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Canceled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or canceling one date of a repeating rehearsal, needs a connection.' },
       ],
     },
     {
@@ -613,7 +614,7 @@ const gigs: AreaModule = {
           title: "If you play the gig and don’t run the band",
           items: [
             "The page has what concerns you, in this order: the times, the rehearsals for it, then **You play**, **Your fee**, **Getting there**, **Dress code**, **You bring** and **Meal**. What nobody wrote isn’t there.",
-            "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic. With no load-in and no soundcheck, it aims at the doors and says **To be there for the doors**.",
+            "**Getting there** says when to leave. Type where you start from once and pick your **Time to spare**: only you see it, on this device. The time is by car, without traffic. With no load-in and no soundcheck, it aims at the doors and says **To be there for the doors**. In the phone and tablet apps, turn on **Tell me when to leave** to be told 15 minutes before it’s time to go, for the first gig of each day.",
             "If a time, the day or the venue changed since you last opened it on this device, the top of the page says so, with what it was before. **Close** takes it away.",
             "**The band** has the lineup, the rider, the chat and **Your answer**, where you can drop out.",
             "On the day it starts with **Leave by**, then the next time, and says how to get in and who to call. **Live** is at the top of the page all day. In the days before, it is under **Options**.",
@@ -731,7 +732,7 @@ const gigs: AreaModule = {
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
-        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there the button at the bottom takes admins to the next one to deal with, named over it: **Prepare**, **Share link** or **See answer**.' },
+        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**. For admins, the next one to deal with is the card on top, with its stage plot, and the button at the bottom, under the gig’s name, does the next thing: **Prepare**, **Share link** or **See answer**. The other gigs are rows: tap one to open its rider.' },
         { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]]. A new drawing made from the lineup puts everyone at their usual place, with an icon and a name, and a wedge just in front of each musician, except who is on in-ears in the band’s monitor mixes. A musician you add brings one, and takes it along when removed.' },
         {
           type: 'steps',
@@ -779,6 +780,7 @@ const gigs: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'Rider & stage is its own tab in the gig, laid out as a board. In the composer it can be prepared before the gig is created.' },
+            { devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'On the **Riders & stage** page every gig is a row on the left, and the one you pick is on the right with its stage plot and its button.' },
           ],
         },
         { type: "note", tone: "tip", text: "With no signal, the rider and stage plot you have already opened stay readable, and admins can still change them: **Saved on this device, sent when you’re back online.** If another admin changed the same stage meanwhile, open it and pick what to keep. Share the rider once your changes have been sent." },
@@ -1049,7 +1051,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
-            'On the **Band** page, tap **Riders & stage**, then **Band rider** under **For every gig**. (It is also in **Prices & quotes** › **Travel & sound**: **OPEN BAND RIDER**.)',
+            'On the **Band** page, tap **Riders & stage**, then **Band rider** under **For every gig**. (It is also in **Prices & quotes** › **Travel & sound**: **OPEN BAND RIDER**.) With two columns, tap **Open** on the right.',
             'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
             'Next to **HOSPITALITY & NOTES**, tap **EDIT** and write your usual requests: meals, green room, parking, load-in. Tap **SAVE**. A new rider document for a gig starts with this text.',
           ],
@@ -1415,7 +1417,7 @@ const gigs: AreaModule = {
             'Tap the row to open the gig: when, where, **Your fee**, who else plays and the setlist.',
             'If something of yours is on the same day, the app says so before you answer.',
             'Asked again because the gig moved? The page says what it was before you answer (**Changed from …**).',
-            "Above the answer, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address is saved on your device only and your band never sees it; to work out the route it goes to Google or OpenStreetMap.",
+            "Under the place, tap **How far is it?** and type where you start from: from then on every gig that waits for your answer shows the time and the distance, by car and without traffic. The address is saved on your device only and your band never sees it; to work out the route it goes to Google or OpenStreetMap.",
             'In the bar at the bottom, **Are you in?**, tap **I\'m in** or **I can\'t**.',
           ],
         },
@@ -1472,7 +1474,7 @@ const gigs: AreaModule = {
             'Start a new gig ([[create-a-gig]]) and tap **Repeats every week**.',
             'Search the **Venue**, pick the days (for example Friday and Saturday) and set the start and end time.',
             'The first night starts today; change **From** if needed. Then pick when it ends: **A last date** or **A number of nights**.',
-            'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if the nights go without. It counts for every night, and for the ones you add later with **Extend**.',
+            'Under **What does this gig need?**, check which of **Rider & stage** and **Contract** are on: they start by the kind of gig, as on a single gig. Your choice counts for every night, and for the ones you add later with **Extend**.',
             'The lineup starts as the band’s usual one, the same as a new gig’s; tick who plays and check each musician’s fee per night. Admins can also set what the venue pays per night.',
             'Check the summary, for example “29 nights · every Fri & Sat · Dec 19 – Mar 27 · Blue Note”, and tap the button that creates every night.',
           ],
@@ -1663,8 +1665,8 @@ const gigs: AreaModule = {
           items: [
             'On **Calendar**, tap **Past events archive** at the bottom.',
             'Read the metrics at the top: **Received in {year}**, **Still to collect** and **Played in {year}**.',
-            'Filter with **All**, **Paid** or **Unpaid**.',
-            'Tap an event to open it.',
+            'Filter with **All**, **Client paid** or **Client unpaid**. Members see **Received** and **Not received yet** instead. With both kinds of dates (you run one band and play in another), they are **Paid** and **Unpaid**.',
+            'Tap an event to open it. A weekly rehearsal, or any date that repeats, is one row: tap it to see its nights.',
           ],
         },
         { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words; for members, **Not received yet** holds what is owed and what was sent.' },
@@ -1676,7 +1678,11 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'p', text: 'A gig saved in another currency than the band’s is never added into these figures: a line under them lists what came in and what is still to collect in each other currency.' },
-        { type: 'p', text: 'A gig becomes past when its day is over. This archive goes by the date: a show that ends after midnight stays upcoming on Home, in the Calendar list and on its own page until it really ends.' },
+        { type: 'p', text: 'A gig becomes past when its day is over, or, past midnight, when the show really ends: until then it is on Home, in the Calendar list and on its own page, not here. A gig with no fee never says **Client unpaid**.' },
+        {
+          type: 'devices',
+          rows: [{ devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'The list stays on the left. The right side begins with your latest past date and **Open**; tap a row to see that event there.' }],
+        },
       ],
     },
     {
@@ -1806,7 +1812,7 @@ const gigs: AreaModule = {
     { q: 'Why can’t I create a gig?', a: 'Only band admins create gigs. As a member you can log a personal gig or propose a rehearsal from **Create**.', roles: ['member'] },
     { q: 'Can members see what the band is paid?', a: 'No. Members see only their own fee. The band fee, client, deposit and other musicians’ fees never reach their app.', roles: ['admin', 'member'] },
     { q: 'Why did a gig disappear from my calendar?', a: 'An admin took you off the lineup, or deleted the gig. A gig turned back into a quote also leaves members’ calendars. A gig you declined does not disappear: it stays in the list in gray, with **You can\'t make it**. A gig canceled after you declined it goes too.', roles: ['member'] },
-    { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. Only the past events archive goes by the date.' },
+    { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. The past events archive gets it then.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'On a new gig, tap **Who plays** and turn on **Fee to be discussed (TBD)**. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
     { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same to-dos from a list, under **Or use a list**. To keep the to-dos of the first gig as a list, tap **Save as a list** on its page.', roles: ['admin'] },
     { q: 'How do I cancel a gig?', a: 'Open the gig, tap **Options**, then **Cancel gig**, and confirm. The lineup is told, and the gig keeps its money and notes; **Undo** or **Put the gig back** sets it on again. Put back on a new date, everyone is asked again. **Delete this gig** removes it with everything instead. If it is going back to negotiation, use **Revert to quote** (also in **Options**).', roles: ['admin'] },
@@ -1904,7 +1910,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Open the **Band** page, then **Riders & stage**, then **Band rider**: Velvet Static’s usual stage, on one screen.',
+      how: 'Open the web demo. Open the **Band** page, then **Riders & stage**, then **Band rider** (with two columns, **Open** on the right): Velvet Static’s usual stage, on one screen.',
       role: 'admin',
       viewport: 'phone',
     },

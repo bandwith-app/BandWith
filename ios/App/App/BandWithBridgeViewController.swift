@@ -60,6 +60,11 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StoreManagePlugin())
         bridge?.registerPluginInstance(MailPlugin())
         bridge?.registerPluginInstance(NoticesPlugin())
+        for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)), name: name, object: nil)
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardGone), name: UIResponder.keyboardDidHideNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(cameToFront), name: UIApplication.didBecomeActiveNotification, object: nil)
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -69,6 +74,67 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         controller.add(WeakScriptMessageHandler(self), name: Self.privacyMessage)
         controller.addUserScript(WKUserScript(source: Self.bootstrapScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         installHingeObserver()
+    }
+
+    private var hasAppeared = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        // The StatusBar plugin puts the launch colour (white icons) back every time this view comes back from a
+        // full-screen page (PDF preview, in-app browser, camera): the colour the app had is put back after it.
+        let style = statusBarStyle
+        super.viewDidAppear(animated)
+        // The plugin sets it on the next turn of the main queue, so ours is queued behind.
+        if hasAppeared { DispatchQueue.main.async { [weak self] in self?.setStatusBarStyle(style) } }
+        hasAppeared = true
+    }
+
+    /// The on-screen keyboard, in screen points, while it is up.
+    private var keyboardFrame: CGRect?
+
+    @objc private func keyboardChanged(_ note: Notification) {
+        keyboardFrame = note.name == UIResponder.keyboardWillHideNotification
+            ? nil : note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        // The Keyboard plugin resizes a moment later, with a height it may have kept from another window size.
+        if keyboardFrame != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in self?.fillWindow() }
+        }
+    }
+
+    /// Only once it is down: while it goes, the Keyboard plugin is the one that resizes, and nothing jumps.
+    @objc private func keyboardGone() {
+        keyboardFrame = nil
+        fillWindow()
+    }
+
+    /// A size change made while the app was away is put right as it comes back.
+    @objc private func cameToFront() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.fillWindow() }
+    }
+
+    /// An iPad window: the StatusBar plugin resets the web view on every size change, moved down by the screen's
+    /// status bar (a black strip above the page) and as tall as the window, under a keyboard that stayed up. The
+    /// offset goes. The page fills the window; only a docked keyboard that is up puts its bottom edge at the keyboard's
+    /// top, as the Keyboard plugin means it.
+    private func fillWindow() {
+        guard traitCollection.userInterfaceIdiom == .pad, let web = webView, let window = web.window,
+              let screen = window.windowScene?.screen else { return }
+        var bottom = window.bounds.maxY
+        // A docked keyboard only (a floating one covers nothing for good): as wide as the window or wider, and
+        // reaching its bottom. Not the screen's width: in a window iPadOS can report the keyboard cut to the window.
+        if let keyboard = keyboardFrame, keyboard.width >= window.bounds.width,
+           window.convert(keyboard, from: screen.coordinateSpace).maxY >= window.bounds.maxY - 1 {
+            let top = window.convert(keyboard, from: screen.coordinateSpace).minY
+            if top > 0 { bottom = min(window.bounds.maxY, top) }
+        }
+        let frame = CGRect(x: web.frame.minX, y: 0, width: web.frame.width, height: bottom)
+        if web.frame != frame { web.frame = frame }
+    }
+
+    /// The room the window's close and resize buttons take at the top, in an iPad window; 0 full screen and elsewhere.
+    private func windowControlsTop() -> Int {
+        guard #available(iOS 26.0, *), traitCollection.userInterfaceIdiom == .pad, let window = view.window,
+              window.bounds.size != window.screen.bounds.size else { return 0 }
+        return Int(view.edgeInsets(for: .safeArea(cornerAdaptation: .vertical)).top.rounded(.up))
     }
 
     override func viewDidLayoutSubviews() {
@@ -81,6 +147,13 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         // Split View resizes and rotations change the window frame.
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
             self?.publishRegions(force: false)
+        }
+        // The plugin moves the web view 0.1 s after this.
+        for delay in [0.2, 0.7] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.fillWindow()
+                self?.publishRegions(force: false)
+            }
         }
     }
 
@@ -204,7 +277,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
             screenJSON = "{\"w\":\(Int(sb.width.rounded())),\"h\":\(Int(sb.height.rounded()))}"
         }
 
-        let payload = "{\"status\":\(statusJSON),\"division\":\(rect(division)),\"viewport\":{\"w\":\(Int(bounds.width)),\"h\":\(Int(bounds.height))},\"window\":\(windowJSON),\"screen\":\(screenJSON),\"hinge\":\(hingeJSON)}"
+        let payload = "{\"status\":\(statusJSON),\"division\":\(rect(division)),\"viewport\":{\"w\":\(Int(bounds.width)),\"h\":\(Int(bounds.height))},\"window\":\(windowJSON),\"screen\":\(screenJSON),\"windowTop\":\(windowControlsTop()),\"hinge\":\(hingeJSON)}"
 
         guard force || payload != lastPayload else { return }
         lastPayload = payload
@@ -242,6 +315,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         root.toggleAttribute('data-bw-status-column', !!s);
         if (edge) root.setAttribute('data-bw-status-edge', edge); else root.removeAttribute('data-bw-status-edge');
         root.toggleAttribute('data-bw-fold', !!r.division);
+        root.style.setProperty('--bw-window-top', (r.windowTop || 0) + 'px');
         window.dispatchEvent(new CustomEvent('bwregions', { detail: r }));
       }
       window.__bwApplyRegions = apply;

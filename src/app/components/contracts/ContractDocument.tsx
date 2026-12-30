@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT, intlLocale, dateName } from '@/lib/i18n';
 import { changedAfterSending } from '@/lib/contractForm';
-import { effectiveStatus, formatContractDate, isRider, type Contract } from '@/lib/services/contracts';
+import { effectiveStatus, formatContractDate, isRider, riderDone, type Contract } from '@/lib/services/contracts';
 
 /** Dec 22: where a document stands, in words, and the document itself as the client reads it. */
 
@@ -16,12 +16,12 @@ const day = (value?: string | null): string => {
 };
 
 /** The list's line: what happened last and what is still missing. */
-export const statusWords = (c: Contract, today: string, t: T): string => {
+export const statusWords = (c: Contract, now: Date, t: T): string => {
   if (changedAfterSending(c)) return t('Changed since you sent it');
   const rider = isRider(c);
-  switch (effectiveStatus(c, today)) {
+  switch (effectiveStatus(c, now)) {
     case 'draft':
-      return t('Not sent yet');
+      return riderDone(c, now) ? t('This date has passed') : t('Not sent yet');
     case 'signed': {
       const on = day(c.signed_at);
       // The band's own word: BandWith doesn't collect the client's signature.
@@ -44,9 +44,9 @@ export const statusWords = (c: Contract, today: string, t: T): string => {
 
 /** The one thing to do next with it (the lime button), or nothing. */
 export type NextStep = 'send' | 'sign' | 'attach' | 'edit' | null;
-export const nextStep = (c: Contract, today: string): NextStep => {
-  if (isRider(c)) return c.status === 'signed' ? null : 'send';
-  const s = effectiveStatus(c, today);
+export const nextStep = (c: Contract, now: Date): NextStep => {
+  if (isRider(c)) return c.status === 'signed' || riderDone(c, now) ? null : 'send';
+  const s = effectiveStatus(c, now);
   if (s === 'signed') return c.file_url ? null : 'attach';
   if (s === 'expired') return 'edit';
   if (s === 'draft') return 'send';
@@ -56,11 +56,11 @@ export const nextStep = (c: Contract, today: string): NextStep => {
 };
 
 /** Sent, viewed, signed with their dates, and one sentence on what comes next. Contracts only. */
-export const ContractProgress: React.FC<{ contract: Contract; today: string; light: boolean }> = ({ contract: c, today, light }) => {
+export const ContractProgress: React.FC<{ contract: Contract; now: Date; light: boolean }> = ({ contract: c, now, light }) => {
   const t = useT();
   // A rider goes out and that's it: when it was sent, in words.
-  if (isRider(c)) return <p className="bw-body-lg pb-2 [overflow-wrap:anywhere]" data-testid="contract-next">{statusWords(c, today, t)}</p>;
-  const s = effectiveStatus(c, today);
+  if (isRider(c)) return <p className="bw-body-lg pb-2 [overflow-wrap:anywhere]" data-testid="contract-next">{statusWords(c, now, t)}</p>;
+  const s = effectiveStatus(c, now);
   const signed = s === 'signed';
   const client = c.client_name?.trim() || t('Client');
   const action = t('Mark as signed');

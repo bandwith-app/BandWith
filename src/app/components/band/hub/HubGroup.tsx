@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import { revealRow } from '@/lib/revealRow';
 import { AlertCircle, Check, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
@@ -46,6 +47,16 @@ export interface HubRowProps {
 }
 
 export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, open, ariaLabel, testId, onClick }) => {
+  const row = useRef<HTMLButtonElement>(null);
+  // Seen whole when a tap on it opened its page, and only then: what opens by itself (the profile beside the Band
+  // list) or is lit again when a page in front closes leaves the list where it is.
+  const was = useRef(!!open);
+  const tapped = useRef(false);
+  useLayoutEffect(() => {
+    if (open && !was.current && tapped.current && row.current) revealRow(row.current);
+    if (open) tapped.current = false;
+    was.current = !!open;
+  }, [open]);
   const inside = (
     <>
       {leading ?? (
@@ -77,8 +88,12 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
     <li>
       {onClick ? (
         <button
+          ref={row}
           type="button"
-          onClick={onClick}
+          onClick={() => {
+            tapped.current = true;
+            onClick();
+          }}
           aria-label={ariaLabel}
           data-testid={testId}
           data-hub-row

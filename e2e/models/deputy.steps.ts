@@ -22,6 +22,8 @@ const askRow = (app: App, name: string) =>
   app.page.getByRole('dialog').filter({ hasText: app.t('Find a sub') }).last().getByRole('listitem').filter({ hasText: name });
 const gig = (app: App, title: string) => app.page.getByRole('article', { name: `${title} · ${BAND}` });
 const answer = (app: App, title: string, name: string) => gig(app, title).getByRole('button', { name: app.t(name), exact: true });
+/** A request that isn't on top (or beside the list) is a row that opens its page. */
+const row = (app: App, title: string) => app.page.locator('[data-hub-row]').filter({ hasText: title, visible: true });
 
 async function dbDeputyGig(app: App, title: string) {
   const db = await app.readDb();
@@ -134,10 +136,11 @@ export const deputySteps = stepsFor(deputy, {
     deputyGigs: async ({ app }) => {
       await expect(app.page.getByText(app.t("You're on {band}'s sub list", { band: BAND }))).toHaveCount(0);
       const card = gig(app, BRUNCH);
-      await expect(card.getByRole('status').first()).toHaveText(app.t('Waiting for your answer'));
+      // Still to answer for the first time: its answers say so, with no status line.
+      await expect(card.getByRole('status')).toHaveCount(0);
       for (const n of ["I'm in", 'Not sure yet', "I can't"]) await expect(answer(app, BRUNCH, n)).toBeVisible();
       await expect(card.getByText(STREET)).toHaveCount(0);
-      await expect(gig(app, WEDDING).getByRole('region', { name: app.t('Something changed') })).toBeVisible();
+      await expect(row(app, WEDDING)).toContainText(app.t('Something changed'));
       await app.check('deputy gigs');
     },
     saidYes: async ({ app }) => {
@@ -211,7 +214,12 @@ export const deputySteps = stepsFor(deputy, {
     NO: ({ app }) => answer(app, BRUNCH, "I can't").click(),
     CHANGE_ANSWER: ({ app }) => gig(app, BRUNCH).getByRole('button', { name: app.t('Change your answer') }).click(),
     CANCEL_CHANGE: ({ app }) => answer(app, BRUNCH, 'Cancel').click(),
-    STILL_OK: ({ app }) => gig(app, WEDDING).getByRole('button', { name: app.t('Still OK'), exact: true }).click(),
+    STILL_OK: async ({ app }) => {
+      await row(app, WEDDING).click();
+      await app.settle();
+      await expect(gig(app, WEDDING).getByRole('region', { name: app.t('Something changed') })).toBeVisible();
+      await gig(app, WEDDING).getByRole('button', { name: app.t('Still OK'), exact: true }).click();
+    },
     NO_BAND: async ({ app }) => {
       // Leaves the band and drops the cached band list before the app starts
       // (as a new device would): the IndexedDB cache is deleted before the

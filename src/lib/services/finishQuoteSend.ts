@@ -8,7 +8,7 @@
  * client, or one the share sheet would refuse is left as it is, and its state says so.
  */
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
-import { todayLocal } from '@/lib/dates';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
@@ -55,7 +55,7 @@ async function finish(send: UnfinishedSend, bandName: string): Promise<FinishedS
   const quote = dbQuoteToAppQuote(read.data);
   const name = quote.clientName || quote.clientEmail || '';
   if (sendFacts(quote) !== send.facts || ['ACCEPTED', 'DECLINED', 'ARCHIVED'].includes(quote.status)) return nothing();
-  if (isQuoteExpired(quote.status, quote.validUntil) || (quote.eventDate && quote.eventDate < todayLocal())) return nothing();
+  if (isQuoteExpired(quote.status, quote.validUntil) || isSurelyOver({ date: quote.eventDate, start: quote.eventTimeStart, end: quote.eventTimeEnd, band: bandId })) return nothing();
   if (unpricedProposalOption(quote) >= 0 || outdatedProposalOption(quote) >= 0) return nothing();
   const state = await getQuoteLinkState(quoteId);
   if (!state.data) return { result: 'later', quoteId };

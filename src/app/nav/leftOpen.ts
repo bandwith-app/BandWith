@@ -1,0 +1,177 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { layerIn, topOf, type LayerId, type NavState } from './navModel';
+import { hubCovered, useNavOptional, type Nav } from './useNav';
+
+/**
+ * Back returns to what was open, not only to its page. A page another one takes the place of (a notification
+ * over a song, a member, a contract) leaves the screen, and what the person had open in it lives in that page:
+ * it came back on its list, or with the first row open (walk 11, K3).
+ *
+ * What a page has open is written down here under the key of its opening (navModel's `Layer.key`) as long as
+ * it is in front, and opened again once that same opening is back in front. Opened anew, from the menu or a
+ * notification, a page has another key, and starts as it always does. The stack knows nothing of this.
+ */
+interface Left {
+  value: unknown;
+  /** Whose it was (the band's id): another band's page never looks for it. */
+  scope?: string | null;
+}
+const left = new Map<number, Map<string, Left>>();
+
+const put = (key: number, name: string, kept: Left) => {
+  const page = left.get(key) ?? new Map<string, Left>();
+  page.set(name, kept);
+  left.set(key, page);
+};
+
+/** The key of `id`'s opening while the person sees it (alone, or beside the detail on two columns), else null. */
+export function keyInFront(nav: Pick<Nav, 'twoPane'>, state: NavState, id: LayerId): number | null {
+  const top = topOf(state);
+  const layer = layerIn(top, id);
+  if (!layer || (layer !== top.over && hubCovered(nav, top, id)) || (top.over && layer !== top.over)) return null;
+  if (layer === top.aside && !nav.twoPane.current) return null;
+  return layer.key;
+}
+
+export interface LeftOpenOptions<T> {
+  /** Whose it is: the band's id. */
+  scope?: string | null;
+  /** What `open` needs was read. */
+  ready?: boolean;
+  /** A part of the list (its tab, its search), not a page of its own: it doesn't wait for the gig beside the list to go. */
+  inList?: boolean;
+  /** Whether two are the same, when they aren't plain ids. */
+  same?: (a: T, b: T) => boolean;
+}
+
+/**
+ * `value`: what is open in the page `id` (null: nothing, or only what opened by itself), written down while it is
+ * in front. Back there, `open` opens it again, unless something else was opened meanwhile.
+ */
+export function useLeftOpen<T>(id: LayerId, name: string, value: T | null, open: (was: T) => void, { scope = null, ready = true, inList = false, same = Object.is }: LeftOpenOptions<T> = {}): void {
+  const nav = useNavOptional();
+  const key = nav ? keyInFront(nav, nav.state, id) : null;
+  const latest = useRef({ open, same });
+  latest.current = { open, same };
+  const top = nav?.top;
+  /** A gig or a chat opened since is where it would open: it waits beneath. */
+  const waits = !ready || (!inList && !!top?.detail && !top.detail.own && top.detail.key !== key);
+  /** The opening in front, what was open as it came, and whether that was settled. */
+  const at = useRef<{ key: number; found: T | null; settled: boolean } | null>(null);
+  useLayoutEffect(() => {
+    if (!nav) return;
+    if (key === null) {
+      at.current = null;
+      return;
+    }
+    // Another page is asked for already: what closes on the way isn't closed by the person.
+    if (nav.now() !== nav.state) return;
+    if (at.current?.key !== key) at.current = { key, found: value, settled: false };
+    const here = at.current;
+    const eq = (a: T | null, b: T | null) => a === b || (a !== null && b !== null && latest.current.same(a, b));
+    if (!here.settled) {
+      const was = left.get(key)?.get(name);
+      const wanted = (was?.value ?? null) as T | null;
+      if (wanted !== null && !eq(wanted, value) && eq(value, here.found)) {
+        if (waits || (was!.scope ?? null) !== scope) return;
+        here.settled = true;
+        latest.current.open(wanted);
+        return;
+      }
+      here.settled = true;
+    }
+    put(key, name, { value, scope });
+  }, [nav, key, name, value, scope, waits]);
+}
+
+/** Members shows its list: asked for by a notification while somebody's page covered it. */
+export const MEMBERS_LIST = 'bw:members-list';
+
+/** The page in front has something of the person's open in it (`names`). */
+export const hasLeftOpen = (nav: Nav, id: LayerId, names: readonly string[]): boolean => {
+  const key = keyInFront(nav, nav.now(), id);
+  const page = key === null ? undefined : left.get(key);
+  return !!page && names.some((n) => (page.get(n)?.value ?? null) !== null);
+};
+
+const layers = (p: ReturnType<typeof topOf>) => [p.over, p.under, p.hub, p.detail, p.aside];
+
+/** Resume says itself what to open in the place it brings back (musicPlace.ts). */
+export const forgetLeft = (state: NavState): void => layers(topOf(state)).forEach((l) => l && left.delete(l.key));
+
+const SCROLL = 'scroll ';
+/** On what scrolls in a page: whose page it is (its layer), and what it shows. */
+export const leftScroll = (id: LayerId, what: string) => ({ 'data-left-scroll': `${id} ${what}` });
+const layerOf = (mark: string) => mark.slice(0, mark.indexOf(' ')) as LayerId;
+
+interface LeftScroll {
+  at: number;
+  /** How tall it was: drawn again up to there, nothing more comes in over the place. */
+  tall: number;
+}
+/** How long a page may take to be read and drawn again; and how long its place is held after, while it settles. */
+const DRAWN_MS = 6000;
+const HOLD_MS = 400;
+
+const keysInFront = (nav: Nav, state: NavState) =>
+  layers(topOf(state))
+    .filter((l) => !!l && keyInFront(nav, state, l.id) === l.key)
+    .map((l) => l!.key);
+
+/** The place in the scroll of every list and page marked with `leftScroll`. Once, by AuthenticatedApp. */
+export function useLeftScroll(nav: Nav): void {
+  const { state } = nav;
+  const front = keysInFront(nav, state);
+  const shown = useRef({ state, front });
+  // As the next page is drawn, before the one left goes: where each was scrolled to.
+  if (shown.current.state !== state || shown.current.front.join() !== front.join()) {
+    const was = shown.current;
+    // On two columns a page over the place (Prices & quotes) stands beside its list, which is still scrolled by hand.
+    const listStays = document.documentElement.hasAttribute('data-bw-two-pane') && !!topOf(was.state).over;
+    for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+      const layer = layerIn(topOf(was.state), layerOf(el.dataset.leftScroll!));
+      if (layer && (was.front.includes(layer.key) || (listStays && layer === topOf(was.state).hub && el.getClientRects().length))) put(layer.key, SCROLL + el.dataset.leftScroll, { value: { at: el.scrollTop, tall: el.scrollHeight } satisfies LeftScroll });
+    }
+    shown.current = { state, front };
+  }
+  useEffect(() => {
+    // Closed for good: nothing goes back there.
+    const open = new Set(state.stack.flatMap((p) => layers(p).map((l) => l?.key)));
+    for (const key of left.keys()) if (!open.has(key)) left.delete(key);
+  }, [state]);
+  const keys = front.join();
+  useEffect(() => {
+    const wanted = new Map<string, LeftScroll & { since?: number }>();
+    // Also of a page that stayed in front: beside a gig on two columns, what it had open there left the screen.
+    for (const key of keys.split(',').filter(Boolean).map(Number))
+      left.get(key)?.forEach(({ value }, name) => {
+        if (name.startsWith(SCROLL) && (value as LeftScroll).at > 0) wanted.set(name.slice(SCROLL.length), { ...(value as LeftScroll) });
+      });
+    if (!wanted.size) return;
+    let frame = 0;
+    const began = Date.now();
+    const look = () => {
+      const now = Date.now();
+      const late = now - began > DRAWN_MS;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+        const want = wanted.get(el.dataset.leftScroll!);
+        if (!want || (!late && el.scrollHeight - el.clientHeight < want.at - 1)) continue;
+        if (Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
+        // Still shorter than it was: what is read last (their gigs, over the rest) would push the place away.
+        if (el.scrollHeight < want.tall - 1) continue;
+        want.since ??= now;
+        if (now - want.since > HOLD_MS) wanted.delete(el.dataset.leftScroll!);
+      }
+      frame = wanted.size && !late ? requestAnimationFrame(look) : 0;
+    };
+    look();
+    // Touched meanwhile, or something asked for from a notification: it is the person's again.
+    const stop = () => cancelAnimationFrame(frame);
+    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
+    touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    return () => {
+      stop();
+      touched.forEach((k) => window.removeEventListener(k, stop, true));
+    };
+  }, [keys]);
+}

@@ -14,10 +14,15 @@ vi.mock('@/lib/BandContext', () => {
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 // A gig in the right column, opened from a notification: its key, higher than what was open (null: none).
-const gig = vi.hoisted(() => ({ key: null as number | null }));
+const gig = vi.hoisted(() => ({ key: null as number | null, hub: 1 }));
 vi.mock('@/app/nav/useNav', async (orig) => ({
   ...(await orig<object>()),
-  useNavOptional: () => (gig.key == null ? null : { top: { hub: { id: 'repertoire' }, detail: { id: 'event', key: gig.key } }, twoPane: { current: true } }),
+  useNavOptional: () => {
+    if (gig.key == null) return null;
+    const top = { hub: { id: 'repertoire', key: gig.hub }, detail: { id: 'event', key: gig.key } };
+    const state = { stack: [top] };
+    return { top, state, now: () => state, twoPane: { current: true } };
+  },
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 // Resume, as the app calls the page back.
@@ -59,7 +64,7 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { MiniPlayer } from '@/app/components/ui/MiniPlayer';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
-import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession, returnToPractice, setlistGoesOn, setSongGoesOn, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 import { handleBackFromStack } from '@/lib/backStack';
 import { setDeviceAccount } from '@/lib/deviceAccount';
@@ -189,6 +194,59 @@ describe('from the setlist', () => {
     expect(await under()).toBe(false);
   });
 
+  it('what comes after a song isn’t on its row: a switch of this setlist, in its Options', async () => {
+    await openSet();
+    expect(screen.getByText('Tap a key to change it only here.')).toBeTruthy();
+    expect(screen.queryAllByRole('button', { name: /^(Continue|Stop)/ })).toEqual([]);
+    const pane = screen.getByText('Tap a key to change it only here.').closest<HTMLElement>('.bw-pane-detail')!;
+    fireEvent.click(within(pane).getByRole('button', { name: 'Options' }));
+    const its = () => screen.getByRole('switch', { name: /Next song starts by itself/ });
+    expect(its().getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(its());
+    // Turned where it is: the sheet stays.
+    expect(its().getAttribute('aria-checked')).toBe('false');
+    expect(setlistGoesOn('sl-1')).toBe(false);
+    expect(setlistGoesOn('sl-2')).toBe(true);
+  });
+
+  it('only a song with a backing track has, on its row, what comes after it; never the last one', async () => {
+    const keep = songs.map((s) => ({ ...s }));
+    try {
+      // The second and the last one have a track.
+      songs.forEach((s) => Object.assign(s, s.id === 's2' ? {} : { audio_url: `sb://song-files/b/track/${s.id}.m4a`, backing_track: true }));
+      await openSet();
+      const its = () => screen.getByRole('switch', { name: 'After Superstition, the next one starts by itself' });
+      expect(screen.getAllByRole('switch')).toEqual([its()]);
+      expect(its().getAttribute('aria-checked')).toBe('true');
+      fireEvent.click(its());
+      expect(its().getAttribute('aria-checked')).toBe('false');
+      // Only after this one: the setlist is as it was.
+      expect(setlistGoesOn('sl-1')).toBe(true);
+    } finally {
+      songs.forEach((s, i) => {
+        delete (s as { backing_track?: boolean }).backing_track;
+        Object.assign(s, keep[i]);
+      });
+    }
+  });
+
+  it('set to wait and then moved to the end: its page says what the setlist does, not a choice no row shows', async () => {
+    const last = songs.find((s) => s.id === 's3')!;
+    const keep = { ...last };
+    try {
+      Object.assign(last, { audio_url: 'sb://song-files/b/track/s3.m4a', backing_track: true });
+      setSongGoesOn('sl-1', { ...last, rowId: 'ss-2' }, false);
+      await openSet();
+      fireEvent.click(screen.getByRole('button', { name: /^\d+\s*Valerie/ }));
+      fireEvent.click(within(await page()).getByRole('button', { name: 'Show the menu' }));
+      fireEvent.click(await within(await page()).findByRole('button', { name: 'My setup' }));
+      expect((await screen.findByRole('switch', { name: 'Next song starts by itself' })).getAttribute('aria-checked')).toBe('true');
+    } finally {
+      delete (last as { backing_track?: boolean }).backing_track;
+      Object.assign(last, keep);
+    }
+  });
+
   it('Play setlist: its first song starts', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Play setlist' }));
@@ -252,6 +310,8 @@ describe('two columns, a gig opened over the page', () => {
   const rects = Element.prototype.getClientRects;
   afterEach(() => {
     gig.key = null;
+    // Each test opens its own Repertoire.
+    gig.hub += 1;
     Element.prototype.getClientRects = rects;
     document.querySelector('[data-the-gig]')?.remove();
   });

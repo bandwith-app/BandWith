@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Tippe bei einem Gig auf **Live** (bei einer Probe heißt der Button **Proben**): Der Bildschirm öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
+        text: "Tippe am Gig-Tag beim Gig auf **Live** (bei einer Probe heißt der Button **Proben**): Der Bildschirm öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Vor dem ersten Song: der Song mit seinen Akkordzeilen, das Tempo des Einzählens neben der Tonart, und Play." },
       {
@@ -411,8 +411,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Das Tempo finden",
         items: [
           "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
-          "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe auf **Abspielen** mit eingeschaltetem **Klick**. Fallen die Klicks auf den Schlag? Dann tippe auf **Im Tempo**.",
-          "Tun sie nicht? Öffne die Tempozeile und tippe auf **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
+          "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe auf **Abspielen** mit eingeschaltetem **Klick**. Die App kann sich irren: Fällt der hohe Klick auf den ersten Schlag jedes Takts? Dann tippe auf **Im Tempo**. Wenn nicht, bringt dich **Nicht im Takt** zur 1.",
+          "Ist das Tempo selbst falsch, zu schnell oder zu langsam? Öffne die Tempozeile und tippe auf **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
           "Lässt sich die Datei auf mehrere Arten zählen, wählst du: **Nehmen** übernimmt eine, **Behalten** lässt, was da ist, und jede hat ihren Button zum Anhören. Nennt der Song ein anderes BPM als die Datei, fragt die App, welches stimmt: **Playback-Tempo** oder **Song-Tempo**.",
           "Bei einer Stereodatei kann die App dann einen Klick auf einer Seite anbieten: **Klick hinzufügen** oder **Stereo lassen**. Tippe oben im Song auf **Speichern**: alles wird mit ihm gespeichert.",
         ],
@@ -427,8 +427,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Takt 1 setzen",
         items: [
           "Bei **Tempo** ist die 1 auf der Zeichnung des Songs Takt 1: dort endet das Einzählen und ab dort wird die Musik gezählt. Zieh sie auf den ersten Schlag.",
-          "Oder öffne die Tempozeile: **Takt 1, um einen Schlag** und **Takt 1, um eine Spur** verschieben ihn mit − und +. **Takt 1 anhören** spielt ihn mit Klick.",
-          "Setzt die Band vor Takt 1 ein? Stell **Auftakt** ein: die Zahl der Schläge vor Takt 1.",
+          "Unter der Antwort verschiebt **Die 1 verschieben** sie mit − und + um je einen Schlag, **Um eine Spur** nur wenig, und die Zeile sagt, wo Takt 1 beginnt. **Takt 1 anhören** spielt ihn mit Klick.",
         ],
       },
       {
@@ -545,7 +544,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Alle zu früh oder zu spät",
         items: [
-          "Kommen alle Zeilen eine Spur zu früh oder zu spät? Dann sitzt Takt 1 falsch: zieh bei **Tempo** die 1, oder verschiebe sie mit **Takt 1, um eine Spur** (siehe [[live-v2-tempo-map]]).",
+          "Kommen alle Zeilen eine Spur zu früh oder zu spät? Dann sitzt Takt 1 falsch: zieh bei **Tempo** die 1, oder verschiebe sie mit **Um eine Spur** unter **Die 1 verschieben** (siehe [[live-v2-tempo-map]]).",
           "Die Zeilen wandern mit den Takten.",
         ],
       },

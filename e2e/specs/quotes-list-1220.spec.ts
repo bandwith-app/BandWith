@@ -101,8 +101,9 @@ test('an empty list has a button to create a quote (#150)', async ({ app }) => {
     (db as Record<string, Row[]>).quotes.length = 0;
   });
   await openQuotes(app);
-  const empty = app.page.getByTestId('quotes-empty').filter({ visible: true }).first();
-  await expect(empty).toBeVisible();
+  // On two columns it is said on the right, with the button (bw/StartPage.tsx).
+  const empty = app.page.getByTestId('quotes-empty').or(app.page.getByTestId('quotes-start')).filter({ visible: true }).first();
+  await expect(empty).toContainText(app.t('No quotes yet'));
   await app.check('Quotes: empty list');
   await app.page.getByRole('button', { name: app.t('New quote'), exact: true }).filter({ visible: true }).last().click();
   await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();

@@ -95,8 +95,8 @@ describe('Your turn with a quote accepted (246)', () => {
       confirmed: [{ quoteId: r.quoteId, date: r.date!, place: 'Brooklyn Bowl, Brooklyn', time: '8 PM–11 PM', eventId: r.eventId }],
       confirmedEventIds: new Set(['e1']),
       holds: [
-        { eventId: 'e1', date: '2027-01-04', myAnswer: null },
-        { eventId: 'e9', date: '2027-02-01', myAnswer: null },
+        { eventId: 'e1', date: '2027-01-04', startTime: null, endTime: null, bandId: null, myAnswer: null },
+        { eventId: 'e9', date: '2027-02-01', startTime: null, endTime: null, bandId: null, myAnswer: null },
       ],
       // An admin card never reaches a member.
       accepted: [{ quoteId: 'q2', client: 'Riverside Events', date: '2027-01-04' }],

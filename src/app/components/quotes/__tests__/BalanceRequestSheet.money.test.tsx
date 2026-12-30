@@ -95,6 +95,17 @@ const otherField = async () => {
 };
 
 describe('BalanceRequestSheet: other payments and preview', () => {
+  it('a zero too many in the other payments: the field says so, nothing is sent nor marked as paid', async () => {
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const paid = () => screen.getAllByRole('button').filter((b) => /mark as paid|send by email/i.test(b.getAttribute('aria-label') || b.textContent || ''));
+    fireEvent.change(await otherField(), { target: { value: '500' } });
+    await waitFor(() => expect(paid().some((b) => !b.hasAttribute('disabled'))).toBe(true));
+    fireEvent.change(await otherField(), { target: { value: '30000' } });
+    expect(await screen.findByText('That’s far more than the price. Check the amount.')).toBeTruthy();
+    expect(paid().length).toBeGreaterThan(0);
+    expect(paid().every((b) => b.hasAttribute('disabled'))).toBe(true);
+  });
+
   it('a yes to another price after it was asked: starts from what they paid, as a first request', async () => {
     accepted.link = { balance_sent: { v: 1, currency: 'EUR', total: 3000, received: [], other: 500, amount: 2500, amountLabel: '', dueDate: null }, balance_sent_at: null };
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);

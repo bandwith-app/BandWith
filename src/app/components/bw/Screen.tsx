@@ -647,6 +647,8 @@ export interface BwSheetProps {
    * there) shows at once, without rising again. Default true.
    */
   appear?: boolean;
+  /** Back returns to where it was scrolled to (leftScroll). */
+  scrolls?: { 'data-left-scroll': string };
 }
 
 /**
@@ -674,6 +676,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   className,
   leaveGuard,
   appear = true,
+  scrolls,
 }) => {
   const titleId = React.useId();
   const live = useSheetTone();
@@ -787,7 +790,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               </div>
             </div>
             {/* A tab stop, so a long list without buttons scrolls by keyboard too. */}
-            <div ref={errorInView} className="flex-1 overflow-y-auto scroll-pb-4 px-5 pt-3 pb-4" tabIndex={0}>
+            <div ref={errorInView} {...scrolls} className="flex-1 overflow-y-auto scroll-pb-4 px-5 pt-3 pb-4" tabIndex={0}>
               {children}
               <AboveButtonSlot />
             </div>

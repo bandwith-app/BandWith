@@ -38,8 +38,10 @@ describe('one kind of tabs', () => {
 // The same day: the page with nothing open yet had four looks (a huge "PICK A CHAT", "YOUR BAND, SIDE BY
 // SIDE" over "BANDWITH · DUO", a sentence at the bottom, an icon in the middle).
 describe('one empty second page', () => {
-  it('is one sentence that says what to tap, everywhere', () => {
-    for (const f of ['AuthenticatedApp.tsx', 'components/bw/HubLayout.tsx', 'components/notifications/NotificationDetailModal.tsx']) expect(SRC[f]).toContain('<EmptyPane>');
+  it('says what to tap or start, everywhere', () => {
+    expect(SRC['AuthenticatedApp.tsx']).toContain('<EmptyPane>');
+    // A list's own right half says what to start, one component everywhere.
+    for (const f of ['components/bw/HubLayout.tsx', 'components/notifications/NotificationDetailModal.tsx']) expect(SRC[f]).toContain('<StartPage');
     expect(SRC['AuthenticatedApp.tsx']).not.toMatch(/BandWith · Duo|side by side'\)/);
   });
 });

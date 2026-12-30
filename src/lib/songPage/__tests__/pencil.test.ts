@@ -135,6 +135,38 @@ describe('a mark on a note', () => {
   });
 });
 
+describe('the notes put over a tab, in a key it can’t be played in whole', () => {
+  // The tab at y 40; in the other key its notes at 40 and the tab at 100.
+  const tab = (y: number) => [0, 0.25].map((t, i) => ({ ...note(`n|P3|0:0|${t}`, 10 + i * 40), r: { left: 10 + i * 40, top: y, width: 10, height: 20 } as DOMRect, y, h: 20, lines: [y, y + 20] as [number, number], ink: [y, y + 20] as [number, number] }));
+  const alone = score('P3', ['0:0'], tab(40));
+  const both = score('P3', ['0:0'], [...tab(40).map((n) => ({ ...n, a: `${n.a}s0+` })), ...tab(100)]);
+  const top = (m: PencilMark, p: PencilPage) => putOn([m], p, '').drawn.map((d) => [d.on, d.shapes[0]?.y ?? Math.min(...d.pts!.map((q) => q[1]))]);
+  it('a mark on the tab stays on the tab', () => {
+    const m: PencilMark = { a: 'n|P3|0:0|0.25', k: 'circle' };
+    expect(top(m, alone)).toEqual([['note', 34]]);
+    expect(top(m, both)).toEqual([['note', 94]]);
+  });
+  it('a mark on those notes is on the same note of the tab without them, and back on them with them', () => {
+    for (const k of ['circle', 'marker', 'text'] as const) {
+      const [m] = draw([], putOn([], both, ''), both, k, 0, 1, true, '');
+      expect(m.a).toMatch(/s0\+$/);
+      const [[on, y]] = top(m, both);
+      expect(on).toBe('note');
+      expect(top(m, alone), k).toEqual([['note', y]]);
+      expect(putOn([m], alone, '')).toMatchObject({ lost: [], moved: 0 });
+    }
+    const [line] = drawOn([], both, [[8, 45], [30, 50], [58, 45]], '');
+    expect(top(line, both)).toEqual([['note', 45]]);
+    expect(top(line, alone)).toEqual([['note', 45]]);
+  });
+  it('a line around both staves is as tall as the one that is there', () => {
+    const [line] = drawOn([], both, [[8, 42], [22, 42], [22, 118], [8, 118], [8, 42]], '');
+    const ys = putOn([line], alone, '').drawn[0].pts!.map((q) => q[1]);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(39);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(61);
+  });
+});
+
 it('the nearest word to a finger beside it, and none when it is far', () => {
   expect(nearest(page().places, 12, 50)).toBe(0);
   expect(nearest(page().places, 100, 300)).toBe(-1);

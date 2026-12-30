@@ -26,7 +26,7 @@
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members as an admin: the size of the band, the lineup and the Invite member button.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">The three counters sit on the top half; the list of people is on the bottom half.</div>
   <div class="devnote" data-devices="tablet">In landscape a column on the left holds the title, the search (<b class="ui">Name, instrument…</b>), the tabs <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> and <b class="ui">Admins</b> with their counts (<b class="ui">Everyone</b> and <b class="ui">Subs</b> for admins only), the list and <b class="ui">Invite member</b> at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite member</b> beside it and the same tabs. A person’s page opens on the right page.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search, <b class="ui">Invite member</b> beside it and the same tabs. A person’s page is open on the right from the start; tap a row to change it.</div>
   <div class="devnote" data-devices="android">The Back gesture closes a person's page first, then Members.</div>
   <aside class="note tip">An empty band shows <b class="ui">No members yet</b> and, for admins, <b class="ui">Invite member</b>.</aside>
 
@@ -295,16 +295,17 @@
   <p class="steps-title">Each request</p>
   <ul>
     <li>The gig title and band, with a status: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig canceled</b> or <b class="ui">Gig over</b>.</li>
-    <li>Date, load-in, soundcheck, show, venue, city, role and <b class="ui">Fee offered</b>. The address appears after a yes.</li>
+    <li>The facts, one per row: <b class="ui">When</b> (the times, the load-in and the soundcheck), <b class="ui">Where</b>, <b class="ui">You play</b> and <b class="ui">Fee offered</b>. The street address appears after a yes. <b class="ui">How far is it?</b>, in the <b class="ui">Where</b> row, asks once where you start from, then says the time and the distance by car. That address stays on your device.</li>
     <li>To answer: <b class="ui">I'm in</b>, <b class="ui">Not sure yet</b> or <b class="ui">I can't</b>, with an optional message; later, <b class="ui">Change your answer</b>.</li>
     <li>If the gig changed: <b class="ui">Something changed</b>, then <b class="ui">Still OK</b> or <b class="ui">I can't anymore</b>.</li>
     <li>After a yes: <b class="ui">Directions</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> and <b class="ui">Subscribe to my gigs</b>.</li>
   </ul>
-  <p>Open requests come first, closed ones are under <b class="ui">Past and closed</b>. Requests show from 30 days ago on. The line at the top lists the <b class="ui">Bands that call you as a sub</b>.</p>
+  <p>The groups, from the top: <b class="ui">Waiting for your answer</b>, <b class="ui">Booked</b>, <b class="ui">Other answers</b> and <b class="ui">Past and closed</b>. The first request waiting stands whole on top, so you can answer at once. The others are rows: a tap opens the request’s own page. A row also says when the band needs you: <b class="ui">Something changed</b> or <b class="ui">When can you rehearse?</b>. Requests show from 30 days ago on. One line lists the <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> adds a calendar feed of your confirmed gigs with that band: it follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.</p>
   <p>A sub booked for a gig also finds here, or by email, the rehearsals made for it: the invite, a new date, time or place and a cancellation. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page. They answer <b class="ui">I'm in</b> or <b class="ui">I can't</b>. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: a request from another band waiting for an answer.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">As the Home screen, the BandWith brand page sits on the first screen and the gigs on the second, as at sign-in.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">With a band, the requests are rows on the left and one is open on the right, the first one waiting for you to begin with. A tablet held upright shows one page at a time, as a phone does.</div>
   <div class="devnote" data-devices="duoLaptop">As the Home screen in Laptop pose, the header stays on the upper half and the requests on the lower half. While you type a message the box stays in sight, above the keyboard or just above the fold.</div>
 
   <h3 id="art-unlink-a-deputy" data-roles="admin">Unlink a sub’s BandWith account</h3>
@@ -383,7 +384,7 @@
   <p>On the <b class="ui">Band</b> page, the <b class="ui">Gear</b> row says how things are: “{count} in repair”, “{count} missing” or “All in order”.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>The band's gear list, with kits and items.</figcaption></figure>
   <div class="devnote" data-devices="tablet"><b class="ui">Next gig</b>, <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs. In landscape a column on the left holds them with the search, the category chips, the list and, at its foot, <b class="ui">Add gear</b>, or <b class="ui">New kit</b> on <b class="ui">Kits</b>. A kit, or the form to add or edit an item, is always open beside the list; on <b class="ui">Next gig</b> it is the gig with its kit. In portrait it slides over the list from the right.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The gear list is the left page, with the search and the main button beside it, then the <b class="ui">Next gig</b>, <b class="ui">Items</b> and <b class="ui">Kits</b> tabs. A kit, or the form to add or edit an item, opens on the right page.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The gear list is the left page, with the search and the main button beside it, then the <b class="ui">Next gig</b>, <b class="ui">Items</b> and <b class="ui">Kits</b> tabs. The right page is never empty: the next gig’s kit, an item or a kit is open there from the start, as on a tablet on its side.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Add, edit or delete an item of gear</h3>
   <ol class="steps">

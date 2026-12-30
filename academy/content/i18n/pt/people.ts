@@ -51,7 +51,7 @@ const people: AreaText = {
           rows: [
             { devices: ['duoLaptop'], text: 'Os três contadores ficam na metade de cima; a lista de pessoas fica na metade de baixo.' },
             { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins), a lista e **Convidar membro** no pé. Ao lado está sempre aberta a página de uma pessoa. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
-            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa abre na página da direita.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa está aberta à direita desde o início; toque numa linha para trocar.' },
             { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros.' },
           ],
         },
@@ -547,19 +547,20 @@ const people: AreaText = {
           title: 'Cada pedido',
           items: [
             'O título do show e a banda, com um status: **Aguardando sua resposta**, **A vaga é sua**, **Você vai confirmar depois**, **Você disse que não pode**, **Já está coberto**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
-            'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
+            'Os dados, um por linha: **Quando** (os horários, a montagem e a passagem de som), **Onde**, **Você toca** e **Cachê oferecido**. O endereço aparece depois de um sim. **Qual a distância?**, na linha **Onde**, pergunta uma vez de onde você sai e depois diz o tempo e a distância de carro. O seu endereço fica no seu aparelho.',
             'Para responder: **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
             'Depois de um sim: **Como chegar**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
           ],
         },
-        { type: 'p', text: 'Os pedidos abertos vêm primeiro; os encerrados ficam em **Passados e encerrados**. Aparecem os pedidos dos últimos 30 dias em diante. A linha no alto lista as “Bandas que chamam você como substituto”.' },
+        { type: 'p', text: 'Os grupos, de cima para baixo: **Aguardando sua resposta**, **Fechado**, **Outras respostas** e **Passados e encerrados**. O primeiro pedido à espera aparece inteiro no topo, para você responder na hora. Os outros são linhas: um toque abre a página do pedido. Uma linha também diz quando a banda precisa de você: **Algo mudou** ou **Quando você pode ensaiar?**. Aparecem os pedidos dos últimos 30 dias em diante. Uma linha lista as “Bandas que chamam você como substituto”.' },
         { type: 'p', text: '**Assinar meus shows** adiciona um feed de calendário com os seus shows confirmados com aquela banda. Ele acompanha cada mudança e marca os shows cancelados, então o seu calendário fica certo sem abrir o BandWith.' },
         { type: 'shot', id: 'people-deputy-gigs', caption: 'Shows como substituto: um pedido de outra banda esperando resposta.' },
         {
           type: 'devices',
           rows: [
             { devices: ['duoBook', 'duoLand'], text: 'Como tela inicial, a página da marca BandWith fica na primeira tela e os seus shows na segunda, como no login.' },
+            { devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'Com uma banda, os pedidos são linhas à esquerda e um está aberto à direita, no início o primeiro que espera você. Um tablet em retrato mostra uma página por vez, como um celular.' },
             { devices: ['duoLaptop'], text: 'Como tela inicial na posição notebook, o cabeçalho fica na metade de cima e os seus pedidos na metade de baixo. Enquanto você escreve uma mensagem, a caixa fica à vista, acima do teclado ou logo acima da dobra.' },
           ],
         },
@@ -692,7 +693,7 @@ const people: AreaText = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, está sempre aberto ao lado da lista; em retrato desliza sobre a lista a partir da direita. Em **Próximo show**, em paisagem, ali abre o show com o seu kit.' },
-            { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
+            { devices: ['duoBook', 'duoLand'], text: 'A lista de equipamento é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. A página da direita nunca fica vazia: o kit do próximo show, um item ou um kit está aberto ali desde o início, como num tablet em paisagem.' },
           ],
         },
       ],

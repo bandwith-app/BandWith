@@ -60,7 +60,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['voice parts on stage (#264)', 'stage', [/My part dims the rest/, /Everyone shows it all/, /2nd voice, Backing, All and Spoken/]],
   ['song tempo fields for the stage (#272)', 'songs', [/time signature/, /count-in of 1 or 2 bars/]],
   ['date on hold (#294)', 'quotes-contracts', [/Possible gig, with I’m free and I can’t/, /I’m free/, /I can’t/, /No client, no fee/]],
-  ['one date of a repeating rehearsal (#297)', 'rehearsals-polls', [/Delete this date/, /Delete the whole series/]],
+  ['one date of a repeating rehearsal (#297)', 'rehearsals-polls', [/Cancel this date/, /Delete the whole series/]],
   ['error reports, on by default (#277)', 'privacy', [/Send crash reports/, /on by default/i, /no name, email or account id/i, /14 days/, /Firebase Crashlytics only with that yes/]],
   // Since 1.2.0 the copies hold what was opened, contracts too: what stays true is where they are and when they go (#803, #805).
   ['the hold is private, the offline copies stay on the device (#294, #803)', 'privacy', [/Possible gig – keep the date free/, /is kept on this device/, /Sign out and BandWith takes the copies off/]],

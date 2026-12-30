@@ -8,12 +8,13 @@ import { clockFileText, clockFromClick, clockFromMidi } from '@/lib/clockFiles';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { scaledTime } from '@/lib/songClock';
-import { accentClash, findGrid, heardOf, onBars, sameTempo, type FoundGrid } from '@/lib/track/grid';
-import { barsIn, beatNote, bpmNumber, changesIn, placeText, temposOf, tempoLabel, withTempos, type Tempo, type TrackPlan } from '@/lib/track/plan';
+import { accentClash, findGrid, heardOf, sameTempo, type FoundGrid } from '@/lib/track/grid';
+import { bar1Step, barsIn, beatNote, bpmNumber, changesIn, marksBefore, placeText, temposOf, tempoLabel, withTempos, type Tempo, type TrackPlan } from '@/lib/track/plan';
 import { sectionsFrom } from '@/lib/track/sections';
 import { CARD, Head, Label, Small, Steps } from './parts';
 import { TimeField } from './TimeField';
 import type { Track } from './useTrack';
+import { pickerAccept } from '@/lib/filePick';
 
 const MIN = 30;
 const MAX = 240;
@@ -61,22 +62,75 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
 
   /** By hand: what was read in the file is not what it says any more. */
   const byHand = (p: Partial<TrackPlan>) => track.put({ from: 'hand', ...p });
-  const setTempos = (list: Tempo[]) => byHand(withTempos(list, track.cur.current.bar1, meter));
+  /** An edit keeps what is before the 1. */
+  const written = (list: Tempo[]) => withTempos(list, track.cur.current.bar1, meter, marksBefore(track.cur.current));
+  const setTempos = (list: Tempo[]) => byHand(written(list));
   const setBpm = (i: number, value: number) => {
     const bpm = inRange(value);
-    setTempos(temposOf(track.cur.current, meter).map((x, k) => (k === i ? { ...x, bpm, segs: [{ at: x.ms, bpm }] } : x)));
+    const passed = marksBefore(track.cur.current);
+    setTempos(
+      temposOf(track.cur.current, meter).map((x, k) => {
+        if (k !== i) return x;
+        // With the 1 past a change, the tempo from bar 1 is that change's: it is the one set, and what came before stays.
+        const from = !i && passed.length ? Math.max(...passed) : x.ms;
+        return { ...x, bpm, segs: [...(from < x.ms ? x.segs.filter((s) => s.at < from - 0.5) : []), { at: from, bpm }] };
+      }),
+    );
     if (!hasFile) edit.setDraft((d) => ({ ...d, bpm: String(Math.round(bpm)) }));
   };
-  /** Bar 1 takes the bars along; moved for real, the changes look for their bar again. */
+  /** The 1 can be anywhere in the first half of the file. */
+  const top = sound.ms / 2;
+  /** Only the 1 moves, the bars and the lines with it: the file's tempos and their changes stay where they are heard. */
   const moveBar1 = (ms: number) => {
     const was = track.cur.current;
-    const bar1 = Math.max(0, Math.min(sound.ms / 2, ms));
-    const list = temposOf(was, meter);
-    if (list.length < 2) return byHand({ bar1, segments: [{ at: bar1, bpm: list[0].bpm }], marks: undefined });
-    const again = Math.abs(bar1 - was.bar1) > 60 && onBars(sound, { ...was, bar1 }, meter);
-    byHand({ bar1, ...(again || withTempos(list, bar1, meter)) });
+    // A 1 found past the middle stays there, or comes back.
+    const bar1 = Math.max(0, Math.min(Math.max(top, was.bar1), ms));
+    if (Math.abs(bar1 - was.bar1) < 0.001) return;
+    const tempos = temposOf(was, meter);
+    const marks = [bar1, ...(was.marks?.length ? was.marks : tempos.map((x) => x.ms)).slice(1)];
+    const now = temposOf({ ...was, bar1, marks }, meter);
+    // A tempo only being listened to has its own click: the one heard must be the one being moved.
+    track.setPreview(null);
+    track.put({
+      bar1,
+      marks,
+      // The 1 past a change, or back before it: the tempo from bar 1 is another one.
+      ...(now.length !== tempos.length ? { bpm: now[0].bpm } : {}),
+      // Moving the 1 confirms nothing: a tempo found in the file is still to be checked.
+      ...(was.from === 'audio' ? {} : { from: 'hand' as const }),
+    });
   };
   track.bar1Ref.current = hasFile && !offer ? moveBar1 : null;
+  /** A beat earlier (-1) or later (1). Null: no room for a whole one. */
+  const beatTo = (way: -1 | 1) => {
+    const to = bar1Step(plan, meter, way);
+    return to > -0.001 && to <= (way < 0 ? Math.max(top, plan.bar1) : top) + 0.001 ? Math.max(0, to) : null;
+  };
+  const [early, late] = [beatTo(-1), beatTo(1)];
+  const stuck =
+    early == null ? t('The file starts here: the 1 can’t go any earlier.') : late == null ? t('The 1 can’t go any later.') : null;
+
+  // ── Not in time ──
+  /** The 1 or the BPM: both brought into sight, the moving of the 1 first and in hand. */
+  const oneRef = React.useRef<HTMLDivElement>(null);
+  const first = React.useRef<HTMLLIElement>(null);
+  const [wrong, setWrong] = React.useState(false);
+  const [asks, setAsks] = React.useState(0);
+  const notInTime = () => {
+    setOpen(0);
+    setWrong(true);
+    setTaps([]);
+    if (!track.playing) track.seek(Math.max(0, tempos[0].ms));
+    setAsks((n) => n + 1);
+  };
+  React.useEffect(() => {
+    // With no file there is no 1 to move: the tempo itself.
+    const to = oneRef.current ?? first.current;
+    if (!asks || !to) return;
+    const calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    to.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    (oneRef.current ?? to.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+  }, [asks]);
 
   // ── Changes along the way ──
   /** The whole bars around a change; one heard in the middle of a bar goes to either side first. */
@@ -195,7 +249,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
   const pickFile = (k: 'click' | 'midi') => {
     kind.current = k;
     if (!picker.current) return;
-    picker.current.accept = k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi';
+    picker.current.accept = pickerAccept(k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi') ?? '';
     picker.current.click();
   };
   const readFile = async (f: File) => {
@@ -224,7 +278,7 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
     const list = temposOf(track.cur.current, meter);
     // A change to the same tempo is no change.
     const kept = list.filter((x, i) => !i || x.segs.length > 1 || Math.abs(x.bpm - list[i - 1].bpm) >= 0.3);
-    track.put({ ...(kept.length < list.length ? withTempos(kept, track.cur.current.bar1, meter) : {}), ok: { ...track.cur.current.ok, grid: true } });
+    track.put({ ...(kept.length < list.length ? written(kept) : {}), ok: { ...track.cur.current.ok, grid: true } });
     if (JSON.stringify(track.cur.current.sections) === ownSections.current) track.put({ sections: sectionsAt(track.cur.current) });
     if (writeBpm) edit.setDraft((d) => ({ ...d, bpm: String(Math.round(real)) }));
     track.setPreview(null);
@@ -275,16 +329,21 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
     if (plan.from === 'none') return t('No clear beat in this file. Tap the tempo while it plays.');
     if (plan.from === 'click') return sound.click?.side === 'left' ? t('Read from the click on the left.') : t('Read from the click on the right.');
     if (plan.from === 'file') return t('Read from your file.');
-    if (plan.from === 'audio') return moves ? t('Found in the file. Listen to the end before you trust it.') : t('Found in the file. Listen to check it: bar 1 can be a beat off.');
+    // What can be wrong about it is said once, beside “In time”.
+    if (plan.from === 'audio') return t('Found in the file.');
     if (plan.from === 'song') return t('The song’s own tempo, placed on the file.');
     return t('Set by hand.');
   })();
+  /** A tempo read by ear, not confirmed yet: said beside the answer. */
+  const canBeWrong = plan.from === 'audio' && !plan.ok.grid ? (
+    <p className="bw-body-md" data-can-be-wrong>
+      {t('The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.')}
+    </p>
+  ) : null;
   const accents = hasFile && sound.click ? accentClash(sound.click.levels, meter.time) : null;
   const whole = (x: Tempo) => Math.abs(x.tick - x.bar * num) < 0.5;
   const placeOfChange = (x: Tempo) => (whole(x) ? t('Bar {n}', { n: x.bar + 1 }) : placeText(x.tick, meter, t));
   const unit = beatNote(meter);
-  const pickup = draft.pickupBeats;
-  const most = meter.beats.length - 1;
   const wayRow = (bpm: number | null) => {
     const on = track.playing && (bpm == null ? !track.preview : track.preview === made.current.get(bpm));
     const busy = bpm != null && asked?.bpm === bpm;
@@ -317,6 +376,23 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
     );
   };
 
+  /** Where the 1 is in the file: tenths, a hundredth only where a touch leaves one, so every tap changes it. */
+  const cs = Math.round(plan.bar1 / 10);
+  const oneAt = `${Math.floor(cs / 6000)}:${((cs % 6000) / 100).toFixed(2).padStart(5, '0')}`.replace(/0$/, '');
+  const moveOne = hasFile && (
+    <div ref={oneRef} data-move-one role="group" aria-label={t('Move the 1')} tabIndex={-1} className={cn(CARD, 'px-4 py-1 scroll-mt-3 divide-y divide-border')}>
+      <Steps what={t('Move the 1')} hint={t('Bar 1 starts at {time}', { time: oneAt })} less={t('One beat earlier')} more={t('One beat later')} atMin={early == null} atMax={late == null} onLess={() => moveBar1(early!)} onMore={() => moveBar1(late!)} />
+      <Steps what={t('By a touch')} less={t('A touch earlier')} more={t('A touch later')} atMin={plan.bar1 <= 0} atMax={plan.bar1 >= top} onLess={() => moveBar1(plan.bar1 - 10)} onMore={() => moveBar1(plan.bar1 + 10)} />
+      {stuck && <p role="status" className="bw-body-md py-2">{stuck}</p>}
+      <div className="flex flex-col items-start gap-2 py-3">
+        <PillButton size="md" variant="outline" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={() => hear(0)}>{t('Hear bar 1')}</PillButton>
+        <Small>{t('You can also drag the 1 on the track to the first beat.')}</Small>
+      </div>
+    </div>
+  );
+  /** After “Not in time”: the 1 first, the BPM right under it. */
+  const fixing = wrong && !plan.ok.grid;
+
   return (
     <>
       <Head title={plan.ok.grid ? t('The tempo is set') : t('Is the click in time?')}>
@@ -332,17 +408,20 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
         <div role="group" aria-label={t('Which one is it?')} data-which className={cn(CARD, 'px-4 py-3 flex flex-col gap-1')}>
           <span className="bw-body-lg font-medium">{t('Which one is it?')}</span>
           <Small>{t('Nothing is changed yet. Listen, then choose.')}</Small>
+          {canBeWrong}
           {wayRow(null)}
           {ways.map((b) => wayRow(b))}
         </div>
       )}
+
+      {fixing && moveOne}
 
       <div className="flex flex-col gap-2">
         <ol className="flex flex-col gap-2" aria-label={t('Tempo')}>
           {tempos.map((x, i) => {
             const on = open === i;
             return (
-              <li key={i} data-tempo={i} className={cn(CARD, 'border-2', on ? 'border-foreground' : 'border-transparent')}>
+              <li key={i} ref={i ? undefined : first} data-tempo={i} className={cn(CARD, 'border-2 scroll-mt-3', on ? 'border-foreground' : 'border-transparent')}>
                 <button
                   type="button"
                   aria-expanded={on}
@@ -375,12 +454,6 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
                       />
                     )}
                     <Steps what={unit ? `${unit} =` : 'BPM'} value={<Bpm value={x.bpm} onChange={(v) => setBpm(i, v)} />} less={t('Slower by 1')} more={t('Faster by 1')} onLess={() => setBpm(i, x.bpm - 1)} onMore={() => setBpm(i, x.bpm + 1)} />
-                    {!i && hasFile && (
-                      <>
-                        <Steps what={t('Bar 1, by a beat')} less={t('Bar 1 one beat earlier')} more={t('Bar 1 one beat later')} onLess={() => moveBar1(plan.bar1 - 60000 / real)} onMore={() => moveBar1(plan.bar1 + 60000 / real)} />
-                        <Steps what={t('Bar 1, by a touch')} less={t('Bar 1 a touch earlier')} more={t('Bar 1 a touch later')} onLess={() => moveBar1(plan.bar1 - 10)} onMore={() => moveBar1(plan.bar1 + 10)} />
-                      </>
-                    )}
                     <div className="flex flex-wrap gap-2 py-3">
                       <Selector size="md" selected={false} action ariaLabel={t('Tap the tempo')} onClick={() => tap(i)}>{taps.length > 1 ? `${t('Tap')} · ${taps.length}` : t('Tap')}</Selector>
                       {!i && (
@@ -390,17 +463,19 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
                         </>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 pt-3">
-                      <PillButton size="md" variant="outline" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={() => hear(i)}>{i ? t('Hear the change') : t('Hear bar 1')}</PillButton>
-                      {i > 0 && <PillButton size="md" variant="ghost" fullWidth={false} icon={<Trash2 className="w-4 h-4" />} onClick={() => removeChange(i)}>{t('Remove')}</PillButton>}
-                    </div>
+                    {/* With a file, bar 1 is heard where the 1 is moved. */}
+                    {(i > 0 || !hasFile) && (
+                      <div className="flex flex-wrap items-center gap-2 pt-3">
+                        <PillButton size="md" variant="outline" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={() => hear(i)}>{i ? t('Hear the change') : t('Hear bar 1')}</PillButton>
+                        {i > 0 && <PillButton size="md" variant="ghost" fullWidth={false} icon={<Trash2 className="w-4 h-4" />} onClick={() => removeChange(i)}>{t('Remove')}</PillButton>}
+                      </div>
+                    )}
                   </div>
                 )}
               </li>
             );
           })}
         </ol>
-        {hasFile && open === 0 && <Small>{t('You can also drag the 1 on the track to the first beat.')}</Small>}
         {hasFile && (
           <PillButton size="md" variant="outline" fullWidth={false} className="self-start max-w-full h-auto min-h-11 py-2 !whitespace-normal" icon={<Plus className="w-4 h-4" />} disabled={!canAdd} onClick={addChange}>
             {t('Tempo change at bar {n}', { n: hereBar + 1 })}
@@ -417,26 +492,15 @@ export const TrackTempo: React.FC<{ track: Track }> = ({ track }) => {
       ) : (
         !plan.ok.grid && !ways.length && (
           <div className="flex flex-col gap-2">
-            <Small>{t('Press Play. The high click should fall on the first beat of each bar.')}</Small>
+            {canBeWrong ?? <Small>{t('Press Play. The high click should fall on the first beat of each bar.')}</Small>}
             <PillButton variant={track.playing || track.now ? 'primary' : 'outline'} onClick={yes}>{t('In time')}</PillButton>
-            <PillButton size="md" variant="ghost" onClick={() => setOpen(0)}>{t('Not in time')}</PillButton>
+            <PillButton size="md" variant="ghost" onClick={notInTime}>{t('Not in time')}</PillButton>
             {draft.timeSignature ? null : <Small>{t('Counting 3 or 6 to the bar? Change Time below.')}</Small>}
           </div>
         )
       )}
 
-      <div className={cn(CARD, 'px-4')} data-pickup>
-        <Steps
-          what={t('Pickup')}
-          hint={!pickup ? t('Starts on the 1') : pickup === 1 ? t('1 beat before bar 1') : t('{n} beats before bar 1', { n: pickup })}
-          less={t('One beat less')}
-          more={t('One beat more')}
-          atMin={!pickup}
-          atMax={pickup >= most}
-          onLess={() => edit.set('pickupBeats', pickup - 1)}
-          onMore={() => edit.set('pickupBeats', pickup + 1)}
-        />
-      </div>
+      {!fixing && moveOne}
 
       {/* Its own line where the two do not fit side by side. */}
       <div className="flex flex-wrap items-end justify-between gap-3">

@@ -39,6 +39,7 @@ import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { saveEventDraft, deleteEventDraft, newDraftId, type EventDraft } from '@/lib/wizardDrafts';
 import { useAutosavedDraft } from '@/app/hooks/useAutosavedDraft';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
@@ -856,6 +857,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     title: askMoveScope ? undefined : t('Save your changes?'),
     onLeave: onDismiss ?? onClose,
   });
+  useLeavesWithList(isEditing, onDismiss ?? onClose, { typed: true });
 
   const editingWarnings = useMemo(() => {
     if (!editingEvent) return [];

@@ -8,7 +8,7 @@
  * Bars, sections and lines are a reference: they never start, stop or change a sound.
  */
 import { asSongChart } from '@/lib/ireal';
-import { audioKey, type TempoSegment } from '@/lib/tempoMap';
+import { audioKey, msForBeats, type TempoSegment } from '@/lib/tempoMap';
 import { asOver, liveLines, lyricsHash, type LineTiming } from '@/lib/lineTiming';
 import { beatOfTick, songMeter, tickMs, type Meter } from '@/lib/meter';
 import { msOfTicks, tapLines, ticksOfMs, timingFromTaps, type TapClock } from '@/lib/syncLines';
@@ -153,26 +153,59 @@ export interface Tempo {
 export function temposOf(p: Timed, m: Meter): Tempo[] {
   const segments = p.segments.length ? p.segments : [{ at: p.bar1, bpm: p.bpm }];
   const clock = clockOf({ ...p, segments }, m);
-  const marks = p.marks?.length ? p.marks : tempoLines(segments, p.bar1).map((l) => l.at);
+  const marks = p.marks?.length ? [p.bar1, ...marksAfter(p)] : tempoLines(segments, p.bar1).map((l) => l.at);
   const from = marks.length ? marks : [p.bar1];
   return from.map((start, i) => {
     const next = from[i + 1];
     const segs = segments.filter((s) => (i === 0 || s.at >= start - 0.5) && s.at < (next ?? Infinity) - 0.5);
     const ms = i ? start : p.bar1;
     const tick = i ? ticksOfMs(ms, clock) : 0;
-    return { bar: i ? Math.max(1, Math.round(tick / m.num)) : 0, bpm: averageBpm(segs, ms, next) ?? p.bpm, ms, tick, segs };
+    // Inside a bar: that bar (half a tick early is the next one's start).
+    return { bar: i ? Math.floor((tick + 0.5) / m.num) : 0, bpm: averageBpm(segs, ms, next) ?? p.bpm, ms, tick, segs };
   });
 }
 
 /** One tempo: as it is. Many small ones (people playing): their average. */
-function averageBpm(segs: TempoSegment[], from: number, next: number | undefined): number | null {
+function averageBpm(all: TempoSegment[], from: number, next: number | undefined): number | null {
+  // What is over before it starts (the 1 moved past a change) is no part of it.
+  const segs = all.filter((_, k) => (all[k + 1]?.at ?? Infinity) > from + 0.5);
   if (segs.length < 2) return segs[0]?.bpm ?? null;
   const long = segs.map((s, k) => Math.max(1, (segs[k + 1]?.at ?? next ?? s.at + 30_000) - Math.max(s.at, from)));
   return segs.reduce((n, s, k) => n + s.bpm * long[k], 0) / long.reduce((a, b) => a + b, 0);
 }
 
+/** The changes after bar 1. One the 1 was moved past is kept in `marks`, not read: it is one again when the 1 goes back. */
+const marksAfter = (p: Timed) => p.marks!.slice(1).filter((x) => x > p.bar1 + 0.5);
+
+/** The changes the 1 was moved past. */
+export const marksBefore = (p: Timed) => p.marks?.slice(1).filter((x) => x <= p.bar1 + 0.5) ?? [];
+
+/**
+ * Bar 1 one beat on (1) or back (-1), along the tempo as the file has it there, so one step undoes the other. Uneven bars
+ * (5/8, 7/8) have beats of two lengths: a step is one tick, and every place is reached.
+ */
+export function bar1Step(p: Timed, m: Meter, way: -1 | 1): number {
+  const segments = p.segments.length ? p.segments : [{ at: p.bar1, bpm: p.bpm }];
+  const ticks = new Set(m.beats).size > 1 ? 1 : ticksPerBeat(m);
+  let left = (ticks * tickMs(m, p.bpm)) / (60000 / p.bpm);
+  let to: number;
+  if (way > 0) to = msForBeats(segments, p.bar1, left);
+  else {
+    let s = segments.length - 1;
+    while (s > 0 && segments[s].at >= p.bar1) s--;
+    let t = p.bar1;
+    for (; s > 0 && left > (t - segments[s].at) / (60000 / segments[s].bpm) + 1e-9; s--) {
+      left -= (t - segments[s].at) / (60000 / segments[s].bpm);
+      t = segments[s].at;
+    }
+    to = t - left * (60000 / segments[s].bpm);
+  }
+  // Without the dust of the sums, so that back is where it was.
+  return Math.round(to * 1e6) / 1e6;
+}
+
 /** Back to the file's own time. Every tempo keeps its bar: one that is moved, or counted faster, takes the ones after it along. */
-export function withTempos(tempos: Tempo[], bar1: number, m: Meter): Pick<TrackPlan, 'bpm' | 'segments' | 'marks'> {
+export function withTempos(tempos: Tempo[], bar1: number, m: Meter, passed: number[] = []): Pick<TrackPlan, 'bpm' | 'segments' | 'marks'> {
   const segments: TempoSegment[] = [];
   const marks: number[] = [];
   tempos.forEach((t, i) => {
@@ -183,11 +216,13 @@ export function withTempos(tempos: Tempo[], bar1: number, m: Meter): Pick<TrackP
     if (!t.segs.length) segments.push({ at, bpm: t.bpm });
     else t.segs.forEach((s, k) => segments.push({ at: k ? s.at + by : i ? at : Math.min(at, s.at + by), bpm: s.bpm }));
   });
+  // The changes before the 1 are not among the tempos: they stay, for when the 1 goes back.
+  marks.splice(1, 0, ...passed);
   return { bpm: tempos[0].bpm, segments, marks };
 }
 
 /** How many times the tempo changes. */
-export const changesIn = (p: Timed) => Math.max(0, (p.marks?.length ?? tempoLines(p.segments, p.bar1).length) - 1);
+export const changesIn = (p: Timed) => (p.marks?.length ? marksAfter(p).length : Math.max(0, tempoLines(p.segments, p.bar1).length - 1));
 
 /** The song's BPM written by hand: the same tempo counted half or double, or the only one there is with no file. Null: another tempo than the file's. */
 export function planWithBpm(p: TrackPlan, bpm: number): TrackPlan | null {
@@ -230,10 +265,10 @@ export function placeOf(tick: number, m: Meter): { bar: number; beat: number } |
   const bar = Math.floor(at / m.num + 1e-6);
   return { bar: bar + 1, beat: beatOfTick(m, Math.floor(at - bar * m.num + 1e-6)).beat + 1 };
 }
-/** "Bar 12, beat 3"; on the first beat, "Bar 12". */
+/** "Bar 12, beat 3"; on the first beat, "Bar 12"; "Before bar 1". */
 export function placeText(tick: number, m: Meter, t: T): string {
   const p = placeOf(tick, m);
-  if (!p) return t('Pickup');
+  if (!p) return t('Before bar 1');
   return p.beat === 1 ? t('Bar {n}', { n: p.bar }) : t('Bar {n}, beat {beat}', { n: p.bar, beat: p.beat });
 }
 
@@ -296,6 +331,15 @@ export function shiftFor(trackKey: string, songKey: string | null | undefined): 
 // ── Saving ──
 
 /**
+ * Bar 1 as the song keeps it, a whole ms. A change on it, or less than half a ms after it, is the tempo from bar 1 (the list says
+ * so): saved at or past the change, so the count-in says the same.
+ */
+function savedBar1(p: Pick<TrackPlan, 'bar1' | 'segments'>): number {
+  const on = p.segments.find((s) => s.at > Math.round(p.bar1) && s.at <= p.bar1 + 0.5);
+  return on ? Math.ceil(on.at) : Math.round(p.bar1);
+}
+
+/**
  * What goes with the song's one Save: the plan (its `file` already the stored one) and, when that file is the one in front,
  * the tempo map, bar 1 and the lines an app from before follows. Only what somebody confirmed is written: nothing before
  * the tempo, no lines before the lyrics, and nothing over times set elsewhere since (planStale).
@@ -319,12 +363,12 @@ export function planColumns(base: PlanSong, changes: object, plan: TrackPlan): R
   const times: Record<string, unknown> = { ...lines };
   if (plan.file) {
     times.tempo_map = { v: 1, audio, source: plan.from === 'click' || plan.from === 'file' ? 'click' : plan.from === 'audio' ? 'audio' : 'tap', segments: plan.segments };
-    times.first_downbeat_ms = Math.round(plan.bar1);
+    times.first_downbeat_ms = savedBar1(plan);
     if (plan.ok.sections && (base as { track_arrangement?: unknown }).track_arrangement) times.track_arrangement = null;
   }
   const after = { ...next, ...times } as TimesHeld;
   const made: Made = {
-    bar1: plan.file ? Math.round(plan.bar1) : null,
+    bar1: plan.file ? savedBar1(plan) : null,
     lines: linesPrint(after.line_timing),
     ...(plan.file ? { tempo: tempoPrint(times.tempo_map) } : {}),
   };

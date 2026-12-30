@@ -6,6 +6,7 @@
  * open, beside the list on tablets.
  */
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React from 'react';
 import { besideList, paneMotion } from '@/lib/restingPane';
 import { motion } from 'motion/react';
@@ -81,7 +82,7 @@ export const KitDetail: React.FC<{
       aria-modal={twoPane ? undefined : 'true'}
       aria-label={kit.name}
     >
-      <div className="bw-fold-form flex-1 overflow-y-auto">
+      <div {...leftScroll('gear', `kit ${kit.id}`)} className="bw-fold-form flex-1 overflow-y-auto">
         {!onBack && <PaneHead title={kit.name} facts={t('Gear kit')} />}
         {/* On the Duo in Laptop pose the name and the count hold the Display, the rest scrolls on the Deck: no row across the fold. */}
         <div className="bg-background">

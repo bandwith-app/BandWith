@@ -5,7 +5,8 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
-import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type FormatMoney, type StatementPeriod, type StatementRow } from '@/lib/payouts';
+import { toLocalDateString } from '@/lib/dates';
+import { moneyByCurrency, moneyIn, payoutDay, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type FormatMoney, type StatementPeriod, type StatementRow } from '@/lib/payouts';
 import { anyCents } from '@/lib/moneyTogether';
 import { getMemberStatement, type PayoutNote } from '@/lib/services/payouts';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
@@ -68,7 +69,7 @@ export const StatementGigList: React.FC<{
   const movedLine = (r: StatementRow, status: string) => {
     const sender = notes?.[r.eventId]?.paidByName?.trim().split(/\s+/)[0];
     if (status !== 'sent' || !sender) return words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt, closedByAdmin: r.closedByAdmin });
-    const on = r.paidOn || (r.paidAt ? r.paidAt.slice(0, 10) : null);
+    const on = payoutDay(r);
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
   return (
@@ -102,7 +103,7 @@ export const StatementGigList: React.FC<{
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, without “Received”')}</span>}
                 {canFlag && flaggedAt && (
                   <span className="bw-body-sm text-foreground break-words" data-testid="payout-flagged">
-                    {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) }) : t('You reminded the admins · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
+                    {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(toLocalDateString(new Date(flaggedAt))) }) : t('You reminded the admins · {date}', { date: words.day(toLocalDateString(new Date(flaggedAt))) })}
                   </span>
                 )}
               </span>

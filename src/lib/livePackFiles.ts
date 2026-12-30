@@ -9,8 +9,11 @@ import { Capacitor } from '@capacitor/core';
 import { downloadWhole, isMissing, sizeOnServer } from './nativeDownload';
 import { resolveSongFileUrl, safeName } from './services/songFiles';
 import type { LivePackFile } from './livePack';
+import { extByContent, knownExt, openCached, safeName as shownName } from '@/lib/nativeFiles';
 
 const DIR = 'live-pack';
+/** In the cache: the copy a viewer is shown (openPackFile). One at a time, gone at sign-out with the kept files. */
+const OPENED = 'opened';
 
 const fs = () => import('@capacitor/filesystem');
 
@@ -141,6 +144,7 @@ export async function removePackFiles(files: LivePackFile[]): Promise<void> {
 export async function removeUserPackFiles(userId: string): Promise<void> {
   if (!packFilesAvailable()) return;
   const { Filesystem, Directory } = await fs();
+  await removeOpenedCopy();
   try {
     await Filesystem.rmdir({ path: `${DIR}/${userId}`, directory: Directory.LibraryNoCloud, recursive: true });
     return;
@@ -153,19 +157,35 @@ export async function removeUserPackFiles(userId: string): Promise<void> {
   if (results.some((r) => r.status === 'rejected')) throw new Error('some offline files could not be removed');
 }
 
+/** The copy shown to a viewer goes. True: surely gone. */
+async function removeOpenedCopy(): Promise<boolean> {
+  const { Filesystem, Directory } = await fs();
+  const folder = { path: OPENED, directory: Directory.Cache };
+  try {
+    await Filesystem.rmdir({ ...folder, recursive: true });
+    return true;
+  } catch {
+    return Filesystem.stat(folder).then(
+      () => false,
+      (e) => isMissing(e),
+    );
+  }
+}
+
 /** Every account's kept files go but `keep`'s (asked before each folder). True: they are surely gone. */
 export async function removePackFilesExcept(keep: () => string | null | undefined): Promise<boolean> {
   if (!packFilesAvailable()) return true;
   const { Filesystem, Directory } = await fs();
+  const copyGone = await removeOpenedCopy();
   const folder = { path: DIR, directory: Directory.LibraryNoCloud };
   let accounts: string[];
   try {
     await Filesystem.stat(folder);
     accounts = (await Filesystem.readdir(folder)).files.map((f) => f.name);
   } catch (e) {
-    return isMissing(e); // no folder yet
+    return isMissing(e) && copyGone; // no folder yet
   }
-  let gone = true;
+  let gone = copyGone;
   for (const a of accounts) if (a !== keep()) await removeUserPackFiles(a).catch(() => (gone = false));
   return gone;
 }
@@ -188,13 +208,25 @@ export async function hasLeftMark(): Promise<boolean> {
   );
 }
 
-/** Open a kept file with the system sheet (preview, open in, save). */
+/**
+ * Open a kept file in the system viewer (Quick Look, Android's PDF or picture app). The viewers read the app's
+ * cache only, so a copy goes there. With no viewer for it, the share sheet (open in, save).
+ */
 export async function openPackFile(file: LivePackFile): Promise<boolean> {
   if (!file.local || !(await hasPackFile(file.local))) return false;
   try {
-    const [{ Filesystem }, { Share }] = await Promise.all([fs(), import('@capacitor/share')]);
-    const { uri } = await Filesystem.getUri(file.local as never);
-    await Share.share({ title: file.name, files: [uri] });
+    const { Filesystem, Directory } = await fs();
+    let ext = knownExt(file.local.path) || knownExt(file.name);
+    // No ending that says what it is: its first bytes do.
+    if (!ext) {
+      const { data } = await Filesystem.readFile({ ...(file.local as { path: string; directory: never }), offset: 0, length: 16 });
+      ext = extByContent(atob(data as string));
+    }
+    const name = shownName(!ext || knownExt(file.name) === ext ? file.name : `${file.name}.${ext}`);
+    await removeOpenedCopy();
+    await Filesystem.mkdir({ path: OPENED, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+    const { uri } = await Filesystem.copy({ from: file.local.path, directory: file.local.directory as never, to: `${OPENED}/${name}`, toDirectory: Directory.Cache });
+    await openCached(uri, name);
     return true;
   } catch {
     return false;

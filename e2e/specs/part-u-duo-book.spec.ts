@@ -12,7 +12,7 @@ const shell = (app: App) => app.page.locator('[data-bw-hub-shell="book"]');
 const empty = (app: App) => app.page.locator('.bw-hub-book-empty').filter({ visible: true });
 const detail = (app: App) => app.page.locator('.bw-pane-detail').filter({ visible: true });
 
-/** The hub on the leading page, the primary beside the search, the caption on the trailing page. */
+/** The hub on the leading page, the primary beside the search, the first item already there on the trailing one. */
 async function checkBook(app: App, primary: string) {
   await expect(shell(app)).toBeVisible();
   const page = (await shell(app).boundingBox())!;
@@ -25,10 +25,10 @@ async function checkBook(app: App, primary: string) {
   const a = (await add.boundingBox())!;
   const s = (await search.boundingBox())!;
   expect(Math.abs(a.y + a.height / 2 - (s.y + s.height / 2))).toBeLessThan(12);
-  // Nothing from Settings on the trailing page: the hub's caption.
+  // Nothing from Settings on the trailing page: what stands there by itself, on the list's own page.
   await expect(app.page.locator('.bw-identity-detail').filter({ visible: true })).toHaveCount(0);
-  await expect(empty(app)).toHaveCount(1);
-  expect((await empty(app).boundingBox())!.x).toBeGreaterThanOrEqual(page.x + page.width - 1);
+  await expect(app.page.locator('[data-bw-beside]').filter({ visible: true })).toHaveCount(1);
+  await expect(empty(app)).toHaveCount(0);
   return page;
 }
 

@@ -5,7 +5,7 @@
  * (it has every band's), the polls the ones the notices speak of.
  */
 import { addDaysLocal } from '@/lib/assetStatus';
-import { occurrenceOn } from '@/lib/recurrenceSkips';
+import { nextNight } from '@/lib/nextNight';
 import { nextICan } from '@/lib/oneNight';
 import { isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { notificationBandId } from '@/lib/notificationRouting';
@@ -30,8 +30,8 @@ interface BandEvent {
   quote_id?: string | null;
 }
 
-/** The confirmed gigs and rehearsals of the other bands; a repeating one on its next date. A possible gig has its own row (date holds). */
-export function otherBandEvents<E extends BandEvent>(events: readonly E[], bandId: string | null | undefined, names: Record<string, string>, today: string): Array<E & { bandName: string }> {
+/** The confirmed gigs and rehearsals of the other bands; a repeating one on its next date (tonight's until it is over). A possible gig has its own row (date holds). */
+export function otherBandEvents<E extends BandEvent>(events: readonly E[], bandId: string | null | undefined, names: Record<string, string>, at: Date | string): Array<E & { bandName: string }> {
   if (!bandId) return [];
   const out: Array<E & { bandName: string }> = [];
   for (const e of events) {
@@ -39,7 +39,7 @@ export function otherBandEvents<E extends BandEvent>(events: readonly E[], bandI
     const status = (e.status || '').toLowerCase();
     const rehearsal = (e.event_type || '').toLowerCase() === 'rehearsal' || status === 'rehearsal';
     if (status === 'cancelled' || (!rehearsal && status !== 'confirmed' && status !== 'completed')) continue;
-    const next = e.is_recurring ? occurrenceOn({ date: e.event_date ?? '', is_recurring: true, recurrence_rule: e.recurrence_rule }, null, today)?.date : null;
+    const next = e.is_recurring ? nextNight(e, at) : null;
     out.push({ ...e, ...(next ? { event_date: next, first_date: e.event_date } : {}), bandName: names[e.band_id] });
   }
   return out;

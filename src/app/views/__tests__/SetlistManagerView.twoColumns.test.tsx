@@ -17,6 +17,17 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => now.shell }));
+// HubLayout reads the window itself: the same wide one.
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return {
+    ...real,
+    useRailLayout: () => {
+      const layout = real.useRailLayout();
+      return now.shell === 'rail' ? { ...layout, wide: true, rail: false, twoPane: true, navDock: 'left' as const } : layout;
+    },
+  };
+});
 const places = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock('@/app/components/mysongs/RepertoirePlaces', async (o) => {
   const real = await o<typeof import('@/app/components/mysongs/RepertoirePlaces')>();
@@ -41,6 +52,8 @@ import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
 import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
 import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { closeSongSuggestions, openSongSuggestions, songSuggestionsOpen, useSongSuggestionsScreen } from '@/lib/services/songSuggestions';
 import { REPERTOIRE_LIST, openSongAt, takeSongTarget } from '@/lib/songEdit';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -112,6 +125,73 @@ it('no songs yet: nothing beside the page', async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   await screen.findByText('No songs in library');
   expect(beside()).toHaveLength(0);
+});
+
+it('a suggestion, or a song being added, beside the list: no song or setlist is marked as the open one', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  expect(marked()).toContain('Valerie');
+  act(() => openSongSuggestions({ bandId: 'band-1' }));
+  await waitFor(() => expect(marked()).toBe(''));
+  act(() => closeSongSuggestions());
+  await waitFor(() => expect(marked()).toContain('Valerie'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+  await screen.findByTestId('song-add-page');
+  await waitFor(() => expect(marked()).toBe(''));
+});
+
+describe('the suggestions stand beside the list (SongSuggestionsView leaves as this one does)', () => {
+  const Suggestions: React.FC = () => {
+    useLeavesWithList(!!useSongSuggestionsScreen(), closeSongSuggestions, { typed: true });
+    return null;
+  };
+  beforeEach(() => document.documentElement.setAttribute('data-bw-two-pane', ''));
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-bw-two-pane');
+    act(() => closeSongSuggestions());
+  });
+  const draw = async () => {
+    render(<><SetlistManagerView onClose={() => {}} /><Suggestions /></>);
+    await shows('Valerie words');
+  };
+  const covered = () => {
+    act(() => openSongSuggestions({ bandId: 'band-1' }));
+    expect(songSuggestionsOpen()).toBe(true);
+    expect(marked()).toBe('');
+  };
+  const row = (name: string) => [...document.querySelectorAll<HTMLElement>('.bw-hub-list [data-hub-row]')].find((r) => r.textContent!.includes(name))!;
+  const leaves = async (name: string) => {
+    fireEvent.click(row(name));
+    await waitFor(() => expect(songSuggestionsOpen()).toBe(false));
+    await waitFor(() => expect(marked()).toContain(name));
+  };
+
+  it.each(['Valerie', 'Superstition'])('a tap on the song under them, or on another, brings it in front: %s', async (name) => {
+    await draw();
+    covered();
+    await leaves(name);
+  });
+
+  it.each(['Rooftop set', 'Wedding set'])('and so with the setlists: %s', async (name) => {
+    await draw();
+    fireEvent.click(screen.getByRole('tab', { name: /^Setlists/ }));
+    await shows('Rooftop set');
+    covered();
+    await leaves(name);
+  });
+});
+
+it('a setlist tapped while a song is being added: it takes its place', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+  await screen.findByTestId('song-add-page');
+  const tab = screen.queryByRole('tab', { name: /^Setlists/ });
+  if (!tab) throw new Error('no tabs beside Add song');
+  fireEvent.click(tab);
+  fireEvent.click(await screen.findByText('Wedding set'));
+  await waitFor(() => expect(screen.queryByTestId('song-add-page')).toBeNull());
+  await waitFor(() => expect(marked()).toContain('Wedding set'));
 });
 
 it('Add song stays on top with what is typed, turned upright and flat again', async () => {
@@ -323,4 +403,22 @@ describe('upright, over the dimmed list: a song opened from a gig (Dec 29)', () 
     expect((await reading()).textContent).toContain('Superstition words');
     expect(back).not.toHaveBeenCalled();
   });
+});
+
+it('under "All" the right side reads every place: an empty selected band never offers to import into it', async () => {
+  const band = { id: 'band-1', name: 'Velvet Static', user_role: 'admin', members: [] };
+  const other = { ...band, id: 'band-2', name: 'Night Owls' };
+  const theirs = { ...song('o1', 'Night Bus'), band_id: 'band-2' };
+  svc.getSongs.mockResolvedValue({ data: [], error: null });
+  svc.getSetlists.mockResolvedValue({ data: [], error: null });
+  places.value = {
+    place: 'all', band, bands: [band, other], openBand: band, canAll: true, mineId: 'my-space', go: vi.fn(), open: null, links: [], gone: new Set(),
+    lists: { 'band-1': { songs: [], setlists: [] }, 'band-2': { songs: [theirs], setlists: [] } }, one: [{ id: 'o1', title: 'Night Bus', artist: 'Hudson Line', mine: null, bands: [theirs] }],
+    mineState: 'read', readAll: vi.fn(), others: [], othersState: 'read', nameOf: () => 'Night Owls', refresh: vi.fn(), failed: false, retry: vi.fn(),
+  };
+  render(<SetlistManagerView onClose={() => {}} />);
+  await screen.findByTestId('all-bands-list');
+  const all = document.body.textContent ?? '';
+  expect(all).not.toContain('No songs in library');
+  expect(all).not.toContain('Paste a list');
 });

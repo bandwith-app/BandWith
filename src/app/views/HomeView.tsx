@@ -55,6 +55,7 @@ import { useNowUntil } from '@/app/hooks/useNowUntil';
 import { rehearsingNow } from '@/lib/leaveBy';
 import { daySteps } from '@/lib/gigDaySteps';
 import { toLocalDateString } from '@/lib/dates';
+import { useLargeText } from '@/lib/textScale';
 import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
@@ -88,9 +89,9 @@ import { personName } from '@/lib/personName';
 import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
-import { dayBefore, nextNight } from '@/lib/nextNight';
-import { byFirstCall, endsAfterMidnightNow, firstCall, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
-import { runsLate } from '@/lib/gigTiming';
+import { earliestOn, nextNight } from '@/lib/nextNight';
+import { byFirstCall, endsAfterMidnightNow, firstCall, isToday, onePerEvent, rowTimes, stillOn } from '@/lib/upcomingList';
+import { gigNow, runsLate } from '@/lib/gigTiming';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
 import { homeFirst, myOtherDates, type OtherBands } from '@/lib/otherBands';
@@ -613,7 +614,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const freq = (rule.freq || rule.frequency || e.recurrence || 'weekly').toLowerCase();
         const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
         const maxCount = rule.count || 24;
-        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, dayBefore(now))) {
+        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, earliestOn(now))) {
           const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
           if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e, occDate)) {
             expandedList.push({
@@ -752,11 +753,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
       kind: isRehearsal(gig) ? 'rehearsal' : !gig.band_id ? 'personal' : 'gig',
       title: gig.title || t('Untitled Event'),
       date: String(gig.event_date || gig.date).slice(0, 10),
+      band: gig.band_id ?? null,
       venue: gig.venue_name || gig.venueName || (typeof gig.location === 'string' && gig.location !== 'TBD' ? gig.location : null) || null,
       city: gig.venue_city || gig.venueCity || null,
       loadIn: gig.load_in_time || gig.loadInTime || null,
       soundcheck: gig.soundcheck_time || gig.soundcheckTime || null,
       start: gig.start_time || gig.time || null,
+      end: gig.end_time || gig.endTime || null,
       // As a sub: whose gig it is. Their line-up isn't mine to read, nor is my pay the gig's fee.
       lineup: gig.sub ? [gig.sub.band.name] : gig.other ? [gig.other] : lineup,
       fee: !gig.sub && !gig.other && Number.isFinite(fee) && fee > 0 ? fee : null,
@@ -827,7 +830,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // The day's Live comes at its minute (liveTime below); with nothing on today, an hour is enough.
   const onToday = upcomingGigsAndRehearsals[0] ? String((upcomingGigsAndRehearsals[0] as any).event_date || (upcomingGigsAndRehearsals[0] as any).date || '').slice(0, 10) <= toLocalDateString(new Date()) : false;
   const minute = useNowUntil((at) => new Date(at.getTime() + (onToday ? 30_000 : 3_600_000)));
-  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes, polls: activePolls, elsewhere: elsewhere ?? undefined }));
+  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes, polls: activePolls, elsewhere: elsewhere ?? undefined, possible: dashboardData?.possibleEvents, holds: dateHolds ?? undefined }));
   const todayIso = toLocalDateString(now);
   const moneyDay = useRef(todayIso);
   useEffect(() => {
@@ -859,6 +862,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         holds: (dateHolds || []).map((h) => ({
           eventId: h.eventId,
           date: h.date,
+          startTime: h.startTime,
+          endTime: h.endTime,
+          bandId: h.bandId,
           myAnswer: h.myAnswer,
           bandName: h.bandName,
           place: holdPlace(h),
@@ -963,6 +969,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
+  /** With the phone's text enlarged the header takes that room: the first title went under it (walk 12-R2). */
+  const largeText = useLargeText();
   // The questions asked here: no pop-up opens by itself over their row.
   const datesRead = !datesWaiting && !dashboardLoading && !pollsWaiting && (isSolo || dateHolds !== null);
   useEffect(() => {
@@ -1197,12 +1205,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextId: string | undefined = nextEvent ? String(nextEvent.eventId || nextEvent.id) : undefined;
   const nextDate: string | undefined = nextEvent ? String(nextEvent.event_date || nextEvent.date || '').slice(0, 10) || undefined : undefined;
   // 85: began yesterday and still on (a show past midnight): today's, with Live, until its end.
-  const onPastMidnight = !!nextEvent && endsAfterMidnightNow(nextEvent);
+  // One of a band behind this phone's clock is simply today's.
+  const todayThere = !!nextEvent && isToday(nextEvent);
+  const onPastMidnight = !!nextEvent && !todayThere && endsAfterMidnightNow(nextEvent);
   // Past its written end, the band maybe still on: Live stays, and nothing says "until".
   const late = !!nextEvent && runsLate(rowTimes(nextEvent));
   // Not my band's page and tools: my own answer and fee only, as a personal gig.
   const nextIsMine = !!nextEvent && (!!awayBand(nextEvent) || upcomingKind(nextEvent) === 'personal');
-  const nextIsToday = nextDate === todayIso || onPastMidnight;
+  const nextIsToday = nextDate === todayIso || todayThere || onPastMidnight;
   // A-9: the next date is today and it isn't a rehearsal.
   const gigDay = !!nextEvent && nextIsToday && !isRehearsalEvent(nextEvent);
   // Live (Rehearse) on Home follows the event's own page: everybody has Live all the day of a gig (the leader may
@@ -1210,7 +1220,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const nextSteps = nextEvent && nextIsToday
     ? daySteps(nextDate, { loadIn: nextEvent.load_in_time || nextEvent.loadInTime, soundcheck: nextEvent.soundcheck_time || nextEvent.soundcheckTime, show: nextEvent.start_time || nextEvent.time, end: nextEvent.end_time || nextEvent.endTime })
     : [];
-  const liveTime = !!nextEvent && nextIsToday && (late || !isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, minute));
+  const liveTime = !!nextEvent && nextIsToday && (late || !isRehearsalEvent(nextEvent) || rehearsingNow(nextSteps, gigNow(rowTimes(nextEvent), minute)));
   const nextFee = !nextEvent ? undefined : upcomingKind(nextEvent) === 'personal' ? personalFeeFor(nextEvent) : myFeeFor(nextEvent);
   const openNext = () => (onSelectEvent && nextId ? onSelectEvent(nextId, nextEvent.event_date || nextEvent.date || undefined) : onViewChange?.('Events'));
   const nextUpSection = (
@@ -1231,7 +1241,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           lineup={eventMembersMap ? membersOn(eventMembersMap[String(nextEvent.occurrence_of || nextId)] ?? [], nextDate) : undefined}
           myFee={nextFee}
           feeCurrency={feeCurrency(nextEvent)}
-          day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
+          day={day && { when: relativeDays(daysFromToday(nextDate, nextEvent ? gigNow(rowTimes(nextEvent)) : undefined)) ?? t('TBD') }}
           onOpen={openNext}
           onOpenReadiness={() => {
             openNext();
@@ -1556,10 +1566,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!subsAsk && getStartedList}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
-          {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
+          {!twoCol && !day && gigDay && <div className={cn('-mb-4', !largeText && '-mt-6')}>{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo && !inviteStep)) && (
-            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
+            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps && !largeText ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
           )}
           {subsAsk && getStartedList}
           {inviteStep}

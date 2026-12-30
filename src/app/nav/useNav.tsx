@@ -143,6 +143,10 @@ export function useWaitsBehind(nav: Nav | null, count: number, front = false): {
   return { waits: !!aside?.waits && count > 0, back: !!aside && !aside.waits };
 }
 
+/** The place on screen (placeKey), for what stands outside the model (useLeavesWithList). */
+let onScreen = '';
+export const placeOnScreen = (): string => onScreen;
+
 /** The store. AuthenticatedApp creates it once and provides it with <NavProvider>. */
 export function useNavStore(initialTab: TabName = 'Home'): Nav {
   const [state, rawDispatch] = useReducer(navReducer, initialTab, initialNav);
@@ -155,6 +159,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
   const dispatch = useCallback((a: NavAction) => {
     const before = latest.current;
     latest.current = navReducer(before, a);
+    onScreen = placeKey(topOf(latest.current));
     if (latest.current.seq !== before.seq) floors.current.set(latest.current.seq, backDepth());
     rawDispatch(a);
   }, []);
@@ -264,7 +269,7 @@ const chatOverBoth = () => {
 };
 
 /** The open hub `id` is beneath something: a page over it, or the detail (beside it on two columns, unless that keeps another aside or is a chat over both). */
-export function hubCovered(nav: Nav, top: Place, id: LayerId): boolean {
+export function hubCovered(nav: Pick<Nav, 'twoPane'>, top: Place, id: LayerId): boolean {
   if (top.over) return top.over.id !== id;
   return top.hub?.id === id && !!top.detail
     && (!nav.twoPane.current || !!top.aside || (top.detail.id === 'chat' && chatOverBoth()));

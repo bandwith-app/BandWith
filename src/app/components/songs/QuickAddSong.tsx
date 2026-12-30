@@ -35,6 +35,7 @@ import { songIdentity } from '@/lib/songPayload';
 import { newUuid } from '@/lib/uuid';
 import { useOnline } from '@/lib/offline/useOnline';
 import { showAppToast } from '@/lib/appToast';
+import { pickerAccept } from '@/lib/filePick';
 
 /*
  * Adding a song takes ten seconds (song editor redesign, 12-15), and starts
@@ -250,6 +251,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     const took = { audio: false, chart: false };
     const left: { audio: string[]; chart: string[] } = { audio: [], chart: [] };
     let attached = false;
+    // A sheet's own header lines, read for what they say and kept out of the words.
+    const headed: string[] = [];
     for (const f of raw) {
       // Lyrics or chords in a text file: read into the form, not uploaded.
       if (LYRICS_FILE.test(f.name)) {
@@ -263,6 +266,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           const song = read.asWritten != null ? taken(otherChordReading(read)) : taken(read);
           setError(null);
           handleImport(song);
+          headed.push(...(read.leftOut ?? []));
           // Chords shown where they landed (the lyrics box shows lyrics either way).
           if (song.chart) attached = true;
           setTitle((prev) => (prev.trim() ? prev : song.title || titleFromFileName(f.name)));
@@ -291,6 +295,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     }
     setLeftOut(
       [
+        headed.length ? t('Left out, not part of the words: {lines}', { lines: [...headed.slice(0, 6), ...(headed.length > 6 ? [`+${headed.length - 6}`] : [])].join(' · ') }) : '',
         left.chart.length ? t('A song has one chart: {names} was not added.', { names: left.chart.join(', ') }) : '',
         left.audio.length ? t('A song has one recording: {names} was not added.', { names: left.audio.join(', ') }) : '',
       ]
@@ -614,8 +619,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       ref={fileInput}
       type="file"
       multiple
-      // iOS greys out types it doesn't know: no filter there, each file is checked once read.
-      accept={fileAccept === undefined ? undefined : `${fileAccept},${SONG_FILE_ACCEPT}`}
+      // A phone that doesn't know a type would grey it out: no filter there (filePick.ts), each file is checked once read.
+      accept={fileAccept === undefined ? undefined : pickerAccept(`${fileAccept},${SONG_FILE_ACCEPT}`)}
       onChange={handleFiles}
       className="hidden"
       aria-hidden

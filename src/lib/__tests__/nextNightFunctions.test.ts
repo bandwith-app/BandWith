@@ -37,7 +37,8 @@ describe('the same nights as the app', () => {
     expect(checked).toBeGreaterThan(9000);
   });
   it('asks the server for the same rows', () => {
-    expect(toComeThere(wall(clocks[0]))).toBe(toCome(clocks[0]));
+    // On the band's clock a night still on is yesterday's at most; a phone can be a whole day ahead, so it asks for one more.
+    expect(toComeThere(wall(new Date(2027, 0, 9, 0, 30)))).toBe(toCome(new Date(2027, 0, 10, 0, 30)));
     expect(nightIn('2026-11-23', '2026-11-29')).toBe('and(event_date.gte.2026-11-23,event_date.lte.2026-11-29),and(event_date.lte.2026-11-29,is_recurring.eq.true)');
   });
   it('the band’s clock, New York when it has none or one unknown', () => {

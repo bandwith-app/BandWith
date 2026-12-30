@@ -140,7 +140,11 @@ const idsOf = async (app: App): Promise<Ids> => {
 };
 
 /** What is lit now, with the words of the item: some pages light an element they found themselves (lightSpot), without data-spot. */
-const spotOf = (app: App, row: { says: RegExp }): Locator => app.page.locator('[data-spotlight]').filter({ hasText: row.says, visible: true }).first();
+// A request's card beside its list carries its title as its name: the words stand in the header over it.
+const spotOf = (app: App, row: { says: RegExp }): Locator => {
+  const lit = app.page.locator('[data-spotlight]');
+  return lit.filter({ hasText: row.says }).or(lit.and(app.page.getByRole('article', { name: row.says }))).filter({ visible: true }).first();
+};
 const withBand = (n: Notice, i: Ids): Notice => ({ ...n, data: { band_id: i.band, ...n.data } });
 const home = (app: App) => app.page.locator('.bw-pane-main').filter({ hasText: 'Velvet Static', visible: true }).last();
 /** A finger in the middle of it meets it, not a page over it. */

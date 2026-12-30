@@ -7,6 +7,7 @@
  * `# Section` headers, blank lines between stanzas and ChordPro-style inline
  * chords (`[Am]words`). Nothing is ever looked up on a site or an API.
  */
+import { MAX_BPM, MIN_BPM } from './tempo';
 import { keyLabel, type SongChart } from './ireal';
 import { isChordToken, sungVowels, ROW_MARK } from './lyrics';
 import { readChordNotation } from './chordNotation';
@@ -14,7 +15,7 @@ import { unchat } from './chatMarks';
 import { cleanPastedLyrics, nameSections, notEndless } from './lyricsClean';
 import { parseSectionName } from './songFormat';
 import { parseMusicXmlSong } from './musicxml';
-import { decodeText, looksLikeLrc, parseLrc, type LineTimes } from './lrc';
+import { decodeText, looksBinary, looksLikeLrc, parseLrc, type LineTimes } from './lrc';
 
 export interface ImportedSong {
   /** Lyrics in the app's format, or undefined when the source has none. */
@@ -285,11 +286,66 @@ export function songFileTooLarge(fileName: string, size: number): boolean {
 /** [ti:…], [ar:…]: a .lrc's own lines about the song. */
 const LRC_TAGS = /^\s*\[(?:ti|ar|al|au|by|re|ve|length|offset)\s*:[^\]]*\]\s*$/gim;
 
+/** A sheet's own lines above the words: "Title: …", "Key: G". Each only with a value of its kind. */
+const SHEET_HEADER: { field: 'title' | 'artist' | 'key' | 'bpm' | null; re: RegExp }[] = [
+  { field: 'title', re: /^(?:title|song)\s*:\s*(\S.{0,80})$/i },
+  { field: 'artist', re: /^artist\s*:\s*(\S.{0,80})$/i },
+  { field: 'key', re: /^key\s*:\s*([A-G][#b♯♭]?\s?(?:m|min|minor|maj|major)?)$/i },
+  { field: 'bpm', re: /^(?:tempo|bpm)\s*:\s*(\d{2,3})(?:\s*bpm)?$/i },
+  { field: null, re: /^capo\s*:\s*\d{1,2}$/i },
+  { field: null, re: /^time(?: signature)?\s*:\s*\d{1,2}\/\d{1,2}$/i },
+];
+
+/** A name, not a sung phrase: it starts big (or in a script with no capitals), is short and ends with no stop. */
+const likeAName = (value: string) => /^["'“‘(¿¡]?[\p{Lu}\p{Lt}\p{Lo}\p{N}]/u.test(value) && value.split(/\s+/).length <= 8 && !/[.,;:!…]$/.test(value);
+
+/** "am" is Am, "Bb minor" is Bbm, "C major" is C. An M is major, but not on a line all in capitals ("KEY: AM"). */
+const keyAsWritten = (value: string, capitals: boolean): string => {
+  const [, note, sign, mode] = value.match(/^([a-g])([#b♯♭]?)\s?(\S*)$/i)!;
+  return `${note.toUpperCase()}${sign === 'B' ? 'b' : sign}${(mode === 'M' && !capitals) || /^maj/i.test(mode) ? '' : mode && 'm'}`;
+};
+
+/**
+ * The header at the very top, taken for what it says and left out of the words. Two lines or more, or
+ * one with a blank line under it: a single line run into the words may well be sung. A title or an artist
+ * only when it can't be anything else, else every line stays: words are never lost to a guess.
+ */
+function sheetHeader(text: string): { rest: string; says: Pick<ImportedSong, 'title' | 'artist' | 'key' | 'bpm'>; lines: string[] } {
+  const all = text.split(/\r\n?|\n/);
+  let from = 0;
+  while (from < all.length && !all[from].trim()) from++;
+  const says: Record<string, string | number> = {};
+  const lines: string[] = [];
+  const names: string[] = [];
+  let at = from;
+  for (; at < all.length; at++) {
+    const line = all[at].trim();
+    const found = SHEET_HEADER.find((h) => h.re.test(line));
+    if (!found) break;
+    const value = line.match(found.re)![1]?.trim();
+    if (found.field === 'title' || found.field === 'artist') {
+      names.push(value);
+      says[found.field] = value;
+    } else if (found.field === 'key') says.key = keyAsWritten(value, line === line.toUpperCase());
+    else if (found.field === 'bpm' && Number(value) >= MIN_BPM && Number(value) <= MAX_BPM) says.bpm = Number(value);
+    lines.push(line);
+  }
+  const apart = !all[at]?.trim();
+  // "Title:" is only ever a label; "Song:" or "Artist:" by itself may be how a verse begins.
+  const unsure = names.length > 0 && (!apart || !names.every(likeAName) || (lines.length === 1 && !/^title/i.test(lines[0])));
+  if (!lines.length || unsure || (lines.length === 1 && !apart)) return { rest: text, says: {}, lines: [] };
+  while (at < all.length && !all[at].trim()) at++;
+  return { rest: all.slice(at).join('\n'), says, lines };
+}
+
 /** Plain words with chords, in any writing → the app's lyrics, what was read, and the words as they were. */
 function plainText(raw: string): ImportedSong {
-  const { text, found: chat } = unchat(raw);
+  const { text: whole, found: chat } = unchat(raw);
+  const { rest: text, says, lines } = sheetHeader(whole);
   const found = readChordNotation(text);
   return {
+    ...says,
+    ...(lines.length ? { leftOut: lines } : {}),
     ...(chat ? { chat: true as const } : {}),
     lyrics: textToLyrics(found.text),
     ...(found.read.length ? { chordsRead: found.read, asWritten: textToLyrics(text) } : {}),
@@ -318,7 +374,8 @@ export async function readSongFile(bytes: Uint8Array, fileName: string, names: S
   }
   if (!['cho', 'chordpro', 'chopro', 'pro', 'crd', 'txt', 'text', 'lrc', ''].includes(e)) throw new Error('unsupported');
   if (bytes.length > 1024 * 1024) throw new Error('too-large');
-  const text = decodeText(bytes);
+  const text = decodeText(bytes).replace(/\x00+$/, '');
+  if (looksBinary(text)) throw new Error('unsupported');
   if (!text.trim()) throw new Error('empty');
   if (e === 'lrc' || looksLikeLrc(text)) {
     // A .lrc with no times in it is plain words.
@@ -349,5 +406,6 @@ export function pastedLyrics(raw: string, names: SectionNames, song?: { title?: 
   const cleaned = cleanPastedLyrics(said.text, song);
   const read: ImportedSong = { ...plainText(cleaned.text), ...(said.found ? { chat: true as const } : {}) };
   const lyrics = nameSections(read.lyrics ?? '');
-  return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(cleaned.removed.length ? { leftOut: cleaned.removed } : {}) } : {};
+  const leftOut = [...cleaned.removed, ...(read.leftOut ?? [])];
+  return lyrics ? { ...read, lyrics, ...(read.asWritten != null ? { asWritten: nameSections(read.asWritten) } : {}), ...(leftOut.length ? { leftOut } : {}) } : {};
 }

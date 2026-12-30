@@ -17,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { SOURCE } from '../content/source';
 import { LANGS } from '../src/langs';
 import { GUIDE_VERSION, translate } from '../src/uiText';
+import { V21 } from '../../site/src/content/release';
 import { PLAY_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import {
   AI_CRAWLERS,
@@ -176,12 +177,12 @@ describe('static Academy pages', () => {
   });
 });
 
-// 2026-12-27: the guide goes out with 2.0 on the web, while a store may still give the app before it.
+// The guide goes out with each version on the web, while a store may still give the app before it.
 describe('which app the guide shows', () => {
   it('is said once under the title of the home and of every article, in each language, and nowhere else', () => {
     for (const lang of LANG_IDS) {
       const line = translate(lang, GUIDE_VERSION);
-      expect(line).toContain('BandWith 2.0');
+      expect(line).toContain(`BandWith ${V21.version.replace(/\.\d+$/, '')}.`);
       if (lang !== 'en') expect(line, lang).not.toBe(GUIDE_VERSION);
       for (const p of pages.filter((x) => x.path.startsWith(`/academy/${lang}/`))) {
         const rel = p.path.slice(`/academy/${lang}/`.length);

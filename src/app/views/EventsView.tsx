@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { quoteStands } from '@/lib/possibleGig';
 import { paidInFull, type PaidGig } from '@/lib/paidAmount';
 import { motion, AnimatePresence } from 'motion/react';
@@ -32,7 +34,7 @@ import { useGivenAnswers } from '@/lib/rowAnswer';
 import { normalizeDateStr, pastPage } from '@/lib/pastSeries';
 import { itemOnNight } from '@/lib/oneNight';
 import { collapseSeries, mayOpen, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
-import { endsAfterMidnightNow } from '@/lib/upcomingList';
+import { endsAfterMidnightNow, isOver, isToday as isTodays } from '@/lib/upcomingList';
 import { lastNights } from '@/lib/nextNight';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
@@ -245,8 +247,9 @@ const isAsked = (e: EventData): boolean => !!e.holdOf || !!e.subOf?.asked;
 const isOut = (e: EventData): boolean => e.myAnswer === 'out';
 const OUT_RING = 'inset 0 0 0 2px color-mix(in srgb, var(--fg) 25%, transparent)';
 
-const calendarKind = (event: EventData, isPast = false): EventKind => {
-  if (isPast || isCancelledGig(event)) return 'past';
+/** `dayGone`: its day is before today; still on, it keeps its color. */
+const calendarKind = (event: EventData, dayGone = false): EventKind => {
+  if ((dayGone && isOver(event)) || isCancelledGig(event)) return 'past';
   const status = event.status?.toUpperCase();
   if (status === 'REHEARSAL' || event.eventType === 'rehearsal') return 'rehearsal';
   if (status === 'QUOTED' || status === 'QUOTE' || status === 'DRAFT' || status === 'PENDING') return 'quote';
@@ -416,6 +419,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onOpenResidency,
 }) => {
   const t = useT();
+  const side = useSideBySide();
   const laptopPose = useLaptopPose();
   useCurrency(); // re-render money labels when the band currency changes
   /** The viewer's own fee, on gigs of a band they don't manage (role per event's band). */
@@ -704,7 +708,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     for (const e of saidNoTo) {
       const key = String(e.eventId || e.id);
       const next = (e as any).is_recurring ? (occurrenceOn(e as any, null, todayStr) as EventData | null) : e;
-      if (!next || seen.has(key) || (normalizeDateStr(next.date) || '') < todayStr) continue;
+      const day = next && normalizeDateStr(next.date);
+      if (!next || !day || seen.has(key) || (day < todayStr && isOver(next))) continue;
       if (![e.title, e.location, e.venueName, e.venueAddress, e.venueCity].some((v) => (v || '').toLowerCase().includes(query))) continue;
       seen.add(key);
       saidNo.add(next);
@@ -716,7 +721,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
     matches.forEach(e => {
       const norm = normalizeDateStr(e.date);
-      if (!norm || norm >= todayStr) {
+      if (!norm || norm >= todayStr || !isOver(e)) {
         // A residency's cancelled night isn't upcoming here either (Codex 12-18 F8, as shownEvents).
         if (e.seriesId && e.cancelled) return;
         upcomingMatches.push(e);
@@ -743,7 +748,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const lastNight = lastNights(shownEvents, now)
       .map((event) => ({ ...event, date: (event as { event_date?: string }).event_date ?? event.date }))
       .filter((event) => endsAfterMidnightNow(event, now));
-    const listed = pastPage(pastEvents ?? filteredAllEvents, isAdmin, todayStr);
+    const listed = pastPage(pastEvents ?? filteredAllEvents, isAdmin, todayStr, now);
     const pastCount = listed.singles.length + listed.series.length;
     // Upcoming: each repeating rehearsal ONCE, on its next date, and its moved
     // or cancelled dates on their own (owner request Dec 15: a weekly
@@ -1242,7 +1247,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         typeLabel={kind === 'rehearsal' ? t('REHEARSAL') : kind === 'quote' ? t('Possible gig') : t('GIG')}
         title={event.title}
         date={day}
-        meta={[day === todayStr ? t('Today') : null, event.timeSet === false ? t('Time TBD') : clockRange(event.time, event.endTime || ''), placeOf(event)]}
+        meta={[isTodays(event) ? t('Today') : null, event.timeSet === false ? t('Time TBD') : clockRange(event.time, event.endTime || ''), placeOf(event)]}
         answer={mine?.answer === 'yes' ? 'in' : 'out'}
         action={
           nights
@@ -1303,7 +1308,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const day = normalizeDateStr(event.date);
     const time = event.timeSet === false ? '' : clockRange(event.time, event.endTime || '');
     const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || null;
-    const meta = [day === todayStr ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place];
+    const meta = [isTodays(event) ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place];
 
     const typeLabel = draftOf
       ? draftOf === 'quote' ? t('Possible gig') : t('DRAFT · ONLY YOU')
@@ -2161,7 +2166,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
                           const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Possible gig') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
-                          const sub = badge === 'QUOTE' ? ev.quoteStatus && quoteStands(ev.quoteStatus) : evPast && badge === 'GIG' && ev.paymentStatus && ev.paymentStatus !== 'tbd' ? (paidInFull(paidOf(ev)) ? t('Paid') : ev.paymentStatus === 'paid' ? t('Part paid') : ev.depositPaid ? t('Deposit received') : t('Not paid yet')) : undefined;
+                          const sub = badge === 'QUOTE' ? ev.quoteStatus && quoteStands(ev.quoteStatus) : evPast && badge === 'GIG' && ev.paymentStatus && ev.paymentStatus !== 'tbd' ? (paidInFull(paidOf(ev)) ? t('Paid') : ev.paymentStatus === 'paid' ? t('Part paid') : ev.depositPaid ? t('Deposit received') : feeNumOf(ev) > 0 ? t('Not paid yet') : undefined) : undefined;
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
@@ -2214,6 +2219,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
+                  <StartColumn
+                    testId="search-start"
+                    title={t('Find an event')}
+                    // Not while there is nothing to open: the list says so, or the failed read below.
+                    line={(q && results.length === 0) || (unread && loadFailed && !results.length) ? undefined : t('Your result opens here.')}
+                    children={unread && loadFailed && !loading && !results.length ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
+                  />
+                  <SaidBeside.Provider value={side && unread && loadFailed && !results.length ? [t('Couldn’t load your calendar')] : []}>
                   <NoMatch
                     read={!unread}
                     when={!!q && results.length === 0}
@@ -2223,6 +2236,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   />
                   {/* Beside what is found among the dates read apart (holds, sub gigs) too. */}
                   {!!q && unread && (loadFailed && !loading ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : <EventsSkeleton />)}
+                  </SaidBeside.Provider>
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
                   <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>

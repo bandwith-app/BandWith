@@ -50,7 +50,7 @@ const people: AreaText = {
           rows: [
             { devices: ["duoLaptop"], text: "Los tres contadores quedan en la mitad de arriba; la lista de personas está en la mitad de abajo." },
             { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins), la lista e **Invitar miembro** al pie. Al lado siempre está abierta la página de una persona. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
-            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona se abre en la página derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona está abierta a la derecha desde el principio; toca una fila para cambiarla." },
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros." },
           ],
         },
@@ -544,19 +544,20 @@ const people: AreaText = {
           title: "Cada solicitud",
           items: [
             "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **El puesto es tuyo**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Ya está cubierto**, **Solicitud retirada**, **Concierto cancelado** o **Concierto terminado**.",
-            "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
+            "Los datos, uno por fila: **Cuándo** (los horarios, el montaje y la prueba de sonido), **Dónde**, **Tocas** y **Caché ofrecido**. La dirección aparece después de un sí. **¿A cuánto está?**, en la fila **Dónde**, te pregunta una sola vez desde dónde sales y luego dice el tiempo y la distancia en coche. Tu dirección se queda en tu dispositivo.",
             "Para responder: **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",
             "Después de un sí: **Cómo llegar**, **Añadir al calendario**, **Google Calendar** y **Suscribirme a mis conciertos**.",
           ],
         },
-        { type: "p", text: "Las solicitudes abiertas van primero; las cerradas están en **Pasadas y cerradas**. Se muestran las solicitudes de los últimos 30 días en adelante. La línea de arriba muestra «Bandas que te llaman como sustituto»." },
+        { type: "p", text: "Los grupos, desde arriba: **Esperando tu respuesta**, **Contratado**, **Otras respuestas** y **Pasadas y cerradas**. La primera solicitud pendiente está entera arriba, para que respondas enseguida. Las demás son filas: un toque abre la página de la solicitud. Una fila también dice cuándo te necesita la banda: **Algo cambió** o **¿Cuándo puedes ensayar?**. Se muestran las solicitudes de los últimos 30 días en adelante. Una línea muestra «Bandas que te llaman como sustituto»." },
         { type: "p", text: "**Suscribirme a mis conciertos** añade un feed de calendario con tus conciertos confirmados con esa banda. Sigue cada cambio y marca los conciertos cancelados, así tu calendario está al día sin abrir BandWith." },
         { type: "shot", id: "people-deputy-gigs", caption: "Conciertos como sustituto: una solicitud de otra banda esperando respuesta." },
         {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand"], text: "Como pantalla de inicio, la página de marca de BandWith queda en la primera pantalla y tus conciertos en la segunda, como en el inicio de sesión." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Con una banda, las solicitudes son filas a la izquierda y una está abierta a la derecha, al principio la primera que te espera. Una tablet en vertical muestra una página cada vez, como un móvil." },
             { devices: ["duoLaptop"], text: "Como pantalla de inicio en postura portátil, la cabecera se queda en la mitad de arriba y tus solicitudes en la de abajo. Mientras escribes un mensaje, el cuadro sigue a la vista, encima del teclado o justo encima del pliegue." },
           ],
         },
@@ -687,7 +688,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, siempre está abierto junto a la lista; en vertical se desliza sobre la lista desde la derecha. En **Próximo concierto**, en horizontal, ahí se abre el concierto con su kit." },
-            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
+            { devices: ["duoBook", "duoLand"], text: "La lista del equipo es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. La página derecha nunca está vacía: el kit del próximo concierto, un artículo o un kit está abierto ahí desde el principio, como en una tablet en horizontal." },
           ],
         },
       ],

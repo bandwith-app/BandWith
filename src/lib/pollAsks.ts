@@ -1,5 +1,5 @@
 import { getRehearsalPoll, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
-import { isPollOver, isVoteClosedByServer } from '@/lib/pollDates';
+import { isPollOver, isPollSurelyOver, isVoteClosedByServer } from '@/lib/pollDates';
 import { canVoteInPoll } from '@/lib/pollPermissions';
 import { unreadPollNotificationIds } from '@/lib/notificationRouting';
 
@@ -20,13 +20,19 @@ export function pollStillAsks(
   return canVoteInPoll(poll, userId) && !isVoteClosedByServer(poll) && !isPollOver(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
 }
 
+/** Nothing left to vote by the phone's date alone: on the band's clock its last day may still be on, so it isn't read yet. */
+const passedHereOnly = (poll: (Parameters<typeof pollStillAsks>[1] & { band_id?: string | null }) | null, userId: string | null | undefined): boolean =>
+  !!poll && poll.status === 'polling' && isPollOver(poll) && !isPollSurelyOver(poll)
+  && canVoteInPoll(poll, userId) && !isVoteClosedByServer(poll) && !poll.declined_all && !poll.options?.some((o) => o.has_voted);
+
 /** The unread notifications of this poll with nothing left to answer. */
 export function settledPollNoticeIds<T extends { id: string; type?: string | null; read?: boolean | null; data?: Record<string, unknown> | null }>(
   rows: readonly T[] | null | undefined,
   pollId: string,
-  poll: Parameters<typeof pollStillAsks>[1],
+  poll: Parameters<typeof passedHereOnly>[0],
   userId: string | null | undefined,
 ): string[] {
+  if (passedHereOnly(poll, userId)) return [];
   const ids = new Set(unreadPollNotificationIds(rows, pollId));
   return (rows ?? []).filter((n) => ids.has(n.id) && !pollStillAsks(n.type, poll, userId)).map((n) => n.id);
 }
@@ -37,9 +43,10 @@ export const isPollGone = (error: unknown): boolean => {
   return !!e && /not found|PGRST116/i.test(`${e.message ?? ''} ${e.code ?? ''}`);
 };
 
-/** Whether the start pop-up asks about a poll, like `invitePrompt`: 'ask' too when it can't be read. */
-export async function pollPrompt(type: string, pollId: string, userId: string): Promise<'ask' | 'settled'> {
+/** Whether the start pop-up asks about a poll, like `invitePrompt`: 'ask' too when it can't be read; 'waiting', neither asked nor read yet. */
+export async function pollPrompt(type: string, pollId: string, userId: string): Promise<'ask' | 'settled' | 'waiting'> {
   const { data, error } = await getRehearsalPoll(pollId, userId);
   if (error && !isPollGone(error)) return 'ask';
-  return pollStillAsks(type, data, userId) ? 'ask' : 'settled';
+  if (pollStillAsks(type, data, userId)) return 'ask';
+  return passedHereOnly(data, userId) ? 'waiting' : 'settled';
 }

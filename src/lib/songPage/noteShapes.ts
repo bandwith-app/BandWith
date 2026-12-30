@@ -4,7 +4,7 @@ import type { Place } from './anchors';
 export interface NoteSpot extends Place { r: DOMRect; x: number; w: number; y: number; h: number; lines: [number, number]; ink: [number, number] }
 export interface Rect { left: number; top: number; right: number; bottom: number }
 export interface Shape { x: number; y: number; w: number; h: number; /** A hairpin's opening at its two ends, 0 to 1. */ open?: [number, number] }
-const staffOf = (a: string) => a.match(/s\d+$/)?.[0] ?? '';
+const staffOf = (a: string) => a.match(/s\d+\+?$/)?.[0] ?? '';
 
 /** The notes from one to another, line by line. */
 export function rowsOf(notes: NoteSpot[], from: number, to: number): NoteSpot[][] {

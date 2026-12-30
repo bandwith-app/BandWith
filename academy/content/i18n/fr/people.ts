@@ -51,7 +51,7 @@ const people: AreaText = {
           rows: [
             { devices: ["duoLaptop"], text: "Les trois compteurs sont sur la moitié haute ; la liste des personnes est sur la moitié basse." },
             { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement), la liste et **Inviter un membre** en bas. La page d’une personne est toujours ouverte à côté. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne s’ouvre sur la page de droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne est ouverte à droite dès le départ ; touche une ligne pour en changer." },
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
         },
@@ -547,19 +547,20 @@ const people: AreaText = {
           title: "Chaque demande",
           items: [
             "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Concert terminé**.",
-            "Date, arrivée, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
+            "Les infos, une par ligne : **Quand** (les horaires, l’arrivée et la balance), **Où**, **Tu joues** et **Cachet proposé**. L’adresse apparaît après un oui. **C’est loin ?**, sur la ligne **Où**, te demande une seule fois d’où tu pars, puis donne le temps et la distance en voiture. Ton adresse reste sur ton appareil.",
             "Pour répondre : **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
             "Après un oui : **Itinéraire**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
           ],
         },
-        { type: "p", text: "Les demandes en cours passent en premier ; les autres sont sous **Passées et clôturées**. Les demandes s’affichent à partir d’il y a 30 jours. La ligne du haut liste les « Groupes qui t'appellent comme remplaçant »." },
+        { type: "p", text: "Les sections, de haut en bas : **En attente de ta réponse**, **Réservé**, **Autres réponses** et **Passées et clôturées**. La première demande en attente s’affiche en entier tout en haut, pour que tu répondes tout de suite. Les autres sont des lignes : touche-en une pour ouvrir la page de la demande. Une ligne dit aussi quand le groupe a besoin de toi : **Quelque chose a changé** ou **Quand peux-tu répéter ?**. Les demandes s’affichent à partir d’il y a 30 jours. Une ligne liste les « Groupes qui t'appellent comme remplaçant »." },
         { type: "p", text: "**M'abonner à mes concerts** ajoute un flux d’agenda de tes concerts confirmés avec ce groupe. Il suit chaque changement et signale les concerts annulés : ton agenda reste juste sans ouvrir BandWith." },
         { type: "shot", id: "people-deputy-gigs", caption: "Remplacements : une demande d’un autre groupe en attente de réponse." },
         {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand"], text: "En écran d’accueil, la page de la marque BandWith est sur le premier écran et tes dates sur le second, comme à la connexion." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Avec un groupe, les demandes sont des lignes à gauche et l’une d’elles est ouverte à droite, au départ la première qui t’attend. Une tablette en portrait montre une page à la fois, comme un téléphone." },
             { devices: ["duoLaptop"], text: "En écran d’accueil en position ordinateur, l’en-tête reste sur la moitié haute et tes demandes sur la moitié basse. Pendant que tu écris un message, la zone de saisie reste visible, au-dessus du clavier ou juste au-dessus de la charnière." },
           ],
         },
@@ -692,7 +693,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel**, ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, est toujours ouvert à côté de la liste ; en portrait, il glisse sur la liste depuis la droite. Dans **Prochain concert**, en paysage, c’est le concert qui s’ouvre là, avec son kit." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste du matériel est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. La page de droite n’est jamais vide : le kit du prochain concert, un article ou un kit y est ouvert dès le départ, comme sur une tablette en paysage." },
           ],
         },
       ],

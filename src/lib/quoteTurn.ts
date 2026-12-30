@@ -195,6 +195,7 @@ const dayOf = (at: unknown): string | null => {
 export const quoteShow = (q: QuoteLike, signals?: QuoteSignals | null) => ({
   date: ymd(signals?.gigDate) ?? ymd(q.eventDate) ?? undefined,
   ...(signals?.gigDate ? { start: signals.gigStart, end: signals.gigEnd } : { start: q.eventTimeStart, end: q.eventTimeEnd }),
+  band: q.bandId,
 });
 
 /** `now`: the clock, for a show still on after midnight. Asked about a given `today` alone, a gig of the day before has been played. */

@@ -45,28 +45,28 @@ describe('LiveTempoFields (song form, 171)', () => {
     const onChange = setup({ timeSignature: '3/4', pickupBeats: 2 });
     fireEvent.click(screen.getByRole('button', { name: '2 bars' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ countInBars: 2 }));
-    // In the band's words: the beat the song comes in on, not "pickup".
-    expect(screen.getByRole('group', { name: 'Where the song starts' })).toHaveTextContent('First note on beat 2');
-    expect(screen.getByRole('button', { name: 'One beat earlier' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'One beat later' }));
+    // The words of Track: how early the band comes in, not where bar 1 is.
+    expect(screen.getByRole('group', { name: 'Pickup' })).toHaveTextContent('The band comes in 2 beats before the 1');
+    expect(screen.getByRole('button', { name: 'One beat more' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'One beat less' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ pickupBeats: 1 }));
     fireEvent.click(screen.getByRole('switch', { name: 'Played with a backing track' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ backingTrack: true }));
   });
 });
 
-describe('LiveTempoFields: where the song starts', () => {
-  it('on beat 1 by default; in 6/8 the beats are the two dotted ones', () => {
+describe('LiveTempoFields: the pickup', () => {
+  it('on the 1 by default; in 6/8 the beats are the two dotted ones', () => {
     setup({ timeSignature: '4/4' });
-    expect(screen.getByText('First note on beat 1')).toBeInTheDocument();
+    expect(screen.getByText('The band comes in on the 1')).toBeInTheDocument();
     cleanup();
     const onChange = setup({ timeSignature: '6/8', pickupBeats: 0 });
-    fireEvent.click(screen.getByRole('button', { name: 'One beat earlier' }));
+    fireEvent.click(screen.getByRole('button', { name: 'One beat more' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ pickupBeats: 1 }));
     cleanup();
     setup({ timeSignature: '6/8', pickupBeats: 1 });
-    expect(screen.getByText('First note on beat 2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'One beat earlier' })).toBeDisabled();
+    expect(screen.getByText('The band comes in 1 beat before the 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'One beat more' })).toBeDisabled();
   });
 
   it('a shorter bar picked: the start is moved to fit it', () => {

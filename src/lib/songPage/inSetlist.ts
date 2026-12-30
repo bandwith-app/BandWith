@@ -30,4 +30,6 @@ export interface SongInSetlist {
   /** At the end of a song the next one starts by itself. */
   goesOn: boolean;
   setGoesOn: (on: boolean) => void;
+  /** Chosen after this song alone: it has a backing track. Else for the whole setlist. */
+  goesOnIsIts?: boolean;
 }

@@ -389,8 +389,8 @@ describe('two columns: someone is always there beside the list (owner, Dec 27)',
       const { container } = render(<BandMembersView onClose={() => {}} />);
       fireEvent.click(await screen.findByRole('tab', { name: /^Subs/ }));
       const failed = (await screen.findByText('Could not load the subs.')).closest('[role="alert"]') as HTMLElement;
-      // The column is the whole page: nothing is waited for beside it.
-      await waitFor(() => expect(container.querySelector('[data-bw-hub-alone]')).toBeTruthy());
+      // Nothing is waited for beside it: the right column says what to do.
+      await waitFor(() => expect(container.querySelector('.bw-hub-detail-slot [data-start-page]')).toBeTruthy());
       subs.list.mockResolvedValue({ data: [{ id: 'd1', name: 'Nora Bell', instrument: 'Bass' }], error: null });
       fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
       expect(await screen.findByTestId('subs-coverage')).toBeTruthy();
@@ -506,5 +506,24 @@ describe('the tabs of a list that was never read', () => {
     } finally {
       shell.now = null;
     }
+  });
+});
+
+describe('the right side says what the list knows', () => {
+  const right = () => document.querySelector('[data-start-page]')?.textContent ?? '';
+  it('a list that did not load, or an empty one: nobody is offered to pick', async () => {
+    shell.now = 'rail';
+    rail.on = true;
+    getBandMembers.mockResolvedValue({ data: null, error: offline() });
+    render(<BandMembersView onClose={() => {}} />);
+    await waitFor(() => expect(right()).toContain('Couldn’t load your band'));
+    expect(right()).not.toContain('Pick someone');
+    cleanup();
+    getBandMembers.mockResolvedValue({ data: [], error: null });
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByText('No members yet');
+    expect(right()).not.toContain('Pick someone');
+    shell.now = null;
+    rail.on = false;
   });
 });

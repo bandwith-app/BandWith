@@ -74,11 +74,14 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // The row of the part being read, drawn in the page's own top and in its menu.
+  '/src/app/components/dashboard/TrackStatusLine.tsx': { not: 'try-out builds only: lines to read off a screenshot, aria-hidden, takes no touch' },
   '/src/app/components/score/ScorePane.tsx': { not: 'part of the song page, drawn in its top and in its menu: it opens over nothing' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Two columns: the next gig's kit, or who covers what, beside the list of its page.
   '/src/app/components/bw/BesidePane.tsx': { not: 'page content beside its list (role="region"), under every sheet' },
+  '/src/app/components/deputy/DeputyGigsList.tsx': { not: 'a part of the list, further down' },
+  '/src/app/components/bw/StartPage.tsx': { not: 'page content beside its list: what to start (role="region"), under every sheet' },
   // A part of a page kept while the page changes its layout around it (the subs, the next gig's gear): not on <body>.
   '/src/app/components/bw/keptPart.tsx': { not: 'page content, in the place its layout has for it' },
   // Not above a sheet or the composer.
@@ -186,7 +189,6 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/ui/lazyLayer.tsx': 'the spinner while a page downloads (touches go through) and, instead of a page whose file never came, its error screen',
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
-  '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
   '/src/app/components/ui/LayerBoundary.tsx': 'error page in place of the page that did not draw',
   '/src/app/components/dashboard/RegiaMixNotice.tsx': 'inline words beside Play (role status or alert), not a floating layer',

@@ -48,3 +48,19 @@ it('an admin’s answer to a suggestion can’t carry a key: not offered there; 
   rerender(as({}));
   expect(screen.getByText(/Sounds like G/)).toBeTruthy();
 });
+
+it('chords in another key: it can be closed, and stays closed when the song is opened again', () => {
+  const one = draft({ title: 'Bridge Lights', key: 'G', lyrics: '[A]Lights [E]on the [F#m]bridge [D]tonight' });
+  render(<ChordsCheck draft={one} onChange={vi.fn()} />);
+  expect(screen.getByText('The chords on the words sound in A, the song is in G.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+  expect(screen.queryByText(/sound in/)).toBeNull();
+  cleanup();
+  render(<ChordsCheck draft={one} onChange={vi.fn()} />);
+  expect(screen.queryByText(/sound in/)).toBeNull();
+  expect(localStorage.getItem('bw-chords-as-written')).not.toContain('Bridge');
+  // Another key is another question.
+  cleanup();
+  render(<ChordsCheck draft={{ ...one, key: 'F' } as SongDraft} onChange={vi.fn()} />);
+  expect(screen.getByText('The chords on the words sound in A, the song is in F.')).toBeTruthy();
+});

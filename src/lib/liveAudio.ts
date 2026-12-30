@@ -14,6 +14,8 @@
  * voice not loaded yet plays as a click.
  */
 
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
+
 export type LiveSound = { kind: 'bar' | 'beat' | 'tick' } | { kind: 'voice'; word: string; lang: string };
 
 export interface ScheduledSound {
@@ -81,6 +83,9 @@ export function audioContext(): AudioContext | null {
   return ctx;
 }
 
+/** The output delay the phone declares, ms; null until the sound runs. For the try-out status line: it starts nothing. */
+export const declaredDelayMs = (): number | null => (ctx?.state === 'running' && typeof ctx.outputLatency === 'number' ? Math.round(ctx.outputLatency * 1000) : null);
+
 /** Call from a tap: browsers start audio only after a user gesture. */
 export function unlockAudio(): void {
   const c = audioContext();
@@ -114,6 +119,7 @@ let right: StereoPannerNode | null = null;
 export const setClickRight = (on: boolean) => {
   onRight = on;
 };
+export const clickIsRight = () => onRight;
 function outOf(c: AudioContext): AudioNode {
   if (!onRight || typeof c.createStereoPanner !== 'function') return c.destination;
   if (right?.context !== c) {
@@ -124,7 +130,7 @@ function outOf(c: AudioContext): AudioNode {
   return right;
 }
 
-const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
+export const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
 
 export function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 'tick') {
   const { hz, gain } = CLICK[kind];
@@ -188,6 +194,8 @@ function playSound(c: AudioContext, when: number, sound: LiveSound): () => void 
  * returned function is called (which also silences what was scheduled).
  */
 export function startAudioScheduler(due: (from: number, to: number) => ScheduledSound[]): () => void {
+  // Only started when a count or a click is to be heard: from here it takes the sound, silent switch or not.
+  playThroughSilentSwitch();
   const c = audioContext();
   if (!c) return () => {};
   const done = new Map<string, { at: number; stop: () => void }>();

@@ -59,6 +59,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { forgetTakenOff, isTakenOff } from '@/lib/takenOffFiles';
 import { getSetlists, getSongs } from '@/lib/services/songs';
 import { SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
@@ -154,6 +155,23 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     await waitFor(() => expect(songRow()).toBeNull());
     await act(() => flushDeletes());
     await waitFor(() => expect(songRow()).not.toBeNull());
+  });
+
+  it('leaving the screen right after, and the delete fails: the song’s recording is not left marked as gone', async () => {
+    Object.assign(song, { audio_url: 'take.mp3' });
+    try {
+      let fail: () => void = () => {};
+      svc.deleteSong.mockImplementationOnce(() => new Promise((done) => (fail = () => done({ error: new Error('Failed to fetch') }))));
+      await deleteTheSong();
+      await waitFor(() => expect(isTakenOff('song-1', 'take.mp3')).toBe(true));
+      cleanup();
+      await waitFor(() => expect(svc.deleteSong).toHaveBeenCalled());
+      await act(async () => fail());
+      await waitFor(() => expect(isTakenOff('song-1', 'take.mp3')).toBe(false));
+    } finally {
+      delete (song as { audio_url?: string }).audio_url;
+      forgetTakenOff();
+    }
   });
 
   it('a setlist: Delete setlist closes the editor, leaves the list, Undo brings it back', async () => {
@@ -291,6 +309,54 @@ describe('deleted here, it does not come back with an answer asked for before', 
     await answer();
     await waitFor(() => expect(songRowFor(/Tin Roof/)).not.toBeNull());
     expect(songRow()).not.toBeNull();
+  });
+
+  it('an older answer never puts back what a newer save wrote', async () => {
+    const saved = { ...song, title: 'Paper Boats', updated_at: '2026-03-02T10:00:00+00:00' };
+    vi.mocked(getSongs).mockImplementationOnce(async () => ({ data: [saved], error: null }) as never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(() => expect(songRow()).not.toBeNull());
+    vi.mocked(getSongs).mockImplementationOnce(async () => ({ data: [{ ...song, title: 'Old Boats', updated_at: '2026-03-01T10:00:00+00:00' }, other], error: null }) as never);
+    await act(async () => void window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)));
+    await waitFor(() => expect(songRowFor(/Tin Roof/)).not.toBeNull());
+    expect(songRow()).not.toBeNull();
+    expect(songRowFor(/Old Boats/)).toBeNull();
+  });
+
+  // A song made with no signal carries the phone's clock, here an hour ahead of the server's.
+  const ahead = () => new Date(Date.now() + 3_600_000).toISOString();
+  const fromServer = (ms = 0) => new Date(Date.now() + ms).toISOString().replace('Z', '+00:00');
+
+  it('the phone’s time on the kept copy never beats what the server says', async () => {
+    copy.read.mockResolvedValue({ songs: [{ ...song, updated_at: ahead() }], setlists: [setlist], savedAt: 1 });
+    let late: () => void = () => {};
+    const wait = new Promise<void>((done) => (late = done));
+    vi.mocked(getSongs).mockImplementationOnce(async () => (await wait, { data: [{ ...song, title: 'Harbor Boats', updated_at: fromServer() }], error: null }) as never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(() => expect(songRow()).not.toBeNull());
+    await act(async () => late());
+    await waitFor(() => expect(songRowFor(/Harbor Boats/)).not.toBeNull());
+    expect(songRow()).toBeNull();
+  });
+
+  it('nor does a phone’s time on a row already on screen', async () => {
+    vi.mocked(getSongs).mockImplementationOnce(async () => ({ data: [{ ...song, updated_at: ahead() }], error: null }) as never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(() => expect(songRow()).not.toBeNull());
+    vi.mocked(getSongs).mockImplementationOnce(async () => ({ data: [{ ...song, title: 'Harbor Boats', updated_at: fromServer() }], error: null }) as never);
+    await act(async () => void window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)));
+    await waitFor(() => expect(songRowFor(/Harbor Boats/)).not.toBeNull());
+  });
+
+  it('a server row beats a copy row, whatever their times', async () => {
+    copy.read.mockResolvedValue({ songs: [{ ...song, updated_at: fromServer(3_600_000) }], setlists: [setlist], savedAt: 1 });
+    let late: () => void = () => {};
+    const wait = new Promise<void>((done) => (late = done));
+    vi.mocked(getSongs).mockImplementationOnce(async () => (await wait, { data: [{ ...song, title: 'Harbor Boats', updated_at: fromServer() }], error: null }) as never);
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(() => expect(songRow()).not.toBeNull());
+    await act(async () => late());
+    await waitFor(() => expect(songRowFor(/Harbor Boats/)).not.toBeNull());
   });
 
   it('one the server would not delete is back with the next read', async () => {

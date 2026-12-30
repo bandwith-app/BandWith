@@ -45,6 +45,7 @@ import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSong';
+import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -88,7 +89,7 @@ import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
 import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
-import { firstBarBpm } from '@/lib/tempoMap';
+import { firstBarBpm, saidBpm } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
 import { useTrackPart } from '@/app/components/songs/track/useTrackPart';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
@@ -100,6 +101,10 @@ import { clockLabel } from '@/lib/clock';
 import { useAppOffline } from '@/lib/offline/useAppOffline';
 import { watchSize } from '@/lib/watchSize';
 import { AtRehearsal } from '@/lib/atRehearsal';
+import { lazyScreen } from '@/app/components/ui/lazyLayer';
+
+// Try-out builds only (lib/trackStatus): no other build holds the line or its file.
+const TrackStatusLine = import.meta.env.VITE_TRACK_STATUS === '1' ? lazyScreen(() => import('./TrackStatusLine')) : null;
 
 export interface StageStep {
   label: string;
@@ -505,8 +510,6 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Visual metronome: shows while a click runs on the current song.
   const click = live?.click;
   const currentSong = songs[Math.max(0, current)];
-  const clickUi = useStageClickUi(click, currentSong);
-  const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   // Follow the tempo (StageFollow): the switch, the strip, the lit bar / line.
   // Live v2 (S3): an arrangement saved here plays on this phone at once (the
   // band's get it through the setlist's realtime and the live pack).
@@ -572,6 +575,9 @@ const StageScreen: React.FC<StageModeProps> = ({
     [asSaved],
   );
   const countInSong = useMemo(() => (currentSong ? toCountIn(currentSong) : currentSong), [currentSong, toCountIn]);
+  // The click started by hand takes its tempo from the same song as the count: the order played here.
+  const clickUi = useStageClickUi(click, countInSong);
+  const { state: clickState, running: clickRunning, hidden: clickHidden, show: showClick, press: pressClick } = clickUi;
   const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, byBand, v2: !!live?.v2 });
   // This song starts as Play is pressed: Play says so. (A count in the track is the track's.)
   const onTheOne = byBand && countUi.available && !(countInSong?.backingTrack && countInSong.countInBars === 0);
@@ -907,7 +913,8 @@ const StageScreen: React.FC<StageModeProps> = ({
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // The offline bar pushes the page down: in Live it neither comes nor goes, and where it isn't the top line says it.
   useShowsStageSong(`${lyricsRow ?? ''}|${showLyrics}|${songOnly}`);
-  const barUp = useHeldInLive(appOffline);
+  const saysOffline = !useOnlineToSay(!appOffline);
+  const barUp = useHeldInLive(saysOffline);
   const packTag = useHeldForSong(!!offlineFrom && !appOffline);
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
@@ -927,7 +934,9 @@ const StageScreen: React.FC<StageModeProps> = ({
   const cutOff = bandCut && !live.isLeader && !bleLinked(live.bluetooth);
   // Nobody leads: not for a phone with no signal to say, unless its Bluetooth is looking and finds no one.
   const nobodyLeads = !!live && !live.leaderHere && live.leadOpen !== false && !(cutOff && live.bluetooth !== 'searching');
-  const v2Offline = !live?.v2
+  /** Just back in front, and the phone not sure yet: nothing says "no signal" until it is, as the app's bar. */
+  const unsure = appOffline && !saysOffline;
+  const v2Offline = !live?.v2 || unsure
     ? null
     : cutOff && live.followMode !== 'own'
       ? t('Offline · not following')
@@ -941,7 +950,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const countHint = (i: number) => {
     if (byBand) return undefined;
     const song = songs[i] && toCountIn(songs[i]);
-    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
+    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: saidBpm(firstBarBpm(song, { marks: true }) ?? song.bpm, song.bpm) }) : undefined;
   };
   const trackPart = useTrackPart(lyricsSong?.trackPlan, follow.ctx?.timeline, live?.playhead?.state, live?.playhead?.offset ?? 0);
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
@@ -1115,7 +1124,7 @@ const StageScreen: React.FC<StageModeProps> = ({
     ended: songEnded,
     finished: setFinished,
     leaderHere: live?.leaderHere,
-    cut: cutOff,
+    cut: cutOff && !unsure,
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
@@ -1747,7 +1756,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             <span className="flex items-center gap-2 bw-label-sm text-white min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
               <span className={cn('min-w-0', compactHead && !sideways && 'truncate')}>
-              {appOffline && !barUp
+              {saysOffline && !barUp
                 ? `${t('Offline')} · ${dateLabel}`
                 : !rehearsal && setUnderWay && showTime && !bigHead
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
@@ -2725,7 +2734,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           current={Math.max(0, current)}
           skipped={live.skipped}
           place={place}
-          offline={v2Offline ?? (bandCut ? t('Offline') : null)}
+          offline={v2Offline ?? (bandCut && !unsure ? t('Offline') : null)}
           reach={reach}
           viewOf={savedViewOf}
           onView={(v, song) => {
@@ -2957,5 +2966,10 @@ const SongNotesScope: React.FC<{ song: StageSong; bandId: string; still: boolean
 export const StageMode: React.FC<StageModeProps> = (props) => (
   <AtRehearsal.Provider value={props.kind === 'rehearsal'}>
     <StageScreen {...props} />
+    {TrackStatusLine && (
+      <React.Suspense fallback={null}>
+        <TrackStatusLine />
+      </React.Suspense>
+    )}
   </AtRehearsal.Provider>
 );

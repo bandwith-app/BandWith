@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton } from '@/app/components/bw';
 import { FormError, PillField } from '@/app/components/bw/Form';
@@ -36,6 +37,7 @@ import {
 } from '@/lib/services/bandFiles';
 import { spot, useSpotRead } from '@/lib/spotlight';
 import { EmptyState } from '@/app/components/ui/EmptyState';
+import { pickerAccept } from '@/lib/filePick';
 
 /**
  * The band's files (audit 12-15 D-20): the venue's load-in PDF, a stage plot,
@@ -51,6 +53,7 @@ export const BandFilesPage: React.FC = () => {
     closeBandFiles();
     return true;
   });
+  useLeavesWithList(!!page, closeBandFiles, { ownRow: true, typed: true });
   return createPortal(<AnimatePresence>{page && <FilesScreen key="band-files" bandId={page.bandId} />}</AnimatePresence>, document.body);
 };
 
@@ -363,7 +366,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       </div>
       {isAdmin && !(cached && files.length === 0) && (
         <div className="bw-sticky-cta sticky bottom-0 z-20 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
+          <input ref={input} type="file" multiple accept={pickerAccept(BAND_FILE_ACCEPT)} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
           <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
             {t('Add files')}
           </PillButton>

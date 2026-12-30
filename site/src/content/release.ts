@@ -10,6 +10,13 @@ import { SCORES_LIVE, SETLIST_HANDOFF_LIVE } from './site';
 export const V2 = { version: '2.0.0', day: '2026-12-27' };
 
 /**
+ * BandWith 2.1, on top of 2.0: the version and the day. On release day: write the real day if it isn't this one.
+ * Turn a store on in STORE_HAS_V21 when its page says 2.1, then publish the site again: until then the words say
+ * it arrives there as an update, which stays true afterwards.
+ */
+export const V21 = { version: '2.1.0', day: '2026-12-30' };
+
+/**
  * Does the store give 2.0 to who installs today? Turn each one on when its page says 2.0, then publish the site again.
  * With both on, "it arrives as an update" becomes "in the App Store, on Google Play and on the web", the strip under the
  * titles goes away and the schema gives the mobile app its version (test/release.test.ts reads every state).
@@ -18,12 +25,16 @@ export type StoreHas = { ios: boolean; android: boolean };
 export const STORE_HAS_V2: StoreHas = { ios: true, android: true };
 export const inBothStores = (has: StoreHas = STORE_HAS_V2) => has.ios && has.android;
 
-/** Where 2.0 is, in one breath. */
-export const whereV2 = (has: StoreHas = STORE_HAS_V2): string =>
-  inBothStores(has) ? 'BandWith 2.0 is out in the App Store, on Google Play and on the web.'
-    : has.ios ? 'BandWith 2.0 is out on the web and in the App Store. On Android it arrives as an update from Google Play.'
-      : has.android ? 'BandWith 2.0 is out on the web and on Google Play. On Apple phones and tablets it arrives as an update from the App Store.'
-        : 'BandWith 2.0 is out on the web. On a phone or a tablet it arrives as an update from the App Store or Google Play.';
+export const STORE_HAS_V21: StoreHas = { ios: false, android: false };
+
+/** Where a version is, in one breath. */
+const where = (v: '2.0' | '2.1', has: StoreHas): string =>
+  inBothStores(has) ? `BandWith ${v} is out in the App Store, on Google Play and on the web.`
+    : has.ios ? `BandWith ${v} is out on the web and in the App Store. On Android it arrives as an update from Google Play.`
+      : has.android ? `BandWith ${v} is out on the web and on Google Play. On Apple phones and tablets it arrives as an update from the App Store.`
+        : `BandWith ${v} is out on the web. On a phone or a tablet it arrives as an update from the App Store or Google Play.`;
+export const whereV2 = (has: StoreHas = STORE_HAS_V2): string => where('2.0', has);
+export const whereV21 = (has: StoreHas = STORE_HAS_V21): string => where('2.1', has);
 
 /** "How do I update?", on /whats-new/. */
 export const updateV2 = (has: StoreHas = STORE_HAS_V2): string => (inBothStores(has)
@@ -51,6 +62,17 @@ export const V2_FEATURES: string[] = [
 
 /** What the app does wherever you get it: all of it once both stores have 2.0. */
 export const featuresEverywhere = (has: StoreHas = STORE_HAS_V2) => (inBothStores(has) ? V2_FEATURES : V2_FEATURES.filter((x) => !NEW_IN_V2.includes(x)));
+
+/** What 2.1 added, one line each (llms.txt): the news of the stores. */
+export const v21News = (): string[] => [
+  'The count-in is 1 2 3 4, and you come in after 4. The app counts, or someone in the band.',
+  'The Calendar opens on the month, with who’s free. Away for days? Mark them all at once.',
+  'Say no to one date of a weekly rehearsal and stay in for the others.',
+  'A member who says yes to a gig sees what they play, their fee, what to bring and when to leave.',
+  'An admin adds a backing track and the words follow it. Once the key of the file is said, it changes key with the song. With Pro, the click plays apart, on one side.',
+  'An admin draws the stage plot or lets the app suggest it. Everyone says how they plug in, and the input list writes itself.',
+  'One band rider to share, and doors and curfew on a gig that has them.',
+];
 
 /** What 2.0 changed, one line each (llms.txt). */
 export const v2News = (): string[] => [

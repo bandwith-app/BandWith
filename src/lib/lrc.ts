@@ -386,6 +386,23 @@ export function otherLength(times: LineTimes, durationSeconds: number | null | u
   return { file: Math.round(file / 1000), song: Math.round(durationSeconds) };
 }
 
+/**
+ * Not text at all: a sound, a picture, a zip, a Word or PDF file read as if it were a list or words.
+ * By its opening, or by the control characters text never has (a few stray ones from a paste are fine).
+ * An opening counts only with what nobody types after it: "RIFF 1:" is a musician's word, not a WAV.
+ */
+export function looksBinary(text: string): boolean {
+  if (/^(PK\x03\x04|[\x89\uFFFD]PNG\r|ID3[\x02-\x04]\x00)/.test(text)) return true;
+  if (/^%PDF-\d\.\d\s[\s\S]{0,4000}?\d+ \d+ obj/.test(text)) return true;
+  // A RIFF file's header has its size in bytes, and zeros soon after.
+  if (/^RIFF[\s\S]{1,8}(WAVE|AVI |WEBP)/.test(text) && /[\x00-\x08]/.test(text.slice(0, 40))) return true;
+  // Zeros at the very end are padding.
+  text = text.replace(/\x00+$/, '');
+  // Not tabs, line ends, the soft breaks of a word processor, nor the end mark of old DOS files.
+  const odd = text.match(/[\x00-\x08\x0E-\x19\x1B-\x1F]/g)?.length ?? 0;
+  return odd > 2 && odd > text.length * 0.005;
+}
+
 /** A text file's bytes: UTF-8, UTF-16 with its mark, else the old Western encoding (accents in files from old players). */
 export function decodeText(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);

@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll } from '@/app/nav/leftOpen';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
@@ -15,7 +16,7 @@ import { useSaveAction } from '@/lib/saveAction';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
-import { dayBefore, NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
+import { earliestOn, NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
 import { statementTotals } from '@/lib/payouts';
 import { getMemberStatement } from '@/lib/services/payouts';
@@ -30,7 +31,7 @@ import { personFirstName, personName } from '@/lib/personName';
 import { dateName, useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
-import { besideList, paneMotion } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubWaits, waitsUnder } from '@/lib/restingPane';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
 
@@ -89,6 +90,7 @@ export const MemberDetail: React.FC<{
   actionError?: { message: string; onRetry?: () => void } | null;
 }> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, beside = false, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
+  const waits = useHubWaits('members');
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
   const year = new Date().getFullYear();
@@ -197,7 +199,7 @@ export const MemberDetail: React.FC<{
       }
       const { data: events } = await supabase
         .from('events')
-        .select(`id, band_id, title, event_type, status, ${NIGHT_COLUMNS}`)
+        .select(`id, title, event_type, status, ${NIGHT_COLUMNS}`)
         .in('id', ids)
         .eq('band_id', bandId)
         .or(toCome())
@@ -205,7 +207,7 @@ export const MemberDetail: React.FC<{
         .limit(200);
       if (cancelled) return;
       const repeats = (events || []).filter((e: { is_recurring?: boolean | null }) => e.is_recurring);
-      const nights = await listNightAnswers(repeats.map((e: { id: string }) => e.id), dayBefore(new Date()));
+      const nights = await listNightAnswers(repeats.map((e: { id: string }) => e.id), earliestOn(new Date()));
       if (cancelled) return;
       const starts = new Map(repeats.map((e: { id: string; start_time?: string | null }) => [e.id, e.start_time ?? null]));
       const theirs = (rows || []).map((r) => withNights({ [r.event_id]: [{ ...r, userId: member.user_id }] }, nights.data ?? [], (id) => starts.get(id))[r.event_id][0]);
@@ -263,6 +265,8 @@ export const MemberDetail: React.FC<{
     <motion.div
       {...paneMotion(beside)}
       {...besideList(beside)}
+      {...waitsUnder(waits)}
+      {...leftScroll('members', `person ${member.id}`)}
       className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role={beside ? 'region' : 'dialog'}

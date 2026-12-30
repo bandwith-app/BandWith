@@ -18,6 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Acompanhar a banda", items: [
         "Na página da música também, sua parte anda com a música quando você toca em **Reproduzir**.",
         "Na sua parte, **Meu lápis** escreve em uma nota ou no compasso inteiro. Uma marca em uma nota fica naquela parte; uma em um compasso aparece na grade e em todas as partes. Veja [[my-pencil]].",
+        "Uma tablatura em outro tom também se move: as casas são escolhidas de novo para uma mão, e uma nota que as cordas não tocam aparece como “?”.",
         "Enquanto você toca, quando a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
         "Se os compassos da partitura não são os que a música segue, a partitura fica parada.",
         "Sem sinal: com **Download automático** ativado, os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Com **Só com Wi-Fi** ativado, elas esperam o Wi-Fi. Na web, abra a partitura uma vez com conexão.",

@@ -620,7 +620,7 @@ const basics: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "The band's name and the search stay on the upper half; the rest scrolls on the lower half." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "The page takes the whole window until you open something; then it becomes the list column and what you opened sits beside it." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Your profile (**Edit profile**) is open on the right from the start. Tap a section: its list takes the left side and what is open stands on the right." },
           ],
         },
       ],
@@ -719,7 +719,7 @@ const basics: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand", "tablet"], text: "The list stays on the left page and the selected item, ready to answer, is on the right page." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "The list stays on the left and the item you tap is on the right, ready to answer. Until you tap one, the right side shows the one that waits for your answer, or else the newest, with **Open**. Seeing it there does not mark it as read." },
             { devices: ["duoClosed", "duoBook", "duoLand", "duoLaptop"], text: "Back in the rail closes the inbox. Nothing opens behind it while it is open, so you land where you were." },
             { devices: ["duoLaptop"], text: "In Laptop pose the inbox header stays on the upper half and the list scrolls on the lower half." },
           ],
@@ -773,7 +773,7 @@ const basics: AreaModule = {
             "Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.",
             "Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.",
             "Inviting people, creating a poll or a residency, locking in a rehearsal date, marking a busy day.",
-            "Adding a song in the middle of a show, ticking a to-do on the rehearsal card, deleting one date of a repeating rehearsal.",
+            "Adding a song in the middle of a show, ticking a to-do on the rehearsal card, canceling one date of a repeating rehearsal.",
             "Adding a file to a song.",
             "Creating an account or a band, joining or declining an invite, signing in for the first time on a device.",
           ] },
@@ -1194,7 +1194,7 @@ const basics: AreaModule = {
             { devices: ["phoneLand"], text: "Same layout as portrait. Screens scroll as one when the keyboard leaves little room." },
             { devices: ["tablet"], text: "List and detail side by side; sheets become centered cards; the nav is docked: a rail on the left in landscape, a tab bar at the bottom in portrait." },
             { devices: ["duoClosed"], text: "The side rail replaces the tab bar and every screen's Back and Search." },
-            { devices: ["duoBook"], text: "Lists on the left page, details on the right; until you open something the right page says **Details open on this side.**, and on Home it shows the next date." },
+            { devices: ["duoBook"], text: "Lists on the left page, what is open on the right, from the start: the first item of the list, or how to begin when there is nothing to open. On Home the right page shows the next date." },
             { devices: ["duoLaptop"], text: "Glanceable content on the Display, every control on the Deck, nothing across the fold." },
             { devices: ["duoLand"], text: "Two even pages across the open display, like Book." },
             { devices: ["android"], text: "Back follows the app's layers; Back on Home asks **Tap again to exit**." },
@@ -1237,8 +1237,8 @@ const basics: AreaModule = {
             "In landscape (or in portrait on large tablets from 960 px), lists sit in a column on the left (320–420 px) and the item you open fills the rest. Your selection stays highlighted in the list.",
             "The tabs are docked, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them.",
             "Sheets open as centered cards without a grabber. **Create** opens as a popover above its button in portrait, beside the rail in landscape.",
-            "The Band page, the inbox and other hubs take the whole window until you open something; then they step back to the list column.",
-            "**Members**, **Repertoire**, **Contracts & docs** and **Gear** share one layout. In landscape, two columns: on the left the title, the tabs with their counts, the search, which stays while you scroll, the list and, at its foot, the outlined button that adds one; on the right what is open, with its row marked and its own main button in lime. One is open from the start. A computer is the same. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it.",
+            "The right side is never empty. With nothing open it says how to go on: **Chat** says **Start a conversation**, the inbox shows the notification to look at first, and past events the latest one. An empty list, or one that did not load, is said there too.",
+            "Every section of the **Band** page works the same way, and so do **Chat**, the inbox, past events, quotes and to-do lists. In landscape, two columns: on the left the title and the list, with a search that stays while you scroll and tabs with their counts where the page has them; on the right what is open, with its row marked and its own main button in lime. Something stands there from the start, and a tap changes only the right side. A computer is the same. In portrait, one page at a time: the list is full width and what you open comes over it.",
             "New gig, new rehearsal and new quote open as one screen: the same rows as on a phone, in columns, with a preview beside them. Saving works exactly as on a phone.",
             "On a large screen, 1400 px wide or more, an event chat has a third column with the event's details, to read while you write.",
             "With a hardware keyboard, Escape closes the top layer. In those lists, the up and down arrows go from row to row and Enter opens one.",
@@ -1261,7 +1261,7 @@ const basics: AreaModule = {
           title: "The rail, top to bottom",
           items: [
             "The tabs: **Home**, **Calendar**, **Create** and **Chat**. They hide while a full-screen page is open.",
-            "Back, then the current screen's own actions (closing a new gig, **New chat**, **Open Live** or **Rehearse**), then Search.",
+            "Back, then the current screen's own actions (closing a new gig, **Open Live** or **Rehearse**), then Search. **New chat** keeps its words, at the top of the Chat page.",
             "Your profile, which opens the Band page over any screen (**Open profile**).",
           ],
         },
@@ -1278,7 +1278,7 @@ const basics: AreaModule = {
       keywords: ["duo", "book", "two pages", "dual screen", "spanned"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. On Home the right page shows the next date and what changed. On the other screens, until you open something, it says **Details open on this side.**, or on Chat **Tap a chat to read it here.**" },
+        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and what is open is on the right, from the first moment. On Home the right page shows the next date and what changed. When there is nothing to open, it says how to begin: on Chat, **Start a conversation**." },
         {
           type: "list",
           title: "Examples",
@@ -1288,7 +1288,7 @@ const basics: AreaModule = {
             "Switch band: the sheet opens on the right page beside Home.",
             "A new gig shows the gig as it will be saved on the left page while you type; a new quote shows the quote as the client will read it.",
             "Sign-up and onboarding: the brand page with the named steps on the left.",
-            "**Members**, **Contracts & docs** and **Gear**: the left page holds the header, the search with the one main button beside it, the tabs, the filters and the list. The right page shows the item you open, or a short caption while nothing is open.",
+            "Every section of the **Band** page: the left page holds the header, the search with the one main button beside it, the tabs, the filters and the list. The right page has one item open from the start; a tap on a row changes only that page.",
           ],
         },
         { type: "p", text: "The side rail stays in the system column, as when closed." },

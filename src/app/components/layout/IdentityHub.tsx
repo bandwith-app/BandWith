@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificationPrefs';
@@ -92,6 +93,7 @@ import { brandingImageError } from '@/lib/brandingImageError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
 import { t as translate } from '@/lib/i18n';
+import { pickerAccept } from '@/lib/filePick';
 
 /**
  * What the band row that came back did not take (276): the server can keep
@@ -136,8 +138,12 @@ export interface IdentityHubProps {
   onAddEntity?: () => void;
   onOpenPricing?: () => void;
   onOpenBandSettings?: () => void;
-  /** Opened from Band settings' "Edit band details": the band card opens in edit mode. */
-  startEditingBand?: boolean;
+  /** Band details are open: the app says so, as for every page beside this one. Left out, this page keeps it itself. */
+  editingBand?: boolean;
+  /** Open beneath what covers it (a gig, a notification): what was typed is still there. */
+  bandDetailsKept?: boolean;
+  onEditingBand?: (on: boolean) => void;
+  onOpenBandFiles?: (bandId: string) => void;
   onOpenSettings?: (section?: string) => void;
   onBandUpdated?: () => void;
   /** Bands that have this account as a deputy (086): shows "Sub gigs". */
@@ -146,7 +152,7 @@ export interface IdentityHubProps {
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
   /** The page that stands beside this one on a wide screen: its row says so. */
-  openBeside?: 'profile' | 'files' | 'pricing' | 'money' | null;
+  openBeside?: 'profile' | 'files' | 'pricing' | 'money' | 'band' | 'newBand' | null;
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
   mySongsLine?: string;
@@ -175,7 +181,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   onEditBand,
   onAddEntity,
   onOpenPricing,
-  startEditingBand = false,
+  editingBand,
+  bandDetailsKept,
+  onEditingBand,
+  onOpenBandFiles = openBandFiles,
   onOpenBandSettings,
   onOpenSettings,
   deputyBandCount = 0,
@@ -245,7 +254,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     }
   };
 
-  const [isEditingBandDetails, setIsEditingBandDetails] = useState(false);
+  const [editingHere, setEditingHere] = useState(false);
+  const isEditingBandDetails = editingBand ?? editingHere;
+  const setIsEditingBandDetails = onEditingBand ?? setEditingHere;
   const [editBandName, setEditBandName] = useState('');
   const [editBandDescription, setEditBandDescription] = useState('');
   const [editBandCity, setEditBandCity] = useState('');
@@ -319,10 +330,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     activeBandDetails?.logo_url,
     selectedBand.name,
   ]);
-  // Name, tagline and logo are edited only here: Band settings sends the admin straight to the form.
-  useEffect(() => {
-    if (isOpen && startEditingBand && isBandAdmin && !isSolo) setIsEditingBandDetails(true);
-  }, [isOpen, startEditingBand, isBandAdmin, isSolo]);
 
   const handleBandLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -475,7 +482,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // Something typed in the band's details: closing the hub or Back asks first.
   const bandFormDirty =
     isOpen &&
-    isEditingBandDetails &&
+    // Covered by a gig or a notification, what was typed is still there, and still asked about.
+    (isEditingBandDetails || !!bandDetailsKept) &&
     (editBandName.trim() !== serverBandDetails.name.trim() ||
       editBandDescription.trim() !== serverBandDetails.description.trim() ||
       editBandCity.trim() !== serverBandDetails.city.trim() ||
@@ -779,7 +787,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 <input
                   ref={bandLogoInputRef}
                   type="file"
-                  accept="image/*"
+                  accept={pickerAccept('image/*')}
                   onChange={handleBandLogoFileChange}
                   className="hidden"
                 />
@@ -873,7 +881,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   const openMembers = () => onEditBand?.();
   const openTool = (id: string) => onEntityDetailClick?.(id);
-  const openFiles = () => activeBandDetails?.id && openBandFiles(activeBandDetails.id);
+  const openFiles = () => activeBandDetails?.id && onOpenBandFiles(activeBandDetails.id);
   const openSettings = (section: string) => onOpenSettings?.(section);
 
   // Everything on this page, and what is inside each: found by its name (2.0).
@@ -1034,7 +1042,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           }}
         />
       )}
-      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} onClick={() => onAddEntity?.()} />
+      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} open={openBeside === 'newBand'} onClick={() => onAddEntity?.()} />
     </HubGroup>
   );
 
@@ -1053,7 +1061,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         title={displayName}
         line={missingName ? t('No name yet') : [myInstrument, t('Name, photo, instruments')].filter(Boolean).join(' · ')}
         ariaLabel={`${t('Edit profile')}: ${displayName}`}
-        open={openBeside === 'profile' && !isEditingBandDetails}
+        open={openBeside === 'profile'}
         onClick={() => onEditProfile?.()}
       />
       {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
@@ -1149,6 +1157,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           exit={{ y: '100%' }}
           transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           onScroll={handleContainerScroll}
+          {...leftScroll('identity', 'page')}
           className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen outline-none"
           style={{
             overscrollBehaviorX: 'none',

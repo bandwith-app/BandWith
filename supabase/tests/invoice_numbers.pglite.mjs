@@ -154,7 +154,7 @@ ok((await dayOf(OUTSIDER, new Date().toISOString())) === (await todayOf(OUTSIDER
 // No date given never goes back before the last invoice of the series.
 await db.exec(`INSERT INTO public.quotes VALUES ('${id(22)}', '${OTHER_BAND}', 'accepted', 'Later'), ('${id(23)}', '${OTHER_BAND}', 'accepted', 'After');
   INSERT INTO public.quote_links (quote_id, band_id, token, status, snapshot) VALUES ('${id(22)}', '${OTHER_BAND}', 't22', 'accepted', '{"v":1}'), ('${id(23)}', '${OTHER_BAND}', 't23', 'accepted', '{"v":1}');
-  UPDATE public.quote_links SET invoice_issued_on = (now() AT TIME ZONE 'Pacific/Kiritimati')::date + 1 WHERE quote_id = '${Q_OTHER}';`);
+  UPDATE public.quote_links SET invoice_issued_on = (now() AT TIME ZONE 'Pacific/Kiritimati')::date + 1, invoice_year = extract(year FROM (now() AT TIME ZONE 'Pacific/Kiritimati')::date + 1)::int WHERE quote_id = '${Q_OTHER}';`);
 const notBack = await tryAs(OUTSIDER, ASSIGN, [id(22), null]);
 const lastOther = (await link(Q_OTHER)).issued;
 // (On December 31 the last invoice above is next year's: this year's series then just takes today.)

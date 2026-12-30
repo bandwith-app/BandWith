@@ -5,7 +5,7 @@
  * time to the handler, which keeps them with the answer.
  */
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const eventRow = vi.fn();
@@ -30,6 +30,9 @@ import { EventRSVPSheet } from '../EventRSVPSheet';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import type { Notification } from '@/lib/services/notifications';
 
+// Before the night asked about: one that is over asks nothing.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-11T12:00:00') }));
+afterEach(() => void vi.useRealTimers());
 afterEach(cleanup);
 
 const invite = {

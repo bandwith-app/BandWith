@@ -41,7 +41,7 @@ test.describe('leaving a form asks', () => {
     await expect(name).toHaveCount(0);
   });
 
-  test('@smoke 21: the profile beside the hub (two panes): a hub page asks first; My money and pricing, over it, keep the text', async ({ app }) => {
+  test('@smoke 21: the profile beside the hub (two panes): every other row asks first, and keeps the text', async ({ app }) => {
     await openHub(app);
     // Exact: pricing's own "Signer full name" is still there while it slides out.
     const name = app.page.getByLabel(app.t('Full name'), { exact: true });
@@ -49,27 +49,18 @@ test.describe('leaving a form asks', () => {
     test.skip(!(await name.count()), 'One pane: the profile covers the hub.');
     await app.settle();
     await name.fill('Leo Marino');
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('My money'))}`) }).filter({ visible: true }).first().click();
-    const money = app.page.getByTestId('my-money');
-    await expect(money).toBeVisible();
-    await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-    await expect(money).toHaveCount(0);
-    await expect(name).toHaveValue('Leo Marino');
-    // Rates and band settings open in front of the hub: the profile is there as typed after them.
-    for (const entry of ['Prices & quotes']) {
-      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(entry))}`) }).filter({ visible: true }).first().click();
-      const close = app.page.getByRole('button', { name: app.t('Close pricing') });
-      await expect(close).toBeVisible();
-      await app.settle();
-      await shot(app, '21-over-the-hub-rates');
-      await close.click();
-      await expect(close).toHaveCount(0);
+    const hubRow = (entry: string, rest = '') => app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(entry))}${rest}`) }).filter({ visible: true }).first();
+    // One page beside the list: each takes the profile's place, so each asks about what is typed in it.
+    for (const [entry, rest] of [['My money', ''], ['Prices & quotes', ''], ['Members', ' \\(\\d+\\)']]) {
+      await hubRow(entry, rest).click();
+      const q = await expectQuestion(app, 'Save your changes?', 'Save');
+      await keepEditing(app, q);
       await expect(name).toHaveValue('Leo Marino');
     }
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
-    const q = await expectQuestion(app, 'Save your changes?', 'Save');
-    await keepEditing(app, q);
-    await expect(name).toHaveValue('Leo Marino');
+    await hubRow('My money').click();
+    await discardChanges(app, await expectQuestion(app, 'Save your changes?', 'Save'));
+    await expect(app.page.getByTestId('my-money')).toBeVisible();
+    await expect(name).toHaveCount(0);
   });
 
   test('@smoke 22: personal gig, Cancel asks "Save as a draft?"', async ({ app }) => {

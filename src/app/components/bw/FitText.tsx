@@ -126,11 +126,15 @@ export const FitText: React.FC<FitTextProps> = ({
 
     setExpanded(false);
     const stop = watchSize(el, fit);
-    const stopFonts = onFontsChanged(() => {
+    const again = () => {
       lastWidth = -1;
       fit();
-    });
+    };
+    const stopFonts = onFontsChanged(again);
+    // A text as wide as its own words keeps that width when the window grows: the size is asked for again.
+    window.addEventListener('resize', again);
     return () => {
+      window.removeEventListener('resize', again);
       stopFonts();
       stop();
     };

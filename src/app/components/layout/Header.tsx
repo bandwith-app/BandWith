@@ -55,17 +55,22 @@ interface HeaderProps {
   isScrolled?: boolean;
   /** The account may not use band features (`!useBandFeatures()`, src/lib/bandFeatures.ts): no band role and no band switcher. */
   isSolo?: boolean;
+  /** Two columns, a page with its own action open beside the list: that one is the lime button (ASPETTO, Dec 27). */
+  pageBeside?: boolean;
+  /** Chat: the page shows "Start a conversation" with its own New chat, so this one is left out. */
+  newChatBelow?: boolean;
   /** Under the title, on the iPhone Duo as a laptop: what fills the Display (Chat: its first chat). */
   display?: React.ReactNode;
 }
 
 
 /** The Chat page's one action, with its words; a long one (French) goes on two lines. Its icon is not a "+": that one is the menu's. */
-const NewChatButton: React.FC = () => {
+const NewChatButton: React.FC<{ outlined?: boolean }> = ({ outlined = false }) => {
   const t = useT();
   const { name, off } = useOfflineNamed(t('New chat'), true);
   return (
     <PillButton
+      variant={outlined ? 'outline' : 'primary'}
       size="md"
       fullWidth={false}
       icon={<Edit className="w-[18px] h-[18px] shrink-0" />}
@@ -93,6 +98,8 @@ export const Header: React.FC<HeaderProps> = ({
   isHidden,
   isScrolled = false,
   isSolo = false,
+  pageBeside = false,
+  newChatBelow = false,
   display,
 }) => {
   const { profile } = useAuth();
@@ -374,8 +381,8 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* ═══ RIGHT: Stationary Bell & Identity Actions (Pinned at top-right, 0px vertical shift) ═══ */}
           {/* The Duo's rail holds icons only: this one keeps its words, in the page. */}
-          {railOwnsChrome && activeTab === 'Chat' && (
-            <div data-tab-actions className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
+          {railOwnsChrome && activeTab === 'Chat' && !newChatBelow && (
+            <div data-tab-actions className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton outlined={pageBeside} /></div>
           )}
           {!railOwnsChrome && <div data-tab-actions={activeTab === 'Chat' ? '' : undefined} className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
             {/* "?" opens the Academy guide for the tab; Home too, as on the Duo rail (UX audit A-14). */}
@@ -383,7 +390,7 @@ export const Header: React.FC<HeaderProps> = ({
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'} />
             )}
             {activeTab === 'Chat' ? (
-              <NewChatButton />
+              newChatBelow ? null : <NewChatButton outlined={pageBeside} />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
               railOwnsChrome ? null : <IconButton

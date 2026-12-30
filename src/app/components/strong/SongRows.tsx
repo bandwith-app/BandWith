@@ -9,6 +9,7 @@ import { keyText } from '@/lib/ireal';
 import { setShift } from '@/lib/songPage/setKeys';
 import { formatDuration } from '@/lib/songFields';
 import { durationLabel } from '@/lib/gigDuration';
+import { sectionLabel } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import { canDraw, type SongShape } from '@/lib/songShape';
 import { DISPLAY, MUSIC, SetLines, SongCount, type DisplaySong } from './MusicDisplay';
@@ -37,8 +38,8 @@ export const LearningCard: React.FC<{ title: string; artist?: string | null; son
       </span>
       {shape && (
         <span className={cn('w-full', MUSIC)}>
-          <MusicDots pieces={shape.map((s) => ({ size: s.size, label: s.name }))} cols={62} sweep />
-          <span className="sr-only">{t('Sections: {list}', { list: shape.map((s) => s.name).filter(Boolean).join(', ') })}</span>
+          <MusicDots pieces={shape.map((s) => ({ size: s.size, label: s.name && sectionLabel(s.name, t) }))} cols={62} sweep />
+          <span className="sr-only">{t('Sections: {list}', { list: shape.map((s) => s.name && sectionLabel(s.name, t)).filter(Boolean).join(', ') })}</span>
         </span>
       )}
     </button>

@@ -203,6 +203,25 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   pointer-events: none;
 }
 
+/* Nothing open yet on two columns (bw/StartPage.tsx): it fills the right one, under what is opened there. */
+.bw-pane-start {
+  display: none;
+}
+[data-bw-two-pane] .bw-pane-start {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: var(--bw-pane-trailing-x);
+  right: 0;
+  padding-right: max(var(--bw-rail-w, 0px), var(--safe-right, 0px));
+  z-index: 65;
+}
+[data-bw-two-pane][data-bw-rail-edge="left"] .bw-pane-start {
+  padding-right: 0;
+}
+
 /* Duo side rail (Figma "Duo/Side Tab Bar" + "Duo/Side Actions"): it floats
    over everything below z-190, so full-screen layers and bottom sheets keep
    their content out of the rail column. Two-pane detail rules above win. */

@@ -111,7 +111,7 @@ export function payoutsDue(input: PayoutsDueInput): GigPayouts[] {
     if (!gig.band_id || !isGigType(gig.event_type)) continue;
     if (!PLAYED.has((gig.status || '').toLowerCase())) continue;
     const date = gig.event_date || '';
-    if (!date || !isGigOver({ date, start: gig.start_time, end: gig.end_time }, input.now)) continue;
+    if (!date || !isGigOver({ date, start: gig.start_time, end: gig.end_time, band: gig.band_id }, input.now)) continue;
 
     const payouts: DuePayout[] = [];
     for (const row of input.money) {

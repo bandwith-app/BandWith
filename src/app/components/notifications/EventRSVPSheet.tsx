@@ -27,7 +27,8 @@ import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
-import { inviteWhen, type InviteWhen } from '@/lib/inviteWhen';
+import { inviteWhen, isResidencyInvite, type InviteWhen } from '@/lib/inviteWhen';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { residencyInviteAnswer } from '@/lib/residency';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
@@ -143,8 +144,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // An invite whose gig isn't in this member's calendar yet: read it from the event itself,
   // public columns only (no fee or client), instead of "TBD", and for the day and time as they
   // are now, not the notification's copy (H12).
-  type Fetched = { date?: string; time?: string | null; venue?: string; address?: string; city?: string; is_recurring?: boolean; recurrence_rule?: unknown };
+  type Fetched = { date?: string; time?: string | null; endTime?: string | null; venue?: string; address?: string; city?: string; is_recurring?: boolean; recurrence_rule?: unknown };
   const [fetched, setFetched] = useState<Fetched | null>(null);
+  const online = useOnline();
+  /** The read came back, with the event or without it (no signal, not readable). */
+  const [readDone, setReadDone] = useState(false);
   const needsFetch = !!eventId && !matchedEvent;
   /** The event as it is now (null: not readable, or no signal). */
   const readEvent = async (): Promise<Fetched | null> => {
@@ -152,7 +156,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     try {
       const { data: row } = await supabase
         .from('events')
-        .select('event_date, date, start_time, time, venue_name, venue, venue_address, address, venue_city, is_recurring, recurrence_rule')
+        .select('event_date, date, start_time, time, end_time, venue_name, venue, venue_address, address, venue_city, is_recurring, recurrence_rule')
         .eq('id', eventId)
         .maybeSingle();
       if (!row) return null;
@@ -161,6 +165,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         date: r.event_date || r.date || undefined,
         // null: read, and none set (an answer is checked against it).
         time: r.start_time || r.time || null,
+        endTime: r.end_time || null,
         venue: r.venue_name || r.venue || r.venue_city || undefined,
         address: r.venue_address || r.address || undefined,
         city: r.venue_city || undefined,
@@ -176,12 +181,15 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     if (!needsFetch || !eventId) return;
     let alive = true;
     void readEvent().then((row) => {
-      if (alive && row) setFetched(row);
+      if (!alive) return;
+      if (row) setFetched(row);
+      setReadDone(true);
     });
     return () => {
       alive = false;
     };
-  }, [needsFetch, eventId]);
+    // Back online, it is read again: a copy's passed day may have moved.
+  }, [needsFetch, eventId, online]);
 
   // One version of the day and time, shown and answered for (H12): the live event before the
   // notification's copy, which keeps the date it was sent with after the gig moves.
@@ -189,6 +197,15 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   // member answers for it (Codex rev6 of #703 #8).
   const [serverWhen, setServerWhen] = useState<InviteWhen | null>(null);
   const when = serverWhen ?? inviteWhen(data, matchedEvent, fetched);
+  const askingBand = notification.band_id || (data.band_id as string | undefined) || matchedEvent?.band_id || null;
+  /**
+   * The night asked about is over: nothing to answer (not a repeating event's, nor a residency's, which
+   * covers all its nights). The notice's own day counts only once the event couldn't be read: it may have moved.
+   */
+  const nightOver = (at: InviteWhen, end: string | null | undefined, read: boolean): boolean =>
+    !isResidencyInvite(data) && !at.series?.repeats && !!at.date && (at.source === 'event' || (at.source === 'notification' && read))
+    && isSurelyOver({ date: at.date, start: at.time, end, band: askingBand });
+  const over = nightOver(when, matchedEvent ? matchedEvent.endTime : fetched?.endTime, readDone || !needsFetch);
   const eventDate = when.date;
   const eventTime = when.time;
 
@@ -353,18 +370,24 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     return null;
   };
 
-  const online = useOnline();
   // Codex re-review 12-17 (#701 rev 2): a residency's answer is never kept for
   // later (it covers all its nights at once), so offline the sheet says so
   // instead of promising to send it, and Send waits for signal.
   const offlineRefusal = online ? null : residencyOfflineRefusal(notification.data);
   const handleSend = async () => {
-    if (isSubmitting || !choice) return;
+    if (isSubmitting || !choice || over) return;
     setIsSubmitting(true);
     setError(null);
     const trimmed = note.trim();
     let keep = false;
     try {
+      // Sent before the first read came back: a night that is over saves nothing, not the note either.
+      if (online && needsFetch && !readDone && !isResidencyInvite(data)) {
+        const row = await readEvent();
+        if (row) setFetched(row);
+        setReadDone(true);
+        if (nightOver(inviteWhen(data, matchedEvent, row), row?.endTime, true)) return;
+      }
       // Save the note first: the parent closes the sheet once it has the answer.
       // Offline the answer waits on the phone (C-14) and the note waits with it (case 116).
       if (trimmed && online) {
@@ -499,7 +522,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <p className="bw-label-sm text-muted-foreground">{t('RSVP')}{dayLabel ? ` · ${dayLabel}` : ''}</p>
-              <SheetTitle>{t('Can you make it?')}</SheetTitle>
+              <SheetTitle>{over ? t('This date has passed') : t('Can you make it?')}</SheetTitle>
               {creatorName && (
                 <p className="bw-body-sm text-muted-foreground mt-1">{t('Scheduled by {name}', { name: creatorName })}</p>
               )}
@@ -567,7 +590,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                 {venueAddress && venueAddress !== venue && (
                   <span className="block bw-body-sm normal-case text-muted-foreground">{venueAddress}</span>
                 )}
-                {eventType !== 'rehearsal' && <TravelLine to={placeToReach({ venue, address: venueAddress, city: matchedEvent?.venueCity ?? fetched?.city })} className="self-end normal-case" />}
+                {!over && eventType !== 'rehearsal' && <TravelLine to={placeToReach({ venue, address: venueAddress, city: matchedEvent?.venueCity ?? fetched?.city })} className="self-end normal-case" />}
               </span>
             }
           />
@@ -612,7 +635,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         )}
 
         {/* Schedule conflict: one line */}
-        <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
+        {!over && <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
           {conflictEvent ? (
             <>
               <AlertTriangle className="w-5 h-5 shrink-0" />
@@ -627,19 +650,19 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               <span className="bw-body-sm">{t('No schedule conflicts in your calendar')}</span>
             </>
           )}
-        </div>
+        </div>}
 
         {lineup && <LineupSoFar lineup={lineup} collapsible />}
 
-        <PillField
+        {!over && <PillField
           label={t('Note for the band (optional)')}
           value={note}
           maxLength={280}
           onChange={(e) => setTyped(e.target.value)}
           disabled={isSubmitting || !!offlineRefusal}
-        />
+        />}
         {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
-        {!online && !offlineRefusal && (
+        {!online && !offlineRefusal && !over && (
           <p className="bw-body-sm text-muted-foreground" data-testid="rsvp-note-offline">
             {t('You’re offline: your answer and your note are saved on this device and sent together when you’re back online.')}
           </p>
@@ -648,6 +671,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
         {/* Answers + Send: a fixed footer, outside the scroller */}
         <div data-testid="rsvp-footer" className="shrink-0 flex flex-col gap-3 pt-3">
+          {over ? <PillButton onClick={onClose}>{t('Close')}</PillButton> : <>
           {error && <FormError>{error}</FormError>}
           {/* In the footer, next to the Send it turns off, so it shows on every screen. */}
           {offlineRefusal && !error && (
@@ -690,6 +714,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           <PillButton onClick={handleSend} loading={isSubmitting} disabled={!choice || !!offlineRefusal}>
             {isSubmitting ? t('Sending…') : t('Send RSVP')}
           </PillButton>
+          </>}
         </div>
       </motion.div>
     </>

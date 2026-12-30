@@ -1,5 +1,4 @@
 import { supabase } from '../supabase';
-import { todayLocal } from '@/lib/dates';
 import { englishWhen } from '@/lib/noticeText';
 import { lockedInRepeat, repeatNoticeText, type PollRepeat } from '@/lib/pollRepeat';
 import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
@@ -12,13 +11,14 @@ import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { pollNotifyTargets } from '@/lib/pollPermissions';
-import { isPollOver } from '@/lib/pollDates';
+import { isPollSurelyOver } from '@/lib/pollDates';
+import { isSurelyOver } from '@/lib/gigTiming';
 import { isProposalExpired } from '@/lib/proposalExpiry';
 import { inviteRowId } from '@/lib/inviteIds';
 import { dropLockedInNotice, keepLockedInNotice, leaveLockedInNotice, lockedInMade } from '@/lib/offline/lockedInNotice';
 import { dropPollNotice, keepPollNotice, leavePollNotice } from '@/lib/offline/pollNotice';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
-import { saveQueuedLineup } from '@/lib/offline/queuedInvite';
+import { saveQueuedLineup, tellNobodyTold } from '@/lib/offline/queuedInvite';
 import type { LineupRow } from './eventMemberMoney';
 import { newUuid } from '@/lib/uuid';
 import { showAppToast, type AppToast } from '@/lib/appToast';
@@ -670,8 +670,8 @@ export async function tellPollNow(p: KeptPoll): Promise<{ error: unknown }> {
     if (saveError) return { error: saveError };
     dates = p.slots;
   }
-  if (isPollOver({ options: dates })) return { error: null };
-  if (p.forEventId) {
+  const over = isPollSurelyOver({ band_id: poll.band_id, options: dates });
+  if (!over && p.forEventId) {
     const { error: linkError } = await linkPollToGig(p.pollId, p.forEventId);
     if (linkError) return { error: linkError };
   }
@@ -685,6 +685,10 @@ export async function tellPollNow(p: KeptPoll): Promise<{ error: unknown }> {
   const answered = new Set([...(votes.data ?? []), ...(out.data ?? [])].map((r) => (r as { user_id: string }).user_id));
   const to = pollNotifyTargets((members.data ?? []).map((m) => (m as { user_id: string }).user_id), poll.invited_user_ids ?? [], p.adminId).filter((id) => !answered.has(id));
   if (to.length === 0) return { error: null };
+  if (over) {
+    tellNobodyTold(poll.title || p.title);
+    return { error: null };
+  }
   return createBulkNotifications(pollRows(p.pollId, poll.band_id, poll.title || p.title, to), { sendPush: true });
 }
 
@@ -1248,17 +1252,20 @@ export async function tellLockedInNow(p: KeptLockedIn): Promise<{ error: unknown
       }
     }
   }
-  const { data: row, error } = await supabase.from('events').select('event_date, start_time, venue_name, status, is_recurring').eq('id', eventId).maybeSingle();
+  const { data: row, error } = await supabase.from('events').select('title, band_id, event_date, start_time, end_time, venue_name, status, is_recurring').eq('id', eventId).maybeSingle();
   if (error) return { error };
-  const ev = row as { event_date: string; start_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null } | null;
+  const ev = row as { title?: string | null; band_id?: string | null; event_date: string; start_time?: string | null; end_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null } | null;
   if (!ev || String(ev.status ?? '').toLowerCase() === 'cancelled') return { error: null };
-  if (!ev.is_recurring && ev.event_date < todayLocal()) return { error: null };
   const { data: lineup, error: lineupError } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
   if (lineupError) return { error: lineupError };
   // Off it since, or already said no: nothing to tell them.
   const on = new Set(((lineup || []) as { user_id: string; status?: string | null }[]).filter((m) => m.status !== 'declined').map((m) => m.user_id));
   const to = p.to.filter((id) => id !== p.adminId && on.has(id));
   if (to.length === 0) return { error: null };
+  if (!ev.is_recurring && isSurelyOver({ date: ev.event_date, start: ev.start_time, end: ev.end_time, band: ev.band_id ?? p.bandId })) {
+    tellNobodyTold(ev.title);
+    return { error: null };
+  }
   const kept = { ...p, eventId, repeat: ev.is_recurring ? p.repeat : null };
   return createBulkNotifications(
     lockedInRows(kept, to, { date: ev.event_date, time: ev.start_time?.slice(0, 5) ?? null, venue: ev.venue_name || builtinText('TBD') }),

@@ -471,7 +471,7 @@ export function prefetchCandidates<T extends LivePackCandidate>(events: T[], now
   for (const e of events) {
     if (!e.eventId || !e.bandId || !e.setlistId || e.declined) continue;
     if (!packAutoFor(e)) continue;
-    if (!e.date || e.date > to || (e.date < from && !endsAfterMidnightNow({ ...e.row, event_date: e.date }, now))) continue;
+    if (!e.date || e.date > to || (e.date < from && !endsAfterMidnightNow({ ...e.row, event_date: e.date, band_id: e.bandId }, now))) continue;
     const seen = byEvent.get(e.eventId);
     if (!seen || e.date < seen.date) byEvent.set(e.eventId, e);
   }

@@ -33,6 +33,8 @@ import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 interface NewChatModalProps {
   onClose: () => void;
+  /** The tab it opens on; the band's otherwise. */
+  initialType?: ChatTypeOption;
   onChatCreated: (chatId: string, details?: { type: 'direct' | 'band' | 'event'; name: string; initials: string; avatarUrl?: string }) => void;
 }
 
@@ -53,11 +55,11 @@ interface EventWithBand extends Event {
 
 type ChatTypeOption = 'direct' | 'band' | 'event';
 
-export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreated }) => {
+export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreated, initialType = 'band' }) => {
   const t = useT();
   const drag = useSheetDrag(onClose);
   // The band chat first: the one everyone on the roster shares (B-1).
-  const [chatType, setChatType] = useState<ChatTypeOption>('band');
+  const [chatType, setChatType] = useState<ChatTypeOption>(initialType);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   /** The row being opened. */

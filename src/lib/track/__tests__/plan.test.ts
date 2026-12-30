@@ -34,7 +34,7 @@ describe('a place, a tempo and a level, as a musician says them', () => {
   it('bar and beat, and the pickup before bar 1', () => {
     expect(placeText(0, M, t)).toBe('Bar 1');
     expect(placeText(4 * 11 + 2, M, t)).toBe('Bar 12, beat 3');
-    expect(placeText(-1, M, t)).toBe('Pickup');
+    expect(placeText(-1, M, t)).toBe('Before bar 1');
   });
   it('BPM; the note it counts in 6/8', () => {
     expect(tempoLabel(92, M)).toBe('92 BPM');

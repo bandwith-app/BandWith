@@ -22,6 +22,8 @@ import { sectionsNamed, TrackSections } from './TrackSections';
 import { TrackSound } from './TrackSound';
 import { TrackTempo } from './TrackTempo';
 import { TrackTimeline } from './TrackTimeline';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useTrack, type Track, type TrackArgs, type TrackTab } from './useTrack';
 
 export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onClose, ...args }) => {
@@ -34,9 +36,24 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
   const [confirmSheet, confirm] = useConfirm();
   const track = useTrack(args);
   const { plan, tab, ear, playing, busy, hasFile } = track;
+  // Taps not written down yet are lost by leaving: asked first.
+  const losesTaps = async () => !!ear?.at.length && !(await confirm({ title: t('Stop marking and lose your taps?'), confirmLabel: t('Stop marking'), cancelLabel: t('Keep tapping'), zIndex: 200 }));
+  // Another row of the list, a menu item or a notification: the same question, then all of it closes.
+  useUnsavedGuard(!!ear?.at.length, async (proceed, cancel) => {
+    if (await losesTaps()) return cancel();
+    track.stop();
+    track.setEar(null);
+    onClose();
+    proceed();
+  });
+  // Marking, with nothing tapped yet: another row closes it all, not only the marking.
+  useLeavesWithList(!!ear && !ear.at.length, () => {
+    track.stop();
+    track.setEar(null);
+    onClose();
+  });
   const back = async () => {
-    // Taps not written down yet are lost by leaving: asked first.
-    if (ear?.at.length && !(await confirm({ title: t('Stop marking and lose your taps?'), confirmLabel: t('Stop marking'), cancelLabel: t('Keep tapping'), zIndex: 200 }))) return;
+    if (await losesTaps()) return;
     track.stop();
     if (ear) track.setEar(null);
     else onClose();
@@ -77,7 +94,7 @@ export const TrackScreen: React.FC<TrackArgs & { onClose: () => void }> = ({ onC
     step('lyrics', t('Lyrics'), !plan.ok.lyrics && track.lines.length > 0),
     ...(hasFile ? [step('sound', t('Sound'), false)] : []),
   ];
-  const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? t('Before bar 1') : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
+  const where = track.keyFailed ? t('Play is off until the key is chosen below.') : busy ? (track.shift ? t('Preparing…') : t('Loading…')) : track.tick < -0.25 ? '\u00a0' : track.section ? sectionLabel(track.section.name, t) : t('After the last section');
   const looped = plan.sections[track.sel];
   /** The song on its bars, Play and the tabs: held on top; on a short screen, or with larger text on one not tall, scrolled with the rest. */
   const rides = short || (large && tight);

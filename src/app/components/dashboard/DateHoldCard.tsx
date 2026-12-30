@@ -11,7 +11,7 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { cn } from '@/app/components/ui/utils';
 import { useHoldAnswer } from '@/app/hooks/useHoldAnswer';
 import type { BandColor } from '@/lib/bandColor';
-import { holdPlace, holdTime, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
+import { holdPlace, holdTime, isHoldOver, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
 import { useT } from '@/lib/i18n';
 import type { RowAnswer } from '@/lib/rowAnswer';
 
@@ -46,6 +46,7 @@ export const DateHoldCard: React.FC<{
   const time = holdTime(hold) || t('Time not set yet');
   const place = holdPlace(hold) || t('Place not set yet');
   const row = as === 'row';
+  const over = isHoldOver(hold);
   const goTo = placeToReach({ venue: hold.venueName, city: hold.venueCity });
   const travel = useTravel(goTo);
 
@@ -95,14 +96,16 @@ export const DateHoldCard: React.FC<{
       </PillButton>
     );
   };
-  const choices = (
+  const choices = over ? (
+    <p className="bw-body-sm text-muted-foreground" role="status">{t('This date has passed.')}</p>
+  ) : (
     <div className={row ? 'flex gap-2' : 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2'} role="group" aria-label={t('Are you free?')}>
       {choice('free', t("I'm free"), Check)}
       {choice('busy', t("I can't"), X)}
     </div>
   );
 
-  const also = answer !== 'busy' && <AlsoOn eventId={hold.eventId} date={hold.date} bandId={hold.bandId} bandName={hold.bandName} />;
+  const also = !over && answer !== 'busy' && <AlsoOn eventId={hold.eventId} date={hold.date} bandId={hold.bandId} bandName={hold.bandName} />;
 
   if (row) {
     return (
@@ -143,7 +146,7 @@ export const DateHoldCard: React.FC<{
         <h3 className="bw-label-sm text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{t('Possible gig – keep the date free')}</h3>
       </div>
       {/* The day first, as on Home's card for the same date. */}
-      <BigDate date={hold.date} size={84} />
+      <BigDate date={hold.date} size={84} of={{ start: hold.startTime, end: hold.endTime, band: hold.bandId }} />
       <div className="flex flex-col gap-1.5 min-w-0">
         <DotLine parts={[time, place]} />
         {band}
@@ -153,14 +156,16 @@ export const DateHoldCard: React.FC<{
       {also}
       {choices}
 
-      <p className={cn('bw-body-sm text-muted-foreground', !answer && 'sr-only')} role="status">
-        {answer === 'free'
-          ? t("You said you're free. We'll tell you if it's confirmed.")
-          : answer === 'busy'
-            ? t("You said you can't. You can change it until it's confirmed.")
-            : ''}
-      </p>
-      {onNote && answer && !saving && (
+      {!over && (
+        <p className={cn('bw-body-sm text-muted-foreground', !answer && 'sr-only')} role="status">
+          {answer === 'free'
+            ? t("You said you're free. We'll tell you if it's confirmed.")
+            : answer === 'busy'
+              ? t("You said you can't. You can change it until it's confirmed.")
+              : ''}
+        </p>
+      )}
+      {!over && onNote && answer && !saving && (
         <PillButton size="md" variant="outline" onClick={() => onNote(hold.eventId, answer === 'free' ? 'yes' : 'no')}>
           {t('Add a note')}
         </PillButton>

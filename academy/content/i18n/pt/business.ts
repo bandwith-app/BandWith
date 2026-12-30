@@ -670,6 +670,10 @@ const business: AreaText = {
         },
         { type: "p", text: "Os orçamentos também ficam no calendário como eventos provisórios. Use ali o filtro **Orçamento**." },
         { type: "p", text: "Um orçamento aberto mostra a data, o cliente, o status e o total, depois em que pé está o cliente ([[client-confirmation]]), **Preços** com itens, subtotal, desconto, impostos e sinal, e **Cliente e evento**. O próximo passo é o botão grande no final; o resto fica em **Opções**." },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "A lista fica à esquerda e o orçamento que você toca abre à direita. Até você tocar em um, ali está **Novo orçamento**." }],
+        },
       ],
     },
     {
@@ -732,7 +736,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, a lista com os três totais no fim e, no pé, **Novo contrato** (**Novo rider** na aba dos riders). Ao lado da lista há sempre um documento aberto, primeiro o que espera por você, e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
-            { devices: ["duoBook", "duoLand"], text: "A lista é a página da esquerda, com a busca e **Novo contrato** ao lado. O documento que você toca abre na página da direita." },
+            { devices: ["duoBook", "duoLand"], text: "A lista é a página da esquerda, com a busca e **Novo contrato** ao lado. Um documento está aberto na página da direita desde o início, o primeiro que precisa de você; toque numa linha para trocar." },
             { devices: ["duoLaptop"], text: "Na posição notebook, os três totais ficam na metade de cima." },
           ],
         },
@@ -862,7 +866,7 @@ const business: AreaText = {
             ["**Enviado**", "Compartilhado com o cliente. O cartão diz, por exemplo, “Enviado em 10 de nov · ainda não aberto”. Até o cliente abrir, o botão principal é **Reenviar**; depois, **Marcar como assinado**."],
             ["**Visualizado**", "O cliente abriu o link do contrato. Só em contratos: um rider continua em **Enviado**. O cartão diz “Visualizado em 14 de nov · ainda não assinado”."],
             ["**Marcado como assinado**", "Você tocou em **Marcar como assinado**: é uma nota da banda, não uma assinatura feita pelo cliente no BandWith. Definitivo: pode ser visto, baixado ou excluído, não editado. O cartão diz “Marcado como assinado em 20 de nov · falta a cópia assinada”, ou “cópia assinada salva”."],
-            ["**Expirado**", "Aparece quando a data de **Válido até** já passou, ou quando a data do evento passou com o documento ainda sem assinatura. Nada muda no documento; é só como ele aparece. O cartão diz “Expirado · nunca assinado”."],
+            ["**Expirado**", "Aparece quando a data de **Válido até** já passou, ou quando a data do evento passou com o documento ainda sem assinatura. Nada muda no documento; é só como ele aparece. O cartão diz “Expirado · nunca assinado”. Terminado o show, não há mais nada para enviar: com **Editar** você põe uma nova data e reenvia, ou toque em **Marcar como assinado**. Um rider de um show já feito nunca expira: fica em **Pronto**, sem mais nada para enviar."],
           ],
         },
         { type: "p", text: "**Alterado depois do envio**: um contrato que você mudou depois de enviar. O cliente ainda tem a versão enviada antes: toque em **Enviar de novo**. O PDF do cliente nunca mostra o status, só a data em que foi feito." },
@@ -1291,7 +1295,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Uma lista de tarefas é um conjunto de tarefas com um nome, escrito uma vez e usado muitas: o que fazer, quem faz e quando, contando a partir do dia do evento. Usar uma lista num show, ensaio ou orçamento copia as tarefas para esse evento, com datas reais. A partir daí elas são do evento: mudá-las ali não muda a lista." },
-        { type: "p", text: "Abra **Listas de tarefas** em Início > **Ferramentas da banda** > **Tarefas** > **Listas de tarefas**, ou na página **Banda** > **Tarefas**." },
+        { type: "p", text: "Na página **Banda**, toque em **Tarefas**, ou na tela Início em **Ferramentas da banda** > **Tarefas**. **Listas de tarefas** é a linha de **Listas prontas**." },
         {
           type: "list",
           items: [
@@ -1308,6 +1312,12 @@ const business: AreaText = {
             { role: "admin", text: "Cria, muda, duplica, exclui e usa listas, e escreve as tarefas nos eventos." },
             { role: "member", text: "Abre as listas de tarefas pela página **Banda**, em **Tarefas**, e as lê, sem **+** nem **⋯**: uma linha na lista diz que os admins adicionam as listas aos shows. Nos eventos, marca tarefas como feitas." },
             { role: "deputy", text: "Sem listas de tarefas." },
+          ],
+        },
+        {
+          type: "devices",
+          rows: [
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "As listas ficam à esquerda. Para os admins, à direita está no início **Nova lista**, e a lista que você altera abre ali." },
           ],
         },
         { type: "note", tone: "tip", text: "As listas iniciais são escritas em inglês e aparecem no idioma do seu app até você editá-las." },
@@ -1404,6 +1414,17 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Todos no evento veem as mesmas tarefas, e as marcações se atualizam para todos. As tarefas em aberto contam na preparação do show, e na página **Banda** a linha **Tarefas** diz quantas vencem nesta semana ou estão atrasadas." },
+        {
+          type: "list",
+          title: "Todas as tarefas da banda num lugar só",
+          items: [
+            "Na página **Banda**, toque em **Tarefas**: primeiro **Suas**, depois **O resto da banda** e depois **Feitas**, recolhido.",
+            "A caixa à esquerda de uma linha marca a tarefa com um toque, com **Desfazer**.",
+            "Um toque no texto abre a página da tarefa: **Para** (o show ou ensaio dela; toque para abrir), **Quem**, **Prazo** e **Marcar como feito**, ou **Reabrir** quando já está feita.",
+            "Os admins mudam a tarefa com o lápis no alto, que abre o show naquela tarefa, e escrevem uma nova com **Adicionar tarefa**.",
+            "**Listas de tarefas** fica em **Listas prontas** ([[todo-and-task-templates]]).",
+          ],
+        },
         { type: "p", text: "Quem recebe uma tarefa ganha uma notificação e a encontra na tela Início, em **Sua vez** ([[home-screen]]). Várias dadas em poucos minutos chegam em uma só: “3 tarefas para você”. Dar uma a si mesmo não envia nada. Num orçamento, os membros são avisados quando ele é confirmado." },
         { type: "p", text: "Sem sinal, uma tarefa mostra **Aguardando conexão** e é enviada sozinha quando o sinal volta. Se não foi possível salvá-la, ela continua na página, com **Tentar de novo**." },
         {
@@ -1412,6 +1433,10 @@ const business: AreaText = {
             { role: "admin", text: "Adiciona, muda, remove e marca tarefas." },
             { role: "member", text: "Marca tarefas. O campo e as setas só aparecem para os admins." },
           ],
+        },
+        {
+          type: "devices",
+          rows: [{ devices: ["tablet", "web", "duoBook", "duoLand"], text: "Na página **Tarefas** a lista fica à esquerda e uma tarefa está aberta à direita, no início a primeira das suas." }],
         },
       ],
     },

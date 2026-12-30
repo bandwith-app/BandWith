@@ -22,7 +22,10 @@ import {
   practiceSides,
   practiceStep,
   returnToPractice,
+  setlistGoesOn,
   setSetlistGoesOn,
+  setSongGoesOn,
+  songGoesOn,
   startPractice,
   takePracticePage,
 } from '../practiceSession';
@@ -107,13 +110,55 @@ describe('open on its page', () => {
   });
 
   it('switched off: a song that ends stays there', async () => {
-    setSetlistGoesOn(false);
+    setSetlistGoesOn('sl', false);
     open();
     await play(0);
     ends();
     expect(now()).toBe('Ferry Lights');
     practiceStep(1);
     expect(now()).toBe('Superstition');
+  });
+
+  it('each setlist has its own: off in one, another goes on', async () => {
+    setSetlistGoesOn('another', false);
+    open();
+    await play(0);
+    ends();
+    expect(now()).toBe('Superstition');
+  });
+
+  it('switched off before 2.1, for every setlist: off where nothing was chosen, and one switched on goes on', () => {
+    localStorage.setItem('bw-setlist-goes-on', 'off');
+    expect(setlistGoesOn('sl')).toBe(false);
+    setSetlistGoesOn('sl', true);
+    expect(setlistGoesOn('sl')).toBe(true);
+    expect(setlistGoesOn('another')).toBe(false);
+  });
+
+  it('after one song with a backing track: its own choice, in this setlist only', async () => {
+    const track = { ...SET[0], rowId: 'r1', backing_track: true };
+    setSongGoesOn('sl', track, false);
+    expect(songGoesOn('sl', track)).toBe(false);
+    expect(songGoesOn('another', track)).toBe(true);
+    // Another row of the same song, and a song with no backing track, do as the setlist.
+    expect(songGoesOn('sl', { ...track, rowId: 'r2' })).toBe(true);
+    setSongGoesOn('sl', { ...SET[1], rowId: 'r3' }, false);
+    expect(songGoesOn('sl', { ...SET[1], rowId: 'r3', backing_track: false })).toBe(true);
+    // The setlist chosen again is for all of its songs.
+    setSetlistGoesOn('sl', true);
+    expect(songGoesOn('sl', track)).toBe(true);
+  });
+
+  it('a song with a backing track that waits: it ends and stays there; chosen again, the next one starts', async () => {
+    startPractice([SET[0], SET[2]].map((s, i) => ({ ...s, rowId: `r${i}`, backing_track: i === 0 })), 0, { name: 'Set', setlistId: 'sl', page: true });
+    setSongGoesOn('sl', practiceSession()!.songs[0], false);
+    await play(0);
+    ends();
+    expect(now()).toBe('Ferry Lights');
+    setSongGoesOn('sl', practiceSession()!.songs[0], true);
+    await play(0);
+    ends();
+    expect(now()).toBe('Valerie');
   });
 
   it('the last one ends: it is over, still open on it', async () => {

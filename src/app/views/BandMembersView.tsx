@@ -1,4 +1,5 @@
 import { FIND_SUB } from '@/app/components/event/EventSpots';
+import { MEMBERS_LIST, leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -177,7 +178,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [detailId, setDetailId] = useState<string | null>(null);
   const hubShell = useHubShell();
   /** Two columns: somebody's page is always beside the list (restingPane.ts), and Back leaves Members. */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
   useSystemBack(!!detailId && !beside, () => runGuarded(() => setDetailId(null)));
@@ -218,6 +219,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [memberTab, setMemberTab] = useState<MemberTab>('all');
   const [memberFind, setMemberFind] = useState('');
   /** null: they could not be read (the list says so, with Try again). */
+  // Back on this page after something opened over it: the same person, on the same tab and search.
+  useLeftOpen('members', 'person', detailId, setDetailId, { scope: selectedBand?.id });
+  useLeftOpen('members', 'tab', memberTab, setMemberTab, { inList: true });
+  useLeftOpen('members', 'search', memberFind, setMemberFind, { inList: true });
   const [deputyCount, setDeputyCount] = useState<number | null | undefined>(undefined);
   const countDeputies = useCallback((n: number | null) => setDeputyCount((was) => n ?? was ?? null), []);
 
@@ -356,6 +361,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // behind the page.
   const [memberAlert, setMemberAlert] = useState<{ memberId: string; message: string; retry?: () => void } | null>(null);
   useEffect(() => setMemberAlert(null), [detailId]);
+  // A notification about the members, with somebody's page over the list: the list, and Back returns to that page.
+  useEffect(() => {
+    const showList = () => setDetailId(null);
+    window.addEventListener(MEMBERS_LIST, showList);
+    return () => window.removeEventListener(MEMBERS_LIST, showList);
+  }, []);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const adminCount = members.filter((m) => m.role === 'admin').length;
   /** Another admin than me once they are removed: the ones the server tells (292). */
@@ -1039,10 +1050,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               setMemberAlert({ memberId: m.id, message: chatErrorMessage(error, t('Could not open the chat. Try again.')), retry: () => void message() });
               return;
             }
-            // Review: an unsaved change on her page asks first.
+            // Review: an unsaved change on her page asks first. The chat opens in front: Back returns to her page.
             runGuarded(() => {
-              setDetailId(null);
-              onClose();
               window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'chat', chatId: data.id } }));
             });
           };
@@ -1527,6 +1536,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       <AskAdminHere.Provider value={askAdminHere}>
         <HubLayout
           data-testid="members-hub"
+          hub="members"
           title={t('Members')}
           overline={selectedBand?.name}
           context={memberContext}
@@ -1551,7 +1561,17 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           detailOpen={showCoverage || !!shownId}
           waiting={loading || (activeTab === 'deputies' && deputyCount === undefined)}
           onCloseDetail={() => runGuarded(() => setDetailId(null))}
-          emptyDetail={t('Pick someone to see their gigs and pay.')}
+          // Said only with somebody in the list to pick (a sub's row has no page of gigs and pay).
+          start={
+            loading
+              ? undefined
+              : loadFailed && members.length === 0
+                ? { failed: { message: t('Couldn’t load your band'), onRetry: () => void fetchMembers() } }
+                : members.length === 0
+                  ? { empty: true, title: t('No members yet'), line: t('Invite your bandmates to collaborate.') }
+                  : undefined
+          }
+          emptyDetail={showMemberList && visibleMembers.length > 0 ? t('Pick someone to see their gigs and pay.') : undefined}
         >
           {memberContent}
         </HubLayout>
@@ -1567,6 +1587,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('members', `list ${activeTab}`)}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >

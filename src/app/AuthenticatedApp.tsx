@@ -23,8 +23,11 @@ import { savedOverList } from '@/lib/savedOverList';
 import { TakenDatesProvider } from '@/app/components/event/takenDates';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
+import { MEMBERS_LIST, forgetLeft, hasLeftOpen, useLeftScroll } from '@/app/nav/leftOpen';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
 import { useProfileBeside } from '@/app/nav/useProfileBeside';
+import { useBandDetailsPage } from '@/app/nav/useBandDetailsPage';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -162,6 +165,8 @@ import { ChatView as ChatsPage } from "@/app/views/ChatView";
 import { FirstChat } from "@/app/components/chat/FirstChat";
 import { EventsView as EventsPage } from "@/app/views/EventsView";
 import { EmptyPane } from "@/app/components/bw/EmptyPane";
+import { useSideBySide } from "@/app/components/bw/StartPage";
+import type { NewChatTab } from "@/app/components/chat/ChatStart";
 import { PastEventsView as PastEventsPage } from "@/app/views/PastEventsView";
 import { ResidencyScreen as ResidencyPage } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
@@ -173,7 +178,7 @@ import { useLoad } from "@/lib/loadState";
 import { getFormerBandMoney, type FormerBand } from "@/lib/services/formerMoney";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
-import { onWebBack } from "@/lib/webBack";
+import { useBackWiring } from "@/lib/useBackWiring";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen, useMyDeputyGigs } from "@/app/components/deputy/DeputyGigsScreen";
@@ -337,7 +342,7 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { named } from "@/lib/deleteImpact";
-import { dayBefore, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
+import { earliestOn, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
 import { todoTargets } from "@/lib/todoTargets";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -362,7 +367,7 @@ import { usePushNotifications } from "@/app/hooks/usePushNotifications";
 import { startQuietLive } from "@/lib/quietLive";
 import { useTypingFocus } from "@/lib/focusTrap";
 import { repeatDates } from '@/lib/recurrence';
-import { onePerEvent, stillOn } from '@/lib/upcomingList';
+import { isOver, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { conflictNoticeBody } from '@/lib/noticeText';
 import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
@@ -496,6 +501,9 @@ const eventToEventItem = (event: Event): EventItem => {
     _isPendingSync: event._isPendingSync,
   };
 };
+
+/** Hubs whose rows open a page of their own beside the list, which the navigation model does not know. */
+const LISTS_WITH_OWN_PAGES: ReadonlySet<string> = new Set(['settings', 'members', 'repertoire', 'gear', 'contracts', 'templates']);
 
 export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?: LeftBand | null; joined?: string | null; onJoinedSaid?: () => void }) {
   const { isAuthenticated, user, profile } = useAuth();
@@ -659,7 +667,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const eventPendingUntilRef = useRef(0);
   // iPhone Duo rail (Figma "Duo"): the switch-band sheet keeps the tabs, the inbox hides them.
   const { twoPane, rail: railLayout, wide: wideLayout } = useRailLayout();
+  const sideBySide = useSideBySide();
   nav.twoPane.current = twoPane;
+  // Back finds every list and page where it was scrolled to; what was open in it, each page opens again (leftOpen.ts).
+  useLeftScroll(nav);
   // The gig or chat the user opened, for a hub's own page beside it (useBeneath): never Home's next gig, which the app shows by itself.
   const frontKey = nav.top.detail?.own ? null : nav.top.detail?.key;
   // One pane: a page opened from a hub (a gig from a Home card, Gear, a
@@ -690,8 +701,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
 
   const [isIdentityOpen, setIsIdentityOpen] = useLayerFlag(nav, 'identity');
-  // Band settings' "Edit band details": the hub opens with the band card in edit mode.
-  const [identityEditBand, setIdentityEditBand] = useState(false);
+  const [bandDetailsOpen, setBandDetailsOpen, bandDetailsKept] = useBandDetailsPage(nav);
   const [isControlDeckOpen, setIsControlDeckOpen] = useState(false);
 
   const [eventView, setEventView] = useState<"list" | "calendar">("list");
@@ -1148,6 +1158,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     from: (top) => (top.detail && top.detail.id !== 'chat' ? 'detail' : 'list'),
   });
   const [showNewChat, setShowNewChat] = useState(false);
+  const [newChatTab, setNewChatTab] = useState<NewChatTab>('band');
 
   const [localNotifications, setLocalNotifications] = useState<NotificationItem[]>([]);
 
@@ -1245,13 +1256,22 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         return;
       }
       // Case 298: answered on this phone and waiting to be sent: not asked again.
-      void invitePrompt(eventId, user.id).then((prompt) => {
+      void invitePrompt(eventId, user.id, notif).then((prompt) => {
         if (prompt === 'settled') markRowsReadRef.current([notif.id]);
         else if (prompt === 'ask') setLiveAsk(notif);
       });
     },
     onNewRehearsalPoll: (notif) => {
-      setLiveAsk(notif);
+      // Nothing left to vote (every date passed, voted, locked in): read, no pop-up.
+      const pollId = notif.data?.poll_id as string | undefined;
+      if (!pollId || !user?.id) {
+        setLiveAsk(notif);
+        return;
+      }
+      void pollPrompt(notif.type, pollId, user.id).then((prompt) => {
+        if (prompt === 'settled') markRowsReadRef.current([notif.id]);
+        else if (prompt === 'ask') setLiveAsk(notif);
+      });
     },
   });
 
@@ -1313,9 +1333,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       }
       // Answered meanwhile (from the gig, a push, another device): mark it read
       // and look again, instead of asking to CONFIRM an answer already given.
-      void invitePrompt(eventId, user.id).then((prompt) => {
+      void invitePrompt(eventId, user.id, unreadInvite).then((prompt) => {
         if (prompt === 'waiting') {
-          // Not read yet (not sent yet): look for the next one.
+          // Not read yet (not sent yet, or its day passed and no signal to check): look for the next one.
           answerWaitingInvites.current.add(unreadInvite.id);
           hasPromptedInitialNotifs.current = false;
           setRealNotifications((prev) => [...prev]);
@@ -1339,7 +1359,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
     // Look for unread rehearsal poll
     const unreadPoll = realNotifications.find(
-      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !answerWaitingInvites.current.has(n.id) && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadPoll) {
       hasPromptedInitialNotifs.current = true;
@@ -1350,6 +1370,12 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       }
       // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
       void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
+        if (prompt === 'waiting') {
+          answerWaitingInvites.current.add(unreadPoll.id);
+          hasPromptedInitialNotifs.current = false;
+          setRealNotifications((prev) => [...prev]);
+          return;
+        }
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadPoll.id)) {
             setLaunchAsk(unreadPoll);
@@ -2298,6 +2324,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   }, [refetchEvents, explainMissingEvent]);
   // What the personal gig's form just saved: its page shows that at once.
   const savedPersonalGigRef = useRef<Event | null>(null);
+  // Saved after its form was left for something else: never handed to the next one.
+  useEffect(() => {
+    if (showPersonalGigModal) savedPersonalGigRef.current = null;
+  }, [showPersonalGigModal]);
   // A form opened from a gig goes back to it once the form is off the screen (111).
   const handOver = useHandOver<{ id: string; date: string | null; saved?: Event | null; token: number }>(
     ({ id, date, saved }) => void navigateToEvent(id, date, undefined, undefined, saved),
@@ -2670,11 +2700,19 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         openHome();
         openInviteNotice(d.bandId);
       } else if (d.screen === "bandMembers") {
+        // One column: the list asked for over somebody's page is a step of its own (the page would cover it).
+        const person = !nav.twoPane.current && hasLeftOpen(nav, "members", ["person"]);
         closeLayersFor("view");
-        setShowBandMembers(true);
+        if (person) {
+          nav.openHub("members", undefined, { step: true });
+          window.dispatchEvent(new Event(MEMBERS_LIST));
+        } else setShowBandMembers(true);
       } else if (d.screen === "repertoire") {
+        // With a song or a setlist open there: a step of its own, and Back returns to it.
+        const page = hasLeftOpen(nav, "repertoire", ["page", "set"]);
         closeLayersFor("view");
-        setShowSetlistManager(true);
+        if (page) nav.openHub("repertoire", undefined, { step: true });
+        else setShowSetlistManager(true);
         // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk),
         // or has it already (openSongAt): already loaded, it takes the song before this line runs.
         if (!d.focus && !d.song) window.dispatchEvent(new Event(REPERTOIRE_LIST));
@@ -2979,7 +3017,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // 284: the rehearsal's subs who could not be emailed: the message is ready.
   const rehearsalTellNext = useRehearsalTell();
   // Forms, sheets and pages outside the navigation that a notification opens in front of a "Tell …" sheet.
-  const bandFilesOpen = !!useBandFilesPage();
+  const bandFiles = useBandFilesPage();
+  const bandFilesOpen = !!bandFiles;
   const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdInSheet || !!declinedSheet || bandFilesOpen;
   const tellAside = useWaitsBehind(nav, useRehearsalTellCount(), frontOfTell);
   const rehearsalTell = tellAside.waits ? null : rehearsalTellNext;
@@ -3483,6 +3522,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       });
   }, [convertedChats, bandRows, chatFilter, chatSearch]);
 
+  // "Start a conversation" (ChatStart): which ways have somebody, and whether there is any chat at all.
+  const noChats = !chatsLoading && !chatsError && !!removedBands && convertedChats.length + bandRows.length === 0;
+  const chatResting = !nav.top.hub && !nav.top.detail && !nav.top.over;
+  const chatWays = useMemo(() => {
+    const today = todayLocal();
+    return {
+      direct: !!realBands?.some((b) => b.members?.some((m) => m.user_id !== user?.id && (isAdminOfNoticeBand(b.id) || m.role === 'admin'))),
+      band: realBands?.length ? (realBands.length === 1 || !realBand?.name ? realBands[0].name : realBand.name) : null,
+      event: searchableEvents.some((e) => !!e.band_id && !e.cancelled && String(e.date ?? '').slice(0, 10) >= today),
+    };
+  }, [realBands, realBand?.name, user?.id, isAdminOfNoticeBand, searchableEvents]);
+
   /** A band chat row with no chat yet (B-1): open the band's chat, made on the way. */
   const openBandChat = useCallback(async (c: ChatItem) => {
     if (!c.openBandId) return;
@@ -3553,7 +3604,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          repeatDates(normDate, rule, until, maxCount, dayBefore(now)).forEach((cursor) => {
+          repeatDates(normDate, rule, until, maxCount, earliestOn(now)).forEach((cursor) => {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== normDate && !isSkippedOccurrence(e, occDate)) {
               rehearsals.push({
@@ -3668,19 +3719,19 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         supabase.from('inventory').select('status').eq('band_id', bandId).in('status', ['maintenance', 'lost']),
         // Contracts are admin-only (migration 075): members don't ask.
         isBandAdmin
-          ? supabase.from('contracts').select('status, expires_at, event_date').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
+          ? supabase.from('contracts').select('status, expires_at, event_date, band_id').eq('band_id', bandId).in('status', ['draft', 'sent', 'viewed'])
           : Promise.resolve({ data: [] as { status: string; expires_at: string | null; event_date: string | null }[] }),
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
           .from('rehearsal_tasks')
-          .select(`due_date, events!inner(band_id, ${NIGHT_COLUMNS})`)
+          .select(`due_date, events!inner(${NIGHT_COLUMNS})`)
           .eq('is_completed', false)
           .not('due_date', 'is', null)
           .lte('due_date', addDaysLocal(today, 7)),
       ]);
       const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
-      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date'>[];
+      const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date' | 'band_id'>[];
       const tasks = ((taskRows.data || []) as unknown as { due_date: string | null; events: (NightRow & { band_id: string }) | (NightRow & { band_id: string })[] | null }[])
         .map((r) => ({ due_date: r.due_date, ev: Array.isArray(r.events) ? r.events[0] : r.events }))
         .filter((r) => r.ev?.band_id === bandId)
@@ -3704,8 +3755,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         DOCUMENTS: documents === null || failed(contractRows) ? null : {
           total: documents,
           status: {
-            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c, today))).length,
-            contractsDraft: contracts.filter((c) => effectiveStatus(c, today) === 'draft').length,
+            contractsToSign: contracts.filter((c) => ['sent', 'viewed'].includes(effectiveStatus(c))).length,
+            contractsDraft: contracts.filter((c) => effectiveStatus(c) === 'draft').length,
           },
         },
         TEMPLATES: templates === null || failed(taskRows) ? null : { total: templates, status: { tasksDue: due, tasksOverdue: overdue } },
@@ -3720,7 +3771,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
   // Its profile editor (two panes) and the pages opened from it go with it (the stack).
-  const closeIdentity = () => { setIsIdentityOpen(false); setIdentityEditBand(false); if (activeTabRef.current === "More") setActiveTab("Home"); };
+  const closeIdentity = () => { setIsIdentityOpen(false); if (activeTabRef.current === "More") setActiveTab("Home"); };
   // Duo open: the event thread opened from a gig keeps the gig on the left.
   // A gig opened from a chat (its strip) is the page in front instead: it
   // takes the chat's column and Back returns to the chat (6).
@@ -3744,12 +3795,39 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     prevShownBandRef.current = shownBandId;
     // From no band too: a gig opened while the bands were loading.
     if (!shownBandId || prev === shownBandId) return;
+    if (bandFiles?.bandId && bandFiles.bandId !== shownBandId) closeBandFiles();
     const openBand = selectedEvent?.band_id;
     if (openBand && openBand !== shownBandId) {
       closeEveryCopy(nav, 'event', (e) => (e as EventData).band_id === openBand);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
+  /** The one page beside the Band list, whose row is lit: the one in front. */
+  const besideBand = showCreateBand ? 'newBand' : myMoney ? 'money' : bandFilesOpen ? 'files' : showPricingModal ? 'pricing' : bandDetailsOpen ? 'band' : showEditProfile ? 'profile' : null;
+  /**
+   * Every row of the Band list goes through here. Beside the list stands ONE page: what was there asks about what
+   * was typed in it, leaves, and only then the next one opens, in the same column (owner, Dec 29). Its own row
+   * tapped again leaves it as it is. `page`: null for a page that takes the list's place.
+   */
+  const fromBand = (page: typeof besideBand, open: () => void) => {
+    if (page && page === besideBand) return;
+    runGuarded(() => {
+      setShowCreateBand(false);
+      setMyMoney(null);
+      closeBandFiles();
+      if (topOf(nav.now()).over?.id === 'pricing') nav.close('pricing');
+      setBandDetailsOpen(false);
+      closeLyrics();
+      closeChordEditor();
+      open();
+    });
+  };
+  // A chat or a date opened from the page beside one of these lists (a musician's Message) stands over that page:
+  // the next row tapped opens the list's own page, which came up behind it.
+  const overOwnPage = nav.top.hub && !nav.top.over && LISTS_WITH_OWN_PAGES.has(nav.top.hub.id) ? nav.top.detail : null;
+  useLeavesWithList(twoPane && !!overOwnPage, () => {
+    if (overOwnPage) nav.close(overOwnPage.id);
+  });
   const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
   closeGoneChatRef.current = (chatIds) => {
@@ -4447,23 +4525,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   });
   useEffect(() => setAppBack((mode) => backChainRef.current(mode)), []);
 
-  useEffect(() => {
-    if (!isNative) return;
-    const handlerPromise = App.addListener('backButton', () => {
-      backChainRef.current("native");
-    });
-    return () => {
-      handlerPromise.then((h) => h.remove());
-    };
-  }, [isNative]);
-
-  // Web build: the browser's Back closes the top layer like Android Back,
-  // through the history entries webBack.ts keeps on top; with nothing left
-  // to close it leaves as usual.
-  useEffect(() => {
-    if (isNative) return;
-    return onWebBack(() => backChainRef.current("web"));
-  }, [isNative]);
+  // Android Back and the browser's Back close the top layer, like Escape.
+  useBackWiring(isNative, (mode) => backChainRef.current(mode));
 
   const handleEventEdit = async () => {
     if (!selectedEvent) return;
@@ -5434,7 +5497,6 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
 
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
-  const bandFiles = useBandFilesPage();
   // The music stops when the page it plays from is left (musicPlace.ts); Resume goes back there.
   useMusicHost({
     key: placeKey(nav.top),
@@ -5444,6 +5506,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     restore: (saved, then) =>
       runGuarded(() => {
         closeFrontsRef.current();
+        forgetLeft(saved as NavState);
         nav.restore(saved as NavState);
         then();
       }),
@@ -7253,7 +7316,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   );
   const quotesElsewhere = useQuotesOf(possibleElsewhere.map((e) => e.quote_id));
   const askedElsewhere = useMemo<OtherBands>(() => ({
-    events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, toLocalDateString(new Date())),
+    events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, new Date()),
     polls: Object.entries(otherPollBands).flatMap(([id, band]) => (otherPolls[id] && bandLookup[band] ? [{ ...otherPolls[id]!, bandName: bandLookup[band], admin: isAdminOfNoticeBand(band) }] : [])),
     possible: quotesElsewhere ? possibleGigs(possibleElsewhere, quotesElsewhere, toLocalDateString(new Date())) : [],
   }), [possibleElsewhere, quotesElsewhere, isAdminOfNoticeBand, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, otherPollBands, otherPolls]);
@@ -7276,7 +7339,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     const upcomingQuoteEvents = bandEvents.filter(e => {
       const s = (e.status || '').toLowerCase();
       const d = getNormDate(e.event_date);
-      return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr);
+      return (s === 'tentative' || s === 'quoted' || s === 'quote') && (!d || d >= todayStr || !isOver(e as NightRow, now));
     });
 
     // Upcoming confirmed gigs or rehearsals (strictly excluding quotes/drafts/tentative/cancelled)
@@ -7307,7 +7370,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(d, rule, until, maxCount, dayBefore(now))) {
+          for (const cursor of repeatDates(d, rule, until, maxCount, earliestOn(now))) {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
             if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e as any, occDate)) {
               liveUpcomingEvents.push({
@@ -7506,6 +7569,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           onOpenIdentity={openIdentity} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
+          pageBeside={(twoPane && !!nav.top.detail && nav.top.detail.id !== 'chat') || sideBySide}
+          newChatBelow={activeTab === 'Chat' && chatTabShown && (sideBySide ? chatResting : noChats && !chatSearch.trim())}
           display={activeTab === 'Chat' && chatTabShown ? <FirstChat chats={filteredChats} /> : undefined}
         />
 
@@ -7563,7 +7628,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             />
           )}
           {activeTab === "Chat" && chatTabShown && (
-            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
+            <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={(tab) => { setNewChatTab(tab ?? 'band'); setShowNewChat(true); }} ways={chatWays} noChats={noChats} resting={chatResting} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
             <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarDates} rawEvents={searchableDates} declinedEvents={declinedEvents} saidNoTo={saidNoDates} everyNight={inviteEvents} nightsICanOpen={nightsICanOpen} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
@@ -7608,7 +7673,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         <IdentityHub
           isOpen={isIdentityOpen}
           onClose={() => runGuarded(closeIdentity)}
-          startEditingBand={identityEditBand}
+          editingBand={bandDetailsOpen}
+          bandDetailsKept={bandDetailsKept}
+          onEditingBand={(on) => (on ? fromBand('band', () => setBandDetailsOpen(true)) : setBandDetailsOpen(false))}
+          onOpenBandFiles={(id) => fromBand('files', () => openBandFiles(id))}
           onBandUpdated={() => {
             refetchChats?.();
             refetchEvents();
@@ -7624,10 +7692,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           // One page at a time in the list column (src/app/nav): a page opened
           // from the hub replaces it there, after asking about unsaved
           // changes, and closing it returns to the hub (9).
-          onEntityDetailClick={(l) => runGuarded(() => withBand(() => {
+          onEntityDetailClick={(l) => fromBand(null, () => withBand(() => {
             if (l === "DOCUMENTS" && !(realBand && isAdminOfBand(realBand.id))) return;
-            closeLyrics();
-            closeChordEditor();
             if (l === "INVENTORY") setShowInventory(true);
             if (l === "REPERTOIRE") setShowSetlistManager(true);
             if (l === "TEMPLATES") setShowTaskTemplates(true);
@@ -7636,32 +7702,22 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             if (l === "DOCUMENTS") setShowContracts(true);
           }))}
           entityCounts={entityCounts}
-          onEditProfile={() => setShowEditProfile(true)}
-          onEditBand={() => runGuarded(() => withBand(() => {
-            closeLyrics();
-            closeChordEditor();
-            setShowBandMembers(true);
-          }))}
+          onEditProfile={() => fromBand('profile', () => setShowEditProfile(true))}
+          onEditBand={() => fromBand(null, () => withBand(() => setShowBandMembers(true)))}
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
-          onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
-          onAddEntity={handleRequestCreateBand}
+          onOpenBandSettings={() => fromBand('pricing', () => withBand(() => openPricingOver('branding')))}
+          onAddEntity={() => fromBand('newBand', handleRequestCreateBand)}
           // Every band, New band and Join a band, in the sheet Home opens; with no band, the way in with a code.
           onSwitchBand={() => { setJoinAsked(false); setIsBandSwitcherOpen(true); }}
-          onOpenPricing={() => withBand(() => openPricingOver('rates'))}
+          onOpenPricing={() => fromBand('pricing', () => withBand(() => openPricingOver('rates')))}
           // Over the hub: closing them returns to it (9).
-          onOpenSettings={(section) => {
-            handleGridNav(section && section !== 'main' ? `Settings:${section}` : 'Settings');
-          }}
+          onOpenSettings={(section) => fromBand(null, () => handleGridNavNow(section && section !== 'main' ? `Settings:${section}` : 'Settings'))}
           deputyBandCount={deputyBandCount}
-          onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => openMyMoney()}
-          openBeside={myMoney ? 'money' : showPricingModal ? 'pricing' : bandFiles ? 'files' : showEditProfile ? 'profile' : null}
-          onOpenMySongs={mySongs ? openMySongs : undefined}
+          onOpenMyMoney={isSolo && !formerBands.length ? undefined : () => fromBand('money', () => openMyMoney())}
+          openBeside={besideBand}
+          onOpenMySongs={mySongs ? () => fromBand(null, openMySongs) : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
-          onOpenDeputyGigs={() => runGuarded(() => {
-            closeLyrics();
-            closeChordEditor();
-            setShowDeputyGigs(true);
-          })}
+          onOpenDeputyGigs={() => fromBand(null, () => setShowDeputyGigs(true))}
         />
 
         <SwitchBandPopup
@@ -7860,6 +7916,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               userId={user?.id}
               askWho={askBandAdmin}
               onNewGig={() => handleCreateEvent('gig')}
+              onOpenGig={(eventId, date) => void navigateToEvent(eventId, date)}
             />
           )}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} bandName={realBand.name} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
@@ -7885,6 +7942,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               // Its own filters: the calendar's (Drafts, a search) would empty it.
               allEvents={visibleEvents}
               onEventClick={handleEventCardClick}
+              resting={!nav.top.detail}
               isAdmin={isAdmin}
               isAdminOfBand={isAdminOfBand}
               bands={formattedBands}
@@ -7898,6 +7956,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               key={`residency-${openResidency.seriesId}`}
               seriesId={openResidency.seriesId}
               front={nav.top.over?.id === 'residency'}
+              resting={!nav.top.detail}
               isAdmin={openResidency.bandId ? isAdminOfBand(openResidency.bandId) : isAdmin}
               bandName={realBands?.find((b) => b.id === openResidency.bandId)?.name ?? realBand?.name}
               currentUserId={user?.id}
@@ -7937,8 +7996,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                 // Band details open instead: nothing comes back over them.
                 pricingAfterClose.cancel();
                 setShowPricingModal(false);
-                setIdentityEditBand(true);
                 setIsIdentityOpen(true);
+                setBandDetailsOpen(true);
               }}
               onSaved={() => {
                 refreshBands();
@@ -7998,6 +8057,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                 setShowPersonalGigModal(false);
                 setEditingPersonalGig(null);
                 if (back) returnToEvent(back, savedPersonalGigRef.current);
+                savedPersonalGigRef.current = null;
+              }}
+              onDismiss={() => {
+                setShowPersonalGigModal(false);
+                setEditingPersonalGig(null);
                 savedPersonalGigRef.current = null;
               }}
               userId={user.id}
@@ -8203,6 +8267,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
                   setEditingLinkedQuote(null);
                   if (linkedQuoteAskedRef.current !== editingLinkedQuote) returnToEvent(back);
                 }}
+                onDismiss={() => setEditingLinkedQuote(null)}
                 onCreate={handleLinkedQuoteSave}
                 discardRef={linkedQuoteDiscardRef}
                 // 352: asked about the change: the quote, where the answer shows. Said yes already: the gig, changed.
@@ -8434,6 +8499,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       <AnimatePresence>
         {showNewChat && (
           <NewChatModal
+            initialType={newChatTab}
             onClose={() => setShowNewChat(false)}
             onChatCreated={(id, details) => {
               setShowNewChat(false);

@@ -5,6 +5,7 @@ import { Play, Trash2 } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
 import { useT } from '@/lib/i18n';
 import { barLen, type Staff } from '@/lib/phrase';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
 import { FIGURES, hitLen, readRhythm, rhythmLen, sayRhythm, tooDense, writeRhythm, type Hit } from '@/lib/rhythm';
 import { Dot, Glyph, Key, KEYS, RestSign, sound } from './musicKeys';
 
@@ -48,6 +49,7 @@ export const RhythmBox: React.FC<{ value?: string; staff: Staff; bpm?: number; o
     for (const h of l) { const d = hitLen(h) / 12; if (!h.rest && !tied) out.push({ t: at * sp, d: d * sp }); tied = !!h.tie; at += d; }
     // The beat, softly, or the rhythm means nothing.
     for (let b = 0; b < B; b += beat) out.push({ t: (b / 12) * sp, d: 0.05, m: 96, g: 0.07 });
+    playThroughSilentSwitch();
     stop.current = sound(out, false);
   };
   return (

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useSystemBack } from '@/lib/backStack';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -293,6 +294,7 @@ export const MyMoneySheet: React.FC<{
   };
 
   // Back closes the page first, before the screen beneath it.
+  useLeavesWithList(open, onClose, { ownRow: true });
   useSystemBack(open, () => {
     onClose();
     return true;

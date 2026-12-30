@@ -16,6 +16,7 @@ import { detailsMoved, detailsPatch, detailsWay, readDetailsNow, type DetailsWay
 import { saveSongEdit } from '@/lib/songEdit';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
 import { supabase } from '@/lib/supabase';
@@ -376,6 +377,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     if (selected && detailLeave.current?.()) return;
     back();
   };
+  useLeavesWithList(shownNow, closeSongSuggestions, { typed: true });
   useSystemBack(shownNow, () => {
     systemBack();
     return true;

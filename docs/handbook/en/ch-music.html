@@ -35,7 +35,7 @@
     <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In landscape, a column on the left holds the search, <b class="ui">Songs</b> and <b class="ui">Setlists</b>, the filters by status, the list and <b class="ui">Add song</b> at its foot; a song or a setlist is always open beside it, the one being learned first. In portrait, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> and <b class="ui">Length</b>, and the open song slides over it.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. The right page has a song or a setlist open from the start, the one you are learning first; tap a row to change it.</div>
   <div class="devnote" data-devices="duoLaptop">The <b class="ui">Band repertoire</b> card moves to the top half (the Display), and the lists stay on the bottom half.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>The Repertoire on the Songs list.</figcaption></figure>
 
@@ -734,7 +734,7 @@
     <li>How many songs have no duration: add one with Edit for an exact total.</li>
   </ul>
   <p>After you save, the band's active members get one push with what changed, for example <b class="ui">“Setlist updated · Rooftop set”</b> and <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b> A rename is mentioned only when no song changed.</p>
-  <p>To run through it, open the setlist and tap <b class="ui">Play setlist</b>: each song's page opens in turn, and the next song starts by itself. <b class="ui">My setup</b> turns that off, with <b class="ui">Next song starts by itself</b>. Or tap one song: its page opens with the song before and the one after at the bottom, and a swipe changes song. Everyone in the band can do it (see <a data-ref="read-a-song">read lyrics and chords</a>).</p>
+  <p>To run through it, open the setlist and tap <b class="ui">Play setlist</b>: each song's page opens in turn, and the next song starts by itself. In the setlist's <b class="ui">Options</b>, <b class="ui">Next song starts by itself</b> turns that off, for that setlist only. A song with a backing track has its own choice too: the arrow beside its key says the next song starts by itself, the pause that it waits for you. Or tap one song: its page opens with the song before and the one after at the bottom, and a swipe changes song. Everyone in the band can do it (see <a data-ref="read-a-song">read lyrics and chords</a>).</p>
   <p>You can also start on bandwith.fun, with the free setlist maker: tap <b class="ui">Bring it to BandWith</b> there. With a new account, its songs are in your repertoire and the setlist is ready once the band is created. With an account you already have, the app shows <b class="ui">Your setlist is here</b>: add it to your band there (you need to be its admin), or <b class="ui">Not now</b> and find it later in Songs &amp; setlists.</p>
   <aside class="note tip">Leaving the editor with changes not saved asks <b class="ui">“Save the setlist changes?”</b> with <b class="ui">Save</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
@@ -753,7 +753,7 @@
     <li>The row shows the new key and, right after it, how many semitones it is from the song's own: <b class="ui">D +2</b>. So do the song's page, the song screen, rehearsals and the setlist's PDF. Opened from this setlist, at a gig or a rehearsal, the song shows its chords in that key.</li>
     <li>To go back to the song's own key, open the sheet again: a button under the key does it in one tap.</li>
     <li>Your own key (<b class="ui">My key</b>) counts from the key the setlist plays it in, and is still only yours.</li>
-    <li>A recording, a backing track and an uploaded score can't change key: they stay as they are, and the sheet says so.</li>
+    <li>A recording and a score in PDF or photos can't change key. A backing track of up to 7 minutes changes key with the song once you have said which key the file is in (<b class="ui">Track</b>, <b class="ui">Sound</b>, <b class="ui">This file is in</b>); until then it stays too. The sheet says what stays.</li>
   </ul>
   <aside class="note warning"><b class="ui">Members need BandWith 2.0 or later to see this key.</b> An older app still shows the song's own key.</aside>
   <div class="roles">
@@ -859,7 +859,7 @@
       <tr><td>My notes and my files</td><td>Own only</td><td>Own only</td></tr>
       <tr><td>Read setlists and export them as PDF</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Create, edit, reorder, delete setlists</td><td>Yes</td><td>No</td></tr>
-      <tr><td>Tap Live on an upcoming gig, or Rehearse on an upcoming rehearsal</td><td>Yes, as leader</td><td>Yes, as follower</td></tr>
+      <tr><td>Tap Live on a gig, or Rehearse on a rehearsal</td><td>Yes, as leader</td><td>Yes, as follower</td></tr>
       <tr><td>Move the band's current song, reorder on stage, start the band's beat light</td><td>Yes</td><td>No: steps and runs the beat light on their own phone only</td></tr>
     </tbody>
   </table>
@@ -874,9 +874,9 @@
   <p>A black, glanceable screen for playing: the current song's lyrics or chords, the setlist and, on gig day, the run of show. It works at gigs and at rehearsals.</p>
   <p class="steps-title">Open the song screen</p>
   <ol class="steps">
-    <li>Open an upcoming band gig and tap <b class="ui">Live</b> at the top right. On the gig day it is the big button at the bottom, <b class="ui">Live</b>.</li>
+    <li>On the day of the gig, open it and tap the big <b class="ui">Live</b> button at the bottom, or <b class="ui">Live</b> at the top right when the button at the bottom says something else. Before that day the button at the top says <b class="ui">Practice</b>: tap <b class="ui">Options</b> (•••), then <b class="ui">Live</b>.</li>
     <li>Or, on Home on the day of the gig, tap <b class="ui">Live</b> on the <b class="ui">Next up</b> card.</li>
-    <li>On an upcoming band rehearsal the button is <b class="ui">Rehearse</b>, and it opens the same screen.</li>
+    <li>At a rehearsal the button is <b class="ui">Rehearse</b>, from half an hour before it or once somebody starts it, and it opens the same screen. Before that the button says <b class="ui">Practice</b>: for <b class="ui">Rehearse</b>, tap <b class="ui">Options</b> (•••).</li>
     <li>To leave, tap <b class="ui">Options</b>, then <b class="ui">Exit Live</b> (at a rehearsal, <b class="ui">Exit rehearsal</b>).</li>
   </ol>
   <p class="steps-title">What is on the screen</p>
@@ -1042,7 +1042,6 @@
     <li>On the song's page, tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, set the <b class="ui">BPM</b> (<b class="ui">Tap</b> takes it from you) and the <b class="ui">Time</b>: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.</li>
     <li>Playing over a file on stage? Under <b class="ui">Track</b>, tap <b class="ui">Add a backing track</b>: it sits beside the song's recording, which stays for practice. With <b class="ui">Play over it</b> on, <b class="ui">Play</b> starts the track. Or tap <b class="ui">Play over the recording</b>.</li>
     <li>Tap <b class="ui">Make the words follow</b>: <b class="ui">Track</b> opens, where you check the tempo and bar 1, the sections and where each line comes in. A song with no file gets its bars at its tempo.</li>
-    <li>Does the band come in before bar 1? Set <b class="ui">Pickup</b> on <b class="ui">Tempo</b>: the number of beats before bar 1.</li>
     <li>Under <b class="ui">Count-in</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>, or <b class="ui">Already in the track</b> when the backing track counts in by itself. Two bars suit slow songs: the first bar counts in half time.</li>
     <li>Tap <b class="ui">Save</b> at the top: everything here is saved with the song.</li>
   </ol>
@@ -1081,7 +1080,6 @@
   <p class="steps-title">How it counts</p>
   <ul>
     <li>With <b class="ui">2 bars</b> set on the song, the first bar counts in half time and the second in time.</li>
-    <li>A song that starts before beat 1 counts up to its first note. With <b class="ui">First note on beat 4</b> you read 1 2 3 and come in on 4.</li>
     <li>If somebody in the band counts out loud, the leader opens the count-in options and picks <b class="ui">Someone in the band</b> under <b class="ui">Who counts in</b>. Then press <b class="ui">Play</b> on the one: the song starts right away on every phone, with no numbers. <b class="ui">The app</b> goes back to 1 2 3 4. <b class="ui">Press on the one</b> is written over the bar as a reminder.</li>
     <li>As the count ends, the song starts from bar 1 on every phone (after <b class="ui">Resume</b>, from the bar where it was paused) and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
   </ul>

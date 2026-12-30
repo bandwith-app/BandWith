@@ -1,4 +1,5 @@
 import { askWhenOpen } from '@/lib/askAboutChange';
+import { leftScroll } from '@/app/nav/leftOpen';
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
@@ -421,6 +422,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         onScroll={() => {
           if (topBarRef.current && factsRef.current) setHeadGone(factsRef.current.getBoundingClientRect().top <= topBarRef.current.getBoundingClientRect().bottom);
         }}
+        {...leftScroll('card', `quote ${quote.id}`)}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
           'bw-pane-detail bw-quote-page fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pt-28 scroll-pb-32 text-foreground',

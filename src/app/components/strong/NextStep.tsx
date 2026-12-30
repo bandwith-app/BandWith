@@ -34,7 +34,7 @@ export const StepHead: React.FC<{ says: string; time: string; aside?: string; si
  * how long, then what comes after it. Only times
  * somebody set.
  */
-export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; personal?: boolean }> = ({ steps, rehearsal, personal }) => {
+export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; personal?: boolean; /** The time its day goes by (gigNow). */ clock?: (now: Date) => Date }> = ({ steps, rehearsal, personal, clock }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -46,7 +46,7 @@ export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; persona
       document.removeEventListener('visibilitychange', tick);
     };
   }, []);
-  const moment = dayMoment(steps, now);
+  const moment = dayMoment(steps, clock ? clock(now) : now);
   if (!moment) return null;
   const label: Record<DayStep['key'], string> = {
     loadIn: personal ? t('CALL') : t('Load-in'),
@@ -55,7 +55,7 @@ export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; persona
     end: t('End'),
   };
   const big = moment.kind === 'on' ? moment.until ?? steps.find((s) => s.key === 'show')! : moment.step;
-  const says = moment.kind === 'next' ? label[big.key] : moment.kind === 'on' ? t('On stage now') : big.key === 'end' ? t('Planned end') : label[big.key];
+  const says = moment.kind === 'next' ? label[big.key] : moment.kind === 'on' ? (rehearsal ? t('Rehearsing') : personal ? t('Now') : t('On stage now')) : big.key === 'end' ? t('Planned end') : label[big.key];
   const aside = moment.kind === 'next' ? t('in {time}', { time: durationLabel(moment.minutes, t) }) : moment.kind === 'on' && moment.until ? t('Until {time}', { time: clockLabel(moment.until.time) }) : '';
   // What is still to come after it, the end with the show it closes.
   const after = steps.filter((x) => x.at > big.at);

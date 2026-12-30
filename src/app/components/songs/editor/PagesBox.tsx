@@ -21,6 +21,7 @@ import type { SongDraft } from '@/lib/songDraft';
 import { UserError } from '@/lib/userError';
 import type { SongEdit } from '../useSongEdit';
 import { EditorNote, OpenRow, SideRow } from './parts';
+import { pickerAccept } from '@/lib/filePick';
 
 const TILE = 'relative shrink-0 w-[88px] h-[116px] rounded-[12px] overflow-hidden flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform';
 
@@ -233,7 +234,7 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
   const [placing, setPlacing] = React.useState(false);
 
   const picker = (
-    <input ref={input} type="file" multiple accept="application/pdf,image/*" className="hidden" aria-hidden tabIndex={-1} data-pages-input onChange={(e) => {
+    <input ref={input} type="file" multiple accept={pickerAccept('application/pdf,image/*')} className="hidden" aria-hidden tabIndex={-1} data-pages-input onChange={(e) => {
       const list = [...(e.target.files ?? [])];
       e.target.value = '';
       void add(list);

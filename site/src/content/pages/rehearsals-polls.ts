@@ -80,7 +80,7 @@ export const page: ChannelPage = {
         label: 'Setting it up',
         items: [
           { title: 'The room, split', line: 'Enter the room cost and each share is worked out. Members see only their share.' },
-          { title: 'Weekly, biweekly, monthly', line: 'One rehearsal with a repeat rule. Later: Delete this date, or Delete the whole series.' },
+          { title: 'Weekly, biweekly, monthly', line: 'One rehearsal with a repeat rule. Later: Cancel this date, or Delete the whole series.' },
         ],
       },
       {

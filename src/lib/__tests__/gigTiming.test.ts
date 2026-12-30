@@ -34,27 +34,27 @@ describe('gigTiming', () => {
   });
 
   it('is over only after the event day and after a late end', () => {
-    const late = { date: '2026-12-12', start: '21:00', end: '02:00' };
+    const late = { date: '2026-12-12', start: '21:00', end: '02:00', band: null };
     expect(isGigOver(late, at(2026, 12, 12, 23, 59))).toBe(false);
     // Past midnight but still playing: not over.
     expect(isGigOver(late, at(2026, 12, 13, 0, 30))).toBe(false);
     expect(isGigOver(late, at(2026, 12, 13, 2, 0))).toBe(true);
     // A same-day end never makes it "past" before midnight.
-    const early = { date: '2026-12-12', start: '18:00', end: '20:00' };
+    const early = { date: '2026-12-12', start: '18:00', end: '20:00', band: null };
     expect(isGigOver(early, at(2026, 12, 12, 22))).toBe(false);
     expect(isGigOver(early, at(2026, 12, 13, 0, 0))).toBe(true);
     // No times: the day ends at midnight.
-    expect(isGigOver({ date: '2026-12-12' }, at(2026, 12, 13, 0, 0))).toBe(true);
-    expect(isGigOver({ date: undefined }, at(2026, 12, 13))).toBe(false);
+    expect(isGigOver({ date: '2026-12-12', start: null, end: null, band: null }, at(2026, 12, 13, 0, 0))).toBe(true);
+    expect(isGigOver({ date: undefined, start: null, end: null, band: null }, at(2026, 12, 13))).toBe(false);
   });
 
   it('is gig day on the date and through a show that runs past midnight', () => {
-    const late = { date: '2026-12-12', start: '21:00', end: '02:00' };
+    const late = { date: '2026-12-12', start: '21:00', end: '02:00', band: null };
     expect(isLiveDay(late, at(2026, 12, 11, 23))).toBe(false);
     expect(isLiveDay(late, at(2026, 12, 12, 9))).toBe(true);
     expect(isLiveDay(late, at(2026, 12, 13, 1, 30))).toBe(true);
     expect(isLiveDay(late, at(2026, 12, 13, 2, 0))).toBe(false);
-    expect(isLiveDay({ date: '2026-12-12', start: '18:00', end: '20:00' }, at(2026, 12, 13, 1))).toBe(false);
+    expect(isLiveDay({ date: '2026-12-12', start: '18:00', end: '20:00', band: null }, at(2026, 12, 13, 1))).toBe(false);
   });
 });
 
@@ -62,8 +62,8 @@ describe('wallClockIn (the band’s clock, as the server’s bw_event_over)', ()
   const now = new Date('2026-12-13T08:00:00Z');
   it('reads the wall clock of the zone as local fields', () => {
     expect(wallClockIn('Pacific/Honolulu', now)).toEqual(new Date(2026, 11, 12, 22, 0, 0));
-    expect(isGigOver({ date: '2026-12-12' }, wallClockIn('Pacific/Honolulu', now))).toBe(false);
-    expect(isGigOver({ date: '2026-12-12' }, wallClockIn('Europe/Rome', now))).toBe(true);
+    expect(isGigOver({ date: '2026-12-12', start: null, end: null, band: null }, wallClockIn('Pacific/Honolulu', now))).toBe(false);
+    expect(isGigOver({ date: '2026-12-12', start: null, end: null, band: null }, wallClockIn('Europe/Rome', now))).toBe(true);
   });
   it('no zone or an unknown one: New York, as the server', () => {
     expect(wallClockIn(null, now)).toEqual(new Date(2026, 11, 13, 3, 0, 0));

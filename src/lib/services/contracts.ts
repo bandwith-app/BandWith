@@ -4,6 +4,7 @@ import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
 import { contractStateOf, type GigContractState, type GigDate } from '../contractForm';
+import { isGigOver } from '../gigTiming';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, dateName, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
@@ -62,6 +63,9 @@ export interface Contract {
   created_by?: string | null;
   created_at: string;
   updated_at?: string | null;
+  /** The hours of the linked gig, on this document's night: read with the list (withGigHours), never columns of it. */
+  gig_start?: string | null;
+  gig_end?: string | null;
 }
 
 export interface NewContractInput {
@@ -119,18 +123,34 @@ const dateOnly = (value?: string | null): string | null => {
   return value.includes('T') ? value.slice(0, 10) : value;
 };
 
+type DocNight = Partial<Pick<Contract, 'type' | 'event_date' | 'band_id' | 'gig_start' | 'gig_end'>>;
+/** A day alone ("2027-01-09") is that day at noon. */
+const asNow = (at: Date | string): Date => (typeof at === 'string' ? new Date(`${at.slice(0, 10)}T12:00:00`) : at);
+
+/**
+ * The gig a document is for is over, by the rule of every gig (isGigOver: its hours, and its band's clock): never
+ * while it is still on. Nothing left to send the client, until the document has a date to come.
+ */
+export const gigPlayed = (c: DocNight, now: Date | string = new Date()): boolean => {
+  const date = dateOnly(c.event_date);
+  return !!date && isGigOver({ date, start: c.gig_start, end: c.gig_end, band: c.band_id }, asNow(now));
+};
+
+/** A rider whose gig has been played: done, sent or not. */
+export const riderDone = (c: DocNight, now: Date | string = new Date()): boolean => c.type === 'rider' && gigPlayed(c, now);
+
 /**
  * Status to display. Signed stays signed. A document is shown as expired when
- * its status says so, when its "valid until" date has passed, or when the event
- * date has passed while it was still unsigned. Display only: nothing is written.
+ * its status says so, when its "valid until" date has passed, or when the gig
+ * is over (gigPlayed) while it was still unsigned. A rider's gig that was played is
+ * no expiry: it did its job (riderDone). Display only: nothing is written.
  */
-export const effectiveStatus = (c: Pick<Contract, 'status' | 'expires_at' | 'event_date'>, today = todayLocal()): ContractStatus => {
+export const effectiveStatus = (c: Pick<Contract, 'status' | 'expires_at' | 'event_date'> & DocNight, now: Date | string = new Date()): ContractStatus => {
   if (c.status === 'signed' || c.status === 'expired') return c.status;
+  if (riderDone(c, now)) return c.status;
   const expires = dateOnly(c.expires_at);
-  if (expires && expires < today) return 'expired';
-  const event = dateOnly(c.event_date);
-  if (event && event < today) return 'expired';
-  return c.status;
+  if (expires && expires < toLocalDateString(asNow(now))) return 'expired';
+  return gigPlayed(c, now) ? 'expired' : c.status;
 };
 
 // ------------------------------------------------------------------ CRUD --
@@ -200,7 +220,7 @@ export async function createContract(input: NewContractInput & { id?: string }):
  * Null when there is none; signed when any contract linked to it is, else where the newest stands.
  */
 export async function eventContractState(eventId: string): Promise<Result<{ signed: boolean; state: GigContractState } | null>> {
-  const { data, error } = await supabase.from('contracts').select('id, event_id, type, status, created_at, expires_at, event_date').eq('event_id', eventId);
+  const { data, error } = await supabase.from('contracts').select('id, band_id, event_id, type, status, created_at, expires_at, event_date').eq('event_id', eventId);
   if (error) return { data: null, error: asError(error, t('Could not load documents.')) };
   const state = contractStateOf((data || []) as Contract[]);
   return { data: state && { signed: state === 'signed', state }, error: null };
@@ -334,7 +354,7 @@ export async function linkedGigDates(eventIds: string[]): Promise<Record<string,
   try {
     const { data, error } = await supabase.from('events').select(`id, ${NIGHT_COLUMNS}`).in('id', ids);
     if (error || !data) return {};
-    return Object.fromEntries((data as (NightRow & { id: string })[]).map((e) => [e.id, e.is_recurring ? e : e.event_date ?? null]));
+    return Object.fromEntries((data as (NightRow & { id: string })[]).map((e) => [e.id, e]));
   } catch {
     return {};
   }
@@ -903,6 +923,10 @@ export const textWidth = (winAnsi: string, size: number, bold = false) => {
   for (let i = 0; i < winAnsi.length; i++) w += charWidth(winAnsi.charCodeAt(i), bold);
   return (w * size) / 1000;
 };
+
+/** A contract's signatures: the least room to sign over the line, and what stands under it. */
+const SIGN_ROOM = 34;
+const SIGN_UNDER = 17;
 
 /** Word-wraps WinAnsi text to `maxWidth`; blank lines are kept, long words are split. */
 export const wrapText = (winAnsi: string, size: number, maxWidth: number, bold = false): string[] => {
@@ -1523,19 +1547,23 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
       y -= 26;
       text(toWinAnsi(tr('NOTES & TERMS')), MARGIN, 10, true, 0.35);
       y -= 22;
-      for (const line of wrapText(toWinAnsi(content), 11.5, CONTENT_W)) {
-        ensure(16);
+      const lines = wrapText(toWinAnsi(content.trimEnd()), 11.5, CONTENT_W);
+      // The last words go over with the signatures: two lines to sign alone on a page belong to nothing.
+      const withSignatures = Math.max(lines.lastIndexOf('') + 1, lines.length - 6);
+      lines.forEach((line, i) => {
+        ensure(i === withSignatures ? (lines.length - i) * 16 + SIGN_UNDER + SIGN_ROOM : 16);
         if (line) text(line, MARGIN, 11.5);
         y -= 16;
-      }
+      });
     }
   }
 
   // Signature block for contracts.
   if (!rider) {
-    y -= 24;
-    ensure(80);
-    y -= 40;
+    // Room to sign, and less of it on a full page.
+    const room = Math.min(64, y - (MARGIN + 18) - SIGN_UNDER);
+    if (room < SIGN_ROOM) newPage();
+    y -= room < SIGN_ROOM ? 40 : room;
     const half = (CONTENT_W - 32) / 2;
     ops.push(`0.6 G 0.75 w ${n(MARGIN)} ${n(y)} m ${n(MARGIN + half)} ${n(y)} l S`);
     ops.push(`0.6 G 0.75 w ${n(MARGIN + half + 32)} ${n(y)} m ${n(PAGE_W - MARGIN)} ${n(y)} l S`);

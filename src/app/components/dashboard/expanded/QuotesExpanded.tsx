@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
+import { groupQuotes, quoteStepLabel } from '@/lib/quoteTurn';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
@@ -1378,6 +1381,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   /** Not one quote, and the list was read: the first is the page's main button, at its foot. */
   const none = quotes.length === 0 && !(loadFailed && !realQuotes) && !(loading && !realQuotes);
+  // Two columns with no quote open: the right one says how to go on (bw/StartPage.tsx).
+  const side = useSideBySide();
+  const resting = side && !selectedQuote && !isCreating;
+  /** The first row's step is already the lime one. */
+  const top = groupQuotes(shownQuotes, signals)[0];
+  const limeRow = !!top && top.group !== 'closed' && !!quoteStepLabel(top.rows[0].turn, t);
   /** The Duo as a laptop: the upright half is read from a distance, so the total is big and nothing is folded. */
   const worthUpright = pipeline.length > 0 && !searching && (
     <section data-bw-display className="max-w-[728px] w-full mx-auto flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
@@ -1422,7 +1431,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 }}
               />
             )}
-            {!none && <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />}
+            {!none && !resting && <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />}
           </>
         }
         display={laptop ? worthUpright : null}
@@ -1472,6 +1481,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           )
         )}
 
+          <SaidBeside.Provider value={resting && loadFailed && !realQuotes ? [t('Couldn’t load your quotes')] : []}>
           {/* Quotes made here before the list came: the rest isn't read yet. */}
           <NoMatch
             read={!!realQuotes || !(loading || loadFailed)}
@@ -1485,7 +1495,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
           ) : quotes.length === 0 ? (
-            loading && !realQuotes ? null : (
+            resting || (loading && !realQuotes) ? null : (
               <EmptyState title={t('No quotes yet')} data-testid="quotes-empty">{t('Create your first quote to get started.')}</EmptyState>
             )
           ) : shownQuotes.length === 0 ? null : (
@@ -1499,7 +1509,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               onStep={takeStep}
             />
           )}
-          {none && (
+          </SaidBeside.Provider>
+          {resting && (
+            <StartColumn
+              testId="quotes-start"
+              title={none ? t('No quotes yet') : t('Your quotes')}
+              children={loadFailed && !realQuotes ? <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} /> : undefined}
+              line={none ? t('Create your first quote to get started.') : !(loadFailed && !realQuotes) && shownQuotes.length && !(loading && !realQuotes) ? t('Tap a quote to read it here.') : undefined}
+              action={
+                <PillButton variant={limeRow ? 'outline' : 'primary'} icon={<Plus className="w-5 h-5" />} onClick={startNewQuote}>
+                  {t('New quote')}
+                </PillButton>
+              }
+            />
+          )}
+          {none && !side && (
             <PageAction>
               <PillButton icon={<Plus className="w-5 h-5" />} onClick={startNewQuote}>
                 {t('New quote')}
@@ -1565,6 +1589,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                     setSelectedQuote(null);
                     backHome(back.id);
                   }
+                }}
+                onDismiss={() => {
+                  discardUnsavedCopy();
+                  setIsCreating(false);
+                  setEditingQuote(null);
                 }}
                 onCreate={handleCreateQuote}
                 initialData={editingQuote || undefined}

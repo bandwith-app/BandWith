@@ -333,9 +333,12 @@ describe('two columns: an item is always there beside the list (owner, Dec 27)',
     expect(await screen.findByRole('region', { name: /Snare/ })).toBeTruthy();
     await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
     cleanup();
+    rail.on = true;
     svc.list.mockResolvedValue({ data: [], error: null });
     renderGear();
+    // Said once, beside the list.
     await screen.findByText('What do you take to a gig?');
+    expect(document.querySelector('.bw-hub-detail-slot [data-start-page]')).toBeTruthy();
     expect(document.querySelector('[data-bw-beside]')).toBeNull();
   });
   it('Add gear is outlined beside an open item, and the one main button when there is nothing', async () => {
@@ -353,5 +356,42 @@ describe('two columns: an item is always there beside the list (owner, Dec 27)',
     // Nothing to search or sort, as on the phone.
     expect(screen.queryByPlaceholderText('Search')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Category' })).toBeNull();
+  });
+});
+
+describe('the right side says what the list knows', () => {
+  it.each([['Items', 'What do you take to a gig?'], ['Next gig', 'No gigs coming up'], ['Kits', 'No kits yet']])('%s, nothing in it: said once, on the right; with a form there, by the list', async (tab, words) => {
+    shell.hub = 'rail';
+    rail.on = true;
+    svc.list.mockResolvedValue({ data: [], error: null });
+    renderGear();
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeTruthy());
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(tab) }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')?.textContent).toContain(words));
+    expect(screen.getAllByText(words)).toHaveLength(1);
+    // A new kit opens over both columns: nothing changes under it.
+    if (tab === 'Kits') return;
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeNull());
+    expect(screen.getAllByText(words)).toHaveLength(1);
+  });
+
+  it('the gigs could not be read: it says so, not "No gigs coming up"', async () => {
+    const { listKitGigs } = await import('@/lib/services/gearKits');
+    vi.mocked(listKitGigs).mockResolvedValue({ data: null, error: new Error('Failed to fetch') } as never);
+    shell.hub = 'rail';
+    rail.on = true;
+    renderGear();
+    await screen.findByRole('button', { name: 'Edit Snare' });
+    fireEvent.click(screen.getByRole('tab', { name: /Next gig/ }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')?.textContent).toContain('Couldn’t load your gigs'));
+    expect(document.querySelector('[data-start-page]')!.textContent).not.toContain('No gigs coming up');
+    // Something else on the right: the list says it, with its way out.
+    expect(screen.getAllByText('Couldn’t load your gigs')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
+    await waitFor(() => expect(document.querySelector('[data-start-page]')).toBeNull());
+    expect(screen.getAllByText('Couldn’t load your gigs')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    vi.mocked(listKitGigs).mockResolvedValue({ data: [], error: null } as never);
   });
 });

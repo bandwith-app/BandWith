@@ -65,12 +65,23 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
 
 test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @smoke', async ({ app }) => {
   await openHubPage(app, 'Sub gigs');
-  const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
+  // The first request waiting stands open; this one is a row that opens its page.
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await app.settle();
+  const card = app.page.getByTestId('deputy-pane');
   await card.scrollIntoViewIfNeeded();
   await expect(card).toContainText(app.t('For {gig}', { gig: 'Nutley Wedding' }));
   await expect(card.getByRole('button', { name: app.t("I'm in") })).toBeVisible();
   await app.check('sub: rehearsal card');
   await shot(app, '191-sub');
+  // The poll is on the booked gig: its row, after this page on one column.
+  // Its Back is on the page, or on the Duo's bar.
+  if ((await card.getAttribute('role')) === 'dialog') {
+    await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+    await expect(card).toHaveCount(0);
+  }
+  await app.page.locator('[data-hub-row]').filter({ hasText: 'Nutley Wedding' }).filter({ visible: true }).click();
+  await app.settle();
   const poll = app.page.getByRole('group', { name: app.t('When can you rehearse?') }).first();
   await poll.scrollIntoViewIfNeeded();
   await poll.getByRole('button').first().click();
@@ -235,7 +246,10 @@ test('the sub’s list says a rehearsal repeats and that it is a new date (#743)
     gig.new_date = true;
   });
   await openHubPage(app, 'Sub gigs');
-  const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
+  // The first request waiting stands open; this one is a row that opens its page.
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await app.settle();
+  const card = app.page.getByTestId('deputy-pane');
   await card.scrollIntoViewIfNeeded();
   await expect(card).toContainText(app.t('Every week'));
   await expect(card).toContainText(app.t('This is a new date. Can you make this one?'));

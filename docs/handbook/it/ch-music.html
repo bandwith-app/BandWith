@@ -35,7 +35,7 @@
     <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato e, una volta confermato, le loro prove (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra tiene la ricerca, <b class="ui">Songs</b> e <b class="ui">Setlists</b>, i filtri per stato, l’elenco e <b class="ui">Add song</b> in fondo; accanto è sempre aperto un brano o una scaletta, per primo quello da imparare. In verticale, i brani sono una tabella con <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> e <b class="ui">Length</b>, e il brano aperto ci scorre sopra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. La pagina di destra mostra il brano o la scaletta aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. Nella pagina di destra un brano o una scaletta è aperto fin dall'inizio, per primo quello che si sta imparando; toccare una riga per cambiarlo.</div>
   <div class="devnote" data-devices="duoLaptop">La scheda <b class="ui">Band repertoire</b> passa nella metà superiore (il Display), gli elenchi restano nella metà inferiore.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>Il Repertoire sull'elenco dei brani.</figcaption></figure>
 
@@ -734,7 +734,7 @@
     <li>Quanti brani non hanno durata: aggiungendola con Edit il totale diventa esatto.</li>
   </ul>
   <p>Dopo il salvataggio i membri attivi della band ricevono un'unica push con le modifiche, ad esempio <b class="ui">“Setlist updated · Rooftop set”</b> e <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b>; un cambio di nome viene segnalato solo se nessun brano è cambiato.</p>
-  <p>Per provarla tutta, aprire la scaletta e toccare <b class="ui">Play setlist</b>: si apre la pagina di ogni brano, uno dopo l’altro, e il brano dopo parte da solo. <b class="ui">My setup</b> lo spegne, con <b class="ui">Next song starts by itself</b>. Toccando un solo brano, la sua pagina si apre con il brano prima e quello dopo in basso, e uno scorrimento cambia brano. Può farlo chiunque nella band (vedi <a data-ref="read-a-song">leggere testi e accordi</a>).</p>
+  <p>Per provarla tutta, aprire la scaletta e toccare <b class="ui">Play setlist</b>: si apre la pagina di ogni brano, uno dopo l’altro, e il brano dopo parte da solo. Nelle <b class="ui">Options</b> della scaletta, <b class="ui">Next song starts by itself</b> lo spegne, solo per quella scaletta. Un brano con la base ha anche una scelta sua: la freccia accanto alla tonalità dice che il brano dopo parte da solo, la pausa che aspetta chi suona. Toccando un solo brano, la sua pagina si apre con il brano prima e quello dopo in basso, e uno scorrimento cambia brano. Può farlo chiunque nella band (vedi <a data-ref="read-a-song">leggere testi e accordi</a>).</p>
   <p>Si può partire anche da bandwith.fun, con il crea scalette gratuito: lì si tocca <b class="ui">Portala in BandWith</b>. Con un account nuovo i brani sono nel repertorio e la scaletta è pronta quando la band è creata. Con un account esistente l'app mostra <b class="ui">Your setlist is here</b>: da lì la si aggiunge alla propria band (serve essere admin), oppure <b class="ui">Not now</b> e la si ritrova in Songs &amp; setlists.</p>
   <aside class="note tip">Uscendo dall'editor con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b> con <b class="ui">Save</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
@@ -753,7 +753,7 @@
     <li>La riga mostra la nuova tonalità e, subito dopo, di quanti semitoni è lontana da quella del brano: <b class="ui">D +2</b>. Lo stesso nella pagina del brano, nella schermata del brano, nelle prove e nel PDF della scaletta. Aperto da questa scaletta, a un gig o in prova, il brano mostra gli accordi in quella tonalità.</li>
     <li>Per tornare alla tonalità del brano si riapre il foglio: un pulsante sotto la tonalità lo fa con un tocco.</li>
     <li>La tonalità personale (<b class="ui">My key</b>) parte da quella in cui la scaletta suona il brano, e resta visibile solo a chi la imposta.</li>
-    <li>Una registrazione, una base e uno spartito caricato non possono cambiare tonalità: restano come sono, e il foglio lo dice.</li>
+    <li>Una registrazione e uno spartito in PDF o in foto non cambiano tonalità. Una base fino a 7 minuti la cambia con il brano una volta detto in che tonalità è il file (<b class="ui">Track</b>, <b class="ui">Sound</b>, <b class="ui">This file is in</b>); fino ad allora resta com’è anche lei. Il foglio dice cosa resta.</li>
   </ul>
   <aside class="note warning"><b class="ui">Members need BandWith 2.0 or later to see this key.</b> Un’app più vecchia mostra ancora la tonalità del brano.</aside>
   <div class="roles">
@@ -859,7 +859,7 @@
       <tr><td>Note e file personali</td><td>Solo i propri</td><td>Solo i propri</td></tr>
       <tr><td>Leggere le scalette ed esportarle in PDF</td><td>Sì</td><td>Sì</td></tr>
       <tr><td>Creare, modificare, riordinare, eliminare scalette</td><td>Sì</td><td>No</td></tr>
-      <tr><td>Toccare Live su un gig in programma, o Rehearse su una prova in programma</td><td>Sì, come leader</td><td>Sì, come follower</td></tr>
+      <tr><td>Toccare Live su un gig, o Rehearse su una prova</td><td>Sì, come leader</td><td>Sì, come follower</td></tr>
       <tr><td>Spostare il brano corrente della band, riordinare sul palco, avviare la luce del tempo della band</td><td>Sì</td><td>No: scorre i brani e usa la luce del tempo solo sul proprio telefono</td></tr>
     </tbody>
   </table>
@@ -874,9 +874,9 @@
   <p>Una schermata nera, leggibile a colpo d'occhio, per suonare: testo o accordi del brano corrente, la scaletta e, il giorno del gig, il programma della serata. Funziona ai gig e alle prove.</p>
   <p class="steps-title">Aprire la schermata del brano</p>
   <ol class="steps">
-    <li>Aprire un gig di band in arrivo e toccare <b class="ui">Live</b> in alto a destra. Il giorno del gig è il pulsante grande in basso, <b class="ui">Live</b>.</li>
+    <li>Il giorno del gig, aprirlo e toccare il pulsante grande <b class="ui">Live</b> in basso, o <b class="ui">Live</b> in alto a destra quando in basso il pulsante dice altro. Prima di quel giorno in alto c’è <b class="ui">Practice</b>: toccare <b class="ui">Options</b> (•••), poi <b class="ui">Live</b>.</li>
     <li>In alternativa, il giorno del gig, toccare <b class="ui">Live</b> nella scheda <b class="ui">Next up</b> della Home.</li>
-    <li>Su una prova della band in programma il pulsante è <b class="ui">Rehearse</b>, e apre la stessa schermata.</li>
+    <li>In prova il pulsante è <b class="ui">Rehearse</b>, da mezz’ora prima o da quando qualcuno l’avvia, e apre la stessa schermata. Prima dice <b class="ui">Practice</b>: per <b class="ui">Rehearse</b>, toccare <b class="ui">Options</b> (•••).</li>
     <li>Per uscire, toccare <b class="ui">Options</b>, poi <b class="ui">Exit Live</b> (in prova, <b class="ui">Exit rehearsal</b>).</li>
   </ol>
   <p class="steps-title">Cosa c’è sullo schermo</p>
@@ -1042,7 +1042,6 @@
     <li>Nella pagina del brano, tocca <b class="ui">Edit song</b>. In <b class="ui">Details</b>, imposta il <b class="ui">BPM</b> (<b class="ui">Tap</b> lo prende da te) e il <b class="ui">Time</b>: 4/4, 3/4, 6/8 o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.</li>
     <li>Sul palco suonate sopra un file? Sotto <b class="ui">Track</b>, tocca <b class="ui">Add a backing track</b>: sta accanto alla registrazione del brano, che resta per studiare. Con <b class="ui">Play over it</b> attivo, <b class="ui">Play</b> fa partire la base. Oppure tocca <b class="ui">Play over the recording</b>.</li>
     <li>Tocca <b class="ui">Make the words follow</b>: si apre <b class="ui">Track</b>, dove controlli il tempo e la battuta 1, le sezioni e dove entra ogni riga. Un brano senza file ha le battute al suo tempo.</li>
-    <li>La band entra prima della battuta 1? Imposta <b class="ui">Pickup</b> in <b class="ui">Tempo</b>: il numero di movimenti prima della battuta 1.</li>
     <li>Sotto <b class="ui">Count-in</b>, scegli <b class="ui">1 bar</b> o <b class="ui">2 bars</b>, oppure <b class="ui">Already in the track</b> quando la base conta da sola. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.</li>
     <li>Tocca <b class="ui">Save</b> in alto: tutto quello che è qui si salva con il brano.</li>
   </ol>
@@ -1081,7 +1080,6 @@
   <p class="steps-title">Come conta</p>
   <ul>
     <li>Con <b class="ui">2 bars</b> impostate sul brano, la prima battuta conta a metà tempo e la seconda a tempo.</li>
-    <li>Un brano che parte prima del movimento 1 conta fino alla sua prima nota. Con <b class="ui">First note on beat 4</b> leggi 1 2 3 ed entri sul 4.</li>
     <li>Se qualcuno della band conta ad alta voce, il leader apre le opzioni del conteggio e sceglie <b class="ui">Someone in the band</b> sotto <b class="ui">Who counts in</b>. Poi premi <b class="ui">Play</b> sull’uno: il brano parte subito su ogni telefono, senza numeri. <b class="ui">The app</b> torna a 1 2 3 4. Sopra la barra c’è scritto <b class="ui">Press on the one</b>.</li>
     <li>Quando finisce il conteggio, il brano parte dalla battuta 1 su ogni telefono (dopo <b class="ui">Resume</b>, dalla battuta in cui era in pausa) e l’evidenziazione si muove con la band (vedi <a data-ref="follow-the-tempo">Segui il tempo</a>). Se la luce del tempo è in corso, continua a tempo. Il conteggio non avvia mai la luce del tempo da solo.</li>
   </ul>

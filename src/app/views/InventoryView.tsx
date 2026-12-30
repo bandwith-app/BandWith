@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -27,7 +28,7 @@ import {
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
-import { besideList, paneMotion, useRestingId, useRestingTouch } from '@/lib/restingPane';
+import { besideList, paneMotion, useHubInFront, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
 import { addDaysLocal } from '@/lib/assetStatus';
@@ -44,7 +45,7 @@ import { comingGearGigs, NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
-import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
+import { flushDeletes, isDeleting, scheduleDelete, undoDelete, useDeferredDeletes } from '@/lib/deferredDelete';
 import { gearSeen, kitSeen } from '@/lib/services/deleteUses';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -53,6 +54,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SaidBeside } from '@/app/components/bw/saidBeside';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -121,8 +123,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
   // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
   const hubShell = useHubShell();
+  /** Two columns: an empty list says so on the right (bw/StartPage.tsx), not in the list. */
+  const twoUp = hubShell === 'rail' || hubShell === 'book';
   /** Two columns: a gig's kit, an item or a kit is always beside the list (restingPane.ts). */
-  const beside = hubShell === 'rail';
+  const beside = hubShell === 'rail' || hubShell === 'book';
   const [tab, setTab] = useState<GearTab>('next');
   /** Picked by hand: it stays. Opened by itself, with no gig coming the list comes first. */
   const tabPicked = useRef(false);
@@ -171,10 +175,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const [deleting, setDeleting] = useState(false);
   /** 12-20 feedback case 266: a row the user can't change, opened to read (where, notes). */
   const [viewing, setViewing] = useState<InventoryItem | null>(null);
+  /** Deleted from beside the list: the right side stays on it until a row is picked, so no other "Delete item" lands under the finger. */
+  const [gone, setGone] = useState<InventoryItem | null>(null);
+  const goneRef = useRef(gone);
+  goneRef.current = gone;
+  const openRef = useRef<(item: InventoryItem) => void>(() => {});
   /** Case 265: the item just added, shown and selected (the filter that hid it is cleared). */
   const [justAdded, setJustAdded] = useState<string | null>(null);
   /** Two columns, the items: one is always open beside them. The one that opened by itself, until it is touched. */
   const itemsBeside = beside && tab === 'items';
+  /** A page stands in front, on the right. */
+  const inFront = useHubInFront();
+  // Left behind (another tab, upright, another band), the "deleted" page is over.
+  useLayoutEffect(() => setGone(null), [itemsBeside, bandId]);
+  // Back in the list by itself (refused later, the list read again): it was not deleted.
+  useLayoutEffect(() => { if (gone && items.some((i) => i.id === gone.id)) setGone(null); }, [items, gone]);
+  /** A delete that failed puts its row back only in the band it came from. */
+  const bandNow = useRef(bandId);
+  bandNow.current = bandId;
+  /** Undo is offered only while the delete still waits. */
+  const { pending: waitingDeletes } = useDeferredDeletes();
   const [byItself, setByItself] = useState<string | null>(null);
   useRestingTouch(!!byItself, () => setByItself(null));
   /** Case 268: "Delete {kit}?" naming the upcoming gigs that use it (null: they couldn't be read). */
@@ -298,14 +318,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const openSummary = openKit ? kitSummaries.get(openKit.id) : undefined;
   const kitItemIds = (kitId: string) => links.filter((l) => l.kit_id === kitId).sort((a, b) => a.position - b.position).map((l) => l.inventory_id).filter((id) => inventoryById.has(id));
 
-  // iPhone Duo open (Figma "Duo Next / Gear – kits"): kits on the left, the
-  // first kit's detail on the right.
-  useEffect(() => {
-    if (tab === 'kits' && twoPane && !wide && !openKitId && kits.length > 0 && !loadError) setOpenKitId(kits[0].id);
-  }, [tab, twoPane, wide, openKitId, kits, loadError]);
-  // Android Back and Escape close a kit first, then Inventory (not on the open
-  // Duo, where a kit is always shown beside the list).
-  useSystemBack(!!openKitId && !detailInFront && !beside && !(twoPane && !wide), () => setOpenKitId(null));
+  // Android Back and Escape close a kit first, then Inventory (not on two columns,
+  // where a kit is always shown beside the list).
+  useSystemBack(!!openKitId && !detailInFront && !beside, () => setOpenKitId(null));
   // On a tablet the item's edit is a pane (the sheet handles its own Back).
 
   const openKitEditor = (kit: GearKit | 'new') => {
@@ -378,6 +393,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         return out;
       },
       restore: () => {
+        if (bandNow.current !== bandId) return;
         setKits((prev) => (prev.some((k) => k.id === kit.id) ? prev : [...prev, kit].sort((a, b) => a.name.localeCompare(b.name))));
         setLinks((prev) => [...prev.filter((l) => l.kit_id !== kit.id), ...kitLinks]);
         setUses((prev) => [...prev.filter((u) => u.kit_id !== kit.id), ...kitUses]);
@@ -483,6 +499,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   });
 
   const openAdd = () => {
+    setGone(null);
     setViewing(null);
     // Case 265: what the app can't tell from the name goes in the category the list is filtered by.
     add.begin(activeCategory === 'All' ? null : activeCategory);
@@ -528,7 +545,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   // Two columns: the first item (or the one just added, or open before) is beside the list without a tap.
   const openItemId = editing && editing !== 'new' ? editing.id : viewing?.id ?? null;
   const restingItem = useRestingId({
-    on: itemsBeside && !isNew && !loading && !loadError,
+    on: itemsBeside && !isNew && !gone && !loading && !loadError,
     open: openItemId,
     // (Gone from the list, the effect under this closes it, unless something is typed in it.)
     keep: true,
@@ -537,11 +554,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     scope: `${bandId} ${justAdded ?? ''}`,
   });
   const showItem = (item: InventoryItem) => {
+    setGone(null);
     if (mayEdit(item)) return openEdit(item);
     setJustAdded(null);
     setEditing(null);
     setViewing(item);
   };
+  openRef.current = showItem;
   useLayoutEffect(() => {
     if (!hubShell) return;
     const item = items.find((i) => i.id === (restingItem ?? openItemId));
@@ -567,6 +586,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as what is open or in the list changes
   }, [restingItem, openItemId, items, beside, itemsBeside, dirty, saving]);
+  // Back on Gear after something opened over it: the same tab, kit and item.
+  useLeftOpen('gear', 'tab', tabPicked.current || tab !== 'next' ? tab : null, (was) => {
+    tabPicked.current = true;
+    setTab(was);
+  }, { scope: bandId, inList: true });
+  useLeftOpen('gear', 'search', searchQuery, setSearchQuery, { inList: true });
+  useLeftOpen('gear', 'category', selectedCategory, setSelectedCategory, { scope: bandId, inList: true });
+  useLeftOpen('gear', 'kit', openKitId, setOpenKitId, { scope: bandId });
+  useLeftOpen('gear', 'item', byItself ? null : openItemId, (id) => {
+    const item = items.find((i) => i.id === id);
+    if (!item) return;
+    setByItself(null);
+    showItem(item);
+  }, { scope: bandId, ready: !loading && !loadError });
   // On a tablet the item is a pane (the sheet handles its own Back). Beside its list it is not a step of Back:
   // only what was opened over something else, or has changes to lose.
   useSystemBack(!!hubShell && !!editing && !detailInFront && (!itemsBeside || isNew || dirty), () => requestClose());
@@ -616,11 +649,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       setListError(userMessage(error, t('Could not delete the item.')));
       return;
     }
+    if (itemsBeside && openItemId === item.id) setGone(item);
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setEditing((cur) => (cur && (cur as InventoryItem).id === item.id ? null : cur));
   };
 
   const deleteItemWithUndo = (item: InventoryItem) => {
+    if (itemsBeside && openItemId === item.id) setGone(item);
     // Another one open beside the list, or gear being added, stays as it is.
     setEditing((cur) => (cur && cur !== 'new' && cur.id === item.id ? null : cur));
     setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -634,10 +669,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         if (!out.error) void changeCopy<InventoryItem[]>('gear', bandId, (was) => was.filter((i) => i.id !== item.id));
         return out;
       },
-      restore: () =>
+      restore: () => {
+        if (bandNow.current !== bandId) return;
         setItems((prev) =>
           prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),
-        ),
+        );
+        // Still beside the list, where it was deleted from: shown again there. Elsewhere, only its row is back.
+        if (goneRef.current?.id === item.id) {
+          setGone(null);
+          setByItself(item.id);
+          openRef.current(item);
+        }
+      },
     });
   };
 
@@ -734,6 +777,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             {...paneMotion(beside)}
             {...besideList(beside)}
             // Above an open kit (z-100), which it can be opened from.
+            {...leftScroll('gear', `item ${editing === 'new' ? 'new' : editing.id}`)}
             className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             role={itemsBeside && !isNew ? 'region' : 'dialog'}
@@ -791,6 +835,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             key={`view-${viewing.id}`}
             {...paneMotion(beside)}
             {...besideList(beside)}
+            {...leftScroll('gear', `item ${viewing.id}`)}
             className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             role={itemsBeside ? 'region' : 'dialog'}
@@ -808,6 +853,26 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       </AnimatePresence>,
       document.body,
     );
+  const goneDetail =
+    itemsBeside &&
+    gone &&
+    !editing &&
+    !viewing &&
+    !detailInFront &&
+    createPortal(
+      <div className="bw-pane-detail bw-gear-item-detail fixed inset-0 z-[102] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden" role="region" aria-label={gone.name} data-testid="gear-item-gone">
+        <PaneHead title={gone.name} />
+        <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full flex flex-col gap-4">
+          <p role="status" className="bw-body-lg [overflow-wrap:anywhere]">{t('{name} deleted', { name: gone.name })}</p>
+          {waitingDeletes.some((d) => d.key === `gear:${gone.id}`) && (
+            <PillButton variant="outline" fullWidth={false} className="self-start" onClick={() => undoDelete(`gear:${gone.id}`)}>
+              {t('Undo')}
+            </PillButton>
+          )}
+        </div>
+      </div>,
+      document.body,
+    );
   /** With no gig to pack for, adding gear is the thing to do here; otherwise the kit is, and adding is quiet. */
   const addLeads = !showNext || (gigs !== null && !gigsFailed && !gigs.some((g) => g.date));
   const addGearButton = (variant: 'primary' | 'outline' = 'primary') => (
@@ -815,6 +880,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       {t('Add gear')}
     </PillButton>
   );
+  /** The next gig's read failed with nothing to show. */
+  const nextFailed = gigsFailed && !gigs?.length;
   const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton()}</PageAction>;
   /** An empty list has nothing to search or sort, as on the phone. */
   const sorts = !showKits && !showNext && (loading || !!loadError || items.length > 0);
@@ -987,10 +1054,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             kit={openKit}
             summary={openSummary}
             canEdit={canEdit}
-            // Open Duo: a kit is always shown beside the list (the first one
-            // comes back at once), so its Back in the rail leaves Gear instead
-            // of doing nothing.
-            onBack={beside ? undefined : twoPane && !wide ? onBack : () => setOpenKitId(null)}
+            onBack={beside ? undefined : () => setOpenKitId(null)}
             onEdit={() => openKitEditor(openKit)}
             onUseForGig={() => {
               setUseError(null);
@@ -1046,6 +1110,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         onClose={requestClose}
         overline={t('Gear')}
         title={formTitle}
+        scrolls={editing && editing !== 'new' ? leftScroll('gear', `item ${editing.id}`) : undefined}
         // Above an open kit (z-100), which it is opened from on the iPad.
         zIndex={105}
         footer={
@@ -1062,6 +1127,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         onClose={() => setViewing(null)}
         overline={t('Gear')}
         title={viewing?.name ?? ''}
+        scrolls={viewing ? leftScroll('gear', `item ${viewing.id}`) : undefined}
         zIndex={105}
         footer={
           <PillButton variant="outline" onClick={() => setViewing(null)}>
@@ -1117,6 +1183,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     <React.Fragment key="over">
       {gearOverlays}
       {showNext && nextGig.keep(
+        <SaidBeside.Provider value={twoUp && !openKit && !editing && !viewing && !inFront ? [nextFailed ? t('Couldn’t load your gigs') : t('No gigs coming up')] : []}>
         <NextGigGear
           bandId={bandId}
           canEdit={canEdit}
@@ -1125,7 +1192,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
           links={links}
           onKits={() => void fetchKits()}
           loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
-          failed={gigsFailed && !(gigs?.length)}
+          failed={nextFailed}
           onRetry={() => void fetchKits()}
           needsLook={items.filter((i) => !isItemReady(i.status))}
           ownerName={ownerName}
@@ -1142,7 +1209,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               pick();
             })
           }
-        />,
+        />
+        </SaidBeside.Provider>,
       )}
     </React.Fragment>
   );
@@ -1152,6 +1220,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       <>
         <HubLayout
           data-testid="gear-hub"
+          hub="gear"
           title={t('Gear')}
           overline={bandName}
           context={
@@ -1197,7 +1266,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
                   )
               : undefined
           }
-          detailOpen={!!openKit || !!editing || !!viewing || (beside && showNext && comingGearGigs(gigs ?? []).length > 0)}
+          detailOpen={!!openKit || !!editing || !!viewing || (itemsBeside && !!gone) || (beside && showNext && comingGearGigs(gigs ?? []).length > 0)}
           waiting={showNext ? gigs === null : loading || (showKits && kitsLoading && kits.length === 0)}
           onCloseDetail={() =>
             guard.leave(() => {
@@ -1206,12 +1275,25 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               setOpenKitId(null);
             })
           }
-          emptyDetail={showKits ? t('Pick a kit to see its gear and its next gig.') : t('Tap an item to edit it.')}
+          start={
+            (showKits ? loadError || kitsError : !showNext && loadError)
+              ? { failed: loadError ? { message: t('Couldn’t load your gear'), onRetry: fetchItems } : { message: t('Couldn’t load your kits'), onRetry: fetchKits } }
+              : showKits
+                ? kits.length ? { line: t('Pick a kit to see its gear and its next gig.') } : { empty: true, title: t('No kits yet'), line: t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.') }
+                : showNext
+                  ? nextFailed
+                    ? { failed: { message: t('Couldn’t load your gigs'), onRetry: () => void fetchKits() } }
+                    : { empty: true, title: t('No gigs coming up'), line: t('When there is one, what to take shows here.') }
+                  : items.length
+                    ? { line: filteredItems.some(mayEdit) ? t('Tap an item to edit it.') : undefined }
+                    : { empty: true, title: t('What do you take to a gig?'), line: canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.') }
+          }
         >
           {gearBody}
         </HubLayout>
         {itemDetail}
         {viewDetail}
+        {goneDetail}
         {overlays}
       </>
     );
@@ -1224,6 +1306,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...leftScroll('gear', `list ${tab}`)}
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
     >
       <ScreenHeader

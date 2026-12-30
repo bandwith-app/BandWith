@@ -30,7 +30,7 @@
  *   (#296 round 7). With no session they stay until a sign-in or sign-out
  *   deletes them (#296 round 6).
  */
-import { measureStart, settle } from './trackStart';
+import { countNow, measureStart, settle } from './trackStart';
 import { Capacitor } from '@capacitor/core';
 import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
@@ -42,6 +42,8 @@ import { noteRoomMade } from './deviceRoom';
 import { sessionUserId } from './sessionUser';
 import { clearMadeFiles, madeSpace, removeMadeFiles } from './track/store';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
+import { playThroughSilentSwitch } from '@/lib/playbackSession';
+import { noteStart } from './trackStatus';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -1209,6 +1211,8 @@ export async function removeAllSavedAudio(): Promise<void> {
 export type RegiaPlayerStatus = 'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'ended' | 'error';
 
 export interface RegiaPlayerSnapshot {
+  /** The recording lasts no time. */
+  empty?: boolean;
   status: RegiaPlayerStatus;
   positionMs: number;
   durationMs: number | null;
@@ -1224,8 +1228,6 @@ export interface RegiaPlayer {
   load(url: string): Promise<boolean>;
   /** `lead`: told to play this long before its moment (lib/trackStart): measured, and put in place. */
   play(lead?: number): Promise<boolean>;
-  /** The file in it, for a silent start beside it. */
-  source?(): string | null;
   pause(): void;
   /** Live v2: jump to a position (ms) in the loaded file (the shared playhead says where the song is). */
   seek?(ms: number): void;
@@ -1278,13 +1280,6 @@ export function createRegiaPlayer(): RegiaPlayer {
     if (status !== 'idle') setStatus('error');
   });
 
-  // iOS 17+: media plays as "playback" (the silent switch doesn't mute it).
-  try {
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = 'playback';
-  } catch {
-    /* not supported */
-  }
 
   // iOS ignores element volume: there the stop is immediate (Stop needs a hold anyway).
   const canFade = (() => {
@@ -1346,11 +1341,16 @@ export function createRegiaPlayer(): RegiaPlayer {
     },
     async play(lead) {
       if (disposed) return false;
+      // iOS 17+: media plays as "playback" (the silent switch doesn't mute it). On Play, not before: it stops other apps' music.
+      playThroughSilentSwitch();
+      // Try-out builds only. Outside the try: the bundler keeps dead code inside one.
+      if (import.meta.env.VITE_TRACK_STATUS === '1') noteStart(audio, lead);
       try {
         if (status === 'ended') audio.currentTime = 0;
         const measured = lead == null ? null : measureStart(audio);
+        const beside = countNow();
         await audio.play();
-        if (measured) void settle(audio, lead!, measured);
+        if (measured) void settle(audio, lead!, measured, beside);
         return true;
       } catch {
         setStatus('paused');
@@ -1364,7 +1364,6 @@ export function createRegiaPlayer(): RegiaPlayer {
       taken = false;
       emit();
     },
-    source: () => audio.getAttribute('src'),
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
       try {
@@ -1398,6 +1397,7 @@ export function createRegiaPlayer(): RegiaPlayer {
         positionMs: Math.round((audio.currentTime || 0) * 1000),
         durationMs: Number.isFinite(d) && d > 0 ? Math.round(d * 1000) : null,
         ...(taken ? { taken } : {}),
+        ...(d === 0 ? { empty: true } : {}),
         ...(status === 'playing' && (audio.seeking || audio.readyState < 3) ? { waiting: true } : {}),
       };
     },

@@ -8,7 +8,7 @@ import { INDEXED, PAGE_LD_APP, WHATS_NEW, cardKey, llmsTxt, sitemapXml } from '.
 import { SITE_ROOT, englishPage } from '../tools/pages';
 import { SEARCH_WORDS } from '../tools/searchWords';
 import { ANSWERS, DEFINITION, ONE_LINE } from '../src/content/answers';
-import { STORE_NAME, V2, V2_FEATURES, dayIn, featuresEverywhere, v2News } from '../src/content/release';
+import { STORE_NAME, V2, V21, V2_FEATURES, dayIn, featuresEverywhere, v2News } from '../src/content/release';
 import { SCORES_LIVE, SETLIST_HANDOFF_LIVE, playUrlFrom } from '../src/content/site';
 import { APPLE_PROVIDER_TOKEN, APP_STORE_URL, PLAY_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import { LANGS, SITE_ORIGIN, type Lang } from '../src/i18n/langs';
@@ -77,7 +77,7 @@ describe('one BandWith', () => {
   });
   test('llms.txt: version and day, prices, languages, what is new', () => {
     const t = llmsTxt();
-    for (const x of [V2.version, dayIn(V2.day, 'en'), 'Free plan costs $0', 'Italian, Spanish, French, German, Portuguese', '## What’s new in BandWith 2.0']) expect(t).toContain(x);
+    for (const x of [V21.version, dayIn(V21.day, 'en'), 'Free plan costs $0', 'Italian, Spanish, French, German, Portuguese', '## What’s new in BandWith 2.1', '## What’s new in BandWith 2.0']) expect(t).toContain(x);
   });
 });
 
@@ -85,7 +85,7 @@ describe('first answers', () => {
   const FIRST: Record<string, RegExp> = {
     'band-management-app/index.html': /best app to manage a band/, 'compare/index.html': /best free app for a band/,
     'compare/bandhelper/index.html': /alternative to BandHelper/, 'compare/onsong/index.html': /OnSong alternative/,
-    'get/index.html': /get BandWith on iPhone or iPad/, [WHATS_NEW]: /new in BandWith 2\.0/,
+    'get/index.html': /get BandWith on iPhone or iPad/, [WHATS_NEW]: /new in BandWith 2\.1/,
     'features/songs/index.html': /setlist app that works offline/, 'features/stage/index.html': /lyrics and chords to the whole band/,
     'features/calendar-gigs/index.html': /gig management app/, 'features/quotes-contracts/index.html': /quotes, contracts and invoices/,
     'features/rehearsals-polls/index.html': /schedule rehearsals/, 'features/stage-plot-rider/index.html': /stage plot app/,
@@ -128,8 +128,8 @@ describe('what’s new in 2.0', () => {
     expect(V2.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const lang of LANGS) {
       const t = get(WHATS_NEW, lang).querySelector('time[data-day]')!;
-      expect(t.getAttribute('datetime')).toBe(V2.day);
-      expect(t.textContent).toBe(dayIn(V2.day, lang));
+      expect(t.getAttribute('datetime')).toBe(V21.day);
+      expect(t.textContent).toBe(dayIn(V21.day, lang));
     }
     expect(sitemapXml()).toContain(`<loc>${SITE_ORIGIN}/whats-new/</loc>\n    <lastmod>`);
   });

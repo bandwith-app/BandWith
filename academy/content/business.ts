@@ -678,6 +678,10 @@ const business: AreaModule = {
         },
         { type: 'p', text: 'Quotes also live in the calendar as tentative events. Use the **Quote** filter there.' },
         { type: 'p', text: 'An open quote shows the date, the client, its status and the total, then where the client is ([[client-confirmation]]), **Prices** with the items, subtotal, discount, tax and deposit, and **Client and event**. The next step is the one big button at the bottom; the rest is under **Options**.' },
+        {
+          type: 'devices',
+          rows: [{ devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'The list stays on the left and the quote you tap opens on the right. Until you tap one, **New quote** is there.' }],
+        },
       ],
     },
     {
@@ -740,7 +744,7 @@ const business: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'In landscape a column on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the list with the three totals at its end and, at the foot, **New contract** (**New rider** on the riders tab). A document is always open beside the list, the one that needs you first, and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **New contract** beside it. The document you tap opens on the right page.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **New contract** beside it. A document is open on the right page from the start, the one that needs you first; tap a row to change it.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' },
           ],
         },
@@ -870,7 +874,7 @@ const business: AreaModule = {
             ['**Sent**', 'Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is **Resend**; after that, **Mark as signed**.'],
             ['**Viewed**', 'The client opened the contract’s link. Contracts only: a rider stays on **Sent**. The card says “Viewed Nov 14 · not signed yet”.'],
             ['**Marked as signed**', 'You tapped **Mark as signed**: it is the band\'s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.'],
-            ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown. The card says “Expired · never signed”.'],
+            ['**Expired**', 'Shown when the **Valid until** date has passed, or the event date has passed while it was still unsigned. Nothing is changed in the document; it is only how it is shown. The card says “Expired · never signed”. Once the gig is over there is nothing left to send: **Edit** it to a new date to send it again, or **Mark as signed**. A rider whose gig has been played never expires: it is under **Done**, with nothing left to send.'],
           ],
         },
         { type: 'p', text: '**Changed since you sent it**: a contract you edited after sending it. The client still has the version sent before: tap **Send again**. The client\'s PDF never shows the status, only the date it was made.' },
@@ -1299,7 +1303,7 @@ const business: AreaModule = {
       related: ['create-a-todo-list', 'use-a-todo-list', 'event-tasks'],
       body: [
         { type: 'p', text: 'A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.' },
-        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-dos** > **To-do lists**, or from the **Band** page > **To-dos**.' },
+        { type: 'p', text: 'On the **Band** page tap **To-dos**, or on Home **Band tools** > **To-dos**. **To-do lists** is the row under **Ready lists**.' },
         {
           type: 'list',
           items: [
@@ -1316,6 +1320,12 @@ const business: AreaModule = {
             { role: 'admin', text: 'Creates, changes, duplicates, deletes and uses lists, and writes the to-dos on events.' },
             { role: 'member', text: 'Opens To-do lists from the **Band** page, under **To-dos**, and reads them, without **+** or **⋯**: a line in the list says admins add lists to gigs. On events they tick to-dos off.' },
             { role: 'deputy', text: 'No to-do lists.' },
+          ],
+        },
+        {
+          type: 'devices',
+          rows: [
+            { devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'The lists stay on the left. For admins the right side begins with **New list**, and the list you change opens there.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'Starter lists are written in English and shown in your app language until you edit them.' },
@@ -1412,6 +1422,17 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and on the **Band** page the **To-dos** row says how many are due this week or overdue.' },
+        {
+          type: 'list',
+          title: 'All the band’s to-dos in one place',
+          items: [
+            'On the **Band** page, tap **To-dos**: **Yours** come first, then **The rest of the band**, then **Done**, folded.',
+            'The box at the left of a row ticks it off in one tap, with **Undo**.',
+            'A tap on the words opens the to-do’s own page: **For** (its gig or rehearsal; tap to open it), **Who**, **Due** and **Mark as done**, or **Open again** once it is done.',
+            'Admins change it with the pencil at the top, which opens the gig at that to-do, and write a new one with **Add to-do**.',
+            '**To-do lists** are under **Ready lists** ([[todo-and-task-templates]]).',
+          ],
+        },
         { type: 'p', text: 'Whoever is given a to-do gets a notification, and finds it on Home under **Your turn** ([[home-screen]]). Several given within a few minutes arrive as one: "3 to-dos for you". Giving one to yourself sends nothing. On a quote, members are told once it is confirmed.' },
         { type: 'p', text: 'With no signal, a to-do says **Waiting for connection** and is sent by itself when the signal is back. One that could not be saved stays on the page, with **Try again**.' },
         {
@@ -1420,6 +1441,10 @@ const business: AreaModule = {
             { role: 'admin', text: 'Adds, changes, removes and ticks to-dos.' },
             { role: 'member', text: 'Ticks to-dos. The field and the arrows are only there for admins.' },
           ],
+        },
+        {
+          type: 'devices',
+          rows: [{ devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'On the **To-dos** page the list stays on the left and one to-do is open on the right, the first of yours to begin with.' }],
         },
       ],
     },

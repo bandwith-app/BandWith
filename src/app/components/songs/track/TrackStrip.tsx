@@ -79,7 +79,7 @@ export const TrackStrip: React.FC<{ song: Song; play: SongPlay; set?: SongInSetl
     if (!now) return '';
     const ends = left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left });
     if (!set?.next) return ends;
-    return `${ends}. ${set.goesOn ? t('Then {song} starts', { song: set.next.title }) : t('{song} waits for Play', { song: set.next.title })}`;
+    return set.goesOn ? `${ends}. ${t('Then {song} starts', { song: set.next.title })}` : ends;
   })();
   const fade = () => {
     haptic.confirm();

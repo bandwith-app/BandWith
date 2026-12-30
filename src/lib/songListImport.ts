@@ -16,6 +16,7 @@
  * will be added before anything is made (analyzeSongList). Partner 12-02: a
  * .txt list made ~120 songs named "a", "b"… with no preview and no way back.
  */
+import { decodeText, looksBinary } from './lrc';
 import { songIdentity } from './songPayload';
 import { unchat, unchatLine } from './chatMarks';
 import { GREETING, isBareNote, isDecorated, isGermanAboutKeys, KEY_WORD, readKey, onlyPictures, sectionKind, SET_APART_GREETING, undecorated, usualNumbers, writesLatinKeys } from './songListWords';
@@ -647,6 +648,9 @@ export const parseSongList = (input: string): ParsedSong[] => analyzeSongList(in
  * (RTF) unless told otherwise, and a renamed .rtf reads as codes.
  * ───────────────────────────────────────────────────────────────────────── */
 
+/** The file isn't text: nothing to read a song list from. */
+export class NotTextError extends Error {}
+
 /** A list file's text, whatever its encoding (UTF-8, UTF-16, Windows-1252) or RTF. */
 export const decodeSongListBytes = (buf: ArrayBuffer): string => {
   const b = new Uint8Array(buf);
@@ -654,8 +658,10 @@ export const decodeSongListBytes = (buf: ArrayBuffer): string => {
   if (b[0] === 0xff && b[1] === 0xfe) text = new TextDecoder('utf-16le').decode(b.subarray(2));
   else if (b[0] === 0xfe && b[1] === 0xff) text = new TextDecoder('utf-16be').decode(b.subarray(2));
   else {
-    // No BOM: UTF-16 still shows as NULs on every other byte.
-    const head = b.subarray(0, Math.min(b.length, 400));
+    // No BOM: UTF-16 still shows as NULs on every other byte. Zeros padding the end say nothing about that.
+    let end = b.length;
+    while (end && !b[end - 1]) end--;
+    const head = b.subarray(0, Math.min(end, 400));
     let oddNul = 0;
     let evenNul = 0;
     head.forEach((x, i) => {
@@ -663,13 +669,12 @@ export const decodeSongListBytes = (buf: ArrayBuffer): string => {
     });
     if (oddNul > head.length / 4) text = new TextDecoder('utf-16le').decode(b);
     else if (evenNul > head.length / 4) text = new TextDecoder('utf-16be').decode(b);
-    else {
-      text = new TextDecoder('utf-8').decode(b);
-      // Not UTF-8 (an old Windows file): its own code page.
-      if ((text.match(/\uFFFD/g) || []).length > 2) text = new TextDecoder('windows-1252').decode(b);
-    }
+    // Not UTF-8 (an old Windows file, also with only one or two accents): its own code page.
+    else text = decodeText(b);
   }
-  text = text.replace(/^\uFEFF/, '').replace(/\u0000/g, '');
+  text = text.replace(/^\uFEFF/, '');
+  if (looksBinary(text)) throw new NotTextError();
+  text = text.replace(/\u0000/g, '');
   return /^\s*\{\\rtf/.test(text) ? rtfToText(text) : text;
 };
 

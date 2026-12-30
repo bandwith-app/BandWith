@@ -1,6 +1,7 @@
 import { isSeries, type SeriesSource } from './series';
 import { daysOf, isSkippedOccurrence, occurrenceOn } from './recurrenceSkips';
 import { addDaysLocal } from './assetStatus';
+import { isOver } from './upcomingList';
 import { parseLocalDate, showsYear, toLocalDateString } from '@/lib/dates';
 
 /**
@@ -31,9 +32,11 @@ export const normalizeDateStr = (rawDate: string | undefined): string | null => 
 
 const dayOf = (s?: string | null) => (s || '').slice(0, 10);
 
-export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: string): { singles: T[]; series: PastSeries<T>[] } {
+/** `now`: a night still on (past midnight, or on its band's clock) isn't past yet. */
+export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: string, now?: Date): { singles: T[]; series: PastSeries<T>[] } {
   const yesterday = addDaysLocal(todayYmd, -1);
-  const past = (e: T) => !!dayOf(e.date) && dayOf(e.date) <= yesterday;
+  const over = (e: T) => !now || isOver(e, now);
+  const past = (e: T) => !!dayOf(e.date) && dayOf(e.date) <= yesterday && over(e);
   const singles: T[] = [];
   const series: PastSeries<T>[] = [];
   const taken = new Set<T>();
@@ -43,7 +46,7 @@ export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: 
     if (!isSeries(row) || /^cancel+ed$/i.test(String(row.status ?? '').trim())) continue;
     rows.add(row);
     const own = events.filter((c) => !!row.eventId && c.parentEventId === row.eventId && past(c));
-    const ruled = daysOf(row, dayOf(row.date), yesterday).map((d) => occurrenceOn(row, d) as T);
+    const ruled = daysOf(row, dayOf(row.date), yesterday).map((d) => occurrenceOn(row, d) as T).filter(over);
     const nights = [...ruled, ...own].sort((a, b) => dayOf(b.date).localeCompare(dayOf(a.date)));
     own.forEach((c) => taken.add(c));
     if (nights.length === 1) singles.push(nights[0]);
@@ -57,8 +60,8 @@ export function groupPastSeries<T extends Past>(events: readonly T[], todayYmd: 
  * What the Past events page lists, and so what the Calendar's "N past events" counts: members never see a
  * quote, each series once. `date` comes back as YYYY-MM-DD.
  */
-export function pastPage<T extends SeriesSource & { date?: string; eventType?: string }>(events: readonly T[], isAdmin: boolean, todayYmd: string) {
+export function pastPage<T extends SeriesSource & { date?: string; eventType?: string }>(events: readonly T[], isAdmin: boolean, todayYmd: string, now?: Date) {
   const quote = (e: T) => /^quot(e|ed)$/i.test(String(e.status ?? '')) || e.eventType === 'quote';
   const visible = isAdmin ? events : events.filter((e) => !quote(e));
-  return groupPastSeries(visible.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayYmd);
+  return groupPastSeries(visible.map((e) => ({ ...e, date: normalizeDateStr(e.date) ?? '' })), todayYmd, now);
 }

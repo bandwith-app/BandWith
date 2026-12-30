@@ -2,7 +2,7 @@
  * Review of #734, low 4: "Change your answer" on an answer kept on this phone opened an empty
  * note, so sending again dropped the note written the first time.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => {
@@ -23,6 +23,9 @@ globalThis.ResizeObserver = class {
 import { EventRSVPSheet } from '../EventRSVPSheet';
 import type { Notification } from '@/lib/services/notifications';
 
+// Before the night asked about: one that is over asks nothing.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T12:00:00') }));
+afterEach(() => void vi.useRealTimers());
 afterEach(cleanup);
 
 const invite = {

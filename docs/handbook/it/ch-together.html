@@ -94,7 +94,7 @@
   <p>Si apre dal <b class="ui">Calendar</b> o dalla Home. Dall'alto, ha:</p>
   <ul>
     <li><b class="ui">Are you coming?</b> nella barra in basso, fino alla risposta; poi <b class="ui">Your answer</b>, con <b class="ui">Change</b>.</li>
-    <li><b class="ui">Rehearse</b>, in alto a destra: i brani con testi, accordi e luce del tempo, con l'admin che guida (vedi <a data-ref="stage-mode">la schermata del brano</a>). Il giorno della prova <b class="ui">Rehearse</b> è il pulsante grande in basso; se non ci sono ancora brani, lì l'admin vede <b class="ui">Pick songs</b>.</li>
+    <li><b class="ui">Practice</b>, il pulsante grande in basso: i brani, da ripassare per conto proprio (in alto a destra finché in basso c’è <b class="ui">Are you coming?</b>). Da mezz’ora prima della prova, o da quando qualcuno l’avvia, il pulsante è <b class="ui">Rehearse</b>: testi, accordi e luce del tempo, con l'admin che guida (vedi <a data-ref="stage-mode">la schermata del brano</a>). Prima, <b class="ui">Rehearse</b> è in <b class="ui">Options</b>. Se il giorno della prova non ci sono ancora brani, l'admin vede <b class="ui">Pick songs</b>.</li>
     <li>Il giorno, gli orari e quanto dura, insieme; gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con <b class="ui">Directions</b>.</li>
     <li><b class="ui">Going</b>, <b class="ui">Notes</b> e <b class="ui">To-dos</b>: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.</li>
     <li><b class="ui">Subs for this rehearsal</b>, in una prova per un gig: un admin può invitare i sostituti confermati non ancora invitati.</li>
@@ -242,21 +242,21 @@
   <p><b class="ui">Chat</b> nella barra in basso raccoglie tutte le chat di band, evento e dirette; il badge conta i non letti.</p>
   <ul>
     <li>Filtri <b class="ui">ALL</b>, <b class="ui">DIRECT</b>, <b class="ui">BANDS</b>, <b class="ui">EVENTS</b>, ciascuno con il proprio conteggio di non letti.</li>
-    <li>Le chat con non letti vengono prima. Ogni riga mostra nome (<b class="ui"> · Band</b> per la chat della band), ora, ultimo messaggio e numero di non letti o le spunte del proprio ultimo messaggio; con due o più band, anche la band di appartenenza.</li>
+    <li>Le chat con non letti vengono prima. Ogni riga mostra nome, ora, ultimo messaggio e numero di non letti o le spunte del proprio ultimo messaggio. Sotto, di cosa parla la chat: <b class="ui">Band</b>, oppure il tipo e il giorno dell'evento; con due o più band, anche la band di appartenenza.</li>
     <li>Ogni band di cui si fa parte ha la sua chat nell'elenco fin dall'inizio, anche prima che qualcuno scriva (<b class="ui">Say hi to the band</b>): toccarla per aprirla.</li>
     <li>Un pallino verde su una chat diretta indica che la persona è online.</li>
     <li>Digitare almeno due lettere in <b class="ui">Search chats…</b> per trovare chat, persone e parole nei messaggi: i risultati sono raggruppati in <b class="ui">CHATS</b>, <b class="ui">PEOPLE</b> e <b class="ui">MESSAGES</b>. Toccare un messaggio per aprire la sua chat su quel messaggio, evidenziato, anche se è molto indietro. Toccare <b class="ui">Clear search</b> per tornare. Se non c'è nessun risultato la pagina lo dice, e <b class="ui">Clear</b> svuota la ricerca.</li>
     <li>Scorrere una chat a sinistra e toccare <b class="ui">Remove</b> per toglierla dal proprio elenco. Gli altri tengono la conversazione (<a data-ref="delete-a-chat">Togliere una chat</a>).</li>
-    <li>Avviare una nuova chat con il pulsante a matita (<b class="ui">New chat</b>) in alto (<a data-ref="start-a-chat">Avviare una chat</a>).</li>
+    <li>Avviare una nuova chat con <b class="ui">New chat</b> in alto (<a data-ref="start-a-chat">Avviare una chat</a>). Se non ci sono ancora chat, la pagina stessa è <b class="ui">Start a conversation</b>.</li>
   </ul>
   <figure class="shot" data-shot="shot-chat-inbox" data-device="phone"><figcaption>La casella della chat con i filtri per tipo.</figcaption></figure>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Elenco e conversazione aperta sono affiancati; la chat aperta è evidenziata nell'elenco.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">L'elenco resta a sinistra e la chat toccata si apre a destra, con la sua riga evidenziata. Finché non se ne tocca una, a destra c'è <b class="ui">Start a conversation</b>: <b class="ui">One bandmate</b>, <b class="ui">The whole band</b>, <b class="ui">The people on a gig</b> e <b class="ui">New chat</b>.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand">Su un telefono a doppio schermo il campo di ricerca è nella barra laterale.</div>
   <aside class="note tip">In modalità solo (senza band) la chat della band non c'è: la scheda <b class="ui">Chat</b> compare solo se hai ancora una chat, per esempio una chat diretta rimasta dopo aver lasciato una band.</aside>
 
   <h3 id="art-start-a-chat" data-roles="admin,member">Avviare una chat</h3>
   <ol class="steps">
-    <li>In <b class="ui">Chat</b>, toccare il pulsante a matita (<b class="ui">New chat</b>) in alto.</li>
+    <li>In <b class="ui">Chat</b>, toccare <b class="ui">New chat</b> in alto. Su un tablet in orizzontale, un computer o un telefono a doppio schermo aperto, senza chat aperte, è il pulsante grande a destra.</li>
     <li>Scegliere il <b class="ui">Chat type</b>: <b class="ui">DIRECT</b>, <b class="ui">BAND</b> o <b class="ui">EVENT</b>. Il pannello si apre su <b class="ui">BAND</b>.</li>
     <li>Cercare una persona (<b class="ui">Search admins…</b> o <b class="ui">Search members…</b>), una band (<b class="ui">Search bands…</b>) o un evento (<b class="ui">Search events…</b>).</li>
     <li>Toccare la riga: la chat si apre.</li>
@@ -292,8 +292,8 @@
     <div data-role="admin">Apre la chat di qualsiasi evento della band.</div>
     <div data-role="member">Vede il pulsante solo dopo aver risposto presente. Chi rifiuta perde l'accesso: <b class="ui">You can only message in events you are participating in.</b></div>
   </div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Con due pannelli (iPad in orizzontale, iPhone Duo aperto) accanto alla conversazione c'è un pannello di contesto con orari (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), luogo, stato, <b class="ui">In this chat · Lineup {count}/{total}</b>, chi è online e <b class="ui">Open gig</b>.</div>
-  <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>Una chat evento su iPad, con la striscia dell'evento e il pannello di contesto.</figcaption></figure>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">Su uno schermo grande (largo almeno 1400 px) o su un telefono a doppio schermo aperto, accanto alla conversazione c'è un pannello di contesto con orari (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), luogo, stato, <b class="ui">In this chat · Lineup {count}/{total}</b>, chi è online e <b class="ui">Open gig</b>.</div>
+  <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>Una chat evento su un tablet, con la striscia dell'evento e le chat accanto.</figcaption></figure>
   <aside class="note tip">I gig personali non hanno chat: <b class="ui">Event chats are available for band events.</b></aside>
 
   <h3 id="art-who-can-message-whom" data-roles="admin,member,deputy">Chi può scrivere a chi</h3>

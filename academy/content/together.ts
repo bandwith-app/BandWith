@@ -257,7 +257,7 @@ const together: AreaModule = {
           type: 'list',
           items: [
             '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
-            '**Rehearse**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Rehearse** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
+            '**Practice**, the big button at the bottom: the songs, to go over on your own (at the top right while **Are you coming?** is at the bottom). From half an hour before the rehearsal, or once somebody starts it, the button is **Rehearse**: lyrics, chords and the beat light, the admin leading ([[stage-mode]]). Before that, **Rehearse** is in **Options**. With no songs yet on the day, an admin sees **Pick songs**.',
             'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **Directions**.',
             '**Playback**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
             '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',
@@ -641,20 +641,20 @@ const together: AreaModule = {
           type: 'list',
           items: [
             'Filter with **ALL**, **DIRECT**, **BANDS** or **EVENTS**. Each filter shows its own unread count.',
-            'Chats with unread messages come first. A row shows the name (" · Band" for the band chat), the time, the last message, and either the unread count or the ticks of your own last message.',
+            'Chats with unread messages come first. A row shows the name, the time, the last message, and either the unread count or the ticks of your own last message. Under it, what the chat is about: **Band**, or the kind and the day of the event.',
             'Each band you are in has its band chat in the list from the start, even before anyone writes ("Say hi to the band"): tap it to open it.',
             'If you are in two or more bands, a row also shows which band it belongs to.',
             'A green dot on a direct chat means that person is online.',
             'Type at least two letters in **Search chats…** to find chats, people and words in messages: results are grouped as **CHATS**, **PEOPLE** and **MESSAGES**. Tap a message to open its chat at that message, highlighted, even if it is far back. Tap **Clear search** to go back. With no match the page says so, and **Clear** empties the search.',
             'Swipe a chat to the left and tap **Remove** to take it off your list. Everyone else keeps the conversation ([[delete-a-chat]]).',
-            'Start a new chat with the pencil button (**New chat**) at the top ([[start-a-chat]]).',
+            'Start a new chat with **New chat** at the top ([[start-a-chat]]). With no chats yet, the page itself is **Start a conversation**.',
           ],
         },
         { type: 'shot', id: 'shot-chat-inbox', caption: 'The chat inbox with the type filters.' },
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet', 'duoBook', 'duoLand'], text: 'The list and the open conversation sit side by side; the open chat is highlighted in the list.' },
+            { devices: ['tablet', 'web', 'duoBook', 'duoLand'], text: 'The list stays on the left and the chat you tap opens on the right, with its row marked. Until you tap one, the right side is **Start a conversation**: **One bandmate**, **The whole band**, **The people on a gig** and **New chat**.' },
             { devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On a dual-screen phone the search field lives in the side rail.' },
           ],
         },
@@ -677,7 +677,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In **Chat**, tap the pencil button (**New chat**) at the top.',
+            'In **Chat**, tap **New chat** at the top. On a tablet on its side, a computer or an open dual-screen phone, with no chat open, it is the big button on the right.',
             'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
             'Find a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
             'Tap the row: the chat opens.',
@@ -802,12 +802,12 @@ const together: AreaModule = {
           type: 'devices',
           rows: [
             {
-              devices: ['tablet', 'duoBook', 'duoLand'],
+              devices: ['tablet', 'web', 'duoBook', 'duoLand'],
               text: 'On a large screen (1400 px wide or more) or a dual-screen phone open, a context pane beside the thread shows the times (**Load-in**, **Soundcheck**, **Show**, **Out**), the place, the status, **In this chat · Lineup {count}/{total}** and who is online, with **Open gig**.',
             },
           ],
         },
-        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat with the event strip. On a tablet, the context pane is beside it.' },
+        { type: 'shot', id: 'shot-event-chat', caption: 'An event chat with the event strip. On a wide screen, the context pane is beside it.' },
         {
           type: 'note',
           tone: 'tip',
@@ -1061,7 +1061,7 @@ const together: AreaModule = {
     },
     {
       id: 'shot-event-chat',
-      how: 'Tap Chat, then the event chat "Rooftop Session". Landscape 1180x820 so the context pane shows beside the thread.',
+      how: 'Tap Chat, then the event chat "Rooftop Session". In a window 1400 px wide or more the context pane shows beside the thread.',
       role: 'admin',
       viewport: 'tablet',
     },

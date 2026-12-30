@@ -1,9 +1,9 @@
 /**
- * /whats-new/: BandWith 2.0, what changed and where to read more. The version, the day and the switches come from
+ * /whats-new/: BandWith 2.1, then 2.0, what changed and where to read more. The versions, the days and the switches come from
  * content/release.ts and content/site.ts: nothing here is one step ahead of the app (test/search-words.test.ts).
  * The pictures are the home's (public/shots/app): a new set of those is a new set here.
  */
-import { V2, updateV2, whereV2 } from '../release';
+import { STORE_HAS_V21, V2, V21, updateV2, whereV21 } from '../release';
 import { SCORES_LIVE, SETLIST_HANDOFF_LIVE } from '../site';
 import { esc, hero, nextPage, questions, sheet } from './parts';
 import { more } from './templateParts';
@@ -18,7 +18,7 @@ const BIG: Big[] = [
   ['Home starts with what waits for you', 'An answer to give, a payment to confirm, a quote to chase. Then your next date, with its times, its place and who’s coming.',
     'home', [0, 0.62], 'The app’s new Home: what waits for you, then the next gig with its times and address', '/app/', 'See the whole app'],
   ['A gig is one page', 'Times, setlist, lineup, gear, rider and money, with what’s still open before the show.',
-    'gig', [0, 0.62], 'A gig in the app: the date, the venue, the times, the setlist and the lineup', '/features/calendar-gigs/', 'Calendar and gigs'],
+    'gig', [0.14, 0.98], 'A gig in the app: the date, the venue, the times, the setlist and the lineup', '/features/calendar-gigs/', 'Calendar and gigs'],
   ['Open a song and play', 'The words, the chart or the score, at your size and in your key. Tap Play: it counts you in, and the page follows the song.',
     'song', [0, 0.62], 'A song in the app with its lyrics and chords, in the player’s own key', '/features/songs/', 'Songs and setlists'],
   ['Live has four clear buttons', 'Prev, Play, Stop and Next. The leader taps Play and every screen counts in. Hold Stop to end the song for everyone.',
@@ -39,7 +39,7 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ...(scores ? [['A part for each player', 'Add a MusicXML score. Each player reads their own part, and in Live it can follow the song.'] as [string, string]] : []),
   ['PDFs and photos as the score', 'Keep the pages on the song, in the order you choose, and write on them.'],
   ['Playback, redrawn', 'The setlist, the song that’s playing and the next one on one screen. You can open another song while the band plays.'],
-  ['Quiet while you play', 'BandWith’s own notifications wait while Live is on the screen. Set up Quiet during Live and calls wait too: allow it once on Android, make a Focus on Apple phones and tablets.'],
+  ['Quiet while you play', 'BandWith’s own notifications wait while you play. Allow it once on Android, or make a Focus on Apple phones and tablets, and calls wait too.'],
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];
 const LATEST: [string, string][] = [
@@ -53,22 +53,24 @@ const LATEST: [string, string][] = [
   ['How far, and when to leave', 'A member who says yes to a gig sees the distance, the time by car without traffic and when to leave. Doors and curfew show for everyone when it has them.'],
   ['Who’s free', 'On the Calendar, with the month: who can play on which day.'],
 ];
+const outOn = (day: string) => `<span>Out on</span> <time datetime="${day}" data-day data-i18n-skip>${day}</time>`;
 const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & sync tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
 
 const qa = (): [string, string][] => [
+  ['What is new in BandWith 2.1?', 'BandWith 2.1 counts in 1 2 3 4 and opens the Calendar on the month with who’s free. A member who says yes to a gig sees their part, fee and when to leave. An admin can add a backing track the words follow, draw a stage plot and share one band rider. The update is free.'],
+  ['How do I update to BandWith 2.1?', updateV2(STORE_HAS_V21)],
+  ['Does the update cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
-  ['How do I update to BandWith 2.0?', updateV2()],
-  ['Does 2.0 cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
 
 export const whatsNew = (scores: boolean = SCORES_LIVE, handoff: boolean = SETLIST_HANDOFF_LIVE) => hero({
-  lines: ['What’s new in', 'BandWith 2.0'],
-  lead: `The whole app is redrawn, with the next thing to do in plain sight. ${whereV2()}`,
-  to: ['#big', 'See what changed'],
+  lines: ['What’s new in', 'BandWith 2.1'],
+  lead: `Start together, have the stage ready, see the whole month. ${whereV21()}`,
+  to: ['#latest', 'See what changed'],
 }) +
-  sheet('k', 'latest', 'Just added', '', tiles(LATEST)) +
-  sheet('b', 'big', 'The big changes', `<span>Out on</span> <time datetime="${V2.day}" data-day data-i18n-skip>${V2.day}</time>`, big) +
+  sheet('k', 'latest', 'New in 2.1', outOn(V21.day), tiles(LATEST)) +
+  sheet('b', 'big', 'The big changes in 2.0', outOn(V2.day), big) +
   sheet('k', 'songs', 'Songs, setlists and the stage', '', tiles(SONGS(scores, handoff))) +
   sheet('l', 'signal', 'It works with no signal', '', SIGNAL.replace('&', '&amp;')) +
   sheet('b', 'more', 'On a bigger screen', '', `<div class="gtx"><p class="big">On a computer, or a tablet held sideways, the list stays beside what you opened: songs, members, contracts, gear.</p><p>${more('/features/devices/', 'Phone, tablet and computer')} ${more('/get/', 'Get the app')}</p></div>`) +

@@ -13,7 +13,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Touche **Live** sur un concert (à une répétition, le bouton est **Répéter**) : l’écran s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
+        text: "Le jour du concert, touche **Live** (à une répétition, le bouton est **Répéter**) : l’écran s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Avant le premier morceau : le morceau avec ses lignes d’accords, le tempo du décompte à côté de la tonalité, et Play." },
       {
@@ -411,8 +411,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Trouver le tempo",
         items: [
           "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
-          "**Piste** s’ouvre sur **Tempo**, avec le morceau dessiné sur ses mesures. Touche **Lecture** avec **Clic** activé. Les clics tombent sur le temps ? Touche alors **En rythme**.",
-          "Ce n’est pas le cas ? Ouvre la ligne du tempo et touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**. **Le rechercher** réécoute le fichier.",
+          "**Piste** s’ouvre sur **Tempo**, avec le morceau dessiné sur ses mesures. Touche **Lecture** avec **Clic** activé. L’appli peut se tromper : le clic aigu tombe-t-il sur le premier temps de chaque mesure ? Touche alors **En rythme**. Sinon, **Pas en rythme** t’amène au 1.",
+          "C’est le tempo lui-même qui est faux, trop rapide ou trop lent ? Ouvre la ligne du tempo et touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**. **Le rechercher** réécoute le fichier.",
           "Quand le fichier peut se compter de plusieurs façons, tu choisis : **Utiliser** en prend une, **Garder** laisse ce qu’il y a, et chacune a son bouton pour l’écouter. Quand le morceau indique un autre BPM que le fichier, l’app demande lequel est le bon : **Tempo bande** ou **Tempo morceau**.",
           "Avec un fichier stéréo, l’app peut ensuite proposer un clic sur un côté : **Ajouter le clic** ou **Rester en stéréo**. Touche **Enregistrer** en haut du morceau : tout est enregistré avec lui.",
         ],
@@ -427,8 +427,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Régler la mesure 1",
         items: [
           "Dans **Tempo**, le 1 sur le dessin du morceau est la mesure 1 : là où finit le décompte et d’où l’on compte la musique. Fais-le glisser sur le premier temps.",
-          "Ou ouvre la ligne du tempo : **Mesure 1, d’un temps** et **Mesure 1, d’un poil** la déplacent avec − et +. **Écouter la mesure 1** la joue avec le clic.",
-          "Le groupe entre avant la mesure 1 ? Règle **Levée** : le nombre de temps avant la mesure 1.",
+          "Sous la réponse, **Déplacer le 1** le déplace d’un temps à la fois avec − et +, **D’un poil** un peu, et la ligne dit où commence la mesure 1. **Écouter la mesure 1** la joue avec le clic.",
         ],
       },
       {
@@ -545,7 +544,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Toutes trop tôt ou trop tard",
         items: [
-          "Toutes les lignes entrent un poil trop tôt ou trop tard ? C’est alors la mesure 1 qui est décalée : dans **Tempo**, fais glisser le 1, ou déplace-le avec **Mesure 1, d’un poil** (voir [[live-v2-tempo-map]]).",
+          "Toutes les lignes entrent un poil trop tôt ou trop tard ? C’est alors la mesure 1 qui est décalée : dans **Tempo**, fais glisser le 1, ou déplace-le avec **D’un poil** sous **Déplacer le 1** (voir [[live-v2-tempo-map]]).",
           "Les lignes suivent les mesures.",
         ],
       },

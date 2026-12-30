@@ -378,6 +378,7 @@
   </ul>
   <p>Quotes also live in the calendar as tentative events. Use the <b class="ui">Quote</b> filter there.</p>
   <p>An open quote shows the date, the client, its status and the total, then where the client is (<a data-ref="client-confirmation">follow up a sent quote</a>), <b class="ui">Prices</b> with the items, subtotal, discount, tax and deposit, and <b class="ui">Client and event</b>. The next step is the one big button at the bottom; the rest is under <b class="ui">Options</b>.</p>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">The list stays on the left and the quote you tap opens on the right. Until you tap one, <b class="ui">New quote</b> is there.</div>
 
   <h3 id="art-quote-statuses" data-roles="admin">Quote statuses</h3>
   <table class="grid">
@@ -412,7 +413,7 @@
     <div data-role="deputy">No access.</div>
   </div>
   <div class="devnote" data-devices="tablet">In landscape a column on the left holds the search, the tabs <b class="ui">All</b>, <b class="ui">Contracts</b> and <b class="ui">Riders</b> with their counts, the list with the three totals at its end and, at the foot, <b class="ui">New contract</b> (<b class="ui">New rider</b> on the riders tab). A document is always open beside it, the one that needs you first, and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">New contract</b> beside it. The document you tap opens on the right page.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The list is the left page, with the search and <b class="ui">New contract</b> beside it. A document is open on the right page from the start, the one that needs you first; tap a row to change it.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the three totals sit on the top half.</div>
 
   <h3 id="art-create-a-contract" data-roles="admin">Create or edit a contract</h3>
@@ -485,7 +486,7 @@
       <tr><td><b class="ui">Sent</b></td><td>Shared with the client. The card says, for example, “Sent Nov 10 · not opened yet”. Until the client opens it, the main button is <b class="ui">Resend</b>; after that, <b class="ui">Mark as signed</b>.</td></tr>
       <tr><td><b class="ui">Viewed</b></td><td>The client opened the contract’s link. Contracts only: a rider stays on <b class="ui">Sent</b>. The card says “Viewed Nov 14 · not signed yet”.</td></tr>
       <tr><td><b class="ui">Marked as signed</b></td><td>You tapped <b class="ui">Mark as signed</b>: it is the band’s own note, not a signature the client made in BandWith. Final: it can be viewed, downloaded or deleted, not edited. The card says “Marked as signed Nov 20 · no signed copy yet”, or “signed copy saved”.</td></tr>
-      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown. The card says “Expired · never signed”.</td></tr>
+      <tr><td><b class="ui">Expired</b></td><td>Shown when the <b class="ui">Valid until</b> date has passed, or the event date has passed while it was still unsigned. Nothing in the document changes; only the way it is shown. The card says “Expired · never signed”. Once the gig is over there is nothing left to send: <b class="ui">Edit</b> it to a new date to send it again, or <b class="ui">Mark as signed</b>. A rider whose gig has been played never expires: it is under <b class="ui">Done</b>, with nothing left to send.</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Changed since you sent it</b>: a contract you edited after sending it. The client still has the version sent before: tap <b class="ui">Send again</b>. The client's PDF never shows the status, only the date it was made.</p>
@@ -696,7 +697,7 @@
 
   <h3 id="art-todo-and-task-templates" data-roles="admin,member">To-do lists</h3>
   <p>A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.</p>
-  <p>Open <b class="ui">To-do lists</b> from Home &gt; <b class="ui">Band tools</b> &gt; <b class="ui">To-dos</b> &gt; <b class="ui">To-do lists</b>, or from the <b class="ui">Band</b> page &gt; <b class="ui">To-dos</b>.</p>
+  <p>On the <b class="ui">Band</b> page tap <b class="ui">To-dos</b>, or on Home <b class="ui">Band tools</b> &gt; <b class="ui">To-dos</b>. <b class="ui">To-do lists</b> is the row under <b class="ui">Ready lists</b>.</p>
   <ul>
     <li>One card per list, with its name, how many to-dos it has and the first ones. Starter lists begin with <b class="ui">Default list</b>.</li>
     <li>With more than 6 lists, <b class="ui">Search to-do lists</b> finds one by its name, its description or its to-dos.</li>
@@ -710,6 +711,7 @@
     <div data-role="deputy">No to-do lists.</div>
   </div>
   <aside class="note tip">Starter lists are written in English and shown in your app language until you edit them.</aside>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">The lists stay on the left. For admins the right side begins with <b class="ui">New list</b>, and the list you change opens there.</div>
 
   <h3 id="art-create-a-todo-list" data-roles="admin">Create or edit a to-do list</h3>
   <ol class="steps">
@@ -758,6 +760,15 @@
     <li>The top of the section says <b class="ui">{done} of {total} done</b>. Each row shows who does it and <b class="ui">Due {date}</b>, or <b class="ui">Was due {date}</b> when its day has passed.</li>
   </ol>
   <p>Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and on the <b class="ui">Band</b> page the <b class="ui">To-dos</b> row says how many are due this week or overdue.</p>
+  <p class="steps-title">All the band’s to-dos in one place</p>
+  <ul>
+    <li>On the <b class="ui">Band</b> page, tap <b class="ui">To-dos</b>: <b class="ui">Yours</b> come first, then <b class="ui">The rest of the band</b>, then <b class="ui">Done</b>, folded.</li>
+    <li>The box at the left of a row ticks it off in one tap, with <b class="ui">Undo</b>.</li>
+    <li>A tap on the words opens the to-do’s own page: <b class="ui">For</b> (its gig or rehearsal; tap to open it), <b class="ui">Who</b>, <b class="ui">Due</b> and <b class="ui">Mark as done</b>, or <b class="ui">Open again</b> once it is done.</li>
+    <li>Admins change it with the pencil at the top, which opens the gig at that to-do, and write a new one with <b class="ui">Add to-do</b>.</li>
+    <li><b class="ui">To-do lists</b> are under <b class="ui">Ready lists</b> (<a data-ref="todo-and-task-templates">To-do lists</a>).</li>
+  </ul>
+  <div class="devnote" data-devices="tablet,web,duoBook,duoLand">On the <b class="ui">To-dos</b> page the list stays on the left and one to-do is open on the right, the first of yours to begin with.</div>
   <p>Whoever is given a to-do gets a notification, and finds it on Home under <b class="ui">Your turn</b> (<a data-ref="home-screen">The Home screen</a>). Several given within a few minutes arrive as one: "3 to-dos for you". Giving one to yourself sends nothing. On a quote, members are told once it is confirmed.</p>
   <p>With no signal, a to-do says <b class="ui">Waiting for connection</b> and is sent by itself when the signal is back. One that could not be saved stays on the page, with <b class="ui">Try again</b>.</p>
   <div class="roles">
