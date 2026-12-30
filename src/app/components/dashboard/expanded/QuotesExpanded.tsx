@@ -6,7 +6,6 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
-import { depositToCount } from '@/lib/paidAmount';
 import { quoteSavedWords } from '@/lib/services/linkedQuoteEvent';
 import {
   ChevronDown,
@@ -1187,13 +1186,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       onOpenContract(eventId);
       return;
     }
-    // What came in of the deposit is said beside the one agreed.
-    let recorded: number | null = null;
+    // What came in is said beside the sums agreed.
+    let recorded: Record<string, unknown> | null = null;
     if (eventId) {
       try {
         const { data } = await getEventPrivate([eventId]);
-        const row = data[0]?.private;
-        if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
+        recorded = data[0]?.private ?? null;
       } catch {
         /* not said then */
       }

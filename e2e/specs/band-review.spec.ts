@@ -24,18 +24,19 @@ const allDone = (app: App) =>
     }
   });
 
-test('@smoke @desktop two columns: with no signal it never says "All in order"', async ({ app }) => {
+test('@smoke @desktop two columns: with no signal the page never says "All in order", and its rows keep their words', async ({ app }) => {
   await allDone(app);
   await openHub(app);
   await app.settle();
   test.skip(!(await sideBySide(app)), 'two columns side by side only');
   const column = app.page.getByTestId('band-start');
   await expect(column.getByRole('heading', { name: app.t('All in order') })).toBeVisible();
+  const gear = await hubRow(app, 'Gear').innerText();
   await app.page.context().setOffline(true);
   await expect(column.getByRole('heading', { name: app.t('All in order') })).toHaveCount(0);
   await expect(column.getByText(app.t('Not everything could be checked.'))).toBeVisible();
-  // Nor beside a row.
-  await expect(hubRow(app, 'Gear')).not.toContainText(app.t('All in order'));
+  // What a row knew stays as it was: nothing changes under the eyes because the signal went.
+  expect(await hubRow(app, 'Gear').innerText()).toBe(gear);
   await app.page.context().setOffline(false);
 });
 

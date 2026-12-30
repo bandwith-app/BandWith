@@ -151,7 +151,6 @@
 .pdr__dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .pdr__dl .is-addr { margin: 0 -1.4cqw; padding: 0 1.4cqw; border-radius: 1.4cqw; font-weight: 600; color: var(--lime); }
 .pdr__ans { display: flex; flex-direction: column; gap: 2cqw; }
-.pdr__can { margin-top: 1cqw !important; font-family: var(--font-mono); font-size: 3cqw; letter-spacing: var(--track-mono); text-transform: uppercase; }
 .pdr__msg { display: grid; gap: 1.4cqw; }
 .pdr__msg span { font-family: var(--font-mono); font-size: 2.5cqw; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); }
 .pdr__msg textarea { width: 100%; min-height: 11cqw; padding: 2.4cqw 3.6cqw; border: 0; border-radius: 4cqw; background: rgba(255,255,255,.07); color: #fff; font-family: var(--font-text); font-size: max(3.3cqw, 12px); line-height: 1.3; resize: none; }

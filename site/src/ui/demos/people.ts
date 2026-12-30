@@ -99,7 +99,7 @@ function ivoHtml(s: PeopleState, draft: string) {
   rows.push(['Role', 'Keys'], ['Fee offered', '$180']);
   const dl = rows.map(([k, v]) => `<dt>${k}</dt><dd${k === 'Address' ? ' class="is-addr"' : ''}>${v}</dd>`).join('');
   const answers = showAnswers(s)
-    ? `<div class="pdr__ans"><p class="pdr__can">Can you make it?</p><label class="pdr__msg"><span>Message to the band (optional)</span>` +
+    ? `<div class="pdr__ans"><label class="pdr__msg"><span>Message to the band (optional)</span>` +
       `<textarea data-pd-draft rows="2" maxlength="140" placeholder="e.g. I can bring my own amp">${esc(draft)}</textarea></label>` +
       btn('yes', 'answer', 'pdb--lime pdb--full', 'I’m in', ' data-a="available"') + btn('maybe', 'answer', 'pdb--line pdb--full', 'Not sure yet', ' data-a="maybe"') +
       btn('no', 'answer', 'pdb--line pdb--full', 'I can’t', ' data-a="unavailable"') +
@@ -266,7 +266,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
         send('Request in the app', 'Velvet Static: can you play?', true, ivo, 'Ivo’s phone: new request');
         say('Leo asked <b>Ivo M.</b> in the app · <b>Asked · no answer yet</b>');
         msg = 'Ivo gets a notification. His request shows the date, times, venue, city, role and fee offered. No street address yet: it comes with a yes.';
-        later(() => reveal(ivo, '.pdr__can'), reduce ? 0 : 900);
+        later(() => reveal(ivo, '.pdr__ans'), reduce ? 0 : 900);
       }
     } else if (act === 'answer') {
       const a = b.dataset.a as Answer;
@@ -288,7 +288,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
     } else if (act === 'change') {
       s = { ...s, editing: true }; draft = s.note; render();
       ivo.querySelector<HTMLElement>('[data-k="yes"]')?.focus({ preventScroll: true });
-      reveal(ivo, '.pdr__can');
+      reveal(ivo, '.pdr__ans');
     } else if (act === 'uncancel') {
       s = { ...s, editing: false }; render();
       ivo.querySelector<HTMLElement>('[data-k="change"]')?.focus({ preventScroll: true });

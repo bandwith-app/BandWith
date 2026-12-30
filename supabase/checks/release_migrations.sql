@@ -742,6 +742,8 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
+  -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
+  ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
   -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
@@ -782,8 +784,7 @@ marker(m, f, txt) AS (VALUES
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
   ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text'),
   -- 366: set names and Spares. The helper (the lines in the live bodies are read in redefined_functions.sql).
-  ('366', 'bw_setlist_set_marks', 'The same block: every other one'),
-  ('366', 'bw_save_setlist_songs', 'its song in its own set')
+  ('366', 'bw_setlist_set_marks', 'The same block: every other one')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -947,7 +948,8 @@ source(m, pr) AS (VALUES
   ('365', '#833'),
   ('366', '#833'),
   ('367', '#833'),
-  ('368', '#833')
+  ('368', '#833'),
+  ('369', '#833')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2055,6 +2057,11 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_ask(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_band_link_decide(uuid, boolean)'), 'EXECUTE'), true),
           'band_invite_links, closed; a request comes from an invitation or a link; the link''s page opens before signing in, asking does not'),
+  -- 369: the two lines (their helper is in the markers) and the second trigger.
+  ('369', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'IF v_type IN (''club'', ''pub'') THEN v_type := ''gig''; END IF;') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '<> ''draft'') THEN RETURN NEW; END IF; -- 369') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_notify_confirmed' AND tg.tgrelid = to_regclass('public.events')),
+          'bw_trg_app_notification_text: club and pub read as a gig; bw_trg_stage_manager_notify: a draft confirmed tells who runs playback'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

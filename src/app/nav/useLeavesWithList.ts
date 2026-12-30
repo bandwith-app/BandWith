@@ -122,9 +122,29 @@ function onClick(e: MouseEvent) {
   }, 0);
 }
 
+/**
+ * A notification's page is about to open: every form and page drawn over the app goes, or it opened under
+ * them (owner, iPad). The caller has asked about what was typed (runGuarded) before.
+ */
+const forNotice = new Set<() => void>();
+export const leaveForNotice = (): void => [...forNotice].forEach((close) => close());
+export function useLeavesForNotice(shown: boolean, close: () => void): void {
+  const latest = useRef(close);
+  latest.current = close;
+  useEffect(() => {
+    if (!shown) return;
+    const leave = () => latest.current();
+    forNotice.add(leave);
+    return () => {
+      forNotice.delete(leave);
+    };
+  }, [shown]);
+}
+
 export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
+  useLeavesForNotice(shown, close);
   useEffect(() => {
     if (!shown) return;
     const page: Open = { close: () => latest.current(), ownRow, typed, place: placeOnScreen() };

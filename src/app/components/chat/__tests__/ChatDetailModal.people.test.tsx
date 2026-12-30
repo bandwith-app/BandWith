@@ -27,6 +27,7 @@ vi.mock('@/lib/services/chats', async () => {
   real.readersOf = actual.readersOf;
   return ({
   getMessages: svc.getMessages,
+  getQuotedNow: vi.fn(async () => null),
   getChat: svc.getChat,
   getChatParticipants: svc.getChatParticipants,
   sendMessage: svc.sendMessage,

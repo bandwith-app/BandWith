@@ -21,6 +21,7 @@ import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { InputListScreen } from '@/app/components/event/rider/InputListScreen';
+import { useBandRider } from '@/app/components/event/rider/useBandRider';
 import { useBandPlugs } from '@/app/components/event/rider/usePlugIns';
 import { partsOf } from '@/lib/plugIn';
 import { withPlugs } from '@/lib/services/plugIns';
@@ -189,6 +190,24 @@ const RiderPane: React.FC<{ title: string; facts?: string; line: string; button:
       {children}
       {button(foot)}
     </BesidePane>
+  );
+};
+
+/** The band rider beside the list: its stage plot, or that it is still to be checked and saved. */
+const BandPane: React.FC<{ bandId: string; bandName: string; lineup: LineupPlayer[]; units: StageUnits; button: React.ComponentProps<typeof RiderPane>['button']; drawn: number }> = ({ bandId, bandName, lineup, units, button, drawn }) => {
+  const t = useT();
+  const { state, loading, reload } = useBandRider({ bandId, bandName, lineup, units });
+  // Edited on its own page: read again.
+  const was = useRef(drawn);
+  useEffect(() => {
+    if (was.current === drawn) return;
+    was.current = drawn;
+    reload();
+  }, [drawn, reload]);
+  return (
+    <RiderPane title={t('Band rider')} facts={bandName} line={state.isSuggestion ? t('Not saved yet. We start from who plays: check it and save it.') : t('The one new gigs start from')} button={button}>
+      <PlotPreview state={state} reading={loading} units={units} bare />
+    </RiderPane>
   );
 };
 
@@ -388,7 +407,7 @@ export const RidersView: React.FC<{
         <BottomAction words={words} spoken={spoken} icon={icon} onClick={on} />
       </InPageAction>
     );
-    if (litId === 'band') return <RiderPane key={litId} title={t('Band rider')} facts={band.name} line={t('The one new gigs start from')} button={open(t('Open', { context: 'verb' }), () => setBandOpen(true), undefined, <ScrollText />)} />;
+    if (litId === 'band') return <BandPane key={litId} bandId={bandId} bandName={band.name} lineup={plugs.data?.available ? withPlugs(lineup, plugs.data.plugs) : lineup} units={units} drawn={drawn} button={open(t('Open', { context: 'verb' }), () => setBandOpen(true), undefined, <ScrollText />)} />;
     if (litId === 'input') return <RiderPane key={litId} title={t('Input list')} facts={band.name} line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')} button={open(t('Open', { context: 'verb' }), () => setListOpen(true), undefined, <Mic2 />)} />;
     const row = rows.find((r) => r.g.id === litId);
     if (!row) return null;
@@ -491,6 +510,7 @@ export const RidersView: React.FC<{
           )}
           {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} userId={userId} toSend={toSend} onClose={() => {
             setBandOpen(false);
+            setDrawn((n) => n + 1);
             void load();
           }} />}
         </AnimatePresence>,
