@@ -55,6 +55,7 @@
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
 -- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 257 or 259 again: the whole order is in docs/release-checklist.md, step 1.
+-- 288 → 369, 358 → 369 (one line each in two live bodies; its guard raises without them).
 -- 298 → 359 (bw_trg_deputy_gig_changed; 341 and 350 change other lines of it: any order).
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -76,6 +77,10 @@ SELECT v.fn AS function,
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
   -- 366: set names and Spares, a line in each. False: run 366 again.
+  ('bw_save_setlist_songs', '366', '188, 340', 'its song in its own set'),
+  -- 369: a line each in two live bodies (a club or pub gig reads as a gig; a draft confirmed tells who runs playback). False: run 369 again.
+  ('bw_trg_app_notification_text', '369', '288', 'IF v_type IN (''club'', ''pub'') THEN v_type := ''gig''; END IF; -- 369'),
+  ('bw_trg_stage_manager_notify', '369', '358', '<> ''draft'') THEN RETURN NEW; END IF; -- 369'),
   ('bw_save_setlist_songs', '366', '188, 340', 'PERFORM public.bw_setlist_set_marks(p_setlist_id, v_plan, v_prev);'),
   ('bw_deputy_request_extras', '366', '298, 359', '''set_name'', ss.set_name, ''spare'', ss.spare'),
   ('bw_deputy_request_rehearsal', '366', '291', '''set_name'', ss.set_name, ''spare'', ss.spare'),

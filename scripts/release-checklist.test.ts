@@ -834,8 +834,8 @@ END $do$;`;
     expect(final('bw_live_pack_window_events')).toBe('339');
     // 341 (a notice says the next night) changes a line of each function that writes an event's day.
     for (const fn of ['bw_trg_event_changed', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
-    // 358 changes the English head of the playback notice, which 341 had changed a line of.
-    expect(final('bw_trg_stage_manager_notify')).toBe('358');
+    // 358 changes the English head of the playback notice, which 341 had changed a line of; 369 lets a draft confirmed through.
+    expect(final('bw_trg_stage_manager_notify')).toBe('369');
     // 355 ("I can't" on one date) adds its own to the server's words.
     expect(final('bw_trg_server_notification_text')).toBe('355');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
