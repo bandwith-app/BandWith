@@ -7,6 +7,9 @@
  * it, only the link's own token and how far the person got.
  */
 import { useSyncExternalStore } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { APP_URL } from '@/lib/appUrl';
+import { CONFIRM_FLAG } from '@/lib/authCallback';
 
 const KEY = 'bw_invite';
 /** An invite lasts a week and is renewed once; what is left after a month is forgotten. The server says before that. */
@@ -90,6 +93,36 @@ export function bandLinkReturn(): { band: string } | undefined {
   const e = keptInvite();
   return e?.link ? { band: e.token.replace(/-/g, '') } : undefined;
 }
+/**
+ * Where a sign-up's confirmation email comes back to. With a band's link: that link's own address on the web app, which
+ * the sign-in service accepts whatever its list says (it is the app's site), so it is there on any device; the phone app
+ * takes it back where the system opens it. Else the auth callback, marked on the web as a confirmation.
+ */
+export function signUpReturnUrl(callback: (params?: Record<string, string>) => string): string {
+  const native = Capacitor.isNativePlatform();
+  const band = bandLinkReturn();
+  if (band) return `${native ? APP_URL : window.location.origin}/join?band=${band.band}`;
+  return native ? callback() : callback({ [CONFIRM_FLAG]: '1' });
+}
+
+/** The band's link came back from the confirmation email: on a device that didn't start the account, its page says so. */
+const CONFIRMED_KEY = 'bw_email_confirmed';
+export function noteConfirmReturn(url: string): void {
+  try {
+    const at = new URL(url);
+    if (at.pathname === '/join' && at.searchParams.has('code')) sessionStorage.setItem(CONFIRMED_KEY, '1');
+  } catch {
+    // Nothing to say.
+  }
+}
+export function confirmReturnNoted(): boolean {
+  try {
+    return sessionStorage.getItem(CONFIRMED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** This account isn't shown it again by itself; another one, or nobody signed in, is. */
 export const setInviteAside = (userId: string | null | undefined): void => {
   const e = keptInvite();

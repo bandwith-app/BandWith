@@ -30,6 +30,8 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
   const live = (r: Row) => r.status === 'pending' && !past(r.expires_at);
   const mineBy = (bandId: unknown) =>
     requests.filter((r) => r.band_id === bandId && r.user_id === ctx.me && r.link_id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+  /** The server's daily limit on one link. */
+  const full = (l: Row) => requests.filter((r) => r.link_id === l.id && Date.parse(String(r.created_at)) > Date.now() - DAY).length >= 20;
   const lately = (r?: Row) => !!r && r.status === 'declined' && Date.parse(String(r.decided_at ?? r.created_at)) > Date.now() - 30 * DAY;
 
   if (fn === 'bw_band_link_look') {
@@ -86,7 +88,7 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
     if (l.ended_at) return refuse('invite_not_found', 'P0002');
     if (past(l.expires_at)) return refuse('invite_expired');
     if (lately(r)) return ok({ status: 'declined', request_id: r!.id });
-    if (requests.filter((x) => x.user_id === ctx.me && x.link_id && Date.parse(String(x.created_at)) > Date.now() - DAY).length >= 10) return refuse('too_many_requests');
+    if (requests.filter((x) => x.user_id === ctx.me && x.link_id && Date.parse(String(x.created_at)) > Date.now() - DAY).length >= 10 || full(l)) return refuse('too_many_requests');
     const asked: Row = {
       id: ctx.uuid(), link_id: l.id, invitation_id: null, band_id: l.band_id, user_id: ctx.me, invited_email: '', accepted_email: ctx.email.toLowerCase(),
       status: 'pending', created_at: new Date().toISOString(), expires_at: later(30),
@@ -103,6 +105,15 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
           instrument: text(profile(ctx.me)?.instrument) || null, by_link: true,
         },
       });
+    }
+    if (full(l)) {
+      for (const userId of admins(l.band_id)) {
+        ctx.table('notifications').push({
+          id: ctx.uuid(), user_id: userId, band_id: l.band_id, type: 'system', title: `The link to join ${bandName} is full for today`,
+          body: 'A new link starts again. Open Members to approve or decline.', read: false, priority: 'normal', created_at: asked.created_at,
+          data: { server: true, band_id: l.band_id, kind: 'join_requests_many', band_name: bandName, full_link: l.id },
+        });
+      }
     }
     ctx.persist();
     return ok({ status: 'pending', request_id: asked.id, band_id: l.band_id });
@@ -124,7 +135,7 @@ export function demoBandLinkRpc(fn: string, args: Row, ctx: DemoLinkCtx): Reply 
   const l = mine.find((x) => !x.ended_at) ?? mine[mine.length - 1];
   if (!l) return ok({ state: 'none' });
   if (l.ended_at) return ok({ state: 'off', ended_at: l.ended_at });
-  return ok({ state: past(l.expires_at) ? 'expired' : 'on', token: l.token, expires_at: l.expires_at, made_by: inviter(l) });
+  return ok({ state: past(l.expires_at) ? 'expired' : 'on', token: l.token, expires_at: l.expires_at, made_by: inviter(l), full: !past(l.expires_at) && full(l) });
 }
 
 /** An admin's answer to a request made by link. */

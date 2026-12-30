@@ -74,7 +74,7 @@ const people: AreaText = {
           items: [
             "Tippe bei **Mitglieder** unten auf **Lade die Band ein**. Der Link der Band ist fertig.",
             "Tippe auf **Teilen** und wähle den Chat der Band. Wo das Gerät nicht teilen kann, heißt der Button **Kopieren**.",
-            "Jede Person öffnet den Link im Browser, registriert sich oder meldet sich mit einer beliebigen E-Mail an, sagt, wie sie heißt und was sie spielt, und fragt den Beitritt an. Die App kann später kommen.",
+            "Jede Person öffnet den Link im Browser, registriert sich mit einer beliebigen E-Mail, sagt, wie sie heißt und was sie spielt, und fragt den Beitritt an. Wer schon bei BandWith ist, tippt auf **Anmelden** und nimmt dieselbe E-Mail: Die Band erscheint auch in der App, sobald ein Admin Ja sagt. Die App kann später kommen.",
             "Du bekommst eine Mitteilung und eine Karte **Beitrittsanfrage**. Tippe auf **Annehmen** und die Person ist als Mitglied dabei. Die Anfragen warten auch bei **Mitglieder** unter **Möchten beitreten**.",
           ],
         },
@@ -83,6 +83,7 @@ const people: AreaText = {
           title: "Gut zu wissen über den Link",
           items: [
             "Er funktioniert 30 Tage, und das Fenster sagt, bis wann. Bevor ein Admin zusagt, sieht man nur den Namen der Band, ihr Logo und wer den Link geteilt hat.",
+            "Mit einem Link können 20 Personen am Tag anfragen. Wenn er voll ist, sagt es das Fenster und du bekommst eine Mitteilung: **Neuen Link erstellen** und es geht neu los.",
             "**Neuen Link erstellen** und **Link deaktivieren** stoppen den geteilten Link. Wer ihn öffnet, erfährt, dass er nicht mehr funktioniert; wer schon angefragt hat, bleibt auf der Liste.",
             "Wen du ablehnst, der kann 30 Tage lang nicht noch mal anfragen. Wer schon einmal in der Band war, ist in der Anfrage markiert.",
             "Mit dem Link wird niemand Admin: Dafür gibt es **Eine Person per E-Mail**.",

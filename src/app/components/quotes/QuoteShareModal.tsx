@@ -127,6 +127,8 @@ export interface QuoteShareModalProps {
    * the client's email it says so and the other channels stay available.
    */
   autoSendEmail?: boolean;
+  /** "Change", beside the address the link goes to: the quote in its editor. Without it, the quote's own page. */
+  onChangeRecipient?: () => void;
 }
 
 /** The quote's status from its client page's. */
@@ -148,6 +150,7 @@ const SendTitle: React.FC<{ children: string }> = ({ children }) => {
 };
 
 export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
+  onChangeRecipient,
   isOpen,
   quote: quoteIn,
   bandId,
@@ -1276,6 +1279,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const firstName = (quote.clientName || '').trim().split(/\s+/)[0];
   const sentHero = !!sentTo && autoSendEmail && !stale;
   const clientEmail = current().clientEmail || '';
+  const clientPhone = (current().clientPhone || '').trim();
+  const changeRecipient = () => {
+    onClose();
+    if (onChangeRecipient) onChangeRecipient();
+    else window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: String(quote.id) } }));
+  };
   /** The page says why nothing can go out as it is: no way to send it at the bottom. */
   const cantSend = canLink
     ? !!link?.revoked || stale || datePassed || gigMismatch || unpricedAt >= 0 || outdatedAt >= 0 || linkError || !!recipientNow
@@ -1318,7 +1327,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     {
       key: 'link-whatsapp',
       title: 'WhatsApp',
-      subtitle: t('Message with the quote link'),
+      subtitle: clientPhone ? t('To {address}', { address: clientPhone }) : t('Message with the quote link'),
       icon: <MessageCircle />,
       onClick: () => sendLinkVia('whatsapp'),
       disabled: !linkReady,
@@ -1326,7 +1335,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     {
       key: 'link-sms',
       title: t('Text message'),
-      subtitle: t('Message with the quote link'),
+      subtitle: clientPhone ? t('To {address}', { address: clientPhone }) : t('Message with the quote link'),
       icon: <Smartphone />,
       onClick: () => sendLinkVia('sms'),
       disabled: !linkReady,
@@ -1794,6 +1803,17 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         </div>
       </div>
 
+      {/* Before it goes: where to, plainly, with the way to change it. */}
+      {(main === 'email' || main === 'again' || (main === 'whatsapp' && clientPhone)) && (
+        <div className="shrink-0 w-full max-w-xl mx-auto px-4 pt-3 flex items-center justify-between gap-3" data-testid="quote-send-to">
+          <p className="min-w-0 bw-body-md [overflow-wrap:anywhere]">{t('To {address}', { address: main === 'whatsapp' ? clientPhone : clientEmail })}</p>
+          {isUuid(quote.id) && (
+            <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" disabled={emailing} onClick={changeRecipient}>
+              {t('Change')}
+            </PillButton>
+          )}
+        </div>
+      )}
       {/* The one main action. The ✕ is the way out; Done only when nothing is left to send. */}
       <div data-testid="quote-send-bar" className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full flex flex-col gap-2">

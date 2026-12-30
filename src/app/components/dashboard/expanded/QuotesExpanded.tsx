@@ -1740,6 +1740,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 quote={sharingQuote}
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
+                onChangeRecipient={() => handleEditQuote(sharingQuote as Quote)}
                 onAskClient={(id) => {
                   const q = quotes.find((x) => x.id === id);
                   if (!q) return;

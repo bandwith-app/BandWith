@@ -16,6 +16,8 @@ export interface BandLink {
   expiresAt: string | null;
   /** The admin who made it. */
   madeBy: string | null;
+  /** Nobody else can ask with it today (the server's daily limit); a new link starts again. */
+  full?: boolean;
 }
 
 /** What the link says to whoever opens it: never anything from inside the band. */
@@ -41,7 +43,7 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ?
 function toLink(data: unknown): BandLink {
   const d = (data ?? {}) as Record<string, unknown>;
   const state = d.state === 'on' || d.state === 'off' || d.state === 'expired' ? d.state : 'none';
-  return { state, token: text(d.token), expiresAt: text(d.expires_at), madeBy: text(d.made_by) };
+  return { state, token: text(d.token), expiresAt: text(d.expires_at), madeBy: text(d.made_by), full: d.full === true };
 }
 
 /** The band's link, for its admins. Null: this server has none yet (before 349). Throws InviteError. */
@@ -167,6 +169,7 @@ export async function joinRequestPeople(ids: string[]): Promise<Map<string, Join
 export function bandLinkMessage(band: string, token: string, admin?: string | null): string {
   return [
     t('Join {band} on BandWith: gigs, rehearsals and setlists in one app.', { band }),
+    t('Already on BandWith? Sign in with the same email.'),
     admin ? t('Sign up with any email and ask to join. {name} lets you in.', { name: admin }) : t('Sign up with any email and ask to join.'),
     bandLinkUrl(token),
     ...whereTheAppIs(),

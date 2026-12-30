@@ -10,7 +10,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { isOpenedFileUrl, receiveChartFile } from '@/lib/chartInbox';
 import { inviteTokenFromUrl } from "@/lib/services/invitations";
 import { INVITE_EVENT } from "@/lib/inviteOpen";
-import { forgetInvite, inviteOpenings, openInvite, setInviteAside, takeLaunchInvite, useKeptInvite } from "@/lib/pendingInvite";
+import { noteConfirmReturn, forgetInvite, inviteOpenings, openInvite, setInviteAside, takeLaunchInvite, useKeptInvite } from "@/lib/pendingInvite";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
@@ -186,6 +186,7 @@ function AppPages() {
   useState(() => {
     const token = typeof window === 'undefined' ? null : inviteTokenFromUrl(window.location.href);
     if (token) openInvite(token);
+    if (token) noteConfirmReturn(window.location.href);
     return null;
   });
   const invite = useKeptInvite();

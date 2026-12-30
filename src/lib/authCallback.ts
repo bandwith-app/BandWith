@@ -46,7 +46,11 @@ export function callbackProblem(err: unknown): AuthCallbackProblem {
 }
 
 /** The words of the error screen. `recovery`: it was a password-reset link. */
-export function callbackProblemText(problem: AuthCallbackProblem, recovery: boolean): { title: string; body: string } {
+export function callbackProblemText(problem: AuthCallbackProblem, recovery: boolean, confirming = false): { title: string; body: string } {
+  // The email's link opened where the account wasn't started: the address is confirmed, only signing in can't happen here.
+  if (confirming && !recovery && problem === 'other_browser') {
+    return { title: t('Your email is confirmed'), body: t('Go back to the page where you started, or sign in here.') };
+  }
   if (problem === 'network') {
     return { title: t('Sign-in didn’t complete'), body: t('Check your connection and try again.') };
   }
@@ -72,6 +76,12 @@ export function callbackProblemText(problem: AuthCallbackProblem, recovery: bool
 }
 
 export { recoveryRefusedText } from './authErrors';
+
+/** Query flag on the address of a sign-up's confirmation email, on the web. */
+export const CONFIRM_FLAG = 'bw_confirm';
+
+/** A link that signs in: the auth callback, or the band's link coming back from the confirmation email. */
+export const isSignInReturn = (url: string): boolean => url.includes('auth/callback') || /\/join\?(?:[^#]*&)?(?:code|error_code)=/.test(url);
 
 /** Query flag on the app root: open the welcome flow on this screen (set by the callback error screen). */
 export const AUTH_SCREEN_PARAM = 'bw_screen';
