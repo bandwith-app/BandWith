@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const laptop = vi.hoisted(() => ({ on: false }));
+const wide = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => (wide.on ? { ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const } : real.useRailLayout()) };
+});
 vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => laptop.on }));
 const h = vi.hoisted(() => ({ answer: { data: [] as unknown[], error: null as unknown } }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -79,5 +84,24 @@ describe('Riders & stage on the iPhone Duo as a laptop', () => {
     expect(button.closest('.bw-hub-fold')).toBeNull();
     fireEvent.click(button);
     expect(await screen.findByText('rider of Rooftop Session')).toBeTruthy();
+  });
+});
+
+describe('Riders & stage on two columns', () => {
+  it('the next gig is open beside the list with its one button, and the gig row tapped takes its place', async () => {
+    wide.on = true;
+    const onOpenGig = vi.fn();
+    await show([gig('g1', 'Rooftop Session', '2099-01-05'), gig('g2', 'Harbor Lights', '2099-01-20')], { onOpenGig });
+    const page = await screen.findByTestId('rider-pane');
+    expect(page).toHaveTextContent('Rooftop Session');
+    expect(screen.queryByTestId('rider-next')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Prepare the rider' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Harbor Lights/ }));
+    expect(screen.getByTestId('rider-pane')).toHaveTextContent('Harbor Lights');
+    fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
+    expect(onOpenGig).toHaveBeenCalledWith('g2', '2099-01-20');
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare the rider' }));
+    expect(await screen.findByText('rider of Harbor Lights')).toBeTruthy();
+    wide.on = false;
   });
 });
