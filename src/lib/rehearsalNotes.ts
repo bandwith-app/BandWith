@@ -178,7 +178,7 @@ export function mergeOutbox(saved: RehearsalNote[], pending: RehearsalNote[], de
 export interface NoteRow {
   id: string;
   band_id: string;
-  event_id: string;
+  event_id: string | null;
   occurrence_date: string;
   session_id: string | null;
   song_id: string | null;
@@ -197,7 +197,7 @@ export interface NoteRow {
 export const toNoteRow = (n: RehearsalNote): NoteRow => ({
   id: n.id,
   band_id: n.bandId,
-  event_id: n.eventId,
+  event_id: n.eventId || null,
   occurrence_date: n.date,
   session_id: n.sessionId,
   song_id: n.songId,
@@ -233,12 +233,13 @@ export function fromNoteRow(row: unknown): RehearsalNote | null {
   if (!isObj(row)) return null;
   const id = str(row.id);
   const bandId = str(row.band_id);
-  const eventId = str(row.event_id);
+  // Asked from the song's own page, not at a rehearsal: no event.
+  const eventId = str(row.event_id) ?? '';
   const date = str(row.occurrence_date)?.slice(0, 10) ?? null;
   const createdBy = str(row.created_by);
   const status = row.status === 'marked' || row.status === 'open' || row.status === 'ok' ? row.status : null;
   const scope = row.scope === 'band' || row.scope === 'members' ? row.scope : null;
-  if (!id || !bandId || !eventId || !date || !createdBy || !status || !scope) return null;
+  if (!id || !bandId || (!eventId && !str(row.song_id)) || !date || !createdBy || !status || !scope) return null;
   const assignees = Array.isArray(row.rehearsal_note_assignees)
     ? row.rehearsal_note_assignees
         .filter((a): a is Record<string, unknown> => isObj(a) && typeof a.user_id === 'string')

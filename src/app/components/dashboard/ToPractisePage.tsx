@@ -21,6 +21,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { BAND_NOTES_CHANGED, useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
+import { useAskedBy } from '@/app/components/songs/useAskedBy';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { useMusicPage } from '@/lib/musicPlace';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -96,6 +97,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
     void openPracticeSong(g.songId, bandId, { title: g.title, userId, page: songPages });
   };
 
+  const askedBy = useAskedBy();
   return (
     <motion.div
       initial={{ x: '100%' }}
@@ -125,7 +127,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
         )}
         {loaded && !unread && shown.length === 0 && (
           filter === 'home' ? (
-            <EmptyState title={t('Nothing to practice')}>{t('Notes from rehearsals for you or the band show here.')}</EmptyState>
+            <EmptyState title={t('Nothing to practice')}>{t('Songs an admin asks you to practice, and notes from rehearsals, show here.')}</EmptyState>
           ) : (
             <EmptyState title={t('No hidden songs')}>{t('Hide a song from Home and it waits here.')}</EmptyState>
           )
@@ -145,14 +147,14 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
                 <span className="flex flex-col min-w-0">
                   <span className="bw-h3 line-clamp-2 break-words">{title}</span>
                   <span className="bw-label-sm text-muted-foreground">
-                    {notesCount(g.notes.length, t)} · {t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}
+                    {askedBy(g.notes[0]) ? t('{name} asks you to practice it', { name: askedBy(g.notes[0])! }) : `${notesCount(g.notes.length, t)} · ${t('From the rehearsal of {date}', { date: shortDay(g.lastDate) })}`}
                   </span>
                 </span>
                 <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
               <ul className="flex flex-col divide-y divide-border">
                 {g.notes.map((n) => (
-                  <PractiseNoteRow key={n.id} note={n} userId={userId} onPractised={onPractised} />
+                  <PractiseNoteRow key={n.id} askerSaid={!!askedBy(g.notes[0])} note={n} userId={userId} onPractised={onPractised} />
                 ))}
               </ul>
               <div className="flex">

@@ -74,6 +74,7 @@ import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
+import { useAskedBy } from '@/app/components/songs/useAskedBy';
 import { beforeUndo, cantOn, givenFor, membersOn } from '@/lib/oneNight';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
@@ -690,6 +691,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Live v2 Q4: songs I hid from Home wait on the To practice page (See all).
   const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
   // What's new (Part N): "New" on the way to the To practice page until it is opened.
+  const askedBy = useAskedBy();
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
@@ -888,7 +890,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         suggestions,
         plugAsks,
         owing,
-        practise: practiseGroups,
+        practise: practiseGroups.map((g) => {
+          const by = askedBy(g.notes[0]);
+          return by ? { ...g, asked: { by, words: g.notes[0].body } } : g;
+        }),
         todos: myTodos,
         accepted: dueReminders
           .filter((r) => r.kind === 'create_gig')

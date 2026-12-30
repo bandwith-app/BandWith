@@ -30,6 +30,7 @@ import { PaneHead } from '@/app/components/bw/PaneHead';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { useCopyToBands } from './CopyToBandsSheet';
+import { useAskToPractise } from './AskToPractise';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -649,6 +650,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   // Copy to my bands (case 55): an admin of another band too.
   const copyTo = useCopyToBands(current, isAdmin && !mySongs?.own);
+  const askTo = useAskToPractise(current, isAdmin && !mySongs?.own);
   // What Delete does, before the tap: the words its question has when it asks.
   const withFiles = isStoredSongFile(current.audio_url) || isStoredSongFile(current.chart_url);
   const deleteHint =
@@ -986,6 +988,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               ...(isAdmin
               ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
+              ...askTo.row,
               ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),
               ...(live && !live.ready ? [liveRow(<AlertCircle />)] : []),
@@ -1014,6 +1017,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           parts={{ title: headRef, set: setPart }}
         />
         {copyTo.sheet}
+        {askTo.sheet}
         {partsSheet}
         {liveV2 && (
           <SongReadinessSheet
@@ -1208,6 +1212,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       </div>
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} tone="light" zIndex={110} />
       {copyTo.sheet}
+        {askTo.sheet}
       {partsSheet}
     </PersonalLayerScope>
   );
