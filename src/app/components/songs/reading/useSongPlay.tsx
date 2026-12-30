@@ -499,11 +499,11 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const go = () => {
       if (run.fileAt == null || fileStarted.current) return;
       fileStarted.current = true;
-      countedAt.current = run.fileAt;
+      countedAt.current = run.fileAt - (run.bar > 0 ? secondsOf(run.bar) * 1000 : 0);
       setGoing(true);
       if (lead == null) togglePlay(true);
-      // Told later than the whole lead (it was known late): it leads by what is left.
-      else togglePlay(true, Math.min(lead, Math.max(0, run.fileAt - nowMs())));
+      // By what is left, whatever it was told to be: known late, or going with a count that is.
+      else togglePlay(true, Math.min(lead, run.fileAt - nowMs()));
     };
     const now = nowMs();
     let a: number | undefined;
@@ -511,7 +511,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (run.fileAt != null) a = window.setTimeout(go, Math.max(0, run.fileAt - (lead ?? 0) - nowMs()));
     };
     if (run.fileAt != null && startsLate()) {
-      void startLead().then((ms) => {
+      void startLead(run.fileAt - nowMs()).then((ms) => {
         if (over) return;
         lead = ms;
         arm();

@@ -17,7 +17,7 @@ function slow(late: number, at = 0) {
   const el = new EventTarget() as HTMLMediaElement & { begin: () => void };
   let told: number | null = null;
   Object.assign(el, { paused: true, ended: false, playbackRate: 1 });
-  Object.defineProperty(el, 'currentTime', { get: () => at + (told == null ? 0 : Math.max(0, performance.now() - told - late) / 1000) });
+  Object.defineProperty(el, 'currentTime', { configurable: true, get: () => at + (told == null ? 0 : Math.max(0, performance.now() - told - late) / 1000) });
   el.begin = () => {
     told = performance.now();
     (el as { paused: boolean }).paused = false;
@@ -59,6 +59,38 @@ describe('the start of a recording', () => {
     expect((await lag)?.ms).toBeCloseTo(180, -1);
   });
 
+  // Samsung, 12-29: -26, 23, 78, 139 and 213 read for starts that all took about the same.
+  it('is not read while the player’s position is not true yet', async () => {
+    const el = slow(290);
+    const real = Object.getOwnPropertyDescriptor(el, 'currentTime')!.get!;
+    let told = 0;
+    Object.defineProperty(el, 'currentTime', { get: () => (el.paused ? 0 : Math.max(real(), Math.min(0.07, (performance.now() - told) / 1000))) });
+    const measured = measureStart(el);
+    told = performance.now();
+    el.begin();
+    const lag = measured();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await lag)?.ms).toBeCloseTo(290, -1);
+  });
+
+  it('a song starts with the count it follows: as late, or as early, as that was heard', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
+    startsOn('speaker:');
+    for (const [shift, lead] of [[60, 90], [-40, 190]]) {
+      const count = { lead: 150, shift: Promise.resolve(shift) };
+      countedBy(count);
+      expect(await startLead(1000)).toBe(lead);
+      uncounted(count);
+    }
+    // Not known in time: as told.
+    const slowly = { lead: 150, shift: new Promise<number>(() => {}) };
+    countedBy(slowly);
+    const asked = startLead(1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await asked).toBe(150);
+    uncounted(slowly);
+  });
+
   it('keeps the last three, and of two takes the shorter', () => {
     for (const ms of [90, 210, 140, 160]) remember(ms, 'speaker:');
     expect(leadOf('speaker:')).toBe(160);
@@ -72,7 +104,7 @@ describe('the start of a recording', () => {
     const measured = measureStart(el);
     el.begin();
     void settle(el, 0, measured);
-    await vi.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(900);
     expect(el.playbackRate).toBeGreaterThan(1);
     expect(el.playbackRate).toBeLessThanOrEqual(1.04);
     await vi.advanceTimersByTimeAsync(3000);
@@ -94,7 +126,7 @@ describe('the start of a recording', () => {
     const measured = measureStart(el);
     el.begin();
     void settle(el, 0, measured);
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(900);
   };
 
   it('does not learn from a start in the middle of the file, or one that had to wait for data', async () => {
@@ -106,7 +138,7 @@ describe('the start of a recording', () => {
     el.begin();
     void settle(el, 0, measured);
     el.dispatchEvent(new Event('waiting'));
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(900);
     expect(leadOf('speaker:')).toBeNull();
     // Heard late all the same: put right.
     expect(el.playbackRate).toBeGreaterThan(1);
@@ -121,7 +153,7 @@ describe('the start of a recording', () => {
     el.begin();
     void settle(el, 0, measured);
     el.dispatchEvent(new Event('waiting'));
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(900);
     expect(leadOf('speaker:')).toBeCloseTo(150, -1);
     expect(startsKnown('speaker:')).toBe(1);
   });
@@ -135,7 +167,7 @@ describe('the start of a recording', () => {
     void settle(el, 0, measured);
     await vi.advanceTimersByTimeAsync(180);
     el.dispatchEvent(new Event('waiting'));
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(900);
     expect(startsKnown('speaker:')).toBe(0);
   });
 
@@ -223,11 +255,11 @@ describe('nothing is started to learn from', () => {
 
   it('a count being said has decided the song’s lead, whatever is learnt since', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15)');
-    const count = { lead: 0, guess: true, shift: Promise.resolve(0) };
+    const count = { lead: 90, shift: Promise.resolve(0) };
     countedBy(count);
     startsOn('speaker:');
     remember(120);
-    expect(await startLead()).toBe(0);
+    expect(await startLead()).toBe(90);
     uncounted(count);
     expect(await startLead()).toBe(120);
   });

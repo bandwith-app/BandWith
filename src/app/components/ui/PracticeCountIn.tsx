@@ -4,9 +4,11 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { countInAt, countInPlan, countInSounds, type CountInState } from '@/lib/countIn';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
+import { CLICK, clickIsRight, startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
 import { useHoldSound } from '@/lib/liveMode';
 import { setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
+import { sayTicks } from '@/lib/track/countRight';
+import { startsLate } from '@/lib/trackStart';
 import { cn } from './utils';
 
 const Chip: React.FC<{ on: boolean; onPress: () => void; children: React.ReactNode }> = ({ on, onPress, children }) => (
@@ -54,7 +56,24 @@ export function useCountNow(state: CountInState | null, quiet = false) {
   React.useEffect(() => {
     if (!state?.on || !plan || !prefs.sound || quiet) return;
     const sounds = countInSounds(plan, state, 0, { voice: null });
-    return startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
+    const onContext = () => startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
+    if (!startsLate()) return onContext();
+    // Android: out of a player, as the recording after it is, so the two are heard together (as Live's count).
+    let off: (() => void) | undefined;
+    const now = wallNow();
+    const said = sayTicks(
+      sounds.flatMap((s, i) => {
+        if (plan.events[i].go) return []; // on the one the song plays
+        const its = CLICK[s.sound.kind === 'bar' ? 'bar' : 'beat'];
+        return [{ inMs: s.at - now, hz: its.hz, level: its.gain, wave: 'triangle' as const }];
+      }),
+      !clickIsRight(),
+      () => (off = onContext()),
+    );
+    return () => {
+      said.stop();
+      off?.();
+    };
   }, [plan, state, prefs.sound, quiet]);
 
   const e = state?.on && plan && pos.event >= 0 ? plan.events[pos.event] : null;

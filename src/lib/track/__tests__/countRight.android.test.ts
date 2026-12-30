@@ -12,7 +12,7 @@ const UNDECLARED = 63;
 const BEAT = 453;
 const BEATS = 4;
 const DOWNBEAT = 1191;
-const COUNT_LEAD = 700;
+const COUNT_LEAD = 1500;
 
 type Fake = HTMLMediaElement & { told: number | null; rates: number[] };
 /** A player: heard `late` ms after play(), then its position moves at its playbackRate. */
@@ -41,7 +41,12 @@ function element(late: number): Fake {
       Object.assign(el, { paused: false });
     },
   });
-  Object.defineProperty(el, 'currentTime', { get: now });
+  // As a phone says it: for its first moments ahead of what is heard, then waiting for it (Samsung and the emulator, 12-29).
+  const said = () => {
+    const true_ = now();
+    return el.told == null || el.paused ? true_ : Math.max(true_, Math.min(0.07, (performance.now() - el.told - 40) / 1000));
+  };
+  Object.defineProperty(el, 'currentTime', { get: said });
   Object.defineProperty(el, 'playbackRate', {
     get: () => rate,
     set: (r: number) => {
@@ -124,7 +129,9 @@ async function play() {
   const bar1 = performance.now() + COUNT_LEAD + BEATS * BEAT;
   const fileAt = bar1 - DOWNBEAT;
   stop = countRight(Array.from({ length: BEATS }, (_, i) => ({ inMs: COUNT_LEAD + i * BEAT, one: i === 0 })), 1);
-  const lead = await startLead();
+  let lead: number | undefined;
+  void startLead(fileAt - performance.now()).then((ms) => (lead = ms));
+  while (lead == null) await vi.advanceTimersByTimeAsync(5);
   const track = element(START);
   await vi.advanceTimersByTimeAsync(fileAt - lead - performance.now());
   const measured = measureStart(track);

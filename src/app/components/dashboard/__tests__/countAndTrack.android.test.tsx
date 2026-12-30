@@ -12,9 +12,9 @@ import { __resetCountInPrefs, COUNTIN_PREFS_KEY } from '@/lib/countInPrefs';
 import { __resetLiveAudio, wallNow } from '@/lib/liveAudio';
 import { countRight } from '@/lib/track/countRight';
 import { startLead } from '@/lib/trackLead';
-import { countedLead, measureStart, remember, settle, startsOn } from '@/lib/trackStart';
+import { countNow, measureStart, remember, settle, startsOn } from '@/lib/trackStart';
 
-const PRESS_TO_FIRST = 700;
+const PRESS_TO_FIRST = 1500;
 const DOWNBEAT = 1191;
 
 type Fake = HTMLMediaElement & { told: number | null; rates: number[]; file?: ArrayBuffer; freed: boolean };
@@ -45,7 +45,12 @@ function element(late: number): Fake {
       Object.assign(el, { paused: false });
     },
   });
-  Object.defineProperty(el, 'currentTime', { get: now });
+  // As a phone says it: for its first moments ahead of what is heard, then waiting for it (Samsung and the emulator, 12-29).
+  const said = () => {
+    const true_ = now();
+    return el.told == null || el.paused ? true_ : Math.max(true_, Math.min(0.07, (performance.now() - el.told - 40) / 1000));
+  };
+  Object.defineProperty(el, 'currentTime', { get: said });
   Object.defineProperty(el, 'playbackRate', {
     get: () => rate,
     set: (r: number) => {
@@ -142,8 +147,10 @@ async function play({ page, bars, bpm }: Shape) {
     view = render(<StageCountInOverlay state={state} offset={0} accent="#fff" canStop onStop={() => {}} />);
   }
   const fileAt = bar1 - DOWNBEAT;
-  const asked = await startLead();
-  const lead = Math.min(asked, Math.max(0, fileAt - performance.now()));
+  let lead: number | undefined;
+  void startLead(fileAt - performance.now()).then((ms) => (lead = ms));
+  while (lead == null) await pass(5);
+  lead = Math.min(lead, fileAt - performance.now());
   const track = element(lag.song + off());
   await pass(Math.max(0, fileAt - lead - performance.now()));
   const measured = measureStart(track);
@@ -214,16 +221,15 @@ describe('a counted Play on Android, bar 1', () => {
     for (const n of [1, 2, 3]) {
       const got = await play(shape);
       note(`Play ${n}, ±${wobble}, ${known}${count === song ? '' : `, ${count}/${song}`}`, got);
+      // Whatever each start took: the song is heard with the count, from the first Play.
+      expect(Math.abs(got.count - got.track), `together, Play ${n}`).toBeLessThanOrEqual(22);
       // Nothing known, the very first Play: together when both start alike, with no speed change.
       if (known === 'none' && n === 1) {
         if (count === song) expect(Math.abs(got.count - got.track)).toBeLessThan(15 + 2 * wobble);
         continue;
       }
-      // One cold count start that the song's can't show up: off for that one Play.
-      if (known === 'one cold' && n === 1) {
-        expect(Math.abs(got.track)).toBeLessThan(25 + 2 * wobble);
-        continue;
-      }
+      // One cold count start that the song's can't show up: both early for that one Play, and together.
+      if (known === 'one cold' && n === 1) continue;
       expect(Math.abs(got.count), `count, Play ${n}`).toBeLessThan(20 + 2 * wobble);
       expect(Math.abs(got.track), `track, Play ${n}`).toBeLessThan(20 + 2 * wobble);
       if (!wobble) expect(got.rates, `speed, Play ${n}`).toEqual([]);
@@ -238,11 +244,11 @@ describe('a counted Play on Android, bar 1', () => {
     await pass(800);
     const said = players[players.length - 1];
     expect(said.paused).toBe(false);
-    expect(countedLead()).toBe(100);
+    expect(countNow()?.lead).toBe(100);
     end();
     expect(said.paused).toBe(true);
     expect(said.freed).toBe(true);
-    expect(countedLead()).toBeNull();
+    expect(countNow()).toBeNull();
   });
 
   it('one screen’s Stop leaves another’s count sounding', async () => {

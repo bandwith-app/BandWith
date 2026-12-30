@@ -9,14 +9,22 @@
 import { Capacitor } from '@capacitor/core';
 import { noteMeasured } from './trackStatus';
 
-const KEY = 'bw.trackStart';
+/** (`bw.trackStart` held starts read before the player's position was steady: 12-29.) */
+const KEY = 'bw.trackStarts';
 /** A longer lead would be a fault, not a start. */
 export const MAX_LEAD_MS = 400;
 /** Nothing heard by then: not measured. */
 const GIVE_UP_MS = 1500;
 const POLL_MS = 20;
-/** Read over this long once it moves. */
+/**
+ * A player's position isn't true at once: in its first half second it runs ahead, then waits (Samsung and the Android
+ * emulator, 12-29: 80 ms read there where the start took 230 to 350). Read from here on, and once this long says the same.
+ */
+const TRUE_FROM_MS = 500;
 const READ_MS = 200;
+const SAME_MS = 12;
+/** Never steady: what it says then is taken, and not learnt from. */
+const UNSTEADY_MS = 2500;
 /** Closer than this is left as it is. */
 const CLOSE_MS = 20;
 /** Further off than this isn't a start: left to the stall's own way back. */
@@ -121,20 +129,21 @@ export function measureStart(el: HTMLMediaElement): () => Promise<Start | null> 
   el.addEventListener('waiting', waited);
   return () =>
     new Promise((resolve) => {
-      const got: number[] = [];
-      let moved: number | null = null;
+      let got: { at: number; ms: number }[] = [];
       const done = (ms: number | null) => {
         el.removeEventListener('waiting', waited);
         resolve(ms == null ? null : { ms, usual });
       };
       const look = () => {
         const now = performance.now();
-        if (el.paused || el.ended || now - at > GIVE_UP_MS) return done(null);
-        // Its first moments are not steady.
-        if (el.currentTime > from + 0.03) {
-          moved ??= now;
-          got.push(now - at - (el.currentTime - from) * 1000);
-          if (now - moved >= READ_MS) return done(got.sort((a, b) => a - b)[got.length >> 1]);
+        const position = el.currentTime;
+        if (el.paused || el.ended || (now - at > GIVE_UP_MS && !got.length)) return done(null);
+        if (position > from + 0.03 && now - at >= TRUE_FROM_MS) {
+          got = [...got.filter((g) => now - g.at <= READ_MS), { at: now, ms: now - at - (position - from) * 1000 }];
+          const said = got.map((g) => g.ms).sort((a, b) => a - b);
+          const steady = now - got[0].at >= READ_MS - POLL_MS && said[said.length - 1] - said[0] <= SAME_MS;
+          if (!steady && now - at > UNSTEADY_MS) usual = false;
+          if (steady || now - at > UNSTEADY_MS) return done(said[said.length >> 1]);
         }
         setTimeout(look, POLL_MS);
       };
@@ -161,11 +170,9 @@ export function nudge(el: HTMLMediaElement, ms: number): void {
 
 /** A count that is being said (lib/track/countRight), for the file that comes after it. */
 export interface Counted {
-  /** What the song is told by, decided with the count's: the count's own start is learnt meanwhile. */
-  lead: number;
-  /** Nothing was known of this output: both were told at their moment, so the file goes with the count. */
-  guess: boolean;
-  /** How long after their moment the ticks come. */
+  /** What the song is told by, decided with the count's: the count's own start is learnt meanwhile. Null: not known yet. */
+  lead: number | null;
+  /** How long after their moment the ticks come (before it: under 0). No two starts take the same: the song goes with them. */
   shift: Promise<number>;
 }
 let counted: Counted | null = null;
@@ -176,7 +183,7 @@ export const countedBy = (count: Counted) => {
 export const uncounted = (count: Counted) => {
   if (counted === count) counted = null;
 };
-export const countedLead = (): number | null => counted?.lead ?? null;
+export const countNow = (): Counted | null => counted;
 
 /**
  * Play, told `lead` ms before its moment: measured as it starts, remembered, and put in place. `measured`: from
@@ -191,7 +198,6 @@ export async function settle(el: HTMLMediaElement, lead: number, measured: () =>
   if (import.meta.env.VITE_TRACK_STATUS === '1') noteMeasured(el, got.ms, got.usual);
   // Not of this output if the sound moved meanwhile.
   if (got.usual && on === output) remember(got.ms, on);
-  // The file goes to our clock, where each start that is known lands too. A first Play's count that came late takes
-  // the file with it (an early one never does).
-  nudge(el, got.ms - lead - (beside?.guess ? Math.max(0, await beside.shift) : 0));
+  // The file goes where the count was heard; with no count heard, to our clock.
+  nudge(el, got.ms - lead - (beside ? await beside.shift : 0));
 }

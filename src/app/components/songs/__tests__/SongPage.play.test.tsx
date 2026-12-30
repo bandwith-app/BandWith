@@ -27,15 +27,16 @@ vi.mock('@/lib/posture', async (orig) => {
   return { ...real, usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()) };
 });
 
-/** The lead's answer, late by this (a silent start still under way). */
+/** The lead's answer, no sooner than this. */
 const leadLate = vi.hoisted(() => ({ ms: 0 }));
 vi.mock('@/lib/trackLead', async (orig) => {
   const real = await orig<typeof import('@/lib/trackLead')>();
   return {
     ...real,
     startLead: async (...a: Parameters<typeof real.startLead>) => {
+      const late = new Promise((r) => setTimeout(r, leadLate.ms));
       const lead = await real.startLead(...a);
-      if (leadLate.ms) await new Promise((r) => setTimeout(r, leadLate.ms));
+      if (leadLate.ms) await late;
       return lead;
     },
   };
@@ -275,7 +276,7 @@ describe('a recording and a backing track (335)', () => {
   it('on Android the file is told to play before the count’s end by the time its sound takes', async () => {
     const toldAfter = async (ua: string) => {
       const agent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
-      localStorage.setItem('bw.trackStart', JSON.stringify({ default: [150, 150] }));
+      localStorage.setItem('bw.trackStarts', JSON.stringify({ default: [150, 150] }));
       audio.reset();
       show({ song: alone });
       wait(450);

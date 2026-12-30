@@ -76,7 +76,9 @@ function heardIn(p: (typeof players)[number]) {
       } else quiet++;
     }
   }
-  return out;
+  // Stopped before it, a tick isn't heard.
+  const stopped = (p as { stopped?: number }).stopped;
+  return out.filter((t) => stopped == null || t.at < stopped);
 }
 const heard = () => players.flatMap(heardIn);
 

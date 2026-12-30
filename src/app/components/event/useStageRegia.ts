@@ -1052,7 +1052,7 @@ export function useStageRegia({
       let lead: number | undefined;
       if (at != null) {
         if (startsLate()) {
-          lead = await startLead();
+          lead = await startLead(audioStart(at, clockNow(), from).waitMs);
           if (!current()) return false;
         }
         const ahead = lead ?? 0;

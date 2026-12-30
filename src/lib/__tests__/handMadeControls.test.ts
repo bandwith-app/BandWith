@@ -35,6 +35,8 @@ const NOW: Record<Kind, Record<string, number>> = {
   },
   // The stage has rows that are all switch, for a tap in the dark; the others are a pill or a tick, not a switch to look at.
   switch: {
+    // The small sign on a setlist's row, on or off with a tap: no room for a switch there (drawing confirmed 12-29).
+    'views/SetlistManagerView.tsx': 1,
     'components/dashboard/StageCountIn.tsx': 1,
     'components/dashboard/StageFollow.tsx': 1,
     'components/dashboard/StageOptions.tsx': 2,

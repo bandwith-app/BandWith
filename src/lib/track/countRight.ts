@@ -11,8 +11,8 @@ import { countedBy, leadOf, measureStart, remember, startOutput, startsLate, unc
 export const CLICK = { one: { hz: 1600, level: 0.9 }, other: { hz: 1050, level: 0.55 } } as const;
 
 let countContext: AudioContext | null = null;
-/** Silence before the first tick in its file, where there is time for it. */
-const HEAD_MS = 300;
+/** Silence before the first tick in its file, where there is time for it: how its start went is known before the song's. */
+const HEAD_MS = 1000;
 const RATE = 44100;
 /** A tick this much too close to be said on time is left out (as close as a start is left alone). */
 const CLOSE_MS = 20;
@@ -100,6 +100,7 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
   let el: HTMLAudioElement | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let told: Counted | null = null;
+  let isOver: () => void = () => {};
   const said: Said = {
     at,
     stop() {
@@ -107,6 +108,7 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
       clearTimeout(ending);
       was?.stop();
       if (told) uncounted(told);
+      isOver();
       if (!el) return;
       const url = el.getAttribute?.('src') ?? el.src;
       el.pause();
@@ -129,10 +131,11 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
   const song = leadOf();
   const output = startOutput();
   const shift = new Promise<number>((resolve) => {
+    isOver = () => resolve(0);
     timer = setTimeout(() => {
       const measured = measureStart(player);
       const asked = performance.now();
-      void player.play().then(
+      void Promise.resolve(player.play()).then(
         async () => {
           const got = await measured();
           const late = got ? Math.round(asked + got.ms + head - firstAt) : 0;
@@ -148,7 +151,7 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
       );
     }, Math.max(0, first - head - lead));
   });
-  told = { lead: song ?? 0, guess: song == null && own == null, shift };
+  told = { lead: song, shift };
   countedBy(told);
   return said;
 }
