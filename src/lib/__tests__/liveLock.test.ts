@@ -163,3 +163,13 @@ describe('lock in Live', () => {
     opened.mockRestore();
   });
 });
+
+describe('the repertoire behind the lock', () => {
+  it('is only for the band the person belongs to: a sub or somebody with no band gets none', async () => {
+    const { bandForRepertoire } = await import('../liveLock');
+    expect(bandForRepertoire('b1', [{ id: 'b1' }])).toBe('b1');
+    expect(bandForRepertoire('b1', [{ id: 'b2' }])).toBeUndefined();
+    expect(bandForRepertoire('b1', [])).toBeUndefined();
+    expect(bandForRepertoire(undefined, [{ id: 'b1' }])).toBeUndefined();
+  });
+});

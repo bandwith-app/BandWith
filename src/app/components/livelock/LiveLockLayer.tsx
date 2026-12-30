@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { useAuth } from '@/lib/AuthContext';
 import { isAppLockedNow } from '@/lib/appLock';
 import { handleBackFromStack, setLockBack } from '@/lib/backStack';
-import { backToLive, isLiveLocked, lockGate, useLiveLock } from '@/lib/liveLock';
+import { backToLive, dismissAsk, isLiveLocked, lockGate, useLiveLock } from '@/lib/liveLock';
 import { raiseWall } from '@/lib/liveLockWall';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
 import { LockScreen } from './LockScreen';
@@ -28,7 +28,8 @@ export const LiveLockLayer: React.FC = () => {
   const active = lock.locked && isAuthenticated && !isAppLockedNow();
   const [live, setLive] = React.useState(liveThere);
   const screen = active && (lock.asked || (!live && !lock.repertoire));
-  const rep = active && lock.repertoire && !screen;
+  // The repertoire stays under the lock screen: its place, and a song playing from it.
+  const rep = active && lock.repertoire;
 
   React.useLayoutEffect(() => {
     if (!active) return;
@@ -62,7 +63,8 @@ export const LiveLockLayer: React.FC = () => {
       setLockBack(() => {
         if (!isLiveLocked() || isAppLockedNow()) return false;
         if (document.querySelector('[data-bw-lock-screen]')) {
-          if (liveThere()) backToLive();
+          if (document.querySelector('[data-bw-lock-rep]')) dismissAsk();
+          else if (liveThere()) backToLive();
           else if (Capacitor.getPlatform() === 'android') void import('@capacitor/app').then(({ App }) => App.minimizeApp());
           return true;
         }

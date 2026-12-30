@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED, intoLive, systemBack } from '../support/flows';
-import { stageName, exitLive, liveTransport, songOnScreen, openSetlistView } from '../support/live';
+import { stageName, exitLive, liveTransport, songOnScreen, openSetlistView, expectPlaying, PLAY } from '../support/live';
+import { liveOptions } from '../support/flows';
 
 /**
  * The lock in Live (lib/liveLock.ts): after a minute without a touch Live, its setlist and the repertoire (to read)
@@ -234,4 +235,196 @@ test.describe('the lock in Live', () => {
       await expect(app.page.locator('[data-lock-offer]')).toHaveCount(0);
     });
   }
+});
+
+/** The system check: whatever is open in Live when it locks stays reachable, and nothing typed is lost. */
+test.describe('the lock in Live, with its panels open', () => {
+  test.use({ autoOpen: false });
+
+  const withWords = async (app: App) => {
+    await app.open();
+    await app.editDb((db) => {
+      for (const s of db.songs as Record<string, unknown>[]) {
+        if (s.title === 'Superstition') s.lyrics = '[Verse]\nLanterns in the rain\nPaper boats go by';
+      }
+    });
+    await app.page.evaluate(() => localStorage.setItem('bw-my-notes-info-seen', '1'));
+    await openEvent(app, TITLE);
+    await intoLive(app);
+    await expect(app.page.locator('[data-bw-live-root]')).toBeAttached();
+    await app.settle();
+  };
+  const options = async (app: App) => {
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    await app.settle();
+  };
+  const note = (app: App) => app.page.getByRole('dialog').filter({ has: app.page.locator('textarea') }).last();
+  const writeNote = async (app: App) => {
+    await options(app);
+    await say(app, 'Add note').click();
+    await app.settle();
+    await app.page.getByRole('button', { name: app.t('Whole song'), exact: true }).filter({ visible: true }).last().click();
+    await note(app).locator('textarea').fill('Softer on the second verse');
+    await app.settle();
+  };
+  const reachable = async (app: App, what: ReturnType<typeof note>) => {
+    await expect(what).toBeVisible();
+    expect(await what.evaluate((el) => !!el.closest('[inert]'))).toBe(false);
+  };
+
+  test('@smoke a half-written note stays, can be finished, and nothing typed is lost', async ({ app }) => {
+    test.slow();
+    await device(app, { result: 'cancelled' });
+    await withWords(app);
+    await writeNote(app);
+    await idle(app);
+    await reachable(app, note(app));
+    expect(await beyond(app)).toEqual([]);
+    // A notification: the lock screen over it, and back to the same words.
+    await app.page.evaluate(() => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } })));
+    await expect(lockScreen(app)).toBeVisible();
+    await say(app, 'Back to Live').click();
+    await reachable(app, note(app));
+    await expect(note(app).locator('textarea')).toHaveValue('Softer on the second verse');
+    // What would reach the band waits for the unlock.
+    await note(app).getByRole('button', { name: app.t('Suggest to the band'), exact: true }).click();
+    await expect(lockScreen(app)).toBeVisible();
+    await say(app, 'Back to Live').click();
+    await expect(note(app).locator('textarea')).toHaveValue('Softer on the second verse');
+    await note(app).getByRole('button', { name: app.t('Save note'), exact: true }).click();
+    await expect(app.page.locator('textarea')).toHaveCount(0);
+    const saved = app.page.getByText('Softer on the second verse').filter({ visible: true }).first();
+    await expect(saved).toBeVisible();
+    // Deleted by mistake: Undo is there to be pressed.
+    await saved.click();
+    await note(app).getByRole('button', { name: app.t('Delete note'), exact: true }).click();
+    const undo = app.page.locator('[data-testid="undo-delete-toast"]').getByRole('button', { name: app.t('Undo'), exact: true });
+    await undo.click();
+    await expect(saved).toBeVisible();
+  });
+
+  test('the steps for the rest of the device stay open through the lock, and Back closes only them', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    const how = app.page.locator('[data-lock-offer]').filter({ visible: true }).getByRole('button', { name: app.t('How'), exact: true }).first();
+    test.skip(!(await how.count()), 'no room for the invite on this posture');
+    // By keyboard: focus must come back to the button that opened it.
+    await how.focus();
+    await app.page.keyboard.press('Enter');
+    const steps = app.page.getByRole('dialog').filter({ hasText: /Guided Access|App pinning/ }).last();
+    await idle(app);
+    await reachable(app, steps);
+    await systemBack(app);
+    await expect(steps).toBeHidden();
+    await expect(lockScreen(app)).toHaveCount(0);
+    await expect(how).toBeFocused();
+  });
+
+  test('@smoke no file is picked from the device while locked', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    let pickers = 0;
+    app.page.on('filechooser', () => pickers++);
+    await idle(app);
+    await options(app);
+    if (!(await say(app, 'Add file').count())) await app.page.getByRole('switch', { name: app.t('My notes'), exact: true }).filter({ visible: true }).last().click();
+    await say(app, 'Add file').click();
+    await expect(lockScreen(app)).toBeVisible();
+    expect(pickers).toBe(0);
+  });
+
+  test('Options and the count-in stay open when it locks; Back closes one step, never Live', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    await options(app);
+    const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('Options')) }).last();
+    await idle(app);
+    await reachable(app, sheet);
+    await systemBack(app);
+    await expect(sheet).toBeHidden();
+    await expect(lockScreen(app)).toHaveCount(0);
+    await expect(live(app)).toBeVisible();
+    await options(app);
+    await say(app, 'Count-in').click();
+    const count = app.page.locator('.bw-countin-sheet');
+    await reachable(app, count);
+    await systemBack(app);
+    await expect(count).toHaveCount(0);
+    await expect(live(app)).toBeVisible();
+  });
+
+  test('@smoke the words do not move when it locks', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    // The invite answered: it is not there to move them.
+    const close = app.page.locator('[data-lock-offer]').filter({ visible: true }).getByRole('button', { name: app.t('Close'), exact: true });
+    if (await close.count()) await close.first().click({ trial: false }).catch(() => {});
+    await app.settle();
+    const line = app.page.getByText('Lanterns in the rain').filter({ visible: true }).last();
+    const before = await line.boundingBox();
+    await idle(app);
+    await expect(sign(app)).toBeVisible();
+    await app.settle();
+    expect(await line.boundingBox()).toEqual(before);
+  });
+
+  test('a song counted in goes on playing through the lock', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    await app.page.getByRole('button', { name: app.t(PLAY), exact: true }).filter({ visible: true }).last().click();
+    await idle(app);
+    await expect(lockScreen(app)).toHaveCount(0);
+    await expectPlaying(app);
+    await expect(sign(app)).toBeVisible();
+    expect(await beyond(app)).toEqual([]);
+  });
+
+  test('left unlocked and opened again: no lock', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await withWords(app);
+    await exitLive(app);
+    await expect(app.page.locator('[data-bw-live-root]')).toHaveCount(0);
+    await intoLive(app);
+    await app.settle();
+    await expect(app.page.locator('[data-live-locked], [data-bw-walled], [data-bw-lock-screen]')).toHaveCount(0);
+  });
+
+  test('@smoke the repertoire keeps the place: Back from the lock screen, and from a song', async ({ app }) => {
+    test.slow();
+    await device(app, { result: 'cancelled' });
+    await withWords(app);
+    await idle(app);
+    const row = app.page.locator('[data-all-songs]').filter({ visible: true }).first();
+    if (!(await row.count())) await openSetlistView(app);
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+    const songs = rep(app).locator('[data-locked-song]');
+    await expect(songs.first()).toBeVisible();
+    await songs.nth(14).scrollIntoViewIfNeeded();
+    const at = await songs.nth(14).boundingBox();
+    const row14 = (await songs.nth(14).innerText()).toLowerCase();
+    await songs.nth(14).click();
+    const page = rep(app).locator('[data-locked-song-page] h2');
+    const name = (await page.innerText()).trim();
+    expect(row14).toContain(name.toLowerCase());
+    await app.page.evaluate(() => void window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } })));
+    await expect(lockScreen(app)).toBeVisible();
+    await systemBack(app);
+    await expect(lockScreen(app)).toHaveCount(0);
+    await expect(page).toHaveText(name, { ignoreCase: true, useInnerText: true });
+    // On one page at a time, Back returns to the same row in the same place.
+    const back = rep(app).getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true });
+    if (await back.count()) {
+      await back.first().click();
+      expect(await songs.nth(14).boundingBox()).toEqual(at);
+    }
+    await rep(app).getByRole('searchbox').fill('zzzz');
+    await expect(rep(app).getByRole('button', { name: app.t('Clear'), exact: true })).toBeVisible();
+  });
 });

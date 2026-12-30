@@ -87,7 +87,7 @@ import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
-import { enterLive } from '@/lib/liveLock';
+import { enterLive, bandForRepertoire } from '@/lib/liveLock';
 import { LiveLayerContext } from '@/lib/liveLockLayer';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
@@ -892,7 +892,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       userId: currentUserId,
       eventId: event.eventId,
       date: occurrenceDate(event.date) ?? undefined,
-      bandId: event.band_id,
+      bandId: bandForRepertoire(event.band_id, bands),
       bandName: event.band_name || bands.find((b) => b.id === event.band_id)?.name,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the same Live for as long as it is open

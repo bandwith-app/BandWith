@@ -12,8 +12,8 @@ export const LockSign: React.FC<{ className?: string }> = ({ className }) => {
   const t = useT();
   if (!useLiveLocked()) return null;
   return (
-    <span data-live-locked="" role="status" className={cn('inline-flex items-center gap-1 shrink-0 pl-2 text-white bw-label-xs whitespace-nowrap', className)} style={{ fontFamily: 'var(--font-mono)' }}>
-      <Lock aria-hidden className="w-4 h-4" />
+    <span data-live-locked="" role="status" className={cn('inline-flex items-center gap-1 shrink-0 pl-2 -my-0.5 self-center !leading-none text-white bw-label-xs whitespace-nowrap', className)} style={{ fontFamily: 'var(--font-mono)' }}>
+      <Lock aria-hidden className="w-3.5 h-3.5" />
       {t('Locked', { context: 'live' })}
     </span>
   );

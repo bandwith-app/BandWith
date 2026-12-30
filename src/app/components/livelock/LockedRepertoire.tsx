@@ -9,7 +9,7 @@ import { ArrowLeft, ChevronRight, Lock, Minus, Play, Plus, Search, Square } from
 import { PillButton } from '@/app/components/bw/Form';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { songRow, SongFactsRow, SongWords, LearningCard } from '@/app/components/strong/SongRows';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SongBody, SongViewTabs, useSongViewsPreference } from '@/app/components/ui/SongViews';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
@@ -25,6 +25,7 @@ import { songShape } from '@/lib/songShape';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { getSetlists, getSongs, type Setlist, type SetlistSong, type Song } from '@/lib/services/songs';
 import { useT } from '@/lib/i18n';
+import { useLockFocus } from './useLockFocus';
 
 type ListedSetlist = Setlist & { rows?: SetlistSong[] };
 interface Shelf {
@@ -65,6 +66,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   const t = useT();
   usePedalsRest(true);
   useKeepAwake(true);
+  const focus = useLockFocus();
   const roomy = useMediaQuery('(min-width: 700px)');
   // Laptop pose: the song on the upright half, the list on the flat one, nothing across the fold.
   const { posture, fold } = usePosture();
@@ -235,6 +237,14 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
                 onOpen={() => setPicked(learning.id)}
               />
             )}
+            <NoMatch
+              read
+              when={found.length === 0 && (!!words || filter !== 'all')}
+              query={query}
+              onClear={() => setQuery('')}
+              filter={filter === 'all' ? null : { name: filter === 'ready' ? t('Ready') : t('Learning'), onClear: () => setFilter('all') }}
+              sheet
+            />
             <ul className="flex flex-col">
               {found.map((s, i) => (
                 <li key={`${s.id}-${i}`} className="flex items-center gap-3 border-b border-border last:border-b-0">
@@ -264,6 +274,8 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
       aria-modal="true"
       aria-label={t('Repertoire')}
       data-bw-lock-rep=""
+      ref={focus}
+      tabIndex={-1}
       className="dark fixed inset-0 z-[390] bg-background text-foreground select-none"
     >
       {laptop ? (
@@ -278,10 +290,16 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
           {book && <div aria-hidden />}
           {song ? <LockedSong key={song.id} song={song} play={playButton} /> : <div />}
         </div>
-      ) : song ? (
-        <LockedSong key={song.id} song={song} play={playButton} onBack={() => setPicked(null)} />
       ) : (
-        list
+        // One page at a time: the list stays under the song, so Back finds the same row in the same place.
+        <div className="relative h-full">
+          <div className={cn('h-full', song && 'invisible')}>{list}</div>
+          {song && (
+            <div className="absolute inset-0 bg-background">
+              <LockedSong key={song.id} song={song} play={playButton} onBack={() => setPicked(null)} />
+            </div>
+          )}
+        </div>
       )}
     </div>,
     document.body,

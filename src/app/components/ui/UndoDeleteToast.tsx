@@ -17,6 +17,8 @@ import {
   useDeferredDeletes,
 } from '@/lib/deferredDelete';
 import { NoteText } from '@/app/components/ui/Accidentals';
+import { LOCK_OK } from '@/lib/liveLockLayer';
+import { onStageNow } from '@/lib/onStage';
 
 const FAILURE_MS = 8_000;
 
@@ -52,11 +54,14 @@ export const UndoDeleteToast: React.FC = () => {
 
   const seconds = latest ? Math.max(0, Math.ceil((latest.dueAt - now) / 1000)) : 0;
   const more = pending.length - 1;
+  // A note of mine deleted on stage can be taken back while BandWith is locked in Live too.
+  const lockOk = latest?.key.startsWith('personal-note:') && onStageNow() ? LOCK_OK : {};
 
   return (
     <>
       {latest ? (
         <div
+          {...lockOk}
           key="undo"
           role="status"
           data-testid="undo-delete-toast"

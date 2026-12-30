@@ -201,6 +201,16 @@ export function closeLockedRepertoire(): void {
   repertoire = false;
   tell();
 }
+/** The repertoire is the band's members': somebody playing one gig as a sub has the gig, not the whole of it. */
+export const bandForRepertoire = (bandId: string | null | undefined, myBands: { id: string }[]): string | undefined =>
+  myBands.some((b) => b.id === bandId) ? (bandId as string) : undefined;
+
+/** Back from "BandWith is locked" to what it came over (the repertoire): one step, never more. */
+export function dismissAsk(): void {
+  asked = false;
+  pending = null;
+  tell();
+}
 /** Back to Live, the lock as it was; what was asked for is dropped. */
 export function backToLive(): void {
   asked = false;

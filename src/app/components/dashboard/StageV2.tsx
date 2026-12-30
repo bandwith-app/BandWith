@@ -144,7 +144,11 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
       {room ? (
         <>
           {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge (`start`: at the left). */}
-          <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>{words}</span>
+          <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex flex-wrap w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>
+            {words}
+            {/* Inside the words' own room: a column of its own would narrow it and push the words of the song down. */}
+            {start && <LockSign />}
+          </span>
           {/* `start`: as tall too, where even that wraps (200% text), so Play adds no line. */}
           <span aria-hidden data-room={room} className={cn('invisible pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]', start ? 'text-balance' : 'h-0 overflow-hidden whitespace-nowrap')} />
         </>
@@ -152,7 +156,7 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
         words
       )}
       {/* Beside the words, not on a line of its own, where they stand in a room of their own. */}
-      <LockSign className={room ? '[grid-area:1/2]' : undefined} />
+      {!(room && start) && <LockSign className={room ? '[grid-area:1/2]' : undefined} />}
     </span>
   );
 };

@@ -6,6 +6,7 @@ import { PillButton, FormError } from '@/app/components/bw/Form';
 import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { backToLive, unlockLive } from '@/lib/liveLock';
 import { useT } from '@/lib/i18n';
+import { useLockFocus } from './useLockFocus';
 
 /** With nobody touching it, the words come back by themselves: it never stays over them while someone plays. */
 export const BACK_BY_ITSELF_MS = 30_000;
@@ -14,9 +15,8 @@ export const LockScreen: React.FC<{ canGoBack: boolean; onBack: () => void }> = 
   const t = useT();
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState(false);
-  const page = React.useRef<HTMLDivElement>(null);
   usePedalsRest(true);
-  React.useEffect(() => page.current?.focus(), []);
+  const focus = useLockFocus();
   React.useEffect(() => {
     if (!canGoBack || busy) return;
     let id = window.setTimeout(backToLive, BACK_BY_ITSELF_MS);
@@ -41,12 +41,12 @@ export const LockScreen: React.FC<{ canGoBack: boolean; onBack: () => void }> = 
 
   return createPortal(
     <div
-      ref={page}
-      tabIndex={-1}
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="bw-live-lock-title"
       data-bw-lock-screen=""
+      ref={focus}
+      tabIndex={-1}
       className="dark bw-fold-message fixed inset-0 z-[400] flex flex-col items-center overflow-y-auto bg-black text-white px-6 select-none outline-none"
       style={{ paddingTop: 'calc(var(--safe-top, 0px) + 24px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}
     >

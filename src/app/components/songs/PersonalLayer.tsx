@@ -37,6 +37,8 @@ import { isPinching } from '@/lib/songPage/usePinch';
 import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { scheduleDelete } from '@/lib/deferredDelete';
 import { useLockOk } from '@/lib/liveLockLayer';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
+import { lockGate } from '@/lib/liveLock';
 
 /**
  * "My notes": a person's own layer over a band song (109). Notes on the song,
@@ -65,6 +67,8 @@ export interface PersonalSong {
  * there's no signal (or the link can't be reached), else the stored file.
  */
 const openMyFile = async (f: PersonalFile) => {
+  // Locked in Live: a file opens outside the app.
+  if (lockGate(() => void openMyFile(f))) return;
   const offline = !getIsNetworkOnline();
   if (f.local && offline) {
     const { openPackFile } = await import('@/lib/livePackFiles');
@@ -522,6 +526,8 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
                     type="button"
                     aria-label={t('Remove {name}', { name: f.name })}
                     onClick={async () => {
+                      // Gone for good: not while BandWith is locked.
+                      if (lockGate()) return;
                       const ok = await confirm({
                         title: t('Remove this file? Only you had it.'),
                         confirmLabel: t('Remove'),
@@ -646,12 +652,16 @@ const SavedToast: React.FC = () => {
 
 // ── sheets ──
 
-export const PersonalLayerSheets: React.FC = () => (
-  <>
-    <Sheets />
-    <SavedToast />
-  </>
-);
+export const PersonalLayerSheets: React.FC = () => {
+  // Mounted outside Live: with Live on, what opens here is Live's own and stays usable while BandWith is locked.
+  const onStage = useSheetTone() === 'dark';
+  return (
+    <LiveLayerContext.Provider value={onStage}>
+      <Sheets />
+      <SavedToast />
+    </LiveLayerContext.Provider>
+  );
+};
 
 const HOLD_CHOICE = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
 
@@ -921,6 +931,8 @@ const Sheets: React.FC = () => {
     deleteNote(song.id, note, t('Note deleted'));
   };
   const suggest = () => {
+    // It reaches the band: locked in Live it waits for the unlock, the words still here.
+    if (lockGate(() => suggest())) return;
     setSheet(null);
     // "“Lanterns in the rain” · Am: let it ring", so the admin knows where.
     const label = anchorLabel(anchor, line);
