@@ -226,26 +226,28 @@ const TURN: Record<Quarter, (H: number) => string | undefined> = {
   3: () => `matrix(0 -1 1 0 0 ${U})`,
 };
 /** Printed paper is white in any theme, or black when asked ("Dark pages"): the pencil's colors follow the paper. */
-const LIGHT = { '--accent-personal-ink': '#C2004E' };
-const DARK = { '--accent-personal-ink': '#FF4D8F', '--marker-y': '#6b5a00', '--marker-b': '#0d4f78', '--marker-v': '#5a3a8c' };
+const LIGHT = { '--accent-personal-ink': '#C2004E', '--accent-rehearsal-ink': '#0147FF' };
+const DARK = { '--accent-personal-ink': '#FF4D8F', '--accent-rehearsal-ink': '#6F95FF', '--marker-y': '#6b5a00', '--marker-b': '#0d4f78', '--marker-v': '#5a3a8c' };
 export const inkOn = (dark: boolean) => (dark ? DARK : LIGHT) as React.CSSProperties;
 
 /** The marks of one page, laid over it whole (its cropped margins too). */
-export const PaperInk: React.FC<{ marks: Mark[]; sheet: Sheet; dark?: boolean }> = ({ marks, sheet, dark = false }) => {
-  const layer = (d: Quarter, high: boolean) => {
-    const mine = marks.filter((m) => (m.k === 'marker') === high && turnsTo(m, sheet) === d);
+export const PaperInk: React.FC<{ marks: (Mark & { band?: true })[]; sheet: Sheet; dark?: boolean }> = ({ marks, sheet, dark = false }) => {
+  // The band's are blue, mine pink; its highlights keep their color, with a blue line under them.
+  const layer = (d: Quarter, high: boolean, band: boolean) => {
+    const mine = marks.filter((m) => turnsTo(m, sheet) === d && !!m.band === band && (high ? m.k === 'marker' : m.k !== 'marker' || band));
     if (!mine.length) return null;
     const tall = tallThen(sheet, d);
     const H = U * tall;
     const edges = edgesOf(sheet, d);
     return (
       <svg
-        key={`${high} ${d}`}
+        key={`${high} ${band} ${d}`}
+        data-band-ink={band && !high ? '' : undefined}
         aria-hidden
         viewBox={d % 2 ? `0 0 ${H} ${U}` : `0 0 ${U} ${H}`}
         preserveAspectRatio="none"
         className="absolute inset-0 w-full h-full pointer-events-none"
-        style={high ? { mixBlendMode: dark ? 'screen' : 'multiply' } : { color: 'var(--accent-personal-ink)', overflow: 'visible' }}
+        style={high ? { mixBlendMode: dark ? 'screen' : 'multiply' } : { color: `var(--accent-${band ? 'rehearsal' : 'personal'}-ink)`, overflow: 'visible' }}
         fill="none"
         stroke={high ? 'none' : 'currentColor'}
         strokeWidth={5}
@@ -256,6 +258,7 @@ export const PaperInk: React.FC<{ marks: Mark[]; sheet: Sheet; dark?: boolean }>
           {mine.map((m, i) => {
             if (m.k === 'draw') return <path key={i} data-mark="draw" d={curve(line(m), H)} />;
             const b = boxOf(m, tall, edges);
+            if (!high && m.k === 'marker') return <rect key={i} data-band-line x={b.x} y={b.y + b.h} width={b.w} height={6} rx={3} fill="currentColor" stroke="none" />;
             if (high) return <rect key={i} data-mark="marker" x={b.x} y={b.y} width={b.w} height={b.h} rx={8} style={{ fill: `var(--marker-${['y', 'b', 'v'].includes(m.t ?? '') ? m.t : 'y'})` }} />;
             if (m.k === 'text') return <text key={i} data-mark="text" x={b.x} y={b.y + 28} fontSize={TEXT} fontWeight={600} fontStyle="italic" fill="currentColor" stroke="none">{m.t}</text>;
             return INK[m.k] ? <path key={i} data-mark={m.k} d={fitted(INK[m.k], b)} /> : null;
@@ -267,8 +270,8 @@ export const PaperInk: React.FC<{ marks: Mark[]; sheet: Sheet; dark?: boolean }>
   if (!marks.length) return null;
   return (
     <span className="contents" style={inkOn(dark)}>
-      {([0, 1, 2, 3] as const).map((d) => layer(d, true))}
-      {([0, 1, 2, 3] as const).map((d) => layer(d, false))}
+      {([0, 1, 2, 3] as const).flatMap((d) => [layer(d, true, true), layer(d, true, false)])}
+      {([0, 1, 2, 3] as const).flatMap((d) => [layer(d, false, true), layer(d, false, false)])}
     </span>
   );
 };

@@ -4,11 +4,13 @@ import { numbered, staffName } from '@/lib/songPage/anchors';
 import { keepScroll, lettersOf, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
 import type { Added } from '@/lib/songPage/freehand';
 import { widthOf } from '@/lib/songPage/inkWidth';
-import { useMyMarks } from '@/lib/songPage/myMarks';
+import { useBandPencil, useMyMarks } from '@/lib/songPage/myMarks';
+import { useBandMarks } from '@/lib/songPage/prefs';
+import { onStageNow } from '@/lib/onStage';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
 import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
 import { songLineRefs } from '@/lib/personalNotes';
-import { useSongOver } from '@/app/components/ui/SongOver';
+import { SongOverScope, useOuterOver, useSongOver } from '@/app/components/ui/SongOver';
 import type { NoteBox } from '@/app/components/score/ScoreSheet';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { cn } from '@/app/components/ui/utils';
@@ -20,6 +22,7 @@ import '@/styles/song-reading.css';
 
 const NONE: PencilMark[] = [];
 const PINK = 'color-mix(in srgb, var(--accent-personal-ink) 22%, transparent)';
+const BLUE = 'color-mix(in srgb, var(--accent-rehearsal-ink) 22%, transparent)';
 
 const fontOf = (el: Element) => parseFloat(getComputedStyle(el).fontSize) || 16;
 
@@ -30,16 +33,42 @@ function useStill(marks: PencilMark[], song: string | undefined, still: boolean)
   return kept.current.marks;
 }
 
+/** The band plays (Live): what comes in meanwhile waits, on every view inside. */
+export const BandPlays = React.createContext(false);
+/** Which song is drawn here, where there is no personal layer around it to say. */
+const MarksSong = React.createContext<string | null>(null);
+export const useMarksSong = () => React.useContext(MarksSong);
+
 /**
  * On the words or the chart: rendered as what SongOver lays over them.
  * `still`: the band plays (Live). A mark that takes room under a line would move the words being read.
+ * `bandOnly`: a view where my own pencil isn't drawn; the band's is, as its signs are.
  */
-export const MyMarks: React.FC<{ still?: boolean }> = ({ still }) => {
+export const MyMarks: React.FC<{ still?: boolean; bandOnly?: boolean }> = ({ still, bandOnly }) => {
   const over = useSongOver();
   if (!over) return null;
   const { root, lyrics, view, rev } = over;
   const px = Math.max(15, Math.min(view === 'chart' ? 20 : 26, Math.round(fontOf(root) * 0.5)));
-  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} still={still} />;
+  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} still={still} bandOnly={bandOnly} />;
+};
+
+const THEIRS = <MyMarks bandOnly />;
+/**
+ * Around a song wherever its words, chart, score or pages are drawn: what the band wrote with the pencil goes with it,
+ * also where nothing else lays marks over it (the floor display, Song only, the words in a window).
+ */
+export const BandPencil: React.FC<{ songId: string | null | undefined; children: React.ReactNode }> = ({ songId, children }) => {
+  const outer = useOuterOver();
+  const any = useBandPencil(songId).length > 0;
+  // While the band plays, a first mark doesn't come in: the lines under it would move.
+  const playing = React.useContext(BandPlays);
+  const kept = React.useRef({ songId, any });
+  if (!playing || kept.current.songId !== songId) kept.current = { songId, any };
+  return (
+    <MarksSong.Provider value={songId ?? null}>
+      <SongOverScope over={outer === undefined && kept.current.any ? THEIRS : undefined}>{children}</SongOverScope>
+    </MarksSong.Provider>
+  );
 };
 
 /** A score that isn't laid on the song: its bars are its own, never taken for the song's when it is one day. */
@@ -82,18 +111,28 @@ interface LayerProps {
   part?: string | null;
   parts?: string[];
   still?: boolean;
+  bandOnly?: boolean;
 }
 
-/** My marks over the page as it is drawn now; with the pencil in hand, what the finger writes. */
-const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS, still = false }) => {
+/** The pencil's marks over the page as it is drawn now; with the pencil in hand, what the finger writes. */
+const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS, still: held = false, bandOnly = false }) => {
   const tr = useT();
   const nameOf = useToolName();
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
-  const saved = useStill(useMyMarks(scope?.song?.id), scope?.song?.id, still);
-  const on = !!pencil?.on;
-  // In hand they are all there, whatever the switch says.
-  const marks = scope?.show || on ? saved : NONE;
+  const song = React.useContext(MarksSong);
+  const songId = scope?.song?.id ?? song;
+  const playing = React.useContext(BandPlays);
+  const still = held || playing;
+  const mineSaved = useStill(useMyMarks(bandOnly ? undefined : scope?.song?.id), songId ?? undefined, still);
+  const bandSaved = useStill(useBandPencil(songId), songId ?? undefined, still);
+  const bandOn = useBandMarks();
+  const on = !bandOnly && !!pencil?.on;
+  const forBand = on && !!pencil?.forBand;
+  // In hand they are all there, whatever the switches say. Mine are written over the band's.
+  const mineShown = scope?.show || on ? mineSaved : NONE;
+  const bandShown = bandOn || on ? bandSaved : NONE;
+  const marks = React.useMemo(() => (bandShown.length ? [...bandShown, ...mineShown] : mineShown), [bandShown, mineShown]);
   const [page, setPage] = React.useState<PencilPage | null>(null);
   const [shift, setShift] = React.useState<PencilMark | null>(null);
   const [aim, setAim] = React.useState<[number, number] | null>(null);
@@ -109,7 +148,11 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   const written = React.useMemo(() => {
     if (view !== 'words' || !page) return '';
     const low = live.filter((m) => (m.k === 'text' && !m.d) || m.k === 'louder' || m.k === 'softer');
-    return [...new Set(putOn(low, page, lyrics).drawn.flatMap((d) => (d.k === 'text' ? [d.from] : [d.from, d.to]).map((i) => page.places[i].a)))].join('\n');
+    const all = putOn(low, page, lyrics).drawn;
+    const places = [...new Set(all.flatMap((d) => (d.k === 'text' ? [d.from] : [d.from, d.to]).map((i) => page.places[i].a)))];
+    // The band's words and mine under one word stand one under the other.
+    const twice = (a: string) => [true, false].every((band) => all.some((d) => d.k === 'text' && !!d.src.band === band && page.places[d.from].a === a));
+    return places.map((a) => (twice(a) ? `${a}\t2` : a)).join('\n');
   }, [live, page, lyrics, view]);
   const back = React.useRef<(() => void) | null>(null);
   React.useLayoutEffect(() => {
@@ -117,7 +160,10 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     back.current = null;
     if (!written) return held?.();
     const touched: HTMLElement[] = [];
-    const under = written.split('\n').map((a) => ({ line: a.slice(0, a.lastIndexOf('|')), word: Number(a.slice(a.lastIndexOf('|') + 1)) }));
+    const under = written.split('\n').map((x) => {
+      const [a, rows] = x.split('\t');
+      return { line: a.slice(0, a.lastIndexOf('|')), word: Number(a.slice(a.lastIndexOf('|') + 1)), tall: rows ? 2 : 1 };
+    });
     for (const l of songLineRefs(lyrics)) {
       const mine = under.filter((u) => u.line === `${l.key}|${l.occ}`);
       const e = mine.length ? root.querySelector<HTMLElement>(`[data-line="${l.section}:${l.index}"]`) : null;
@@ -125,22 +171,22 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
       const at = wordsOf(e);
       // Measured before any of them moves: two marks can stand under the same row.
       const chords = [...e.querySelectorAll<HTMLElement>('[data-chord]')].map((c) => ({ c, bottom: c.getBoundingClientRect().bottom }));
-      for (const { word } of mine) {
+      for (const { word, tall } of mine) {
         if (!at[word]) continue;
         const next = Math.min(...at.filter((r) => r.bottom > at[word].bottom + 6).map((r) => r.bottom));
         // Its row is the last one: the line under it steps down.
         if (next === Infinity) {
-          e.style.marginBottom = `${Math.round(px * 0.9)}px`;
+          e.style.marginBottom = `${Math.round(px * 0.9 * tall)}px`;
           touched.push(e);
           continue;
         }
         // The next row has chords: they step down with their words. With none, the rows part.
         const chord = chords.find((x) => Math.abs(x.bottom - next) < 10)?.c;
         if (chord) {
-          chord.style.marginTop = `${Math.round(px * 0.9)}px`;
+          chord.style.marginTop = `${Math.round(px * 0.9 * tall)}px`;
           touched.push(chord);
         } else {
-          e.style.setProperty('--marks-line', `${Math.round((parseFloat(getComputedStyle(e).lineHeight) || fontOf(e) * 1.45) + px * 0.9)}px`);
+          e.style.setProperty('--marks-line', `${Math.round((parseFloat(getComputedStyle(e).lineHeight) || fontOf(e) * 1.45) + px * 0.9 * tall)}px`);
           e.dataset.marksRoom = '';
           touched.push(e);
         }
@@ -187,16 +233,28 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     setPage((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
   }, [root, lyrics, view, rev, px, notes, part, parts, needs, written]);
 
-  const shown = React.useMemo(() => (page ? putOn(live, page, lyrics) : null), [live, page, lyrics]);
+    const shown = React.useMemo(() => {
+    if (!page) return null;
+    const all = putOn(live, page, lyrics);
+    const theirs = all.drawn.filter((d) => d.k === 'text' && d.src.band && !d.src.d);
+    if (!theirs.length) return all;
+    return { ...all, drawn: all.drawn.map((d) => (d.k === 'text' && !d.src.band && !d.src.d && theirs.some((o) => o.on === d.on && o.from === d.from) ? { ...d, shapes: d.shapes.map((s) => ({ ...s, y: s.y + s.h })) } : d)) };
+  }, [live, page, lyrics]);
+  // The finger reaches the chosen list alone: the other is there to be read.
+  const reach = React.useMemo(() => {
+    if (!shown || !on) return shown;
+    const chosen = (m: PencilMark) => !!m.band === forBand;
+    return { ...shown, drawn: shown.drawn.filter((d) => chosen(d.src)), lost: shown.lost.filter(chosen) };
+  }, [shown, on, forBand]);
   // Today's notes, under their lines, can be rubbed out too.
-  const cards = scope?.show && view === 'words' ? scope.placed.byLine.size : 0;
+  const cards = !forBand && scope?.show && view === 'words' ? scope.placed.byLine.size : 0;
   const setUnder = pencil?.setUnder;
   const places = !!page?.places.length;
   const onNotes = view === 'score' && notes.length > 0;
-  const said = shown && [shown.drawn.length, shown.once, shown.moved, cards, places, onNotes, ...shown.lost.map((m) => m.id)].join('|');
+  const said = reach && [reach.drawn.length, reach.once, reach.moved, cards, places, onNotes, forBand, ...reach.lost.map((m) => m.id)].join('|');
   React.useEffect(() => {
-    if (!on || !setUnder || !shown) return;
-    setUnder({ drawn: shown.drawn.length + cards, lost: shown.lost, once: shown.once, moved: shown.moved, on: view === 'words' ? 'words' : view === 'score' ? 'score' : 'bars', places, notes: onNotes });
+    if (!on || !setUnder || !reach) return;
+    setUnder({ drawn: reach.drawn.length + cards, lost: reach.lost, once: reach.once, moved: reach.moved, on: view === 'words' ? 'words' : view === 'score' ? 'score' : 'bars', places, notes: onNotes });
   }, [on, said, view, setUnder]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => (on && setUnder ? () => setUnder(null) : undefined), [on, setUnder]);
 
@@ -219,7 +277,7 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     return () => bars.forEach((e) => delete e.dataset.onMarker);
   }, [onMarker, root, lyrics, view, rev]);
 
-  if (!page || !shown) return null;
+  if (!page || !shown || !reach) return null;
   const drawn = off ? shown.drawn.filter((d) => !off.has(d.src)) : shown.drawn;
   const highlights = drawn.filter((d) => d.k === 'marker');
   const inks = drawn.filter((d) => d.k !== 'marker');
@@ -244,9 +302,13 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   };
   const overWords = view === 'words' ? '' : undefined;
   const overInk = view === 'score' ? '' : undefined;
+  const aimColor = forBand ? BLUE : PINK;
+  /** The band's highlights keep their color, with a blue line under them: told apart without the color alone. */
+  const lines = highlights.filter((d) => d.src.band).flatMap((d) => d.shapes);
+  const heard = (band: boolean) => shown.drawn.filter((d) => !!d.src.band === band);
   return (
     // Live is black in light mode too.
-    <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', scope?.stage && 'dark')}>
+    <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', (scope?.stage || (bandOnly && onStageNow())) && 'dark')}>
       {highlights.length > 0 && (
         <div aria-hidden data-over-words={overWords} data-over-ink={overInk} className="absolute inset-0 bw-marker">
           {highlights.map((d, i) => <Highlight key={`${d.src.id ?? ''} ${i}`} d={d} turn={view === 'score'} />)}
@@ -254,23 +316,26 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
       )}
       <div aria-hidden data-over-words={marking ? overWords : undefined} data-over-ink={marking ? overInk : undefined} className={cn('absolute inset-0', marking && 'bw-marker')}>
         {aim && marking && overInk === '' && aimed(aim).map((s, i) => <span key={`turn ${i}`} data-turn className="absolute block rounded-[8px]" style={{ left: s.x, top: s.y, width: s.w, height: s.h }} />)}
-        {aim && aimed(aim).map((s, i) => <span key={i} data-aim className="absolute block rounded-[8px]" style={{ left: s.x, top: s.y, width: s.w, height: s.h, background: marking ? colorOf(pencil?.color) : PINK }} />)}
+        {aim && aimed(aim).map((s, i) => <span key={i} data-aim className="absolute block rounded-[8px]" style={{ left: s.x, top: s.y, width: s.w, height: s.h, background: marking ? colorOf(pencil?.color) : aimColor }} />)}
       </div>
       {letters.length > 0 && (
         <div aria-hidden data-over-words="" className="absolute inset-0 bw-marker">
           <Again letters={letters} />
         </div>
       )}
-      <div aria-hidden className="absolute inset-0" style={{ color: 'var(--accent-personal-ink)' }}>
-        {inks.map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
-        {line && <FreeLine pts={line} />}
-      </div>
-      {shown.drawn.length > 0 && (
-        <ul className="sr-only" aria-label={tr('My pencil')}>
-          {shown.drawn.map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
+      {[true, false].map((band) => (
+        <div key={String(band)} aria-hidden data-band-ink={band ? '' : undefined} className="absolute inset-0" style={{ color: `var(--accent-${band ? 'rehearsal' : 'personal'}-ink)` }}>
+          {inks.filter((d) => !!d.src.band === band).map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
+          {band && lines.map((s, i) => <span key={`line ${i}`} data-band-line className="absolute block h-[3px] rounded-full bg-current" style={{ left: s.x, top: s.y + s.h, width: s.w }} />)}
+          {line && forBand === band && <FreeLine pts={line} />}
+        </div>
+      ))}
+      {[true, false].map((band) => heard(band).length > 0 && (
+        <ul key={String(band)} className="sr-only" aria-label={band ? tr('The band’s marks') : tr('My pencil')}>
+          {heard(band).map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
         </ul>
-      )}
-      {on && pencil && <Hand key={`${pencil.tool} ${pencil.rub}`} {...{ root, page, shown, lyrics, pencil, aimNotes, called, setAim, setLine, setOff, setShift }} />}
+      ))}
+      {on && pencil && <Hand key={`${pencil.tool} ${pencil.rub} ${pencil.who}`} {...{ root, page, shown: reach, lyrics, pencil, aimNotes, called, setAim, setLine, setOff, setShift }} />}
     </div>
   );
 };

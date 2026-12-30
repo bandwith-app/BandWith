@@ -241,7 +241,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     : item.kind === 'noteDelete'
                       ? t('Deleting one of my notes')
                       : item.kind === 'marks'
-                      ? t('Your pencil on a song')
+                      ? (item.band ? t('The band’s pencil on a song') : t('Your pencil on a song'))
                       : item.kind === 'eventChange' || item.kind === 'action'
                         ? t('Gig or rehearsal change')
                         : item.kind === 'repertoire'

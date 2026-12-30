@@ -42,7 +42,7 @@ export type LiveOp = (
   | { kind: 'note'; id: string; songId: string; anchor: NoteAnchor; body: string; isNew?: boolean }
   | { kind: 'noteDelete'; id: string; songId: string }
   /** My pencil on a song (334), all of its changes in one: by mark, as it is now; null: rubbed out. */
-  | { kind: 'marks'; songId: string; set: Record<string, Omit<PencilMark, 'id'> | null> }
+  | { kind: 'marks'; songId: string; set: Record<string, Omit<PencilMark, 'id'> | null>; /** Written for the whole band (365), by an admin. */ band?: true }
   /** A suggestion to the band (song_suggestions row, with its own id). */
   | { kind: 'suggestion'; id: string; row: Record<string, unknown> }
   /**
@@ -101,7 +101,7 @@ const keyOfOp = (op: LiveOp): string => {
     case 'noteDelete':
       return `note:${op.id}`;
     case 'marks':
-      return `marks:${op.songId}`;
+      return `marks:${op.band ? 'band:' : ''}${op.songId}`;
     case 'suggestion':
       return `suggestion:${op.id}`;
     case 'order':
