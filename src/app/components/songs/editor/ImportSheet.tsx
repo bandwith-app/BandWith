@@ -138,7 +138,7 @@ export const ImportSheet: React.FC<{
         });
         if (session.current === mine) show({ name: file.name, song, ...(asScore ? { parts: asScore } : {}) });
       } else if (suggesting) {
-        setError(classifySongFile(file) ? t('A suggestion has words and chords, not pages or recordings. Send this file to the admin in the chat.') : unread());
+        setError(classifySongFile(file) ? t('A suggestion has words and chords, not pages or recordings. Send this file to the admins in the chat.') : unread());
       } else {
         const p = await prepareSongFile(file);
         if (session.current !== mine) return;

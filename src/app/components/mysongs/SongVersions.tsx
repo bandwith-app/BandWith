@@ -293,7 +293,7 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
         {same && <p className="bw-body-md">{t('In yours: {what}', { what: same })}</p>}
         {single && rows[0] && (
           <p className="bw-body-sm text-muted-foreground">
-            {rows[0].admin ? t('Everyone in {band} will play it this way.', { band: rows[0].name }) : t('The admin decides')}
+            {rows[0].admin ? t('Everyone in {band} will play it this way.', { band: rows[0].name }) : t('The admins decide')}
             {rows[0].waiting && ` · ${t('It replaces the one they have')}`}
           </p>
         )}

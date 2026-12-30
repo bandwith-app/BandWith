@@ -1182,7 +1182,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Das Fenster sagt es: „Ein Admin sieht deinen Vorschlag und nimmt ihn in die Songs der Band auf.“ Für einen Song, der schon in der Bibliothek ist, schickst du Songtext, Akkorde oder eine neue Tonart mit [[suggest-a-change-to-a-song]].",
+          text: "Das Fenster sagt es: „Die Admins sehen deinen Vorschlag und nehmen ihn in die Songs der Band auf.“ Für einen Song, der schon in der Bibliothek ist, schickst du Songtext, Akkorde oder eine neue Tonart mit [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1201,8 +1201,8 @@ const music: AreaText = {
             "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**. Der Song öffnet sich im Editor, so wie er jetzt ist, mit **Dein Vorschlag** unter dem Titel.",
             "Tippe in **Text & Akkorde** auf ein Wort, dann auf **Akkord**, und wähle den Akkord. Auch den Text und die Abschnitte änderst du dort, wie in [[chord-editor]].",
             "In **Chart** änderst du die Takte. Ein Vorschlag kann das Chart der Band ändern, aber nicht entfernen.",
-            "In **Details** stellst du **Tonart**, **BPM** oder **Dauer** neu ein. Dazu gibt es eine **Notiz für die ganze Band** und, wenn es hilft, eine **Nachricht an den Admin (optional)**.",
-            "Tippe auf **An den Admin senden** (auf dem Handy **Senden**). Die App sagt „Gesendet. Der Song der Band ändert sich, wenn ein Admin zustimmt.“",
+            "In **Details** stellst du **Tonart**, **BPM** oder **Dauer** neu ein. Dazu gibt es eine **Notiz für die ganze Band** und, wenn es hilft, eine **Nachricht an die Admins (optional)**.",
+            "Tippe auf **An die Admins senden** (auf dem Handy **Senden**). Die App sagt „Gesendet. Der Song der Band ändert sich, wenn die Admins zustimmen.“",
           ],
         },
         {
@@ -1212,7 +1212,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Wer welche Zeile singt, steht hier nur zum Lesen: „Um zu ändern, wer eine Zeile singt, schreib es in die Nachricht an den Admin.“ Auch Aufnahmen, Notenseiten und Farben können nicht Teil eines Vorschlags sein.",
+          text: "Wer welche Zeile singt, steht hier nur zum Lesen: „Um zu ändern, wer eine Zeile singt, schreib es in die Nachricht an die Admins.“ Auch Aufnahmen, Notenseiten und Farben können nicht Teil eines Vorschlags sein.",
         },
         {
           type: "p",

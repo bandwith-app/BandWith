@@ -187,7 +187,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
                 retrying={resending}
               />
             ) : (
-              <BottomAction tells words={t('Send')} about={t('To the band’s admins')} spoken={t('Submit to admin')} type="submit" form="propose-rehearsal" loading={submitting} icon={<Send className="w-[18px] h-[18px]" />} />
+              <BottomAction tells words={t('Send')} about={t('To the admins')} spoken={t('Submit to admin')} type="submit" form="propose-rehearsal" loading={submitting} icon={<Send className="w-[18px] h-[18px]" />} />
             )}
           </div>
         ) : undefined

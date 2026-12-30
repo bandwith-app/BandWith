@@ -576,6 +576,6 @@ describe('a song with nothing in it yet', () => {
     render(<SongPage {...p} />);
     fireEvent.click(within(page()).getByRole('button', { name: 'Suggest the lyrics' }));
     expect(screen.getByTestId('song-editor').querySelector('[data-editor-step="words"]')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Send to the admin' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send to the admins' })).toBeTruthy();
   });
 });

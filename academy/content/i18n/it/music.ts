@@ -1182,7 +1182,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Il foglio lo dice: “Un admin vede il tuo suggerimento e lo aggiunge ai brani della band.” Per un brano già in libreria, manda testo, accordi o una nuova tonalità con [[suggest-a-change-to-a-song]].",
+          text: "Il foglio lo dice: “Gli admin vedono il tuo suggerimento e lo aggiungono ai brani della band.” Per un brano già in libreria, manda testo, accordi o una nuova tonalità con [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1201,8 +1201,8 @@ const music: AreaText = {
             "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**. Il brano si apre nell’editor com’è adesso, con **Il tuo suggerimento** sotto il titolo.",
             "In **Testo e accordi**, tocca una parola, poi **Accordo**, e scegli l’accordo. Lì si cambiano anche le parole e le parti del brano, come in [[chord-editor]].",
             "In **Griglia**, cambia le battute. Un suggerimento può cambiare la griglia della band, non toglierla.",
-            "In **Dettagli**, imposta **Tonalità**, **BPM** o **Durata** nuovi. Ci sono anche la **Nota per tutta la band** e, se può aiutare, un **Messaggio per l’admin (facoltativo)**.",
-            "Tocca **Invia all’admin** (**Invia** sul telefono). L’app dice “Inviato. Il brano della band cambia quando un admin lo accetta.”",
+            "In **Dettagli**, imposta **Tonalità**, **BPM** o **Durata** nuovi. Ci sono anche la **Nota per tutta la band** e, se può aiutare, un **Messaggio per gli admin (facoltativo)**.",
+            "Tocca **Invia agli admin** (**Invia** sul telefono). L’app dice “Inviato. Il brano della band cambia quando gli admin lo accettano.”",
           ],
         },
         {
@@ -1212,7 +1212,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Chi canta ogni riga qui si legge soltanto: “Per cambiare chi canta una riga, scrivilo nel messaggio per l’admin.” Nemmeno registrazioni, pagine dello spartito e colori possono far parte di un suggerimento.",
+          text: "Chi canta ogni riga qui si legge soltanto: “Per cambiare chi canta una riga, scrivilo nel messaggio per gli admin.” Nemmeno registrazioni, pagine dello spartito e colori possono far parte di un suggerimento.",
         },
         {
           type: "p",
