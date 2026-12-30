@@ -46,6 +46,7 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
         </button>
         <button type="button" onClick={() => p.onSelect({ id: 'C', title: 'Canal Street', artist: 'Trad.' })}>picker: one more</button>
         <button type="button" onClick={() => p.onRemoveSelected(['C'])}>picker: untick it</button>
+        <button type="button" onClick={p.onClose}>picker: close</button>
       </div>
     ) : null,
 }));
@@ -123,6 +124,14 @@ describe('the sets of a new gig', () => {
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentSets(onCreate).flat()).toEqual(['A', 'B']);
+  });
+
+  it('New set, the picker closed with nothing: no empty set is left (366)', () => {
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} draft={draft as any} currentUserId="me" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Setlist/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(screen.getByText('picker: close'));
+    expect(screen.queryByRole('button', { name: 'Add songs to Set 2' })).toBeNull();
   });
 
   it('a song or a set taken out has an Undo, and a song picked again keeps the key it had here', async () => {

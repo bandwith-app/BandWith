@@ -113,6 +113,15 @@ export function removeSet<B extends { uid: string }>(sets: B[], setUid: string):
   return sets.filter((s) => s.uid !== setUid);
 }
 
+/**
+ * The picker closed: the set "New set" made for it (`made`) goes if nothing was
+ * put in it, and Spares left empty go too. Unchanged: the same list.
+ */
+export function dropUnfilled<B extends { uid: string; spare?: boolean; songs?: readonly unknown[] }>(sets: B[], made: string | null): B[] {
+  const next = sets.filter((s) => (s.songs?.length ?? 0) > 0 || (!s.spare && s.uid !== made));
+  return next.length === sets.length ? sets : next;
+}
+
 /** For the song picker: each song's set ("Set 1"), leaving out the set songs are added to. */
 export function setNamesBySong<S extends BlockSong>(
   sets: SetBlock<S>[],

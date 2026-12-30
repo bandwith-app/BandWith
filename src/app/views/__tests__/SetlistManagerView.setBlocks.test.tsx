@@ -21,6 +21,7 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
     <div>
       <p>picker for {p.overline}</p>
       <p>elsewhere: {Object.entries(p.elsewhere || {}).map(([k, v]) => `${k}=${v}`).join(',')}</p>
+      <button type="button" onClick={p.onClose}>picker: close</button>
       <button type="button" onClick={() => p.onSelectMultiple([{ id: 'song-a', title: 'Empire State of Mind', artist: 'Jay-Z' }])}>
         picker: add Empire State of Mind
       </button>
@@ -154,6 +155,15 @@ describe('Repertoire setlist editor: set blocks', () => {
     { id: 'row-2', song_id: 'song-b', set_number: 1 },
     { id: 'row-1', song_id: 'song-a', set_number: 2 },
   ];
+
+  it('New set, the picker closed with nothing: no empty set is left, nothing to save (366)', async () => {
+    await edit();
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'picker: close' }));
+    expect(screen.queryByRole('button', { name: 'Add songs to Set 2' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
+    expect(screen.queryByText('Save the setlist changes?')).toBeNull();
+  });
 
   it('Add spares: the songs picked are the Spares, not songs of Set 1 (366)', async () => {
     await edit();

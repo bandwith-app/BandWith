@@ -159,7 +159,7 @@ import { SetlistSongs, SetlistSummary } from '@/app/components/setlist/SetlistSo
 import { groupSets, hasMarks, headShown, inPlay, marksFields, setLabel } from '@/lib/setMarks';
 import { exportSetlistPdf } from '@/lib/services/exportSetlist';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
-import { addBlock, addSongsToSet, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { addBlock, addSongsToSet, dropUnfilled, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
@@ -2003,7 +2003,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     void fetchData();
   };
 
+  /** The set "New set" made for the picker now open: closed with nothing picked, it goes. */
+  const madeSetRef = useRef<string | null>(null);
+  const closeEditorPicker = () => {
+    const made = madeSetRef.current;
+    madeSetRef.current = null;
+    setEditorPickerOpen(false);
+    setEditorBlocks((prev) => dropUnfilled(prev, made));
+  };
   const openEditorPicker = (setUid: string | null) => {
+    madeSetRef.current = null;
     setEditorPickerSet(setUid);
     setEditorPickerOpen(true);
   };
@@ -2011,6 +2020,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const uid = newEditorKey();
     setEditorBlocks((prev) => addBlock<EditorBlock>(prev, { uid, songs: [] }));
     openEditorPicker(uid);
+    madeSetRef.current = uid;
   };
 
   /** Editor rows whose song is in the library (with their position in `editorItems`). */
@@ -3154,7 +3164,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             overline={editorPickerSet === NEW_SPARES ? t('Spares') : headShown(editorBlocks) ? setLabel(editorBlocks, editorPickerIndex, t) : editingSetlistName.trim() || t('Setlist')}
             selectedIds={(editorBlocks[editorPickerIndex]?.songs ?? []).map((it) => it.songId)}
             elsewhere={setNamesBySong(editorBlocks, editorBlocks[editorPickerIndex]?.uid ?? null, (_, i) => setLabel(editorBlocks, i, t))}
-            onClose={() => setEditorPickerOpen(false)}
+            onClose={closeEditorPicker}
             onSelect={(song) => handleEditorAddSongs([song], pickingFor)}
             onRemoveSelected={(ids) => {
               const uid = editorBlocks[editorPickerIndex]?.uid;

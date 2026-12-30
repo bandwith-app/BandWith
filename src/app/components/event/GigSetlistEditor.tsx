@@ -16,7 +16,7 @@ import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setli
 import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { groupSets, hasMarks, headShown, marksFields, setLabel } from '@/lib/setMarks';
-import { addBlock, addSongsToSet, NEW_SPARES, moveSet as moveSetIn, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { addBlock, addSongsToSet, dropUnfilled, NEW_SPARES, moveSet as moveSetIn, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
@@ -151,6 +151,7 @@ export interface GigSetlistDraft {
   /** Adds songs to a set; a song in another set moves there (once per setlist). */
   add: (setUid: string | null, picked: PickedSong[]) => void;
   addSet: () => string;
+  dropEmpty: (made: string | null) => void;
   nameSet: (setUid: string, name: string | undefined) => void;
   /** Moves a song (row uid) to the end of another set; null: a new set at the end. */
   moveSong: (songUid: string, toSetUid: string | null) => void;
@@ -262,6 +263,8 @@ export function useGigSetlistDraft(opts: {
     update((prev) => addBlock<DraftSet>(prev, { uid, songs: [] }));
     return uid;
   }, [update]);
+  /** The picker closed with nothing put in the set made for it, or in the Spares (366). */
+  const dropEmpty = useCallback((made: string | null) => setDraft((prev) => prev && dropUnfilled(prev, made)), []);
   const nameSet = useCallback((setUid: string, name: string | undefined) => update((prev) => prev.map((s) => (s.uid === setUid ? { ...s, name } : s))), [update]);
   const moveSong = useCallback(
     (songUid: string, toSetUid: string | null) =>
@@ -423,7 +426,7 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs, closeUndo]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, nameSet, moveSong, moveSet, removeSet, load, discard, rekey, save, linkPending };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, dropEmpty, nameSet, moveSong, moveSet, removeSet, load, discard, rekey, save, linkPending };
 }
 
 /** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */
@@ -494,8 +497,11 @@ export const GigSetlistEditor: React.FC<{
   const pickedSet = pickerSet === NEW_SPARES ? sets.find((s) => s.spare) : sets.find((s) => s.uid === pickerSet) ?? sets[0];
   const pickedName = pickerSet === NEW_SPARES ? t('Spares') : headShown(sets) && pickedSet ? setLabel(sets, sets.indexOf(pickedSet), t) : t('Setlist');
 
+  /** The set "New set" made for the picker now open. */
+  const madeSetRef = useRef<string | null>(null);
   const openPicker = (setUid: string | null) => {
     haptic.tap();
+    madeSetRef.current = null;
     setPickerSet(setUid);
     setPickerOpen(true);
   };
@@ -512,7 +518,11 @@ export const GigSetlistEditor: React.FC<{
         onRemoveSong={draft.remove}
         onMoveSong={draft.moveSong}
         onAddSongs={openPicker}
-        onNewSet={() => openPicker(draft.addSet())}
+        onNewSet={() => {
+          const uid = draft.addSet();
+          openPicker(uid);
+          madeSetRef.current = uid;
+        }}
         onNameSet={draft.nameSet}
         onMoveSet={draft.moveSet}
         onRemoveSet={draft.removeSet}
@@ -576,7 +586,12 @@ export const GigSetlistEditor: React.FC<{
               overline={pickedName}
               selectedIds={pickedSet?.songs.map((sg) => sg.songId) ?? []}
               elsewhere={setNamesBySong(sets, pickedSet?.uid ?? null, (_, i) => setLabel(sets, i, t))}
-              onClose={() => setPickerOpen(false)}
+              onClose={() => {
+                const made = madeSetRef.current;
+                madeSetRef.current = null;
+                setPickerOpen(false);
+                draft.dropEmpty(made);
+              }}
               onSelect={(song) => draft.add(pickerSet, [song])}
               // Unticking an "In set" song takes it out (Update setlist).
               onRemoveSelected={(ids) => draft.removeSongs(pickedSet?.uid ?? null, ids)}

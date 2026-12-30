@@ -65,7 +65,7 @@ import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
-import { addBlock, addSongsToSet, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { addBlock, addSongsToSet, dropUnfilled, NEW_SPARES, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -464,6 +464,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const [residencyValue, setResidencyValue] = useState<ResidencyFormValue | null>(() => (ds?.residency as ResidencyFormValue | undefined) ?? null);
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
+  /** The set "New set" made for the picker now open: closed with nothing picked, it goes (366). */
+  const madeSetRef = useRef<string | null>(null);
+  const closeSongPicker = () => {
+    const made = madeSetRef.current;
+    madeSetRef.current = null;
+    setSongPickerOpen(false);
+    setSongPickerTargetSet(null);
+    setSetlist((prev) => dropUnfilled(prev, made));
+  };
   /** "Start from a saved setlist" (SavedSetlistSheet). */
   const [savedSetlistsOpen, setSavedSetlistsOpen] = useState(false);
 
@@ -1707,6 +1716,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const set = newWizardSet();
     setSetlist(prev => addBlock<any>(prev, set));
     openSongPicker(set.uid);
+    madeSetRef.current = set.uid;
   };
 
   const removeSongFromSet = (setUid: string, songUid: string) =>
@@ -2292,6 +2302,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   function openSongPicker(setUid: string | null) {
+    madeSetRef.current = null;
     if (!setlistEditable) return;
     setSongPickerTargetSet(setUid);
     setSongPickerOpen(true);
@@ -2906,10 +2917,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {songPickerOpen && (
             <SongPicker
               isOpen={songPickerOpen}
-              onClose={() => {
-                setSongPickerOpen(false);
-                setSongPickerTargetSet(null);
-              }}
+              onClose={closeSongPicker}
               onSelect={handlePickedSong}
               onSelectMultiple={handlePickedMultipleSongs}
               onRemoveSelected={handleRemovedSongs}
@@ -3059,10 +3067,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {songPickerOpen && (
           <SongPicker
             isOpen={songPickerOpen}
-            onClose={() => {
-              setSongPickerOpen(false);
-              setSongPickerTargetSet(null);
-            }}
+            onClose={closeSongPicker}
             onSelect={handlePickedSong}
             onSelectMultiple={handlePickedMultipleSongs}
             onRemoveSelected={handleRemovedSongs}
