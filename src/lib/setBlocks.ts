@@ -2,22 +2,31 @@
  * The sets of a setlist as the editors hold them (gig overview, gig form,
  * Repertoire): each set a block of songs, edited the same way everywhere
  * (12-11, simpler sets). A song is in a setlist once, so adding it to another
- * set moves it there.
+ * set moves it there. The Spares (366) are a block too, always the last.
  */
+import { sparesLast, type SetMarks } from './setMarks';
 
 export interface BlockSong {
   uid: string;
   songId?: string;
 }
 
-export interface SetBlock<S extends BlockSong = BlockSong> {
+export interface SetBlock<S extends BlockSong = BlockSong> extends SetMarks {
   uid: string;
   songs?: S[];
 }
 
+/** The Spares before there are any: where songs are added or moved to make them. */
+export const NEW_SPARES = 'new-spares';
+
+/** A new set, before the Spares. */
+export function addBlock<B extends SetMarks>(sets: B[], block: B): B[] {
+  return sparesLast([...sets, block]);
+}
+
 /**
- * Adds songs at the end of one set (none or an unknown one: the first; no
- * sets yet: a new one from `newSet`). A song already in another set moves
+ * Adds songs at the end of one set (none or an unknown one: the first that
+ * isn't the Spares; none yet: a new one from `newSet`). A song already in another set moves
  * here and keeps its own entry (its stored row, singers, notes); one already
  * in this set stays where it is.
  */
@@ -27,11 +36,19 @@ export function addSongsToSet<S extends BlockSong, B extends SetBlock<S>>(
   incoming: S[],
   newSet: () => B,
 ): B[] {
-  const base = sets.length > 0 ? sets : [newSet()];
-  const target = (setUid && base.find((s) => s.uid === setUid)) || base[0];
+  if (setUid === NEW_SPARES) {
+    const spares = sets.find((s) => s.spare) ?? { ...newSet(), songs: [], spare: true };
+    const list = sets.includes(spares) ? sets : [...sets, spares];
+    const next = addSongsToSet<S, B>(list, spares.uid, incoming, newSet);
+    // Nothing picked: no Spares.
+    return next === list ? sets : next;
+  }
+  const asked = setUid ? sets.find((s) => s.uid === setUid) : undefined;
+  const base = asked || sets.some((s) => !s.spare) ? sets : addBlock(sets, newSet());
+  const target = asked || base.find((s) => !s.spare)!;
   const inTarget = new Set((target.songs || []).map((sg) => sg.songId).filter(Boolean));
   const wanted = incoming.filter((sg) => sg.songId && !inTarget.has(sg.songId));
-  if (wanted.length === 0) return sets.length > 0 ? sets : base;
+  if (wanted.length === 0) return base;
   const wantedIds = new Set(wanted.map((sg) => sg.songId));
 
   // Taken out of the other sets, first occurrence kept to move here.
@@ -72,14 +89,14 @@ export function moveSongToSet<S extends BlockSong, B extends SetBlock<S>>(
   const song = (from.songs || []).find((sg) => sg.uid === songUid)!;
   const out = sets.map((s) => (s.uid === from.uid ? { ...s, songs: (s.songs || []).filter((sg) => sg.uid !== songUid) } : s));
   if (target) return out.map((s) => (s.uid === target.uid ? { ...s, songs: [...(s.songs || []), song] } : s));
-  return [...out, { ...newSet(), songs: [song] }];
+  return addBlock(out, { ...newSet(), songs: [song] });
 }
 
-/** The set one place up (-1) or down (+1); unchanged at the ends. */
-export function moveSet<B extends { uid: string }>(sets: B[], setUid: string, delta: -1 | 1): B[] {
+/** The set one place up (-1) or down (+1); unchanged at the ends, and the Spares stay at the foot. */
+export function moveSet<B extends { uid: string; spare?: boolean }>(sets: B[], setUid: string, delta: -1 | 1): B[] {
   const i = sets.findIndex((s) => s.uid === setUid);
   const j = i + delta;
-  if (i < 0 || j < 0 || j >= sets.length) return sets;
+  if (i < 0 || j < 0 || j >= sets.length || sets[i].spare || sets[j].spare) return sets;
   const next = [...sets];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
@@ -94,12 +111,12 @@ export function removeSet<B extends { uid: string }>(sets: B[], setUid: string):
 export function setNamesBySong<S extends BlockSong>(
   sets: SetBlock<S>[],
   exceptUid: string | null,
-  name: (n: number) => string,
+  name: (n: number, index: number) => string,
 ): Record<string, string> {
   const out: Record<string, string> = {};
   sets.forEach((s, i) => {
     if (s.uid === exceptUid) return;
-    for (const sg of s.songs || []) if (sg.songId && !(sg.songId in out)) out[sg.songId] = name(i + 1);
+    for (const sg of s.songs || []) if (sg.songId && !(sg.songId in out)) out[sg.songId] = name(i + 1, i);
   });
   return out;
 }

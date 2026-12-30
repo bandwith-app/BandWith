@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { headShown, inPlay, setLabel, groupSets, withSetMarks } from '@/lib/setMarks';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { linkParts } from '@/lib/chatFiles';
 import { TravelLine } from '@/app/components/travel/Travel';
@@ -1252,7 +1253,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         setSongsFromPack(null);
         // An empty or failed query clears the list instead of keeping the
         // songs of the setlist shown before.
-        const songs = await waiting(rows.map((r: any) => songFromRow(r, t('Unknown Song'))));
+        const songs = await waiting(withSetMarks(rows.map((r: any) => songFromRow(r, t('Unknown Song')))));
         if (cancelled) return;
         setSetlistSongs(songs);
         if (currentUserId && event.band_id && event.eventId) {

@@ -9,6 +9,7 @@
  * the rows show "Waiting to send", and "Not saved" once the server refused one
  * (it is then in the not-saved list, Settings › Offline & live).
  */
+import { inPlay } from '@/lib/setMarks';
 import { getIsNetworkOnline } from './networkState';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
@@ -391,7 +392,7 @@ const asSetlist = (p: QueuedSetlist): KeptSetlist =>
     updated_at: stamp(),
     lengths: {},
     // Rows never saved have no id (the editor treats them as new): none is made up here.
-    rows: p.songs.map((s, i) => ({ ...(s.id ? { id: s.id } : {}), setlist_id: p.setlistId, song_id: s.song_id, set_number: s.set_number, position: i + 1, ...(s.key !== undefined ? { key: s.key } : {}), created_at: stamp() })),
+    rows: p.songs.map((s, i) => ({ ...(s.id ? { id: s.id } : {}), setlist_id: p.setlistId, song_id: s.song_id, set_number: s.set_number, position: i + 1, ...(s.key !== undefined ? { key: s.key } : {}), ...(s.spare !== undefined ? { set_name: s.set_name ?? null, spare: s.spare } : {}), created_at: stamp() })),
   }) as unknown as KeptSetlist;
 
 export async function pendingRepertoire(bandId: string, userId?: string | null): Promise<PendingRepertoire> {
@@ -472,7 +473,7 @@ export function setlistsWithSaves(setlists: KeptSetlist[], saves: PendingReperto
   if (!Object.keys(saves).length) return setlists;
   return setlists.map((sl) => {
     const save = saves[sl.id];
-    return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length, rows: rowsInOrder(sl.id, save.songs, sl.rows), lengths: sl.lengths ?? {} } : sl;
+    return save ? { ...sl, name: save.name ?? sl.name, song_count: inPlay(save.songs).length, rows: rowsInOrder(sl.id, save.songs, sl.rows), lengths: sl.lengths ?? {} } : sl;
   });
 }
 

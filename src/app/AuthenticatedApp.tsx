@@ -1,4 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { hasMarks, marksFields } from '@/lib/setMarks';
 import { rehearsalRows } from '@/lib/rehearsalLibrary';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
 import { RepertoirePlaces } from '@/app/components/mysongs/RepertoirePlaces';
@@ -6535,9 +6536,11 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           songs = rehearsalRows(data);
         } else if (Array.isArray(data.setlist)) {
           let pos = 0;
+          // Names and spares are sent when there is one, or there was (366).
+          const marked = hasMarks(data.setlist.filter((set: any) => set?.songs?.length)) || !!data._setlistExpected?.songs?.some((s: any) => s.set_name || s.spare);
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.uid ? { key: song.key || null } : {}) });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.uid ? { key: song.key || null } : {}), ...marksFields(set, marked) });
             }
           });
         }
@@ -6586,7 +6589,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) })),
+              songs.map(({ position: _position, ...s }) => s),
               data._setlistExpected
             );
             setlistChange.current = {

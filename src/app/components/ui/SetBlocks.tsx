@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { BwSheet, IconButton, ListRow } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
-import { ArrowLeftRight, ChevronDown, ChevronUp, Layers, MoreHorizontal, Plus, Trash2 } from '@/app/components/icons';
+import { PillButton, PillField } from '@/app/components/bw/Form';
+import { ArrowLeftRight, ChevronDown, ChevronUp, Layers, MoreHorizontal, Pencil, Plus, Trash2 } from '@/app/components/icons';
 import { SortableSongList, type SortableSong } from '@/app/components/ui/SortableSongList';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { setStartNumbers } from '@/lib/setlistOrder';
+import { NEW_SPARES } from '@/lib/setBlocks';
+import { cleanSetName, headShown, SET_NAME_MAX, setLabel } from '@/lib/setMarks';
 
 /**
  * The sets of a setlist, one block each (12-11, simpler sets), the same in
@@ -15,11 +17,14 @@ import { setStartNumbers } from '@/lib/setlistOrder';
  * - "New set" under the last one; a set's ··· moves it up or down or removes it.
  * - ⇄ on a song moves it to another set or to a new one (owner 12-12); adding
  *   a song from another set in the picker moves it too.
+ * - a set's ··· names it, and "Add spares" keeps songs in reserve, last, with "+" for a number (366).
  * Members see the same sets without any control.
  */
 export interface SetBlocksSet<S extends SortableSong = SortableSong> {
   uid: string;
   songs: S[];
+  name?: string;
+  spare?: boolean;
 }
 
 interface SetBlocksProps<S extends SortableSong> {
@@ -32,6 +37,8 @@ interface SetBlocksProps<S extends SortableSong> {
   /** Opens the song picker for this set (null: no set yet, the first one is made). */
   onAddSongs?: (setUid: string | null) => void;
   onNewSet?: () => void;
+  /** A set's own name (none: by its number). Given: the set menu has "Name this set", and there is "Add spares". */
+  onNameSet?: (setUid: string, name: string | undefined) => void;
   onMoveSet?: (setUid: string, delta: -1 | 1) => void;
   onRemoveSet?: (setUid: string) => void;
   /** Under the set's name, e.g. "5 songs · 19 min" (default: the song count). */
@@ -58,6 +65,7 @@ export function SetBlocks<S extends SortableSong>({
   onMoveSong,
   onAddSongs,
   onNewSet,
+  onNameSet,
   onMoveSet,
   onRemoveSet,
   setMeta,
@@ -71,17 +79,23 @@ export function SetBlocks<S extends SortableSong>({
 }: SetBlocksProps<S>) {
   const t = useT();
   const [menuSet, setMenuSet] = useState<string | null>(null);
-  const many = sets.length > 1;
+  const many = headShown(sets);
   const starts = setStartNumbers(sets);
   const total = sets.reduce((n, s) => n + s.songs.length, 0);
-  const nameOf = (i: number) => t('Set {n}', { n: i + 1 });
+  const nameOf = (i: number) => setLabel(sets, i, t);
+  const spares = sets.find((s) => s.spare);
+  const [naming, setNaming] = useState<{ uid: string; value: string } | null>(null);
+  const saveName = () => {
+    if (naming) onNameSet?.(naming.uid, cleanSetName(naming.value));
+    setNaming(null);
+  };
   const countOf = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
   const opens = !canEdit || openWhileEditing ? onOpenSong : undefined;
   const menuIndex = sets.findIndex((s) => s.uid === menuSet);
   const [moving, setMoving] = useState<{ setUid: string; songUid: string; title: string } | null>(null);
   const movingFrom = moving ? sets.find((s) => s.uid === moving.setUid) : undefined;
   // A new set for it only when its set keeps other songs.
-  const canMoveToNew = !!movingFrom && movingFrom.songs.length > 1;
+  const canMoveToNew = !!movingFrom && (movingFrom.spare || movingFrom.songs.length > 1);
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
@@ -95,7 +109,7 @@ export function SetBlocks<S extends SortableSong>({
             <div className="flex items-center gap-2 pl-1 pb-1 border-b border-foreground/80">
               <h3 className="bw-label-md shrink-0">{nameOf(i)}</h3>
               <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground truncate">
-                {setMeta ? setMeta(set, i) : countOf(set.songs.length)}
+                {set.spare ? `${countOf(set.songs.length)} · ${t('Not in the total')}` : setMeta ? setMeta(set, i) : countOf(set.songs.length)}
               </span>
               {canEdit && (
                 <IconButton
@@ -108,16 +122,18 @@ export function SetBlocks<S extends SortableSong>({
               )}
             </div>
           )}
+          {set.spare && <p className="bw-body-sm text-muted-foreground px-1 pt-1">{t('For when there’s time. Live doesn’t start them by itself.')}</p>}
           {set.songs.length > 0 ? (
             <SortableSongList
               songs={set.songs}
               startNumber={starts[i]}
+              numberAs={set.spare ? '+' : undefined}
               canReorder={canEdit}
               label={many ? nameOf(i) : t('Setlist')}
               onReorder={(list) => onReorder?.(set.uid, list)}
               onRemove={canEdit && onRemoveSong ? (uid) => onRemoveSong(set.uid, uid) : undefined}
               rowAction={
-                canEdit && onMoveSong && (many || set.songs.length > 1)
+                canEdit && onMoveSong && (sets.length > 1 || set.songs.length > 1)
                   ? (song) => {
                       const title = song.title || t('Untitled song');
                       return (
@@ -168,10 +184,39 @@ export function SetBlocks<S extends SortableSong>({
         </PillButton>
       )}
       {canEdit && onNewSet && sets.length > 0 && total > 0 && (
-        <PillButton variant="outline" size="sm" fullWidth={false} disabled={addDisabled} icon={<Layers className="w-4 h-4" />} onClick={onNewSet}>
-          {t('New set')}
-        </PillButton>
+        <div className="flex flex-wrap justify-center gap-2">
+          <PillButton variant="outline" size="sm" fullWidth={false} disabled={addDisabled} icon={<Layers className="w-4 h-4" />} onClick={onNewSet}>
+            {t('New set')}
+          </PillButton>
+          {!spares && onNameSet && onAddSongs && (
+            <PillButton variant="outline" size="sm" fullWidth={false} disabled={addDisabled} icon={<Plus className="w-4 h-4" />} onClick={() => onAddSongs(NEW_SPARES)}>
+              {t('Add spares')}
+            </PillButton>
+          )}
+        </div>
       )}
+
+      <BwSheet open={!!naming} onClose={() => setNaming(null)} overline={t('Setlist')} title={t('Name this set')} zIndex={layerZ} portal>
+        {naming && (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveName();
+            }}
+          >
+            <PillField
+              label={t('Set name')}
+              value={naming.value}
+              maxLength={SET_NAME_MAX}
+              enterKeyHint="done"
+              placeholder={setLabel(sets.map((s) => (s.uid === naming.uid ? { ...s, name: undefined } : s)), sets.findIndex((s) => s.uid === naming.uid), t)}
+              onChange={(e) => setNaming({ ...naming, value: e.target.value })}
+            />
+            <PillButton type="submit">{t('Save')}</PillButton>
+          </form>
+        )}
+      </BwSheet>
 
       <BwSheet
         open={!!movingFrom}
@@ -219,7 +264,18 @@ export function SetBlocks<S extends SortableSong>({
         portal
       >
         <div className="flex flex-col gap-2">
-          {menuIndex > 0 && (
+          {menuIndex >= 0 && !sets[menuIndex].spare && onNameSet && (
+            <ListRow
+              icon={<Pencil />}
+              title={t('Name this set')}
+              subtitle={t('The whole band reads it')}
+              onClick={() => {
+                setNaming({ uid: sets[menuIndex].uid, value: sets[menuIndex].name ?? '' });
+                setMenuSet(null);
+              }}
+            />
+          )}
+          {menuIndex > 0 && !sets[menuIndex].spare && (
             <ListRow
               icon={<ChevronUp />}
               title={t('Move set up')}
@@ -229,7 +285,7 @@ export function SetBlocks<S extends SortableSong>({
               }}
             />
           )}
-          {menuIndex >= 0 && menuIndex < sets.length - 1 && (
+          {menuIndex >= 0 && menuIndex < sets.length - 1 && !sets[menuIndex].spare && !sets[menuIndex + 1].spare && (
             <ListRow
               icon={<ChevronDown />}
               title={t('Move set down')}
@@ -242,7 +298,7 @@ export function SetBlocks<S extends SortableSong>({
           {menuIndex >= 0 && (
             <ListRow
               icon={<Trash2 />}
-              title={t('Remove set')}
+              title={sets[menuIndex].spare ? t('Remove spares') : t('Remove set')}
               subtitle={
                 sets[menuIndex].songs.length > 0
                   ? t('Its songs leave the setlist and stay in the library.')

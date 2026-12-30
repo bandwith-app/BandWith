@@ -1,4 +1,5 @@
 import { readAllPages } from './allPages';
+import { groupSets } from '@/lib/setMarks';
 import { removeScoreFiles, scoreFilesOf } from './songScores';
 import { pageFilesOf, removePageFiles } from './songPages';
 import { supabase, getSafeUser } from '../supabase';
@@ -108,6 +109,9 @@ export interface SetlistSong {
   notes?: string;
   /** The key it is played in in this setlist only (330); null: the song's own. Absent before 330. */
   key?: string | null;
+  /** The name of the set the row is in, and whether it is one of the Spares (366); absent before 366. */
+  set_name?: string | null;
+  spare?: boolean | null;
   
   created_at: string;
   
@@ -554,7 +558,7 @@ export const getSetlists = async (
       const { data: read, error: rowsError } = await readAllPages<{ id: string }>((from, to) =>
         (supabase
           .from('setlist_songs')
-          .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
+          .select('*, song:songs (duration_seconds)')
           .in('setlist_id', ids)
           .order('id')
           .range(from, to)) as unknown as PromiseLike<{ data: { id: string }[] | null; error: unknown }>);
@@ -570,7 +574,15 @@ export const getSetlists = async (
             .filter((r) => r.setlist_id === id)
             .map(({ song: _song, ...r }) => r)
             .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position);
+        // The Spares are in neither total (366).
+        const spares = new Set(
+          ids.flatMap((id) =>
+            groupSets(known.filter((r) => r.setlist_id === id) as unknown as SetlistSong[], (r) => ({ n: r.set_number, spare: r.spare }))
+              .flatMap((g) => (g.spare ? g.items : [])),
+          ) as unknown as typeof known,
+        );
         for (const r of known) {
+          if (spares.has(r)) continue;
           const t = totals.get(r.setlist_id) || { count: 0, seconds: 0 };
           t.count += 1;
           t.seconds += r.song?.duration_seconds || 0;
@@ -663,7 +675,7 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
 export const createSetlist = async (
   setlistData: Partial<Setlist>,
   /** `key`: sent only on a row that has one (330: a database without the column refuses it). */
-  songs?: { song_id: string; position: number; set_number?: number; notes?: string; key?: string | null }[]
+  songs?: { song_id: string; position: number; set_number?: number; notes?: string; key?: string | null; set_name?: string | null; spare?: boolean | null }[]
 ): Promise<{ data: Setlist | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -686,9 +698,11 @@ export const createSetlist = async (
       const { error: songsError } = await supabase
         .from('setlist_songs')
         .insert(
-          songs.map(({ key, ...s }) => ({
+          songs.map(({ key, set_name, spare, ...s }) => ({
             ...s,
             ...(key ? { key } : {}),
+            ...(set_name ? { set_name } : {}),
+            ...(spare ? { spare } : {}),
             setlist_id: setlist.id,
           }))
         );
@@ -838,7 +852,8 @@ export type SetlistSongInput =
   | string
   /** `id`: the row this entry is (Stage's order): it keeps that row, never matched by song. */
   /** `key`: the key it is played in here (330), null for the song's own: written on its row, whatever that has. Left out: the row's stays. */
-  | { song_id: string; set_number?: number; notes?: string | null; id?: string; key?: string | null };
+  /** `set_name`, `spare` (366): sent on every entry or on none; on none, the database keeps each set's. */
+  | { song_id: string; set_number?: number; notes?: string | null; id?: string; key?: string | null; set_name?: string | null; spare?: boolean | null };
 
 type PreviousSetlistRow = { song_id: string; set_number: number | null; position: number };
 
@@ -849,7 +864,7 @@ type PreviousSetlistRow = { song_id: string; set_number: number | null; position
  * `id` checks that row is still in that place (the same song twice swapped
  * is a change); with `vocal_parts`, that who sings it is unchanged.
  */
-export type SetlistStateSong = { song_id: string; set_number: number; id?: string; vocal_parts?: unknown };
+export type SetlistStateSong = { song_id: string; set_number: number; id?: string; vocal_parts?: unknown; set_name?: string | null; spare?: boolean | null };
 export type SetlistState = { name: string; songs: SetlistStateSong[] };
 
 /** A setlist's rows as a save left them, in play order (188 `rows`). */
@@ -860,7 +875,7 @@ export type SavedSetlistRow = { id: string; song_id: string; set_number: number;
  * row id, and who sings it when `withVoices` (rows read with vocal_parts).
  */
 export const setlistOrder = (
-  rows: { id?: string; song_id: string; position: number; set_number?: number | null; vocal_parts?: unknown; key?: string | null }[],
+  rows: { id?: string; song_id: string; position: number; set_number?: number | null; vocal_parts?: unknown; key?: string | null; set_name?: string | null; spare?: boolean | null }[],
   opts?: { withVoices?: boolean; /** With the key each is played in here (330). */ withKeys?: boolean }
 ): (SetlistStateSong & { key?: string | null })[] =>
   [...rows]
@@ -871,6 +886,8 @@ export const setlistOrder = (
       set_number: r.set_number ?? 1,
       ...(opts?.withVoices ? { vocal_parts: r.vocal_parts ?? null } : {}),
       ...(opts?.withKeys ? { key: r.key ?? null } : {}),
+      ...(r.set_name ? { set_name: r.set_name } : {}),
+      ...(r.spare ? { spare: true } : {}),
     }));
 
 export type SetlistExpected = SetlistState | Pick<SetlistState, 'songs'>;
@@ -885,7 +902,9 @@ export const setlistMatches = (stored: SetlistState, expected: SetlistState) =>
       x.song_id === s.song_id &&
       (x.set_number ?? 1) === (s.set_number ?? 1) &&
       (!x.id || x.id === s.id) &&
-      (!('vocal_parts' in x) || voicesKey(x.vocal_parts) === voicesKey(s.vocal_parts))
+      (!('vocal_parts' in x) || voicesKey(x.vocal_parts) === voicesKey(s.vocal_parts)) &&
+      (!('set_name' in x) || (x.set_name ?? null) === (s.set_name ?? null)) &&
+      (!('spare' in x) || !!x.spare === !!s.spare)
     );
   });
 
@@ -908,6 +927,7 @@ const setlistEntry = (entry: SetlistSongInput) => {
     ...('notes' in item && item.notes !== undefined ? { notes: item.notes } : {}),
     // Not sent, the row keeps the one it has (340).
     ...('key' in item && item.key !== undefined ? { key: item.key || null } : {}),
+    ...('spare' in item && item.spare !== undefined ? { set_name: item.set_name ?? null, spare: !!item.spare } : {}),
   };
 };
 
@@ -1032,6 +1052,8 @@ const replaceSetlistSongsStepwise = async (
       notes: string | null;
       vocal_parts?: unknown;
       key?: string | null;
+      set_name?: string | null;
+      spare?: boolean | null;
     };
     const previousRows = (previous || []) as StoredRow[];
     // In play order, like 188 and the editor.
@@ -1047,6 +1069,7 @@ const replaceSetlistSongsStepwise = async (
     }
     const hasVoices = previousRows.some((r) => 'vocal_parts' in r);
     const hasKeys = previousRows.some((r) => 'key' in r);
+    const hasMarkColumns = previousRows.some((r) => 'spare' in r);
     // An entry naming its row keeps it (like 188); the rest match by song.
     const named = new Map<number, StoredRow>();
     entries.forEach((item, i) => {
@@ -1068,6 +1091,7 @@ const replaceSetlistSongsStepwise = async (
         notes: 'notes' in item ? (item.notes ?? null) : kept?.notes ?? null,
         ...(hasVoices ? { vocal_parts: kept?.vocal_parts ?? null } : {}),
         ...(hasKeys ? { key: kept?.key ?? null } : {}),
+        ...(hasMarkColumns ? { set_name: 'spare' in item ? item.set_name : kept?.set_name ?? null, spare: 'spare' in item ? item.spare : kept?.spare ?? null } : {}),
       };
     });
 
@@ -1076,7 +1100,8 @@ const replaceSetlistSongsStepwise = async (
       rows.length === ordered.length &&
       rows.every((r, i) => {
         const o = ordered[i];
-        return r.id === o.id && r.position === o.position && r.set_number === (o.set_number ?? 1) && r.notes === (o.notes ?? null);
+        return r.id === o.id && r.position === o.position && r.set_number === (o.set_number ?? 1) && r.notes === (o.notes ?? null) &&
+          (!hasMarkColumns || ((r.set_name ?? null) === (o.set_name ?? null) && !!r.spare === !!o.spare));
       });
 
     let inserted: { id?: string }[] | null = null;

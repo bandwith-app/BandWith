@@ -15,7 +15,8 @@ import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
 import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
-import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { groupSets, hasMarks, headShown, marksFields, setLabel } from '@/lib/setMarks';
+import { addBlock, addSongsToSet, NEW_SPARES, moveSet as moveSetIn, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
@@ -43,6 +44,9 @@ export interface GigSetlistSong {
   id?: string;
   songId?: string;
   setNumber?: number;
+  /** Its set's name, and whether it is one of the Spares (366). */
+  setName?: string;
+  spare?: boolean;
   title: string;
   artist?: string;
   /** The key this list plays it in, null for the song's own: written on Save. Missing: its row's stays. */
@@ -66,6 +70,8 @@ interface DraftSong {
 interface DraftSet {
   uid: string;
   songs: DraftSong[];
+  name?: string;
+  spare?: boolean;
 }
 
 /** "3:41" as the gig's songs say their length. */
@@ -84,30 +90,32 @@ const keysOf = (s: GigSetlistSong): Pick<DraftSong, 'songKey' | 'ownKey'> => ({
 
 /** Loaded songs grouped by set, in play order. */
 export function setsFromGigSongs(songs: GigSetlistSong[]): DraftSet[] {
-  const bySet = new Map<number, DraftSong[]>();
-  songs.forEach((s, i) => {
-    if (!s.songId) return;
-    const n = typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1;
-    if (!bySet.has(n)) bySet.set(n, []);
-    bySet.get(n)!.push({ uid: s.id ? `row-${s.id}` : `song-${s.songId}-${i}`, songId: s.songId, title: s.title, artist: s.artist, ...keysOf(s), source: s });
-  });
-  return [...bySet.entries()].sort(([a], [b]) => a - b).map(([n, list]) => ({ uid: `set-${n}`, songs: list }));
+  const played = songs.map((s, i) => ({ s, i })).filter(({ s }) => s.songId);
+  return groupSets(played, ({ s }) => ({ n: typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1, name: s.setName, spare: s.spare }))
+    .map(({ n, items, name, spare }) => ({
+      uid: `set-${n}`,
+      songs: items.map(({ s, i }): DraftSong => ({ uid: s.id ? `row-${s.id}` : `song-${s.songId}-${i}`, songId: s.songId!, title: s.title, artist: s.artist, ...keysOf(s), source: s })),
+      ...(name ? { name } : {}),
+      ...(spare ? { spare: true } : {}),
+    }));
 }
 
 /** The key it is played in here, as the row says it; null: the song's own. */
 const keyHere = (sg: DraftSong): string | null => (sg.ownKey && sg.songKey) || null;
 
 const snapshot = (sets: DraftSet[]) =>
-  JSON.stringify(sets.filter((s) => s.songs.length > 0).map((s) => s.songs.map((sg) => [sg.songId, keyHere(sg)])));
+  JSON.stringify(sets.filter((s) => s.songs.length > 0).map((s) => [s.name ?? null, !!s.spare, s.songs.map((sg) => [sg.songId, keyHere(sg)])]));
 
 /** The setlist as stored (its own set numbers), in play order: what a save expects to find (188). */
 // With each row's id: saved only over exactly these rows (188, Codex r6 B6).
-const loadedOrder = (songs: GigSetlistSong[]): { song_id: string; set_number: number; id?: string }[] =>
+const loadedOrder = (songs: GigSetlistSong[]): { song_id: string; set_number: number; id?: string; set_name?: string | null; spare?: boolean | null }[] =>
   setsFromGigSongs(songs).flatMap((s) =>
     s.songs.map((sg) => ({
       ...(typeof sg.source?.id === 'string' && sg.source.id ? { id: sg.source.id } : {}),
       song_id: sg.songId,
       set_number: typeof sg.source?.setNumber === 'number' && sg.source.setNumber >= 1 ? Math.floor(sg.source.setNumber) : 1,
+      ...(sg.source?.setName ? { set_name: sg.source.setName } : {}),
+      ...(sg.source?.spare ? { spare: true } : {}),
     }))
   );
 
@@ -116,7 +124,7 @@ const loadedOrder = (songs: GigSetlistSong[]): { song_id: string; set_number: nu
  * A song that was loaded names its row (188 keeps that row: the same song
  * twice with the first removed leaves the second its own singers and notes).
  */
-const rowsOf = (sets: DraftSet[]): { id?: string; song_id: string; set_number: number; key?: string | null }[] =>
+const rowsOf = (sets: DraftSet[], marked: boolean): { id?: string; song_id: string; set_number: number; key?: string | null; set_name?: string | null; spare?: boolean }[] =>
   sets
     .filter((s) => s.songs.length > 0)
     .flatMap((s, i) =>
@@ -127,6 +135,7 @@ const rowsOf = (sets: DraftSet[]): { id?: string; song_id: string; set_number: n
         // From a saved setlist, or picked now: the key on screen (the server may give it the row of the one it
         // replaces, with that one's key). A song that was here keeps its row's, somebody else's change included.
         ...(!sg.source ? { key: null } : sg.source.setKey !== undefined ? { key: sg.source.setKey } : {}),
+        ...marksFields(s, marked),
       }))
     );
 
@@ -142,6 +151,7 @@ export interface GigSetlistDraft {
   /** Adds songs to a set; a song in another set moves there (once per setlist). */
   add: (setUid: string | null, picked: PickedSong[]) => void;
   addSet: () => string;
+  nameSet: (setUid: string, name: string | undefined) => void;
   /** Moves a song (row uid) to the end of another set; null: a new set at the end. */
   moveSong: (songUid: string, toSetUid: string | null) => void;
   moveSet: (setUid: string, delta: -1 | 1) => void;
@@ -181,12 +191,12 @@ export function useGigSetlistDraft(opts: {
   // while the setlist is still that, never over someone else's newer one.
   const draftRef = useRef<DraftSet[] | null>(null);
   draftRef.current = draft;
-  const baseRef = useRef<{ song_id: string; set_number: number; id?: string }[] | null>(null);
+  const baseRef = useRef<{ song_id: string; set_number: number; id?: string; set_name?: string | null; spare?: boolean | null }[] | null>(null);
   /** The order made in Live and not sent yet that the page showed when this draft started: this save has it. */
   const liveOrderRef = useRef<ReturnType<typeof waitingLiveOrder>>(null);
   // Case 250: the setlist made for this gig and not linked yet, with the rows
   // it holds. Every Save after that reuses it: one copy in the library.
-  const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number; key?: string | null }[] } | null>(null);
+  const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number; key?: string | null; set_name?: string | null; spare?: boolean }[] } | null>(null);
   const [linkPending, setLinkPending] = useState(false);
   /** The id of the setlist this gig gets when it has none: the same for every try, so there is one. */
   const newIdRef = useRef<string | null>(null);
@@ -249,9 +259,10 @@ export function useGigSetlistDraft(opts: {
   );
   const addSet = useCallback(() => {
     const uid = newUid('set');
-    update((prev) => [...prev, { uid, songs: [] }]);
+    update((prev) => addBlock<DraftSet>(prev, { uid, songs: [] }));
     return uid;
   }, [update]);
+  const nameSet = useCallback((setUid: string, name: string | undefined) => update((prev) => prev.map((s) => (s.uid === setUid ? { ...s, name } : s))), [update]);
   const moveSong = useCallback(
     (songUid: string, toSetUid: string | null) =>
       update((prev) => moveSongToSet<DraftSong, DraftSet>(prev, songUid, toSetUid, () => ({ uid: newUid('set'), songs: [] }))),
@@ -289,14 +300,16 @@ export function useGigSetlistDraft(opts: {
     setSaving(true);
     setError(null);
     closeUndo();
-    const rows = rowsOf(draft);
+    // Names and spares are sent when there is one, or there was (366).
+    const marked = hasMarks(draft.filter((s) => s.songs.length > 0)) || songs.some((s) => s.setName || s.spare);
+    const rows = rowsOf(draft, marked);
     const after: SetlistEntry[] = rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }));
     const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
     // Shown at once in the new order; the reload fills in keys and lengths.
     const next: GigSetlistSong[] = draft
       .filter((s) => s.songs.length > 0)
       .flatMap((s, i) =>
-        s.songs.map((sg) => ({ ...(sg.source ?? { ...sg.picked, ...(sg.songKey ? { key: sg.songKey } : {}) }), id: undefined, setKey: sg.source?.setKey !== undefined ? sg.source.setKey : keyHere(sg), songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
+        s.songs.map((sg) => ({ ...(sg.source ?? { ...sg.picked, ...(sg.songKey ? { key: sg.songKey } : {}) }), id: undefined, setKey: sg.source?.setKey !== undefined ? sg.source.setKey : keyHere(sg), songId: sg.songId, setNumber: i + 1, setName: s.name, spare: s.spare, title: sg.title, artist: sg.artist }))
       );
     /** Kept on this device, to be sent: the page shows it, and says so. */
     const kept = (id: string, timedOut: boolean): true => {
@@ -315,7 +328,8 @@ export function useGigSetlistDraft(opts: {
       let id = setlistId || null;
       let before: SetlistEntry[] = [];
       if (id) {
-        const expected = baseRef.current ?? loadedOrder(songs);
+        const asLoaded = baseRef.current ?? loadedOrder(songs);
+        const expected = marked ? asLoaded.map((s) => ({ ...s, set_name: s.set_name ?? null, spare: !!s.spare })) : asLoaded;
         const live = liveOrderRef.current;
         const me = deviceAccount();
         const { error: err, saved: done, conflict, queued, timedOut } = await saveSetlistOrQueue({
@@ -342,7 +356,7 @@ export function useGigSetlistDraft(opts: {
       } else {
         // A gig without a setlist yet: create it (once) and link it to the gig.
         if (!bandId || !eventId) throw new Error(t('Could not save the setlist'));
-        const plain = rows.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) }));
+        const plain = rows.map(({ id: _id, ...r }) => r);
         const unlinked = unlinkedRef.current;
         const newId = unlinked?.id ?? (newIdRef.current ??= generateClientId());
         const keep = async (timedOut: boolean) => {
@@ -370,7 +384,7 @@ export function useGigSetlistDraft(opts: {
             createSetlist(
               { id: newId, band_id: bandId, name, song_count: rows.length },
               // A new setlist: new rows, no ids from another one.
-              rows.map(({ song_id, set_number, key }, i) => ({ song_id, set_number, position: i + 1, ...(key !== undefined ? { key } : {}) }))
+              plain.map((r, i) => ({ ...r, position: i + 1 }))
             ),
             cutoffAt,
           );
@@ -409,7 +423,7 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs, closeUndo]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, rekey, save, linkPending };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, nameSet, moveSong, moveSet, removeSet, load, discard, rekey, save, linkPending };
 }
 
 /** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */
@@ -467,6 +481,7 @@ export const GigSetlistEditor: React.FC<{
             songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined,
             duration: formatDuration(row.song?.duration_seconds) || undefined, bpm: row.song?.bpm || undefined,
             key: moved ? playedKeyOf(row.key, own!) : own, ...(moved ? { ownKey: own } : {}), setKey: row.key || null,
+            ...(row.set_name ? { setName: row.set_name } : {}), ...(row.spare ? { spare: true } : {}),
           };
         }),
     );
@@ -475,8 +490,9 @@ export const GigSetlistEditor: React.FC<{
   const [pickerOpen, setPickerOpen] = useState(false);
   const total = sets.reduce((n, s) => n + s.songs.length, 0);
   const hasSaved = saved.some((s) => s.id !== ownSetlistId);
-  const indexOf = (uid: string | null) => Math.max(0, sets.findIndex((s) => s.uid === uid));
-  const setName = (n: number) => t('Set {n}', { n });
+  /** The set songs are picked for: none yet for new Spares. */
+  const pickedSet = pickerSet === NEW_SPARES ? sets.find((s) => s.spare) : sets.find((s) => s.uid === pickerSet) ?? sets[0];
+  const pickedName = pickerSet === NEW_SPARES ? t('Spares') : headShown(sets) && pickedSet ? setLabel(sets, sets.indexOf(pickedSet), t) : t('Setlist');
 
   const openPicker = (setUid: string | null) => {
     haptic.tap();
@@ -497,6 +513,7 @@ export const GigSetlistEditor: React.FC<{
         onMoveSong={draft.moveSong}
         onAddSongs={openPicker}
         onNewSet={() => openPicker(draft.addSet())}
+        onNameSet={draft.nameSet}
         onMoveSet={draft.moveSet}
         onRemoveSet={draft.removeSet}
         onOpenSong={onOpenSong ? (song) => onOpenSong(song.songId) : undefined}
@@ -556,13 +573,13 @@ export const GigSetlistEditor: React.FC<{
               isOpen
               multiSelect
               zIndex={layerZ + 2}
-              overline={sets.length > 1 ? setName(indexOf(pickerSet) + 1) : t('Setlist')}
-              selectedIds={(sets.find((s) => s.uid === pickerSet) ?? sets[0])?.songs.map((sg) => sg.songId) ?? []}
-              elsewhere={setNamesBySong(sets, pickerSet ?? sets[0]?.uid ?? null, setName)}
+              overline={pickedName}
+              selectedIds={pickedSet?.songs.map((sg) => sg.songId) ?? []}
+              elsewhere={setNamesBySong(sets, pickedSet?.uid ?? null, (_, i) => setLabel(sets, i, t))}
               onClose={() => setPickerOpen(false)}
               onSelect={(song) => draft.add(pickerSet, [song])}
               // Unticking an "In set" song takes it out (Update setlist).
-              onRemoveSelected={(ids) => draft.removeSongs(pickerSet, ids)}
+              onRemoveSelected={(ids) => draft.removeSongs(pickedSet?.uid ?? null, ids)}
               onSelectMultiple={(picked) => {
                 draft.add(pickerSet, picked);
                 setPickerOpen(false);
