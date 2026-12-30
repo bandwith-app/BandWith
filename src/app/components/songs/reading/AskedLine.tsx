@@ -9,6 +9,7 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useAskedBy, useIdeaOf } from '@/app/components/songs/useAskedBy';
 import { Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * Somebody asked me to practice this song, or I keep it for myself: one line in the song's menu, who and
@@ -23,6 +24,17 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
   const ideaOf = useIdeaOf(userId);
   /** Marked here: it stays for this visit, to take it back. */
   const [here, setHere] = React.useState<ReadonlySet<string>>(new Set());
+  // Over the song, the menu is taller by this line: the page keeps as much room above its first words, so none is ever under it.
+  const [box, setBox] = React.useState<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    const page = box?.closest<HTMLElement>('[data-testid="song-reading"]');
+    if (!box || !page) return;
+    const stop = watchSize(box, () => page.style.setProperty('--asked-h', `${box.offsetHeight}px`));
+    return () => {
+      stop();
+      page.style.removeProperty('--asked-h');
+    };
+  }, [box]);
   if (!on) return null;
   const asks = songNotes(notes, songId, userId).filter(
     (n) => isAsk(n) && n.assignees.some((a) => a.userId === userId) && (myNoteState(n, userId) !== 'practised' || here.has(n.id)),
@@ -32,7 +44,7 @@ export const AskedLine: React.FC<{ songId: string; bandId: string }> = ({ songId
   const done = myNoteState(note, userId) === 'practised';
   const who = [askedBy(note), ideaOf(note)].filter(Boolean).join(' · ');
   return (
-    <div data-asked className="px-4 pb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+    <div ref={setBox} data-asked className="px-4 pb-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
       <p className="flex-[1_1_10em] min-w-0 max-h-24 overflow-y-auto bw-body-sm break-words">
         {who && <span className="font-semibold">{who}: </span>}
         {note.body || t('Practice this song')}

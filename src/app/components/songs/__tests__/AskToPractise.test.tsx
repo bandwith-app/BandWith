@@ -160,6 +160,18 @@ describe('a member suggested it (371)', () => {
     expect(review).not.toHaveBeenCalled();
   });
 
+  it('writing already when it is read: what is written stays, where it is', async () => {
+    s.ideas = [idea('g1', 'Sam Ortiz', 'The ending')];
+    render(<Page />);
+    open();
+    const field = screen.getByLabelText('A few words (optional)');
+    fireEvent.change(field, { target: { value: 'Mine' } });
+    expect(await screen.findByText('Sam Ortiz suggests the band practices it.')).toBeTruthy();
+    expect(screen.getByLabelText('A few words (optional)')).toBe(field);
+    expect(field).toHaveValue('Mine');
+    expect(screen.getByRole('checkbox', { name: 'The whole band' })).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('Not now answers each of them, and nobody is asked; refused, it stays open and says so', async () => {
     const onClose = vi.fn();
     render(<AskToPractiseSheet open song={SONG} onClose={onClose} ideas={[idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)] as never} />);

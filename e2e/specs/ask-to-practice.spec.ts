@@ -72,6 +72,13 @@ test('@smoke @desktop who is asked: To practice, the song with one line in its m
   await page.getByText(SONG, { exact: true }).first().click();
   await expect(asked(app)).toContainText(WORDS);
   await app.check('The song somebody asked for');
+  // The line covers none of the page's own first words.
+  await expect.poll(() => app.page.evaluate(() => {
+    const line = [...document.querySelectorAll('[data-asked]')].pop()!;
+    const page = line.closest('[data-testid="song-reading"]')!;
+    page.querySelector('[data-song-body]')!.scrollTop = 0;
+    return page.querySelector('[data-took-place]')!.getBoundingClientRect().top - line.getBoundingClientRect().bottom;
+  })).toBeGreaterThanOrEqual(-1);
   const mark = asked(app).getByRole('button', { name: app.t('Mark practiced'), exact: true });
   // Beside the list, and on the Laptop pose's Deck, the menu is simply there.
   if (!/laptop|book/.test(test.info().project.name)) {

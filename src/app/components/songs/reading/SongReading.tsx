@@ -801,6 +801,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         style={{ overscrollBehavior: 'contain' }}
       >
         {scoreHead && over && !video && <div data-score-room ref={setHeadOnPage} {...((menus.shown ? { inert: '' } : {}) as object)} aria-hidden={menus.shown || undefined} className={HEAD_ROW} />}
+        {over && <div aria-hidden style={{ height: 'var(--asked-h, 0px)' }} />}
         {/* With the whole window, in the middle of it: bars get more of it than words, whose lines would be too long to read. */}
         <div data-slide data-took-place className={cn('w-full flex flex-col', wholeWindow ? ['mx-auto', read.tab === 'score' ? 'max-w-6xl' : chartHere ? 'max-w-5xl' : 'max-w-3xl'] : 'max-w-3xl')}>
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">

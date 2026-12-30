@@ -64,6 +64,8 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
   const [ideas, setIdeas] = React.useState<SongSuggestion[]>([]);
   /** Picked or written here: an idea that is read later doesn't write over it. */
   const touched = React.useRef(false);
+  /** Their words come before the names. Not when somebody is writing already: the field would move under them. */
+  const [first, setFirst] = React.useState(false);
   const givenNow = React.useRef(given);
   givenNow.current = given;
   /** Null: couldn't be read. */
@@ -77,6 +79,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     setWords('');
     setIdeas([]);
     touched.current = false;
+    setFirst(false);
     let alive = true;
     // No signal: the band as this device has it.
     const kept = (): Person[] =>
@@ -95,6 +98,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
       if (!alive || !asked.length) return;
       setIdeas(asked);
       if (touched.current) return;
+      setFirst(true);
       setPicked(new Set(now.map((p) => p.id)));
       setWords([...new Set(asked.map((s) => s.message?.trim()).filter(Boolean))].join(' · ').slice(0, 300));
     });
@@ -174,6 +178,12 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     onClose();
   };
 
+  const wordsField = (
+    <PillField label={t('A few words (optional)')} value={words} onChange={(e) => {
+      touched.current = true;
+      setWords(e.target.value);
+    }} maxLength={300} placeholder={t('e.g. Listen to the ending')} />
+  );
   return (
     <BwSheet
       open={open}
@@ -196,7 +206,8 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
             {ideas.length > 1 ? t('{names} suggest the band practices it.', { names: by }) : t('{name} suggests the band practices it.', { name: by })}
           </p>
         )}
-        <p className="bw-body-md text-muted-foreground">{t('They get a notification that opens the song. It stays in their To practice until they mark it practiced.')}</p>
+        {/* What they say comes first: it is what goes to everybody. */}
+        {first ? wordsField : <p className="bw-body-md text-muted-foreground">{t('They get a notification that opens the song. It stays in their To practice until they mark it practiced.')}</p>}
         {!people && <p className="bw-body-md text-muted-foreground" role="status">{t('Loading…')}</p>}
         {people?.length === 0 && <p className="bw-body-md">{t('Nobody else is in the band yet.')}</p>}
         {list.length > 0 && (
@@ -230,10 +241,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
           })}
         </ul>
         )}
-        <PillField label={t('A few words (optional)')} value={words} onChange={(e) => {
-          touched.current = true;
-          setWords(e.target.value);
-        }} maxLength={300} placeholder={t('e.g. Listen to the ending')} />
+        {!first && wordsField}
       </div>
     </BwSheet>
   );

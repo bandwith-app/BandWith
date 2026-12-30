@@ -49,14 +49,14 @@ const openAll = (s: Parameters<typeof openSongSuggestions>[0] = {}) => {
 const sheet = () => screen.findByRole('dialog', { name: /Ask to practice/ });
 
 describe('a member suggests the band practices a song (371)', () => {
-  it('two members, one song: one row with both names, counted once; Not now answers both and the list is there', async () => {
+  it('two members, one song: one row with both names, still two suggestions as everywhere else; Not now answers both and the list is there', async () => {
     db.rows = [idea('g2', 'u-marta', 'Marta Cole'), idea('g1', 'u-sam', 'Sam Ortiz')];
     openAll();
     const list = await screen.findByRole('list', { name: 'Suggestions' });
     expect(within(list).getAllByRole('button')).toHaveLength(1);
     expect(list.textContent).toContain('Marta Cole and Sam Ortiz');
     expect(list.textContent).toContain('To practice');
-    expect(screen.getByRole('button', { name: /^Waiting/ }).textContent).toMatch(/1$/);
+    expect(screen.getByRole('button', { name: /^Waiting/ }).textContent).toMatch(/2$/);
     fireEvent.click(within(list).getByRole('button'));
     const s = await sheet();
     // The list stays under it: no page of its own.

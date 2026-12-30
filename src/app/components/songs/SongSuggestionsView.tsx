@@ -454,7 +454,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 title={isAdmin ? t('Suggestions') : t('My suggestions')}
               >
                 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
-                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? (totals.pending ?? pending.length) - (pending.length - rows.length) : undefined}>
+                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending ?? pending.length : undefined}>
                     {t('Waiting')}
                   </Selector>
                   <Selector size="md" selected={tab === 'reviewed'} onClick={() => setTab('reviewed')} count={ready ? totals.reviewed ?? reviewed.length : undefined}>
