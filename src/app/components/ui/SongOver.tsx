@@ -3,6 +3,7 @@ import type { SongChart } from '@/lib/ireal';
 import { sectionLabel } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import { watchSize } from '@/lib/watchSize';
+import { useTextScale } from '@/lib/textScale';
 import { ownOnWords, signsOnWords, type Sign, type SignsOnWords } from '@/lib/songPage/bandSigns';
 import { signText, waitText } from '@/lib/songPage/signWords';
 import { keepScroll, wordsOf } from '@/lib/songPage/drawnWords';
@@ -96,7 +97,9 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
   const any = signs.bars.length > 0 || Object.keys(signs.sections).length > 0 || Object.keys(signs.before).length > 0;
   // As big as the words let it be: read from a stand, a small sign says nothing.
   const px = Math.max(12, Math.round(size * 0.44));
-  const tall = Math.round(px * 1.25) + 3;
+  // The phone's text size draws the sign's words larger than `px`: the room it is given grows with them.
+  const scale = useTextScale();
+  const tall = Math.round(px * scale * 1.25) + 3;
   React.useLayoutEffect(() => {
     const root = self.current?.parentElement;
     if (!root) return;
@@ -204,12 +207,12 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
           return (
             <span key={i} data-wait={`${p.wait.from}:${p.wait.bars}`} className="absolute right-0 flex items-center gap-2 rounded-[4px]" style={{ left: p.x, top: p.y, height: tall + 2 }}>
               <span className={cn('shrink-0 bw-label-md uppercase', muted)}><NoteText text={[p.wait.name, p.wait.bars === 1 ? t('1 bar') : t('{n} bars', { n: p.wait.bars })].filter(Boolean).join(' · ')} /></span>
-              {p.t && <span data-cue className={cn(SIGN, 'truncate')} style={{ fontSize: px, lineHeight: `${tall - 3}px` }}>{p.t}</span>}
+              {p.t && <span data-cue className={cn(SIGN, 'truncate')} style={{ fontSize: px, lineHeight: 1.25 }}>{p.t}</span>}
             </span>
           );
         }
         const edge = p.x + p.max >= (place?.root.clientWidth ?? 0) - 1;
-        return <BandSign key={i} text={p.t} x={p.x} y={p.y} max={edge ? null : p.max} px={px} tall={tall} />;
+        return <BandSign key={i} text={p.t} x={p.x} y={p.y} max={edge ? null : p.max} px={px} />;
       })}
       {place && over && <PlaceContext.Provider value={place}>{over}</PlaceContext.Provider>}
     </div>
@@ -217,7 +220,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
 };
 
 /** One sign. The last of its row slides left until it is whole; one with another after it stops there. */
-const BandSign: React.FC<{ text: string; x: number; y: number; max: number | null; px: number; tall: number }> = ({ text, x, y, max, px, tall }) => {
+const BandSign: React.FC<{ text: string; x: number; y: number; max: number | null; px: number }> = ({ text, x, y, max, px }) => {
   const e = React.useRef<HTMLSpanElement>(null);
   const [by, setBy] = React.useState(0);
   React.useLayoutEffect(() => {
@@ -226,7 +229,7 @@ const BandSign: React.FC<{ text: string; x: number; y: number; max: number | nul
     setBy(n && max === null && wide ? Math.min(x, Math.max(0, x + n.offsetWidth - wide)) : 0);
   }, [text, x, max, px]);
   return (
-    <span ref={e} data-cue className={cn('absolute whitespace-nowrap max-w-full truncate', SIGN)} style={{ left: x - by, top: y, fontSize: px, lineHeight: `${tall - 3}px`, ...(max === null ? {} : { maxWidth: max }) }}>
+    <span ref={e} data-cue className={cn('absolute whitespace-nowrap max-w-full truncate', SIGN)} style={{ left: x - by, top: y, fontSize: px, lineHeight: 1.25, ...(max === null ? {} : { maxWidth: max }) }}>
       {text}
     </span>
   );
