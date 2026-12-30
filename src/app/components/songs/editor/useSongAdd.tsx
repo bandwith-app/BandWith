@@ -1,6 +1,8 @@
 import React from 'react';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { dismissAppToast, showAppToast } from '@/lib/appToast';
+import { showAppToast } from '@/lib/appToast';
+import { useIsPresent } from 'motion/react';
+import { useKeptOnTheWayOut } from '@/lib/keptOnTheWayOut';
 import { useAuth } from '@/lib/AuthContext';
 import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { useOnlyMine } from '@/lib/songBand';
@@ -40,9 +42,6 @@ const blankSong = (bandId: string): Song => ({ id: '', band_id: bandId, title: '
 /** Songs being saved right now: their draft is not offered to another opening. */
 const saving = new Set<string>();
 const same = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
-
-/** "What you typed is kept on this device": it goes when Add song is open again. */
-let leftToast: string | undefined;
 
 /** A song typed in the short sheet (1.1.0's Add song, or the setlist's), as this page has it. */
 function fromSheet(k: KeptSong): KeptNew {
@@ -108,12 +107,17 @@ const addPages = (userId: string | undefined, song: Song, pages: PagesDraft): Pr
 export function useSongAdd({
   bandId,
   initialTitle,
+  backBy,
+  onClose,
   duplicate,
   onSaved,
   onKept,
 }: {
   bandId: string;
   initialTitle: string;
+  /** The button that opened it, as written on it: "… brings it back". */
+  backBy?: string;
+  onClose: () => void;
   /** The band has it, and this says so: adding it anyway is a choice. */
   duplicate: boolean;
   onSaved: (song: Song) => void;
@@ -127,7 +131,6 @@ export function useSongAdd({
   const form = formDraftKey('song-new', user?.id, bandId);
   const [blank] = React.useState(() => blankSong(bandId));
   const [atOpen] = React.useState(() => lastKept(form, mine ? null : formDraftKey('song-add', user?.id, bandId), initialTitle));
-  React.useEffect(() => dismissAppToast(leftToast), []);
   const [keptKey, setKeptKey] = React.useState(() => atOpen?.key ?? (form && `${form}:${newUuid()}`));
   const empty = React.useMemo(() => draftOf(blank), [blank]);
   const [draft, setDraft] = React.useState<SongDraft>(() => (atOpen ? { ...empty, ...atOpen.value.draft } : { ...empty, title: initialTitle }));
@@ -228,6 +231,7 @@ export function useSongAdd({
         });
         const late = !here.current;
         if (res.queued || res.song) {
+          kept.done();
           if (late) clearFormDraft(key);
           else clearKept();
         }
@@ -294,24 +298,35 @@ export function useSongAdd({
     setKeptBack(null);
     tools.setMoved(0);
   };
+  // Every way out keeps what is typed and says so (A12); it asks only where the device can't keep it.
+  const kept = useKeptOnTheWayOut({
+    open: useIsPresent(),
+    waits: dirty && !persist.saving && !!keptKey && !hasPickedFile(draft),
+    value: toKeep,
+    store,
+    close: onClose,
+    message: () => t('Not added yet. What you typed is kept on this device: {button} brings it back.', { button: backBy || t('Add song', { context: 'title' }) }),
+  });
   const guard = useLeaveGuard({
-    dirty: dirty && !persist.saving,
+    dirty: dirty && !persist.saving && !kept.keeps,
     title: t('Discard this song?'),
     body: t('It isn’t added yet: what you typed and attached here goes away.'),
-    onDiscard: () => clearKept(),
+    onDiscard: () => {
+      kept.done();
+      clearKept();
+    },
   });
 
   /** Closed before it is added: what is typed waits on the device, and it says so. A picked file can't: that asks. */
   const leave = (close: () => void) => {
     // Being sent: it goes on by itself, and a toast says how it ended.
     if (persist.saving) return close();
-    if (!dirty || hasPickedFile(draft) || !keptKey || !store()) return guard.leave(close);
-    leftToast = showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
-    close();
+    guard.leave(close);
   };
   /** To the song the band has already: a title alone was only a question. */
   const leaveForTwin = (open: () => void) => {
     if (changed.every((k) => k === 'title' || k === 'artist')) {
+      kept.done();
       clearKept();
       open();
     } else leave(open);

@@ -374,7 +374,7 @@ export interface SetlistRowsProps {
 
 /** Where a set starts, in Live's lists. */
 export const SetHead: React.FC<{ label: string; className?: string }> = ({ label, className }) => (
-  <li data-set-head={label} className={cn('bw-label-sm text-white/70 [overflow-wrap:anywhere]', className)}>{label}</li>
+  <li data-set-head={label} className={cn('bw-label-sm text-white/70 line-clamp-2 [overflow-wrap:anywhere]', className)}>{label}</li>
 );
 
 /**

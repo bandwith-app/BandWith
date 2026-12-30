@@ -43,6 +43,8 @@ export const NewSong: React.FC<{ /** Kept while it closes, for its way out. */ t
     return true;
   });
   const suggests = !isAdmin && !mine;
+  // The button the person used, on the + menu and on Home.
+  const opener = suggests ? t('Suggest a song') : t('New song');
   const added = (song: Song) => {
     // Repertoire, when it is the page beneath, reads its list again.
     window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id } }));
@@ -51,9 +53,9 @@ export const NewSong: React.FC<{ /** Kept while it closes, for its way out. */ t
     onClose();
   };
   if (onPage) {
-    return <SongAddPage open={open} onClose={onClose} bandId={bandId} mine={mine} pane={pane} songs={songs} onSaved={added} onKept={(song, how) => (how.queued ? onClose() : added(song))} onSavedMany={() => onClose()} zIndex={102} />;
+    return <SongAddPage open={open} onClose={onClose} bandId={bandId} mine={mine} pane={pane} songs={songs} backBy={opener} onSaved={added} onKept={(song, how) => (how.queued ? onClose() : added(song))} onSavedMany={() => onClose()} zIndex={102} />;
   }
   // A suggestion says its own "sent": nothing is added to the repertoire.
   // Kept on the phone, the sheet says so itself; saved after it was closed, it says that too.
-  return <AddSongSheet open={open} onClose={onClose} bandId={bandId} isAdmin={!suggests} onSaved={added} onKept={() => window.dispatchEvent(new Event(SONG_SAVED))} zIndex={110} />;
+  return <AddSongSheet open={open} onClose={onClose} bandId={bandId} isAdmin={!suggests} backBy={opener} onSaved={added} onKept={() => window.dispatchEvent(new Event(SONG_SAVED))} zIndex={110} />;
 };

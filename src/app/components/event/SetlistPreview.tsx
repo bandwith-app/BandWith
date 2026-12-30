@@ -73,7 +73,7 @@ export const SetlistPreviewCard: React.FC<{
         return (
           <div key={set.setNumber} role="group" aria-label={name} className="flex flex-col gap-2">
             <span className="flex items-baseline gap-2 pb-1 border-b border-border">
-              <span className="bw-label-md min-w-0 truncate">{name}</span>
+              <span className="bw-label-md min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
               <span className="bw-label-xs text-muted-foreground shrink-0">{countOf(set.count)}{set.spare ? ` · ${t('Not in the total')}` : ''}</span>
             </span>
             {rows}

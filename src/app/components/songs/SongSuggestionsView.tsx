@@ -16,6 +16,7 @@ import { detailsMoved, detailsPatch, detailsWay, readDetailsNow, type DetailsWay
 import { saveSongEdit } from '@/lib/songEdit';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { useKeptReason } from '@/lib/keptReason';
 import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
@@ -411,6 +412,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           {selected?.kind === 'version' && isAdmin && selected.status === 'pending' && selected.song_id && songs[selected.song_id] ? (
             <VersionReview
               key={selected.id}
+              userId={me}
               s={selected}
               song={songs[selected.song_id]}
               onBack={back}
@@ -422,6 +424,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           ) : selected ? (
             <SuggestionDetail
               key={selected.id}
+              userId={me}
               s={selected}
               song={selected.song_id ? songs[selected.song_id] : undefined}
               songStatus={songStatus(selected)}
@@ -601,7 +604,9 @@ export const SuggestionDetail: React.FC<{
   onDone: () => void;
   /** The screen's system Back asks here first: true when it was held (edits to keep or discard). */
   leaveRef?: React.MutableRefObject<(() => boolean) | null>;
-}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
+  /** Who answers: a reason being written is kept under them. */
+  userId?: string;
+}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef, userId }) => {
   const t = useT();
   /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
   const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts & Partial<Pick<SongRow, 'key' | 'bpm' | 'duration_seconds'>> } | null>(null);
@@ -622,7 +627,7 @@ export const SuggestionDetail: React.FC<{
     }
   };
   const [view, setView] = React.useState<View>('changes');
-  const [reason, setReason] = React.useState('');
+  const [reason, setReason, dropReason] = useKeptReason('suggestion-reason', userId, s.id);
   const [editing, setEditing] = React.useState(false);
   const [edited, setEdited] = React.useState('');
   /** The suggestion open in the song's editor, to accept it with changes, and as it was opened. */
@@ -778,6 +783,7 @@ export const SuggestionDetail: React.FC<{
     }
     setConflict(null);
     if (e) return setError(userMessage(e, t('Could not save the review.')));
+    dropReason();
     setEditing(false);
     setAnswered(true);
     // Said where it takes you back to, as for a member's version of a song.

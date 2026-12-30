@@ -1,4 +1,5 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { clearFormDraft, formDraftKey } from '@/lib/formDraft';
 import { AwayOnDates } from '@/app/components/event/AlsoThatDay';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
@@ -349,6 +350,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       return;
     }
     if (declined) {
+      clearFormDraft(formDraftKey('decline-reason', currentUserId, poll.id));
       onShowToast?.(t('Proposal declined.'), 'info');
       void notifyProposalDeclined(poll, currentUserId, reason);
     } else {
@@ -542,6 +544,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   ) : (
                     <ProposalDeclinePanel
                       id="proposal-decline-title"
+                      proposalId={poll.id}
+                      userId={currentUserId}
                       name={personName(poll.creator_profile, t('Band member'))}
                       busy={isDeclining}
                       onCancel={() => setShowDeclineConfirm(false)}
