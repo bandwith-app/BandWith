@@ -1,4 +1,4 @@
-import { test, expect, fakeDate, DB_KEY, type App } from '../fixtures';
+import { test, expect, fakeDate, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { openEvent, SEED, intoLive, systemBack } from '../support/flows';
 import { stageName, exitLive, liveTransport, songOnScreen, openSetlistView, expectPlaying, PLAY } from '../support/live';
 import { liveOptions } from '../support/flows';
@@ -888,7 +888,12 @@ test.describe('the lock in Live, the setlist', () => {
     const inLive = await moved(rows(app));
     expect(inLive).toHaveLength(2);
     await app.page.locator('[data-all-songs]').filter({ visible: true }).first().click();
-    await rep(app).getByRole('tab', { name: new RegExp(app.t('Setlists')) }).click();
+    // Just drawn, the tabs may still be settling under the first tap.
+    const setlists = rep(app).getByRole('tab', { name: new RegExp(app.t('Setlists')) });
+    await expect(async () => {
+      await setlists.click();
+      await expect(setlists).toHaveAttribute('aria-selected', 'true', { timeout: 1_000 });
+    }).toPass();
     await rep(app).getByRole('button', { name: /Rooftop set/ }).click();
     const locked = rep(app).locator('[data-locked-song]');
     expect(await moved(locked)).toEqual(inLive);
@@ -902,5 +907,71 @@ test.describe('the lock in Live, the setlist', () => {
       const back = rep(app).locator('[data-locked-song-page]').getByRole('button', { name: app.t('Back'), exact: true });
       if (await back.count()) await back.click();
     }
+  });
+});
+
+test.describe('the lock in Live, what was not saved and the signs over the words', () => {
+  test.use({ autoOpen: false });
+  const shot = (app: App, name: string) =>
+    app.page.screenshot({ path: `${process.env.BW_LOCK_SHOTS ?? '/tmp'}/${name}-${test.info().project.name}.png` }).catch(() => undefined);
+
+  test('@smoke the changes not saved ask to unlock, and an open list goes when the lock comes', async ({ app }) => {
+    await device(app, { result: 'cancelled' });
+    await openLive(app);
+    await app.page.evaluate((me) => {
+      const kept = { kind: 'note', id: 'n-refused', songId: 's1', anchor: { type: 'song' }, body: 'Fee is 300 tonight', isNew: true, why: 'refused', at: new Date().toISOString() };
+      localStorage.setItem(`bw:live_refused:${me}`, JSON.stringify([kept]));
+      window.dispatchEvent(new CustomEvent('bw:live-refused', { detail: { userId: me } }));
+    }, DEMO_USER_ID);
+    await openSetlistView(app);
+    const tag = live(app).getByRole('button', { name: app.t('1 change wasn’t saved') }).filter({ visible: true });
+    const list = app.page.getByRole('dialog', { name: app.t('Not saved') });
+    await tag.click();
+    await expect(list).toContainText('Fee is 300 tonight');
+    await idle(app);
+    await expect(list).toBeHidden();
+    await shot(app, 'notsaved-locked-live');
+    await tag.click();
+    await expect(lockScreen(app)).toBeVisible();
+    await expect(app.page.getByText('Fee is 300 tonight')).toBeHidden();
+    await shot(app, 'notsaved-asks');
+    await set(app, { result: 'ok' });
+    await say(app, 'Unlock').click();
+    await expect(list).toContainText('Fee is 300 tonight');
+  });
+
+  test('@smoke a band’s sign stands clear of the words at the phone’s largest text, in the locked repertoire', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await openLive(app);
+    await openSetlistView(app);
+    await idle(app);
+    await app.page.locator('[data-all-songs]').filter({ visible: true }).first().click();
+    await rep(app).getByRole('button', { name: /Last Train to Bay Ridge/ }).first().click();
+    const page = rep(app).locator('[data-locked-song-page]');
+    await expect(page.locator('[data-cue]', { hasText: 'Soft' })).toBeVisible();
+    await largeText(app, 2);
+    await app.settle();
+    await shot(app, 'soft-200');
+    expect((await cutText(page)).filter((x) => /Soft|Drums out|Stop/.test(x))).toEqual([]);
+  });
+});
+
+test.describe('Live’s lyrics at the phone’s largest text', () => {
+  test.use({ autoOpen: false });
+
+  test('@smoke a band’s sign stands clear of the words in Live', async ({ app }) => {
+    test.slow();
+    await openLive(app);
+    await openSetlistView(app);
+    await live(app).getByText('Last Train to Bay Ridge').filter({ visible: true }).first().click();
+    const toSong = live(app).getByRole('button', { name: app.t('Song'), exact: true }).or(live(app).getByRole('tab', { name: app.t('Song'), exact: true })).or(live(app).getByRole('radio', { name: app.t('Song'), exact: true })).filter({ visible: true });
+    if (await toSong.count()) await toSong.first().click();
+    const sign = live(app).locator('[data-cue]', { hasText: 'Soft' }).filter({ visible: true }).first();
+    await expect(sign).toBeVisible();
+    await largeText(app, 2);
+    await app.settle();
+    await app.page.screenshot({ path: `${process.env.BW_LOCK_SHOTS ?? '/tmp'}/soft-live-200-${test.info().project.name}.png` }).catch(() => undefined);
+    expect((await cutText(live(app))).filter((x) => /^over.*(Soft|Drums out|Stop)/.test(x))).toEqual([]);
   });
 });
