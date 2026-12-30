@@ -22,21 +22,21 @@ const CHART = {
 };
 const LYRICS = '# Verse 1\n[C]Walking down to Canal [F]Street\n# Pre-chorus\n' + Array.from({ length: 20 }, () => '[F]Hold on [G]tight').join('\n');
 
-export async function openLiveOn(app: App, title: string, own: { sections?: { label: string; bars: number }[]; view?: 'chords' | 'chart' } = {}) {
-  const chart = own.sections ? { ...CHART, sections: own.sections.map((s) => ({ label: s.label, bars: bars(...Array.from({ length: s.bars }, () => 'C')) })) } : CHART;
-  const lyrics = own.sections ? own.sections.map((s) => `# ${s.label}\n[C]Walking down to Canal Street`).join('\n') : LYRICS;
+export async function openLiveOn(app: App, title: string, own: { sections?: { label: string; bars: number }[]; view?: 'chords' | 'chart'; bpm?: number; chart?: object; lyrics?: string } = {}) {
+  const chart = own.chart ?? (own.sections ? { ...CHART, sections: own.sections.map((s) => ({ label: s.label, bars: bars(...Array.from({ length: s.bars }, () => 'C')) })) } : CHART);
+  const lyrics = own.lyrics ?? (own.sections ? own.sections.map((s) => `# ${s.label}\n[C]Walking down to Canal Street`).join('\n') : LYRICS);
   await openWithFocusSongs(app);
   await app.page.evaluate(
-    ({ k, song, chart, lyrics, view }) => {
+    ({ k, song, chart, lyrics, view, bpm }) => {
       const db = JSON.parse(localStorage.getItem(k) || '{}');
       // The first song of the gig too, so both open on it.
       const gig = db.events.find((e: { title: string }) => e.title === 'Rooftop Session');
       const first = db.setlist_songs.filter((s: { setlist_id: string }) => s.setlist_id === gig?.setlist_id).sort((a: { position: number }, b: { position: number }) => a.position - b.position)[0];
-      for (const s of db.songs) if (s.title === song || s.id === first?.song_id) Object.assign(s, { bpm: 120, time_signature: '4/4', chord_chart: chart, lyrics, line_timing: null, backing_track: false });
+      for (const s of db.songs) if (s.title === song || s.id === first?.song_id) Object.assign(s, { bpm, time_signature: '4/4', chord_chart: chart, lyrics, line_timing: null, backing_track: false });
       localStorage.setItem(k, JSON.stringify(db));
       localStorage.setItem('bw-song-view', view);
     },
-    { k: DB, song: SONG, chart, lyrics, view: own.view ?? 'chords' },
+    { k: DB, song: SONG, chart, lyrics, view: own.view ?? 'chords', bpm: own.bpm ?? 120 },
   );
   await app.page.reload();
   await app.settle();

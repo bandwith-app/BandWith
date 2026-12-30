@@ -928,6 +928,8 @@ const pinnedCover = (box: HTMLElement, boxTop: number): number => {
 export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number; /** How far down what can be read (a third). */ share?: number }): number {
   const readable = p.height - p.cover;
   let y = p.target - p.cover - readable * (p.share ?? 1 / 3);
+  /** What the line's start never goes under. */
+  let shut = p.cover;
   if (p.row != null && p.row < p.target) {
     const lowest = p.target + p.targetHeight - p.height + 8;
     const withRow = p.row - p.cover - 8;
@@ -937,9 +939,12 @@ export function followScrollTop(p: { target: number; targetHeight: number; row: 
       // N5): the row pins at the top (sticky, follow.css), so the line goes under it, a third of the
       // way down what is left, and never below the strip's end.
       const under = p.cover + p.rowHeight + 4;
+      shut = under;
       y = Math.max(Math.min(p.target - under - (p.height - under) / 3, p.target - under), lowest);
     }
   }
+  // Whole while it is lit (largest text): its end in sight, its start never past the top, even taller than the room.
+  y = Math.min(Math.max(y, p.target + p.targetHeight + 8 - p.height), p.target - shut);
   return Math.max(0, y);
 }
 
