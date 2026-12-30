@@ -1621,9 +1621,12 @@ export function useStageRegia({
       const shown = ordered.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber ?? 1 }));
       const saved = shown.filter((s) => inStore.has(s.id));
       const curAt = shown.findIndex((s) => s.id === cur);
-      const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : saved.length;
-      const at = curAt >= 0 ? Math.max(0, insertAt - 1) : -1;
-      const setNumber = saved[at >= 0 ? at : saved.length - 1]?.setNumber ?? 1;
+      // With nothing current: the setlist's last, never among the Spares (366).
+      const reserve = new Set(stored.filter((s) => s.spare).map((s) => s.id));
+      const inSets = saved.filter((s) => !reserve.has(s.id)).length || saved.length;
+      const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : inSets;
+      const at = curAt >= 0 ? Math.max(0, insertAt - 1) : inSets - 1;
+      const setNumber = saved[at]?.setNumber ?? 1;
       const entries = [
         ...saved.slice(0, insertAt).map((s) => ({ id: s.id, song_id: s.songId, set_number: s.setNumber })),
         { song_id: song.id, set_number: setNumber },
