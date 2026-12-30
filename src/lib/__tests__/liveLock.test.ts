@@ -173,3 +173,16 @@ describe('the repertoire behind the lock', () => {
     expect(bandForRepertoire(undefined, [{ id: 'b1' }])).toBeUndefined();
   });
 });
+
+describe('an account that leaves the device', () => {
+  it('takes the lock with it: nothing of it is left to protect, and the next sign-in is not met by it', async () => {
+    const lock = await import('../liveLock');
+    const { setDeviceAccount } = await import('../deviceAccount');
+    setDeviceAccount('u1');
+    lock.enterLive({ userId: 'u1', eventId: 'e1', bandId: 'b1' } as never);
+    lock.lockNow();
+    expect(lock.isLiveLocked()).toBe(true);
+    setDeviceAccount(null);
+    expect(lock.isLiveLocked()).toBe(false);
+  });
+});

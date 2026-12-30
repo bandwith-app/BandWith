@@ -384,6 +384,22 @@ test.describe('the lock in Live, with its panels open', () => {
     expect(await beyond(app)).toEqual([]);
   });
 
+  test('@smoke the way to the phone’s settings in Live waits for the unlock', async ({ app }) => {
+    test.slow();
+    await device(app);
+    await app.page.addInitScript(() => {
+      (window as unknown as { __bwQuiet: unknown }).__bwQuiet = { device: 'android', state: { supported: true, granted: false } };
+    });
+    await withWords(app);
+    const close = app.page.locator('[data-lock-offer]').filter({ visible: true }).getByRole('button', { name: app.t('Close'), exact: true });
+    if (await close.count()) await close.first().click();
+    const way = app.page.locator('[data-quiet-live] button').filter({ visible: true }).first();
+    test.skip(!(await way.count()), 'no row on this posture');
+    await idle(app);
+    await way.click();
+    await expect(lockScreen(app)).toBeVisible();
+  });
+
   test('left unlocked and opened again: no lock', async ({ app }) => {
     test.slow();
     await device(app);

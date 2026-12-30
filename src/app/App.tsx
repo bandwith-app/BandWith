@@ -244,11 +244,17 @@ function AppPages() {
     // A MusicXML chord chart opened with the app (cold start or while running).
     void CapacitorApp.getLaunchUrl()
       .then((launch) => {
-        if (!launch?.url) return;
-        if (isOpenedFileUrl(launch.url)) return void receiveChartFile(launch.url);
-        // The invite that opened the app: its event can come before this screen listens.
-        const token = inviteTokenFromUrl(launch.url);
-        if (token && takeLaunchInvite(launch.url)) openInvite(token);
+        const url = launch?.url;
+        if (!url) return;
+        const read = () => {
+          if (isOpenedFileUrl(url)) return void receiveChartFile(url);
+          // The invite that opened the app: its event can come before this screen listens.
+          const token = inviteTokenFromUrl(url);
+          if (token && takeLaunchInvite(url)) openInvite(token);
+        };
+        // Opened by a link while Live had left BandWith locked: read after the unlock.
+        if ((isOpenedFileUrl(url) || inviteTokenFromUrl(url)) && lockGate(read)) return;
+        read();
       })
       .catch(() => {});
     const openUrl = (url: string): void => {

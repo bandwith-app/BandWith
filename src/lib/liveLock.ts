@@ -10,7 +10,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { isDemoMode } from '@/lib/supabase';
+import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { authenticateDevice, getDeviceAuthInfo, type DeviceAuthResult } from '@/lib/appLock';
 
 export const LOCK_AFTER_MS = 60_000;
@@ -50,7 +50,9 @@ interface FakeDevice {
 const fake = (): FakeDevice | undefined =>
   import.meta.env.DEV && typeof window !== 'undefined' ? (window as unknown as { __bwLockDevice?: FakeDevice }).__bwLockDevice : undefined;
 
-export const liveLockSupported = (): boolean => !!fake() || (Capacitor.isNativePlatform() && !isDemoMode);
+// The demo (dev builds only) is a page, not a phone. Read here, so nothing of the server comes with this module.
+const demo = () => import.meta.env.DEV && import.meta.env.VITE_DEMO_MODE === 'true';
+export const liveLockSupported = (): boolean => !!fake() || (Capacitor.isNativePlatform() && !demo());
 export const liveLockPlatform = (): 'ios' | 'android' => fake()?.platform ?? (Capacitor.getPlatform() === 'android' ? 'android' : 'ios');
 const idleMs = () => fake()?.idleMs ?? LOCK_AFTER_MS;
 
@@ -333,3 +335,8 @@ if (typeof document !== 'undefined') {
   });
   restoreLiveLock();
 }
+
+// Signed out, or the session ended: nothing is left to protect, and the next sign-in is not met by a lock.
+onDeviceAccountChange((next) => {
+  if (!next) clearLiveLock();
+});
