@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { hubRow, openHub, openHubPage } from '../support/hub';
+import { setReadFaults } from '../support/b2';
 
 /** Independent review of the Band page: what is beside the list is never more certain, nor more reachable, than it is. */
 const sideBySide = (app: App) =>
@@ -36,6 +37,23 @@ test('@smoke @desktop two columns: with no signal it never says "All in order"',
   // Nor beside a row.
   await expect(hubRow(app, 'Gear')).not.toContainText(app.t('All in order'));
   await app.page.context().setOffline(false);
+});
+
+test('@smoke @desktop two columns: what was read without signal is read again once it is back', async ({ app }) => {
+  await allDone(app);
+  await openHub(app);
+  await app.settle();
+  test.skip(!(await sideBySide(app)), 'two columns side by side only');
+  await app.tab('Home');
+  await app.page.context().setOffline(true);
+  await setReadFaults(app, { inventory: 'fail' });
+  await openHub(app);
+  const column = app.page.getByTestId('band-start');
+  await expect(column.getByText(app.t('Not everything could be checked.'))).toBeVisible();
+  await app.settle();
+  await setReadFaults(app, {});
+  await app.page.context().setOffline(false);
+  await expect(column.getByRole('heading', { name: app.t('All in order') })).toBeVisible();
 });
 
 /** Whether anything in `testId` can take the focus or be read out. */
