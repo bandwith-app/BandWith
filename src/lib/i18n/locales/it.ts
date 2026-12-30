@@ -10810,6 +10810,7 @@ const dict: Dictionary = {
   "The whole band reads it": "Lo legge tutta la band",
   "Remove spares": "Togli le riserve",
   "{set} removed": "{set} rimosso",
+  "Suggest the first song. The admins add it to the repertoire.": "Suggerisci il primo brano. Lo aggiungono gli admin al repertorio.",
 };
 
 export default dict;
