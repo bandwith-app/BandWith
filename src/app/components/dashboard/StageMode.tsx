@@ -934,8 +934,9 @@ const StageScreen: React.FC<StageModeProps> = ({
   const cutOff = bandCut && !live.isLeader && !bleLinked(live.bluetooth);
   // Nobody leads: not for a phone with no signal to say, unless its Bluetooth is looking and finds no one.
   const nobodyLeads = !!live && !live.leaderHere && live.leadOpen !== false && !(cutOff && live.bluetooth !== 'searching');
-  // Just back in front, and the phone not sure yet: nothing until it is, as the bar.
-  const v2Offline = !live?.v2 || (appOffline && !saysOffline)
+  /** Just back in front, and the phone not sure yet: nothing says "no signal" until it is, as the app's bar. */
+  const unsure = appOffline && !saysOffline;
+  const v2Offline = !live?.v2 || unsure
     ? null
     : cutOff && live.followMode !== 'own'
       ? t('Offline · not following')
@@ -1123,7 +1124,7 @@ const StageScreen: React.FC<StageModeProps> = ({
     ended: songEnded,
     finished: setFinished,
     leaderHere: live?.leaderHere,
-    cut: cutOff,
+    cut: cutOff && !unsure,
     leadOpen: nobodyLeads && !!live?.leadOpen && !!live.takeLead,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
@@ -2733,7 +2734,7 @@ const StageScreen: React.FC<StageModeProps> = ({
           current={Math.max(0, current)}
           skipped={live.skipped}
           place={place}
-          offline={v2Offline ?? (bandCut ? t('Offline') : null)}
+          offline={v2Offline ?? (bandCut && !unsure ? t('Offline') : null)}
           reach={reach}
           viewOf={savedViewOf}
           onView={(v, song) => {

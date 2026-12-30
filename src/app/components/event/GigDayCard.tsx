@@ -83,7 +83,7 @@ export const GigDayCard: React.FC<{
     : moment.kind === 'next'
       ? { says: label[moment.step.key], time: moment.step.time, aside: inTime(moment.minutes) }
       : moment.kind === 'on'
-        ? { says: t('On stage now'), time: (moment.until ?? steps.find((s) => s.key === 'show')!).time, aside: moment.until ? t('Until {time}', { time: formatTime(moment.until.time) }) : '' }
+        ? { says: personal ? t('Now') : t('On stage now'), time: (moment.until ?? steps.find((s) => s.key === 'show')!).time, aside: moment.until ? t('Until {time}', { time: formatTime(moment.until.time) }) : '' }
         : { says: moment.step.key === 'end' ? t('Planned end') : label[moment.step.key], time: moment.step.time, aside: '' };
   /** The same in one line of words, for who hears the page. */
   const title = !head

@@ -41,4 +41,12 @@ describe('the big line of the day', () => {
     expect(big()).toBe('LOAD-IN 5\u00a0PM');
     expect(screen.queryByText('Planned end')).toBeNull();
   });
+  it('while it is on: "On stage now" for a band, "Now" for a personal gig, as on Home', () => {
+    at(22);
+    card({ show: '21:00', end: '23:30' });
+    expect(big()).toMatch(/^On stage now/);
+    cleanup();
+    render(<GigDayCard personal date="2026-11-16" times={{ show: '21:00', end: '23:30' }} formatTime={(x) => CLOCK[x]} venue={null} onDirections={() => {}} />);
+    expect(big()).toMatch(/^Now/);
+  });
 });

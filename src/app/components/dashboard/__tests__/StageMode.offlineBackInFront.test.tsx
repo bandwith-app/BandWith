@@ -45,7 +45,9 @@ describe('Live, back from another app', () => {
     act(() => reportNetworkStatus(false));
     turn('visible');
     expect(screen.queryAllByText(/^Offline · not following/)).toHaveLength(0);
+    expect(screen.queryAllByText('No signal')).toHaveLength(0);
     act(() => void vi.advanceTimersByTime(7_000));
     expect(screen.getAllByText(/^Offline · not following/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('No signal').length).toBeGreaterThan(0);
   });
 });
