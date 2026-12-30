@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Encontrar el tempo",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**. La primera vez la app escucha el archivo en tu dispositivo: tarda unos segundos, más si la canción es larga.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**. La primera vez la app escucha el archivo en tu dispositivo: tarda unos segundos, más si la canción es larga.",
           "**Pista** se abre en **Tempo**, con la canción dibujada sobre sus compases. Toca **Reproducir** con **Clic** activado. La app puede equivocarse: ¿el clic agudo cae en el primer tiempo de cada compás? Entonces toca **Va a tempo**. Si no, **No va a tempo** te lleva al 1.",
           "¿El tempo mismo está mal, demasiado rápido o demasiado lento? Abre la fila del tempo y toca **Mitad** o **Doble**, o marca el tempo en **Tap**. **Buscarlo otra vez** vuelve a escuchar el archivo.",
           "Cuando el archivo se puede contar de varias maneras, eliges tú: **Usar** toma una, **Conservar** deja lo que hay, y cada una tiene su botón para escucharla. Cuando la canción dice otro BPM que el archivo, la app pregunta cuál es el bueno: **Tempo de pista** o **Tempo de canción**.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir la letra",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga**.",
           "Toca **Letra**. El título pregunta **¿La letra sigue la música?** Un punto en una pestaña significa que ahí queda algo por revisar.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Hacer encajar las secciones",
         items: [
-          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga** y luego **Secciones**.",
+          "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, en **Pista**, toca **Haz que la letra siga** y luego **Secciones**.",
           "Cada sección tiene sus compases: − y + la acortan o la alargan. Toca una sección para cambiarle el nombre, o para quitarla con la papelera cuando el archivo la salta.",
           "Para partir una en dos, reproduce o toca el dibujo de la canción en ese compás y luego el botón que empieza ahí una sección.",
           "O toca **Márcalas mientras suena**: el archivo suena y tú tocas **Tap** cuando empieza cada sección. **Una atrás** deshace un toque, **Listo** conserva lo que marcaste.",

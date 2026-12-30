@@ -104,15 +104,22 @@ export function usePencil(songId: string, start: Kind, canBand = false) {
     setSteps(NO_STEPS);
     setNo(null);
   };
-  // Another song: it is put down, and what was written on this one goes.
+  // Another song, or the page gone under it (the editor, another song in the list): the word being typed is kept,
+  // it is put down, and what was written on this one goes.
+  const keep = React.useRef<() => boolean>(undefined);
   React.useEffect(
     () => () => {
+      keep.current?.();
       putDown();
       setChosen('band');
       void sendMarks();
     },
     [songId],
   );
+  // After the one above: there, this still holds the render before, with the song the word was typed on.
+  React.useEffect(() => {
+    keep.current = write;
+  });
   // What the band wrote since the app opened is read as the song opens.
   React.useEffect(() => void readBandMarks(30_000), [songId]);
   return {

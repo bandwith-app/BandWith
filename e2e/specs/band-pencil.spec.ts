@@ -138,8 +138,18 @@ test('it opens the same from the head and from Options, and closes with Done and
   await openSongMenus(app);
   await head(app).click();
   await expect(who(app, 'For the band')).toHaveAttribute('aria-selected', 'true');
-  // Nothing opens over it: the head's buttons are away until it is put down.
-  for (const name of ['Options', 'My setup']) await expect(songPage(app).getByRole('button', { name: app.t(name), exact: true })).toBeHidden();
+  // Where the head stays (beside the list, a wide window) its sheets open over the pencil, and closing them leaves it in hand.
+  // On a phone the head is away with the menus: nothing to open.
+  for (const name of ['Options', 'My setup']) {
+    const button = songPage(app).getByRole('button', { name: app.t(name), exact: true });
+    if (!(await button.isVisible())) continue;
+    await button.click();
+    await app.settle();
+    await expect(app.page.getByRole('dialog', { name: name === 'Options' ? 'Paper Boats' : app.t('My setup') }).last()).toBeVisible();
+    await app.page.keyboard.press('Escape');
+    await app.settle();
+    await expect(bar(app)).toBeVisible();
+  }
   await app.page.keyboard.press('Escape');
   await gone(app);
 });
@@ -208,6 +218,33 @@ test('Edit song from Options comes back to the song, with the marks on it @smoke
   await expect(songEditor(app)).toBeHidden();
   await gone(app);
   await expect(marks(app, true)).toHaveCount(1);
+});
+
+test('another song picked in the list, or Edit song opened over it: the word being typed is not lost @smoke @desktop', async ({ app }) => {
+  await open(app);
+  const list = app.page.getByRole('button', { name: /^Rehab/ }).first();
+  await take(app);
+  await half(app, 0, 'soft');
+  const options = songPage(app).getByRole('button', { name: app.t('Options'), exact: true });
+  test.skip(!(await options.isVisible()), 'one page at a time: nothing else to tap while the pencil is in hand');
+  await options.click();
+  await app.settle();
+  await app.page.locator('[data-action="edit"]').click();
+  await expect(songEditor(app)).toBeVisible();
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+  await expect(songEditor(app)).toBeHidden();
+  // Back on the song, the pencil down, the word written.
+  await gone(app);
+  await expect(marks(app, true)).toHaveCount(1);
+  // Beside the song only where there are two columns.
+  if (await list.click({ trial: true, timeout: 1500 }).then(() => true, () => false)) {
+    await take(app);
+    await half(app, 1, 'loud');
+    await list.click();
+    await app.settle();
+    await expect.poll(async () => JSON.stringify(await rows(app, 'song_band_pencil_marks'))).toContain('loud');
+  }
 });
 
 test.describe('in German', () => {

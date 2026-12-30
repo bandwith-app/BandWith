@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Trouver le tempo",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**. La première fois, l’app écoute le fichier sur ton appareil : quelques secondes, davantage pour un long morceau.",
           "**Piste** s’ouvre sur **Tempo**, avec le morceau dessiné sur ses mesures. Touche **Lecture** avec **Clic** activé. L’appli peut se tromper : le clic aigu tombe-t-il sur le premier temps de chaque mesure ? Touche alors **En rythme**. Sinon, **Pas en rythme** t’amène au 1.",
           "C’est le tempo lui-même qui est faux, trop rapide ou trop lent ? Ouvre la ligne du tempo et touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**. **Le rechercher** réécoute le fichier.",
           "Quand le fichier peut se compter de plusieurs façons, tu choisis : **Utiliser** en prend une, **Garder** laisse ce qu’il y a, et chacune a son bouton pour l’écouter. Quand le morceau indique un autre BPM que le fichier, l’app demande lequel est le bon : **Tempo bande** ou **Tempo morceau**.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir les paroles",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**.",
           "Touche **Paroles**. Le titre demande **Les paroles suivent ?** Un point sur un onglet signale qu’il reste quelque chose à vérifier.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Faire correspondre les sections",
         items: [
-          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**, puis **Sections**.",
+          "Sur la page du morceau, ouvre **Options** (•••) et touche **Modifier**. Dans **Détails**, sous **Piste**, touche **Faire suivre les paroles**, puis **Sections**.",
           "Chaque section a ses mesures : − et + la raccourcissent ou l’allongent. Touche une section pour la renommer, ou la retirer avec la corbeille quand le fichier la saute.",
           "Pour en couper une en deux, lance la lecture ou touche le dessin du morceau à cette mesure, puis le bouton qui y fait commencer une section.",
           "Ou touche **Touche-les pendant la lecture** : le fichier joue et tu touches **Tap** quand chaque section commence. **Une en arrière** annule, **OK** garde ce que tu as marqué.",

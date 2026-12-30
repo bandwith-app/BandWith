@@ -265,6 +265,16 @@ describe('my pencil in hand', () => {
 });
 
 describe('nothing is lost, and what went wrong is said', () => {
+  it('the page goes away under a word half typed (the editor, another song): the word is kept', () => {
+    const view = show();
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.unmount();
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+  });
+
   it('no room on the device: said, and what was typed is still there to keep', () => {
     show();
     take();

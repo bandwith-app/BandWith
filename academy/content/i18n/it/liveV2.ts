@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Trovare il tempo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**. La prima volta l’app ascolta il file sul tuo dispositivo: bastano pochi secondi, di più per un brano lungo.",
           "**Traccia** si apre su **Tempo**, con il brano disegnato sulle sue battute. Tocca **Riproduci** con **Click** attivo. L’app può sbagliare: il click acuto cade sul primo movimento di ogni battuta? Allora tocca **È a tempo**. Se no, **Non è a tempo** ti porta all’uno.",
           "È sbagliato proprio il tempo, troppo veloce o troppo lento? Apri la riga del tempo e tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**. **Cercalo di nuovo** riascolta il file.",
           "Quando il file si può contare in più modi, scegli tu: **Usa** ne prende uno, **Tieni** lascia quello che c’è, e ognuno ha il suo pulsante per ascoltarlo. Quando il brano dice un BPM diverso dal file, l’app chiede qual è quello giusto: **Tempo base** o **Tempo brano**.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire il testo",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**.",
           "Tocca **Testo**. Il titolo chiede **Il testo segue?** Un puntino su una scheda vuol dire che lì c’è ancora qualcosa da controllare.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Far tornare le sezioni",
         items: [
-          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**, poi **Sezioni**.",
+          "Nella pagina del brano apri **Opzioni** (•••) e tocca **Modifica**. In **Dettagli**, sotto **Traccia**, tocca **Fai seguire il testo**, poi **Sezioni**.",
           "Ogni sezione ha le sue battute: − e + la accorciano o la allungano. Tocca una sezione per rinominarla, o per toglierla con il cestino quando il file la salta.",
           "Per dividerne una in due, riproduci o tocca il disegno del brano a quella battuta, poi tocca il pulsante che fa iniziare lì una sezione.",
           "Oppure tocca **Toccale mentre suona**: il file suona e tu tocchi **Tap** quando inizia ogni sezione. **Una indietro** annulla un tocco, **Fatto** tiene quello che hai segnato.",

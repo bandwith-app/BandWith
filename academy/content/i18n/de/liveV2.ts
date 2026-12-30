@@ -410,7 +410,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Das Tempo finden",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
           "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe auf **Abspielen** mit eingeschaltetem **Klick**. Die App kann sich irren: Fällt der hohe Klick auf den ersten Schlag jedes Takts? Dann tippe auf **Im Tempo**. Wenn nicht, bringt dich **Nicht im Takt** zur 1.",
           "Ist das Tempo selbst falsch, zu schnell oder zu langsam? Öffne die Tempozeile und tippe auf **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
           "Lässt sich die Datei auf mehrere Arten zählen, wählst du: **Nehmen** übernimmt eine, **Behalten** lässt, was da ist, und jede hat ihren Button zum Anhören. Nennt der Song ein anderes BPM als die Datei, fragt die App, welches stimmt: **Playback-Tempo** oder **Song-Tempo**.",
@@ -517,7 +517,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Den Songtext öffnen",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**.",
           "Tippe auf **Songtext**. Die Überschrift fragt **Läuft der Songtext mit?** Ein Punkt auf einem Reiter heißt, dort ist noch etwas zu prüfen.",
         ],
       },
@@ -585,7 +585,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Die Teile abgleichen",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**, dann auf **Teile**.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**, dann auf **Teile**.",
           "Jeder Teil hat seine Takte: − und + machen ihn kürzer oder länger. Tippe einen Teil an, um ihn umzubenennen oder mit dem Papierkorb zu entfernen, wenn die Datei ihn überspringt.",
           "Zum Teilen spiele ab oder tippe an diesem Takt auf die Zeichnung, dann auf den Button, der dort einen Teil beginnt.",
           "Oder tippe auf **Beim Abspielen antippen**: die Datei spielt, und du tippst auf **Tap**, wenn jeder Teil beginnt. **Eins zurück** nimmt zurück, **Fertig** behält das Markierte.",
