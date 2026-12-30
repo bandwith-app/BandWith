@@ -407,19 +407,17 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     const { events, endAt } = countInPlan(count);
     endCount();
     let said = '';
-    let stop: (() => void) | undefined;
-    // Laid again whenever what the file is doing changes which of the beats still to come are ours.
+    let stop: ReturnType<typeof countRight> | undefined;
+    // Laid again whenever what the file is doing changes which of the beats are ours.
     const lay = () => {
       const file = countFile();
-      const ours = events
-        .filter((e) => !e.go && !tickHushed(count, e.at, file))
-        .map((e) => ({ at: e.at, inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat }))
-        .filter((b) => b.inMs >= 0);
-      const these = ours.map((b) => b.at).join();
+      const beats = events
+        .filter((e) => !e.go)
+        .map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat, hushed: tickHushed(count, e.at, file) }));
+      const these = beats.map((b) => +b.hushed).join();
       if (stop && these === said) return;
       said = these;
-      stop?.();
-      stop = countRight(ours, level);
+      stop = countRight(beats, level, stop);
     };
     lay();
     relayCount.current = count.quiet ? lay : null;
