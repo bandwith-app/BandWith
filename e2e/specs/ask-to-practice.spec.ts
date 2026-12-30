@@ -102,7 +102,7 @@ test('@smoke @desktop its notification opens the song with what was asked', asyn
     const at = new Date().toISOString();
     db.notifications.unshift({ id: '00000000-0000-4000-8000-0000000a5c02', user_id: me, band_id: song.band_id, type: 'song_updated', title: `To practice · ${SONG}`, body: `Marta C.: ${WORDS}`, data: { server: true, kind: 'summary', practise: true, song_id: song.id, song_title: SONG }, read: false, created_at: at });
   });
-  await app.page.getByRole('button', { name: /^Notifications|, \d+ unread$/ }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
   await app.page.getByText(`Marta C.: ${WORDS}`).filter({ visible: true }).first().click();
   await expect(asked(app)).toContainText(WORDS);
