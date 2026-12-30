@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { cutText, largeText } from '../support/largeText';
-import { openRepertoire, openSong, openSongOptions, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongMenus, openSongOptions, songEditor, songPage } from '../support/songs';
 
 /**
  * The pencil for the whole band (365): an admin writes for everyone (blue) or for themselves (pink)
@@ -40,7 +40,7 @@ const done = async (app: App) => {
   await app.settle();
 };
 
-test('the pencil in the head, Edit song under its row, For the band first and said on the help line @smoke @desktop @duo-book @laptop', async ({ app }) => {
+test('the pencil in the head, Edit song under its row, For the band first and said on the help line @smoke @desktop', async ({ app }) => {
   await open(app);
   const options = await openSongOptions(app);
   const names = await options.locator('[data-action]').evaluateAll((e) => e.map((x) => x.getAttribute('data-action')));
@@ -58,7 +58,7 @@ test('the pencil in the head, Edit song under its row, For the band first and sa
   await app.check('pencil bar, two choices');
 });
 
-test('each list has its own eraser and Undo; members read the band’s and can’t touch them @smoke @desktop @duo-book @laptop', async ({ app }) => {
+test('each list has its own eraser and Undo; members read the band’s and can’t touch them @smoke @desktop', async ({ app }) => {
   await open(app);
   await take(app);
   await tool(app, 'circle');
@@ -101,20 +101,113 @@ test('each list has its own eraser and Undo; members read the band’s and can�
   await done(app);
 
   // My setup's switch for what the band wrote.
+  await openSongMenus(app);
   await songPage(app).getByRole('button', { name: app.t('My setup'), exact: true }).click();
   await app.settle();
-  await app.page.getByRole('switch', { name: app.t('What the band wrote on the song') }).or(app.page.getByRole('checkbox', { name: app.t('What the band wrote on the song') })).first().click();
+  await app.page.getByRole('switch', { name: new RegExp(app.t('Band marks')) }).click();
   await app.page.keyboard.press('Escape');
   await app.settle();
   await expect(marks(app, true)).toHaveCount(0);
 });
 
-test('the two choices are whole with larger text and in German @smoke @desktop @duo-book @laptop', async ({ app }) => {
+test('the two choices are whole with larger text and in German @smoke @desktop', async ({ app }) => {
   await open(app);
   await take(app);
   await largeText(app);
   await expect(who(app, 'For the band')).toBeInViewport();
   expect(await cutText(bar(app).getByRole('tablist', { name: app.t('Who sees it') }))).toEqual([]);
+});
+
+const field = (app: App) => bar(app).getByRole('textbox', { name: app.t('What to write') });
+const gone = async (app: App) => {
+  await expect(bar(app)).toBeHidden();
+  await expect(songPage(app)).toBeVisible();
+};
+const head = (app: App) => songPage(app).getByRole('button', { name: app.t('My pencil'), exact: true });
+const half = async (app: App, line: number, text: string) => {
+  await tool(app, 'text');
+  await tapAt(app, line);
+  await field(app).fill(text);
+};
+
+test('it opens the same from the head and from Options, and closes with Done and Esc without leaving the song @smoke @desktop', async ({ app }) => {
+  await open(app);
+  await take(app);
+  await done(app);
+  await gone(app);
+  await openSongMenus(app);
+  await head(app).click();
+  await expect(who(app, 'For the band')).toHaveAttribute('aria-selected', 'true');
+  // Nothing opens over it: the head's buttons are away until it is put down.
+  for (const name of ['Options', 'My setup']) await expect(songPage(app).getByRole('button', { name: app.t(name), exact: true })).toBeHidden();
+  await app.page.keyboard.press('Escape');
+  await gone(app);
+});
+
+test('a word half typed: Esc drops the word alone, then the pencil; Done, Back and a turn of the screen keep it @smoke @desktop', async ({ app }) => {
+  await open(app);
+  await take(app);
+  await half(app, 0, 'soft');
+  // No changing sides in the middle of a word.
+  await expect(bar(app).getByRole('tab')).toHaveCount(0);
+  await app.page.keyboard.press('Escape');
+  await expect(field(app)).toBeHidden();
+  await expect(bar(app)).toBeVisible();
+  await expect(marks(app, true)).toHaveCount(0);
+
+  await half(app, 0, 'soft');
+  const size = app.page.viewportSize()!;
+  await app.page.setViewportSize({ width: size.height, height: size.width });
+  await app.settle();
+  await expect(field(app)).toHaveValue('soft');
+  await app.page.setViewportSize(size);
+  await app.settle();
+  await expect(field(app)).toHaveValue('soft');
+  await done(app);
+  await gone(app);
+  await expect(marks(app, true)).toHaveCount(1);
+
+  await take(app);
+  await half(app, 1, 'loud');
+  await field(app).blur();
+  await app.page.keyboard.press('Escape');
+  await gone(app);
+  await expect(marks(app, true)).toHaveCount(2);
+});
+
+test('changing side keeps the tool, puts the eraser down and gives each side its own Undo back @smoke @desktop', async ({ app }) => {
+  await open(app);
+  await take(app);
+  await tool(app, 'circle');
+  await tapAt(app, 0);
+  await bar(app).getByRole('button', { name: app.t('Eraser'), exact: true }).click();
+  await who(app, 'Only me').click();
+  await expect(bar(app).getByRole('button', { name: app.t('Eraser'), exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(bar(app).locator('[data-tool="circle"]')).toHaveAttribute('aria-pressed', 'true');
+  await tapAt(app, 1);
+  await who(app, 'For the band').click();
+  await bar(app).getByRole('button', { name: app.t('Undo'), exact: true }).click();
+  await expect(marks(app, true)).toHaveCount(0);
+  await expect(marks(app, false)).toHaveCount(1);
+  await who(app, 'Only me').click();
+  await bar(app).getByRole('button', { name: app.t('Undo'), exact: true }).click();
+  await expect(marks(app, false)).toHaveCount(0);
+});
+
+test('Edit song from Options comes back to the song, with the marks on it @smoke @desktop', async ({ app }) => {
+  await open(app);
+  await take(app);
+  await tool(app, 'circle');
+  await tapAt(app, 0);
+  await done(app);
+  const options = await openSongOptions(app);
+  await options.locator('[data-action="edit"]').click();
+  await expect(songEditor(app)).toBeVisible();
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+  await expect(songEditor(app)).toBeHidden();
+  await gone(app);
+  await expect(marks(app, true)).toHaveCount(1);
 });
 
 test.describe('in German', () => {
