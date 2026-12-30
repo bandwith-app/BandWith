@@ -109,6 +109,11 @@ test('each list has its own eraser and Undo; members read the bandâ€™s and canâ€
   await app.page.keyboard.press('Escape');
   await app.settle();
   await expect(marks(app, true)).toHaveCount(0);
+  // With the pencil in hand they are back, not to be drawn over; put down, they are off again.
+  await take(app);
+  await expect(marks(app, true)).toHaveCount(2);
+  await done(app);
+  await expect(marks(app, true)).toHaveCount(0);
 });
 
 /** The dot's middle is the capitals' middle, at whatever size they are. */
