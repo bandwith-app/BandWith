@@ -10624,6 +10624,9 @@ const dict: Dictionary = {
   "The app can get the tempo wrong. Press Play: the high click should fall on the first beat of each bar.": "La app puede equivocarse con el tempo. Pulsa Play: el clic agudo debe caer en el primer tiempo de cada compás.",
   "The file starts here: the 1 can’t go any earlier.": "El archivo empieza aquí: el 1 no puede ir antes.",
   "The 1 can’t go any later.": "El 1 no puede ir más tarde.",
+  "Mark as done": "Marcar como hecho",
+  "Open again": "Reabrir",
+  "Other answers": "Otras respuestas",
 };
 
 export default dict;
