@@ -18,6 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Suivre le groupe", items: [
         "Sur la page du morceau aussi, ta partie avance avec le morceau quand tu touches **Lire**.",
         "Sur ta partie, **Mon crayon** écrit sur une note ou sur toute la mesure. Une marque sur une note reste sur cette partie ; une marque sur une mesure se voit sur la grille et sur chaque partie. Voir [[my-pencil]].",
+        "Une tablature dans une autre tonalité suit aussi : les cases sont choisies à nouveau pour une main, et une note que les cordes ne peuvent pas jouer affiche « ? ».",
         "Pendant que tu joues et que le morceau est suivi (voir [[follow-the-tempo]]), la mesure jouée s’allume sur ta partie. Dans un long silence, tu vois le compte des mesures.",
         "Si les mesures de la partition ne sont pas celles que suit le morceau, la partition reste fixe.",
         "Sans réseau : avec **Téléchargement automatique** activé, les apps téléphone et tablette gardent les partitions des setlists de ton groupe. Prépare le concert tant que tu as internet et ta partie s’ouvre dans la salle. Avec **Wi-Fi uniquement** activé, elles attendent le Wi-Fi. Sur le web, ouvre la partition une fois avec une connexion.",

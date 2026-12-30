@@ -766,7 +766,7 @@ const basics: AreaText = {
             "Enregistrer un devis (hors ligne, il reste sur ton appareil en brouillon) et envoyer devis, contrats et demandes de solde.",
             "Les paiements : marquer un cachet payé ou reçu. Modifier ou retirer une dépense déjà enregistrée, et en ajouter une à un concert créé hors ligne.",
             "Inviter des personnes, créer un sondage ou une résidence, fixer la date d’une répétition, te marquer occupé.",
-            "Ajouter un morceau au milieu d’un concert, cocher une tâche sur la carte d’une répétition, supprimer une seule date d’une répétition qui se répète.",
+            "Ajouter un morceau au milieu d’un concert, cocher une tâche sur la carte d’une répétition, annuler une seule date d’une répétition qui se répète.",
             "Ajouter un fichier à un morceau.",
             "Créer un compte ou un groupe, accepter ou refuser une invitation, se connecter pour la première fois sur un appareil.",
           ] },

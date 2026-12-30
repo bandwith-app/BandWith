@@ -766,7 +766,7 @@ const basics: AreaText = {
             "Ein Angebot speichern (offline bleibt es als Entwurf auf deinem Gerät) sowie Angebote, Verträge und Restzahlungsanfragen senden.",
             "Zahlungen: eine Gage als bezahlt oder erhalten markieren. Eine schon gespeicherte Ausgabe ändern oder entfernen und eine zu einem offline erstellten Gig hinzufügen.",
             "Leute einladen, eine Umfrage oder eine Residency erstellen, einen Probentermin festlegen, einen Tag als belegt markieren.",
-            "Mitten in der Show einen Song hinzufügen, eine Aufgabe auf der Probenkarte abhaken, einen einzelnen Termin einer wiederkehrenden Probe löschen.",
+            "Mitten in der Show einen Song hinzufügen, eine Aufgabe auf der Probenkarte abhaken, einen einzelnen Termin einer wiederkehrenden Probe absagen.",
             "Einem Song eine Datei hinzufügen.",
             "Ein Konto oder eine Band erstellen, eine Einladung annehmen oder ablehnen, sich zum ersten Mal auf einem Gerät anmelden.",
           ] },

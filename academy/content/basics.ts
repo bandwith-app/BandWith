@@ -773,7 +773,7 @@ const basics: AreaModule = {
             "Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.",
             "Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.",
             "Inviting people, creating a poll or a residency, locking in a rehearsal date, marking a busy day.",
-            "Adding a song in the middle of a show, ticking a to-do on the rehearsal card, deleting one date of a repeating rehearsal.",
+            "Adding a song in the middle of a show, ticking a to-do on the rehearsal card, canceling one date of a repeating rehearsal.",
             "Adding a file to a song.",
             "Creating an account or a band, joining or declining an invite, signing in for the first time on a device.",
           ] },

@@ -18,7 +18,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Tap **Live** on a gig (at a rehearsal the button is **Rehearse**) and the screen opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
+        text: "On the day, tap **Live** on a gig (at a rehearsal the button is **Rehearse**) and the screen opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
       },
       { type: "shot", id: "live-v2-screen", caption: "Before the first song: the song with its chord rows, the count-in's tempo beside the key, and Play." },
       {

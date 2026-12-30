@@ -763,7 +763,7 @@ const basics: AreaText = {
             "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
             "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",
             "Invitar a gente, crear una encuesta o una residencia, fijar la fecha de un ensayo, marcar un día ocupado.",
-            "Añadir una canción en mitad de un concierto, marcar una tarea en la tarjeta del ensayo, eliminar una sola fecha de un ensayo que se repite.",
+            "Añadir una canción en mitad de un concierto, marcar una tarea en la tarjeta del ensayo, cancelar una sola fecha de un ensayo que se repite.",
             "Añadir un archivo a una canción.",
             "Crear una cuenta o una banda, aceptar o rechazar una invitación, entrar por primera vez en un dispositivo.",
           ] },

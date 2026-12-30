@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Ci sei?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
-            "**In prova**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **In prova** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
+            "**Esercitati**, il pulsante grande in basso: i brani, da ripassare per conto tuo (in alto a destra finché in basso c’è **Ci sei?**). Da mezz’ora prima della prova, o da quando qualcuno l’avvia, il pulsante è **In prova**: testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Prima, **In prova** è in **Opzioni**. Se il giorno della prova non ci sono ancora brani, l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **Indicazioni**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
             "**Chi c’è**, **Note** e **Da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
