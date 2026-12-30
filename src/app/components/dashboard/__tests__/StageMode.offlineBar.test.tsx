@@ -77,9 +77,9 @@ describe('Live under the app offline bar (C-13)', () => {
     expect(screen.getByText('Offline').closest('[data-room]')?.getAttribute('data-room')).toBe(words);
   });
 
-  it('on stage the black bar goes quieter', async () => {
+  it('on stage every bar is black and quiet', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/stage.css`, 'utf8');
-    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-black \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
+    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
   });
 });
