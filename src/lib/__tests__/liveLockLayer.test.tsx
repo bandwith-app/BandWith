@@ -5,6 +5,8 @@ import { act, cleanup, render } from '@testing-library/react';
 
 vi.mock('@capacitor/core', async (orig) => ({ ...(await orig<object>()), Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => false, getPlatform: () => 'ios' }, registerPlugin: () => ({ setShowWhenLocked: async () => {} }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+const server = vi.hoisted(() => ({ mine: (): Promise<string> => Promise.resolve('unknown') }));
+vi.mock('@/lib/liveLockStillMine', () => ({ stillMine: () => server.mine() }));
 vi.mock('@/lib/supabase', () => ({ isDemoMode: false }));
 vi.mock('@/lib/appLock', () => ({
   isAppLockedNow: () => false,
@@ -85,5 +87,29 @@ describe('the lock’s layer', () => {
     window.removeEventListener('bw:reopen-live', asked);
     window.removeEventListener('bw:reopen-live-off', off);
     expect(off).toHaveBeenCalledTimes(1);
+  });
+
+  // The order that left Live up for good: back from the kept lists first, the server's "no" after.
+  it('Live back from what the phone kept, then the server says the gig is not mine: it is closed', async () => {
+    localStorage.setItem('bw-live-lock-v1', JSON.stringify({ eventId: 'e1', at: Date.now(), locked: true }));
+    let answer: (m: string) => void = () => undefined;
+    server.mine = () => new Promise((r) => (answer = r));
+    const { lock, LiveLockLayer } = await load();
+    const gone = vi.fn();
+    window.addEventListener('bw:reopen-live-gone', gone);
+    render(<LiveLockLayer />);
+    const live = document.body.appendChild(document.createElement('div'));
+    live.setAttribute('data-bw-live-root', '');
+    live.setAttribute('data-bw-lock-ok', '');
+    let close = () => {};
+    await act(async () => void (close = lock.enterLive({ eventId: 'e1' })));
+    expect(gone).not.toHaveBeenCalled();
+    await act(async () => answer('no'));
+    window.removeEventListener('bw:reopen-live-gone', gone);
+    expect((gone.mock.calls[0][0] as CustomEvent).detail).toEqual({ eventId: 'e1' });
+    await act(async () => close());
+    const { renderHook } = await import('@testing-library/react');
+    expect(renderHook(() => lock.useLiveLock()).result.current.current).toBe(false);
+    server.mine = () => Promise.resolve('unknown');
   });
 });

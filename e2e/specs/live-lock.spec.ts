@@ -561,6 +561,10 @@ test.describe('the lock in Live, the app opened again later', () => {
     test(`a gig ${gone} meanwhile: Unlock alone once it is known`, async ({ app }) => {
       test.slow();
       await lockedIn(app, TITLE);
+      // The server answers after Live is back from the phone's kept lists (as on a slow signal).
+      await app.page.addInitScript(() => {
+        if (localStorage.getItem('ll-shift')) (window as unknown as { __bwDemoReads: unknown }).__bwDemoReads = Object.fromEntries(['events', 'event_members', 'band_members', 'bands'].map((t) => [t, 'slow']));
+      });
       await later(app, 1, false, gone);
       await unlockAlone(app);
     });

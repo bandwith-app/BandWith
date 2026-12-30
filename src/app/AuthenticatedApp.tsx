@@ -17,7 +17,7 @@ import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
 import { lockGate } from '@/lib/liveLock';
 import { occurrenceDate } from '@/lib/rehearsalSession';
-import { REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
+import { REOPEN_GONE_EVENT, REOPEN_LIVE_EVENT, REOPEN_OFF_EVENT } from '@/app/components/livelock/LiveLockLayer';
 import { homeQuotes } from '@/lib/homeQuotes';
 import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
@@ -2402,11 +2402,21 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       reopening.current = null;
       setStageOnOpen(null);
     };
+    // Not mine any more: nothing on its way arrives, and a page of it that came from a kept list closes.
+    const notMine = (e: globalThis.Event) => {
+      const { eventId } = (e as CustomEvent<{ eventId: string }>).detail;
+      off();
+      eventOpenSeqRef.current += 1;
+      eventPendingUntilRef.current = 0;
+      closeEveryCopy(nav, 'event', (x) => (x as EventData).eventId === eventId);
+    };
+    window.addEventListener(REOPEN_GONE_EVENT, notMine);
     window.addEventListener(REOPEN_LIVE_EVENT, again);
     window.addEventListener(REOPEN_OFF_EVENT, off);
     return () => {
       window.removeEventListener(REOPEN_LIVE_EVENT, again);
       window.removeEventListener(REOPEN_OFF_EVENT, off);
+      window.removeEventListener(REOPEN_GONE_EVENT, notMine);
     };
   }, [navigateToEvent]);
 

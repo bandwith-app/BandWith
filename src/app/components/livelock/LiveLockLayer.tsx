@@ -7,6 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { useAuth } from '@/lib/AuthContext';
 import { isAppLockedNow } from '@/lib/appLock';
 import { handleBackFromStack, setLockBack } from '@/lib/backStack';
+import { stillMine } from '@/lib/liveLockStillMine';
 import { backToLive, dismissAsk, isLiveLocked, lockGate, placeGone, useLiveLock } from '@/lib/liveLock';
 import { raiseWall } from '@/lib/liveLockWall';
 import { lazyScreen } from '@/app/components/ui/lazyLayer';
@@ -16,6 +17,8 @@ const LockedRepertoire = lazyScreen(() => import('./LockedRepertoire').then((m) 
 
 /** Asked of the signed-in app: open Live of this gig again (after the app was closed or reloaded). */
 export const REOPEN_LIVE_EVENT = 'bw:reopen-live';
+/** The gig is not mine any more: its page, and the Live on it, close. */
+export const REOPEN_GONE_EVENT = 'bw:reopen-live-gone';
 /** The lock stops asking: whatever is still on its way must not open Live. */
 export const REOPEN_OFF_EVENT = 'bw:reopen-live-off';
 const REOPEN_EVERY_MS = 1500;
@@ -69,6 +72,26 @@ export const LiveLockLayer: React.FC = () => {
     }, REOPEN_EVERY_MS);
     return () => window.clearInterval(id);
   }, [eventId]);
+
+  // The kept lists open it at once, stale or not: the server is asked too, and its no closes it, whichever came first.
+  const [askedBack, setAskedBack] = React.useState<string>();
+  if (eventId && askedBack !== eventId) setAskedBack(eventId);
+  React.useEffect(() => {
+    if (!active || !askedBack) return;
+    let alive = true;
+    const ask = () =>
+      void stillMine(askedBack, lock.place?.date, lock.place?.userId ?? undefined).then((mine) => {
+        if (!alive || mine !== 'no') return;
+        window.dispatchEvent(new CustomEvent(REOPEN_GONE_EVENT, { detail: { eventId: askedBack } }));
+        placeGone();
+      });
+    ask();
+    window.addEventListener('online', ask);
+    return () => {
+      alive = false;
+      window.removeEventListener('online', ask);
+    };
+  }, [active, askedBack, lock.place?.date, lock.place?.userId]);
 
   // Back, Android's or Escape, never goes past what is open.
   React.useEffect(
