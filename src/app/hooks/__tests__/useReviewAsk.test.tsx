@@ -79,6 +79,20 @@ describe('the review card on Home', () => {
     expect(shown).toHaveBeenCalled();
   });
 
+  it('never uses up the others’ turn: a permission due later still comes in this visit', async () => {
+    const shown = vi.fn();
+    const Permission: React.FC = () => {
+      if (useAutoTurn('push', 'permission', true)) shown();
+      return null;
+    };
+    const view = await open(<Home />);
+    await wait();
+    expect(app.asked).toHaveBeenCalledTimes(1);
+    view.rerender(<><Home /><Permission /></>);
+    await wait(2000);
+    expect(shown).toHaveBeenCalled();
+  });
+
   it('not while the screen is being used', async () => {
     await open(<Home />);
     for (let i = 0; i < 6; i++) {
