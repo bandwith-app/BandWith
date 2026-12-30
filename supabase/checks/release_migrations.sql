@@ -624,6 +624,7 @@ marker(m, f, txt) AS (VALUES
   ('325', 'bw_my_space', 'INSERT INTO bands (name, personal_owner) VALUES (''My songs'', v_uid)'),
   ('325', 'bw_guard_personal_bands', 'CONTINUE WHEN r.now_mode IS NOT DISTINCT FROM r.mode || ''\000'';'),
   ('334', 'bw_trg_personal_mark', 'RAISE EXCEPTION ''too_many_marks'' USING ERRCODE = ''check_violation'';'),
+  ('365', 'bw_trg_band_pencil_mark', 'IF NEW.written_by IS NOT NULL THEN NEW.written_by := OLD.written_by; END IF;'),
   ('336', 'bw_trg_song_pages_left', 'UPDATE song_pages SET chart_ref = NEW.chart_url'),
   ('326', 'bw_bring_songs', 'INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, recording)'),
   ('327', 'bw_tidy_voice_lines', 'IF length(v_line) > 2000 OR public.bw_is_lyric_heading(v_line) THEN'),
@@ -927,7 +928,8 @@ source(m, pr) AS (VALUES
   ('361', '#825'),
   ('362', '#825'),
   ('363', '#825'),
-  ('364', '#825')
+  ('364', '#825'),
+  ('365', '#0')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2009,6 +2011,15 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
           'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
+  -- 365: what a band's admins write on a song with the pencil, for everyone who reads it.
+  ('365', EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.song_band_pencil_marks') AND c.relrowsecurity)
+          AND coalesce(has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'SELECT') AND has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'INSERT') AND has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'DELETE'), false)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.song_band_pencil_marks'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND (SELECT count(*) = 3 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'song_band_pencil_marks' AND p.cmd <> 'SELECT' AND strpos(coalesce(p.qual, p.with_check), 'bw_is_band_admin(') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'song_band_pencil_marks_keep' AND tg.tgrelid = to_regclass('public.song_band_pencil_marks') AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_bring_songs' AND strpos(src, 'FROM song_band_pencil_marks b WHERE b.song_id = v_id') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'INSERT INTO public.song_band_pencil_marks') > 0),
+          'table song_band_pencil_marks, read with the song, written by admins; the copies carry it'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

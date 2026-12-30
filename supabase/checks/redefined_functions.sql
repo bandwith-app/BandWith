@@ -90,6 +90,9 @@ FROM (VALUES
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
+  -- 365: the band's pencil marks go with a copy. One of these false: run 365 again.
+  ('bw_bring_songs', '365', '326, 333, 334', 'FROM song_band_pencil_marks b WHERE b.song_id = v_id'),
+  ('bw_copy_song_to_band', '365', '284, 333, 360', 'FROM public.song_band_pencil_marks b WHERE b.song_id = p_song_id'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),
   ('bw_bring_songs', '333', '326', 'v_id, public.bw_link_base(src, v_mine), src.'),
   ('bw_copy_song_row', '360', '326, 333, 335', 'track_arrangement, band_marks, track_plan'),
