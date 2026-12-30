@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/app/components/ui/utils';
 import { usePosture } from '@/lib/posture';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * Laptop pose layout (Figma "Duo · 11 Laptop pose"): when the phone stands
@@ -45,6 +46,7 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
   className,
   zIndex,
 }) => {
+  const lockOk = useLockOk();
   const { posture, fold } = usePosture();
   const active = posture === 'tabletop' && !!fold && fold.orientation === 'horizontal';
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -75,7 +77,7 @@ export const FoldSplit: React.FC<FoldSplitProps> = ({
       <span ref={anchorRef} hidden />
       {host &&
         createPortal(
-          <div
+          <div {...lockOk}
             className={cn('bw-fold-split', stage && 'bw-fold-split--stage dark', className)}
             data-variant={variant}
             data-wizard-type={scope?.type}

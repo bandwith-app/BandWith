@@ -32,6 +32,7 @@ import { watchSize } from '@/lib/watchSize';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useNoStrayTaps } from './useNoStrayTaps';
 import { useAtRehearsal } from '@/lib/atRehearsal';
+import { LockSign } from '@/app/components/livelock/LiveLockBits';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -150,6 +151,7 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
       ) : (
         words
       )}
+      <LockSign />
     </span>
   );
 };

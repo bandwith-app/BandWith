@@ -30,6 +30,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { watchSize } from '@/lib/watchSize';
 import { stopMusicForGood } from '@/lib/musicPlace';
 import { pressedAt, usePressMoment } from '@/lib/pressMoment';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -368,6 +369,7 @@ const CountInOverlay: React.FC<{
   /** Live v2: the song's first chord, under the numbers. */
   firstChord?: string | null;
 }> = ({ state, offset, title, accent, canStop, onStop, over, aside = false, firstChord }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
@@ -545,7 +547,7 @@ const CountInOverlay: React.FC<{
   const lastBar = beat ? beat.last : plan.endAt <= plan.barMs + 1;
   const said = phase === 'before' ? t('Get ready') : beat?.last ? '' : beat?.note;
   return createPortal(
-    <div
+    <div {...lockOk}
       ref={rootRef}
       // Over every Live screen and its sheets (options 140, notes 165: the count is seen whatever is
       // open), under the urgent alerts (182). Its size doesn't change with the count: the song under it stays still.
@@ -735,6 +737,7 @@ export const CountInSheet: React.FC<{
   /** Live v2: who counts the band in, for everyone to read; `set`: an admin, while leading (`failed`: the last change wasn't saved). */
   who?: { value: CountsIn; set?: (by: CountsIn) => void; failed?: boolean } | null;
 }> = ({ open, onClose, force, who }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const output = useAudioOutput();
   const prefs = useCountInPrefs();
@@ -744,7 +747,7 @@ export const CountInSheet: React.FC<{
   useSystemBack(shown, onClose);
   if (!shown || typeof document === 'undefined') return null;
   return createPortal(
-    <div
+    <div {...lockOk}
       className="bw-countin-sheet fixed inset-0 z-[140] flex flex-col bg-black text-white"
       role="dialog"
       aria-modal="true"

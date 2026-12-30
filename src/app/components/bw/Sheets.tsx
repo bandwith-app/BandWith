@@ -13,6 +13,7 @@ import { BwSheet, IconButton, type BwSheetProps, type IconButtonProps } from './
 import { SheetTitle } from './SheetTitle';
 import { useErrorInView } from './useErrorInView';
 import { FormError, PillButton } from './Form';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Part U (U1.7): one sheet family, all on BwSheet.
@@ -331,6 +332,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
   zIndex = 120,
   className,
 }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const titleId = React.useId();
   const ref = React.useRef<HTMLDivElement | null>(null);
@@ -345,7 +347,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div
+        <motion.div {...lockOk}
           key="bw-fullscreen"
           ref={ref}
           role="dialog"

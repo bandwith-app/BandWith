@@ -28,6 +28,8 @@ import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
 import { splashAppMounted, splashWait } from "@/lib/splash";
+import { LiveLockLayer } from "./components/livelock/LiveLockLayer";
+import { clearLiveLock, lockGate } from "@/lib/liveLock";
 import { adoptLegacyAppLock, appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
@@ -91,6 +93,16 @@ const isAuthCallback = (): boolean => {
 };
 
 export default function App() {
+  return (
+    <>
+      <AppPages />
+      {/* The lock in Live, over every page. */}
+      <LiveLockLayer />
+    </>
+  );
+}
+
+function AppPages() {
   // The launch splash opens onto the first page that is not a BlackScreen.
   useEffect(() => splashAppMounted(), []);
   const { isAuthenticated, loading: authLoading, userMode, profile, isPasswordRecovery, user, signOut, refreshProfile } = useAuth();
@@ -147,11 +159,14 @@ export default function App() {
   // Signed out from the lock screen: the next sign-in opens the app.
   useEffect(() => {
     if (lock === 'locked' && !authLoading && !isAuthenticated) {
+      clearLiveLock();
       markUnlocked();
       setLock('open');
     }
   }, [lock, authLoading, isAuthenticated]);
   const handleUnlock = useCallback(() => {
+    // Proved at the door: the lock left by Live goes with it.
+    clearLiveLock();
     markUnlocked();
     setLock('open');
   }, []);
@@ -237,6 +252,8 @@ export default function App() {
       })
       .catch(() => {});
     const handle = CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+      // Locked in Live: what the link opens waits behind the lock.
+      lockGate();
       if (isOpenedFileUrl(url)) {
         void receiveChartFile(url);
         return;

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { App } from '@capacitor/app';
-import { runBack, type BackMode } from '@/lib/backStack';
+import { runBack, runLockBack, type BackMode } from '@/lib/backStack';
 import { onWebBack } from '@/lib/webBack';
 
 /**
@@ -15,7 +15,7 @@ export function useBackWiring(isNative: boolean, back: (mode: BackMode) => boole
     if (!isNative) return;
     // Listening at all takes over Android's own Back: with nothing to close, it goes back in the web view as before.
     const handlerPromise = App.addListener('backButton', (e) => {
-      if (!latest.current('native') && e?.canGoBack) window.history.back();
+      if (!runLockBack() && !latest.current('native') && e?.canGoBack) window.history.back();
     });
     return () => {
       handlerPromise.then((h) => h.remove());
@@ -25,6 +25,6 @@ export function useBackWiring(isNative: boolean, back: (mode: BackMode) => boole
   // Web build: the history entries webBack.ts keeps on top; with nothing left to close it leaves as usual.
   useEffect(() => {
     if (isNative) return;
-    return onWebBack(() => latest.current('web'));
+    return onWebBack(() => runLockBack() || latest.current('web'));
   }, [isNative]);
 }

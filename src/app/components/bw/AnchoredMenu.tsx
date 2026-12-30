@@ -25,6 +25,7 @@ import { cn } from '@/app/components/ui/utils';
 import { Loader2, MoreHorizontal } from '@/app/components/icons';
 import { getPosture, type FoldBands } from '@/lib/posture';
 import { OptionsSheet } from './Sheets';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /** Space kept free at the top (status bar) and the bottom (home indicator, tab bar). */
 const EDGE = 8;
@@ -111,6 +112,7 @@ export const AnchoredMenu: React.FC<{
   className?: string;
   children: React.ReactNode;
 }> = ({ id, label, anchor, onClose, className, children }) => {
+  const lockOk = useLockOk();
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = React.useState<(MenuPlace & { scrolls: boolean }) | null>(null);
   const closeRef = React.useRef(onClose);
@@ -176,7 +178,7 @@ export const AnchoredMenu: React.FC<{
           on what was under the finger ("…" again reopened the menu, gate 2 N1). */}
       {/* z 192: over the Duo's floating bar (190) and its search field (191), under dialogs (200+).
           Beside its button on the Deck a menu reaches under the bar (gate 2). */}
-      <div
+      <div {...lockOk}
         className="fixed inset-0 z-[192]"
         data-testid="menu-backdrop"
         aria-hidden
@@ -187,7 +189,7 @@ export const AnchoredMenu: React.FC<{
           onClose();
         }}
       />
-      <motion.div
+      <motion.div {...lockOk}
         ref={ref}
         id={id}
         initial={{ opacity: 0 }}

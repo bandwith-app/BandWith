@@ -36,6 +36,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { isPinching } from '@/lib/songPage/usePinch';
 import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { scheduleDelete } from '@/lib/deferredDelete';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * "My notes": a person's own layer over a band song (109). Notes on the song,
@@ -559,6 +560,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
  * the Duo's hubs alike.
  */
 const PickingBar: React.FC<{ stage: boolean; onWholeSong: () => void; onCancel: () => void }> = ({ stage, onWholeSong, onCancel }) => {
+  const lockOk = useLockOk();
   const t = useT();
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -568,7 +570,7 @@ const PickingBar: React.FC<{ stage: boolean; onWholeSong: () => void; onCancel: 
     return () => window.removeEventListener('keydown', onKey);
   }, [onCancel]);
   const bar = (
-    <div
+    <div {...lockOk}
       role="status"
       aria-label={t('Adding a note')}
       className="fixed inset-x-0 bottom-0 z-[160] flex justify-center px-4 pointer-events-none"
@@ -612,6 +614,7 @@ const setSaved = (m: string | null, owner: string | null = viewer) => {
   savedListeners.forEach((l) => l());
 };
 const SavedToast: React.FC = () => {
+  const lockOk = useLockOk();
   const uid = useOptionalAuth()?.user?.id ?? null;
   const shown = React.useSyncExternalStore(
     (l) => {
@@ -629,7 +632,7 @@ const SavedToast: React.FC = () => {
     return () => window.clearTimeout(id);
   }, [msg]);
   const node = (
-    <div role="status" aria-live="polite" className="fixed inset-x-0 bottom-0 z-[170] flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
+    <div {...lockOk} role="status" aria-live="polite" className="fixed inset-x-0 bottom-0 z-[170] flex justify-center px-4 pointer-events-none" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
       {msg && (
         <p className="pointer-events-auto max-w-xl flex items-center gap-2 rounded-full bg-foreground text-background px-5 py-3 bw-label-md shadow-lg">
           <StickyNote className="w-5 h-5 shrink-0" aria-hidden />

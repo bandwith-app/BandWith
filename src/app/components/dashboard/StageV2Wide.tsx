@@ -28,6 +28,7 @@ import { useTranspose } from '@/app/components/ui/Transpose';
 import { liveSets, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
+import { AllSongsRow } from '@/app/components/livelock/LiveLockBits';
 import { CountOnTitle, LiveStatus, type StripStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
 import { ArtistKey, useStartCue, type CrewMember } from './StageSetlist';
@@ -503,6 +504,7 @@ export const StageV2Rail: React.FC<{
       </div>
       <SetlistRows songs={songs} index={index} next={next ?? nextIndex} cue={next === undefined ? nextCue : null} skipped={skipped} onSelect={onSelect} accent={accent} {...rows} className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1" />
       <div className="shrink-0 flex flex-col gap-2 px-1">
+        <AllSongsRow />
         {/* Both are there before Play: what comes in with it takes no row from the setlist above. */}
         <NowNextChord follow={follow} accent={accent} source={chordSource} always />
         {(where || follow.canFollow) && (

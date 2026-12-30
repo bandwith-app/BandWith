@@ -1,6 +1,7 @@
 import React from 'react';
 import { ErrorState } from '@/app/components/ui/ErrorState';
 import { useSystemBack } from '@/lib/backStack';
+import { lockGate } from '@/lib/liveLock';
 import { reportClientError } from '@/lib/crashReports';
 import { useT } from '@/lib/i18n';
 import { useBeOnStage } from '@/lib/onStage';
@@ -55,6 +56,11 @@ export class LiveBoundary extends React.Component<Props, State> {
 
   private open = () => this.setState((s) => ({ failed: false, card: false, opening: s.opening + 1 }));
 
+  /** Locked: leaving waits for the device's own unlock, here too. */
+  private leave = () => {
+    if (!lockGate(this.props.onLeave)) this.props.onLeave();
+  };
+
   private reopen = () => {
     this.reopened = [];
     this.open();
@@ -63,7 +69,7 @@ export class LiveBoundary extends React.Component<Props, State> {
   render() {
     if (!this.state.failed) return <React.Fragment key={this.state.opening}>{this.props.children}</React.Fragment>;
     if (isReloadingForNewBuild()) return null;
-    if (this.state.card) return <LiveStopped onReopen={this.reopen} onLeave={this.props.onLeave} runs={this.props.runs} />;
+    if (this.state.card) return <LiveStopped onReopen={this.reopen} onLeave={this.leave} runs={this.props.runs} />;
     return <LiveOpening />;
   }
 }
@@ -71,7 +77,7 @@ export class LiveBoundary extends React.Component<Props, State> {
 /** The moment between a broken screen and the next one: dark, and as wide as Live (never the calendar's light beside it). */
 const LiveOpening: React.FC = () => {
   useLiveOwnsScreen(true);
-  return <div className="bw-stage bw-stage-full bw-pane-detail fixed inset-0 z-[120] bg-black" />;
+  return <div data-bw-live-root="" data-bw-lock-ok="" className="bw-stage bw-stage-full bw-pane-detail fixed inset-0 z-[120] bg-black" />;
 };
 
 const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: boolean }> = ({ onReopen, onLeave, runs }) => {
@@ -96,6 +102,8 @@ const LiveStopped: React.FC<{ onReopen: () => void; onLeave: () => void; runs: b
       aria-modal="true"
       aria-label={title}
       data-live-stopped=""
+      data-bw-live-root=""
+      data-bw-lock-ok=""
       className="dark bw-stage bw-stage-full bw-pane-detail bw-fold-message fixed inset-0 z-[120] flex flex-col overflow-y-auto bg-black text-white select-none outline-none"
       style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
     >

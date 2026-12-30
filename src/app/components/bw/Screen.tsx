@@ -19,6 +19,7 @@ import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/Leave
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
 import { useSheetUp } from '@/lib/sheetsUp';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -678,6 +679,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   appear = true,
   scrolls,
 }) => {
+  const lockOk = useLockOk();
   const titleId = React.useId();
   const live = useSheetTone();
   const [onDark, setOnDark] = React.useState(false);
@@ -742,7 +744,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
     <AnimatePresence initial={appear}>
       {open && (
         <>
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -751,7 +753,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet"
             ref={sheetRef}
             role="dialog"

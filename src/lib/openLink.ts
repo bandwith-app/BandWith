@@ -11,6 +11,7 @@
 import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { openExternal } from '@/lib/nativeFiles';
+import { lockGate } from '@/lib/liveLock';
 import { isInternalAppUrl } from '@/lib/internalUrl';
 import { APP_URL } from '@/lib/appUrl';
 import { openInviteToken } from '@/lib/inviteOpen';
@@ -68,6 +69,7 @@ const isWebLink = (url: string) => /^https?:\/\//i.test(url.trim());
  * an address of the app itself or anything that isn't a link is never opened.
  */
 export async function openLinkInApp(url: string): Promise<void> {
+  if (lockGate()) return;
   const link = (url || '').trim();
   if (!link || isInternalAppUrl(link)) return;
   if (!isWebLink(link) && !OWN_APP_SCHEMES.test(link)) return;

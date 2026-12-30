@@ -32,7 +32,7 @@ import { FIT, FitText } from '@/app/components/bw/FitText';
 import { BwSheet, HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
-import { useLiveAsk } from '@/lib/liveAsk';
+import { askToLeaveLive, useLiveAsk } from '@/lib/liveAsk';
 import { stopMusicForGood } from '@/lib/musicPlace';
 import { RailCover, useRailTone } from '@/lib/railActions';
 import { setStatusBarTone } from '@/lib/systemBars';
@@ -47,6 +47,9 @@ import '@/styles/stage.css';
 import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSong';
 import { useOnlineToSay } from '@/lib/offline/onlineToSay';
 import { useBeOnStage } from '@/lib/onStage';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
+import { lockGate } from '@/lib/liveLock';
+import { AllSongsRow, LockOfferRow, LockSign, useLockOffer } from '@/app/components/livelock/LiveLockBits';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
@@ -346,6 +349,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   onClose,
 }) => {
   useBeOnStage();
+  const lockOffer = useLockOffer();
   const t = useT();
   const rehearsal = kind === 'rehearsal';
   const session = rehearsal && sessionProp?.enabled ? sessionProp : undefined;
@@ -770,6 +774,8 @@ const StageScreen: React.FC<StageModeProps> = ({
     if (present) leaving.current = false;
   }, [present]);
   useLiveAsk((proceed, stay) => {
+    // Locked: nothing leaves Live until the device's own unlock.
+    if (present && !leaving.current && lockGate(() => askToLeaveLive(proceed, stay))) return;
     if (leaving.current || !present) proceed();
     else askLeave({ proceed, cancel: stay });
   });
@@ -780,7 +786,10 @@ const StageScreen: React.FC<StageModeProps> = ({
     setLeaveAsk(false);
     nav?.cancel();
   };
+  /** Every way out of Live comes through here or the two below: locked, it waits for the unlock. */
+  const locked = () => lockGate(() => requestCloseRef.current());
   const leaveLive = () => {
+    if (locked()) return stayInLive();
     const nav = navLeave.current;
     navLeave.current = null;
     setAudioAsk(false);
@@ -790,13 +799,18 @@ const StageScreen: React.FC<StageModeProps> = ({
     nav?.proceed();
   };
   const stopAndExit = () => {
+    // Before the music is stopped: the lock never stops it.
+    if (locked()) return stayInLive();
     void regia?.stop();
     leaveLive();
   };
   const requestClose = () => {
+    if (locked()) return;
     if (runsForBand || audioToMixer) askLeave(null);
     else onClose();
   };
+  const requestCloseRef = useRef(requestClose);
+  requestCloseRef.current = requestClose;
   const sectionRef = useRef<HTMLElement | null>(null);
   /** The upright half in Laptop pose: the song's own box there, that scrolls by itself. */
   const uprightHalf = useRef<HTMLElement | null>(null);
@@ -1618,6 +1632,8 @@ const StageScreen: React.FC<StageModeProps> = ({
       aria-modal="true"
       // The floor wedge (Laptop pose) lies over this dialog: it tells it from a sheet on top by this.
       data-bw-stage=""
+      data-bw-live-root=""
+      data-bw-lock-ok=""
       // Live v2: which layout liveLayout() picked, and the lyric columns (tests and support read these).
       data-live-layout={v2Layout ?? undefined}
       data-lyric-cols={v2Layout ? lyricCols : undefined}
@@ -1762,6 +1778,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
                 : [rehearsal ? t('Rehearsal · {date}', { date: dateLabel }) : t('Live · {date}', { date: dateLabel }), compactHead && (venue || city)].filter(Boolean).join(' · ')}
               </span>
+              {!leaderStatus && <LockSign />}
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} wholeWords className="bw-display-lg text-white" />
             {statusLeft && leaderStatus}
@@ -1953,7 +1970,8 @@ const StageScreen: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
+          {live && lockOffer && <LockOfferRow className="pb-2" />}
+          {live && !lockOffer && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} overList={deckList} className="pb-2" regia={regia} started={showOn} />}
           {!regiaUp && regiaCard}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
@@ -2444,6 +2462,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                 }}
               />
             )}
+            <AllSongsRow />
           </div>
           )}
         </section>
@@ -2965,7 +2984,10 @@ const SongNotesScope: React.FC<{ song: StageSong; bandId: string; still: boolean
 /** What it draws, and what hangs on it, knows whether this is a rehearsal (its words). */
 export const StageMode: React.FC<StageModeProps> = (props) => (
   <AtRehearsal.Provider value={props.kind === 'rehearsal'}>
-    <StageScreen {...props} />
+    {/* What Live draws, its sheets too, stays usable while BandWith is locked. */}
+    <LiveLayerContext.Provider value={true}>
+      <StageScreen {...props} />
+    </LiveLayerContext.Provider>
     {TrackStatusLine && (
       <React.Suspense fallback={null}>
         <TrackStatusLine />

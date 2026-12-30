@@ -69,6 +69,7 @@ import { songTempo } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
 import '@/styles/follow.css';
 import { NoteText } from '@/app/components/ui/Accidentals';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /** useStageLive().playhead */
 export interface StageFollowPlayhead {
@@ -1442,10 +1443,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
  * `resumeAt`: the band is paused; the place becomes the one it resumes from.
  */
 const SyncConfirm: React.FC<{ accent: string; resumeAt?: string; onSync: () => void; onCancel: () => void }> = ({ accent, resumeAt, onSync, onCancel }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const title = resumeAt ? t('Resume from here?') : t('Sync the band here?');
   return (
-    <div
+    <div {...lockOk}
       role="alertdialog"
       aria-label={title}
       data-sync-confirm
