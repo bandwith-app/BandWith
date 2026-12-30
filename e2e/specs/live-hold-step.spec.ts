@@ -42,6 +42,11 @@ test('nothing playing, a tap; a song playing, held; keyboard and setlist as ever
   await shot(app, app.page, 'hold-hint');
   await expectSong(app.page, first);
   await app.check('Live, held Next');
+  // A tap aimed at what lies under the words reaches that, never the words: nothing changes song.
+  const words = (await hint(app).boundingBox())!;
+  await app.page.mouse.click(words.x + words.width / 2, words.y + words.height / 2);
+  await app.settle();
+  await expectSong(app.page, first);
   // The fill while it is down.
   const box = (await next(app).boundingBox())!;
   await app.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

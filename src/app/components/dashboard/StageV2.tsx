@@ -461,7 +461,7 @@ export const StageV2Transport: React.FC<{
   style?: React.CSSProperties;
 }> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, held = false, at, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
-  const step = useStepHint(held, at);
+  const step = useStepHint(held);
   const playWraps = !!(beside && onOptions && playRoom);
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button

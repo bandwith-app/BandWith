@@ -144,6 +144,29 @@ describe('count-in over Bluetooth: a phone still on the released app', () => {
     return {};
   };
 
+  // parseCountInBle's short form as 2.0.2 and 2.1.0 have it (the same in both): no `m`. 2.0.2 counts down without `u`.
+  const storeParse = (p: Record<string, unknown>) => {
+    if ((p.o !== 0 && p.o !== 1) || (p.u !== undefined && p.u !== 1) || (p.k !== undefined && p.k !== 1)) return null;
+    return parseCountInState({ seq: p.q, from: p.from, songId: p.songId, on: p.o === 1, bpm: p.b, time: p.t, groups: p.g ?? null, bars: p.n ?? 1, pickup: p.p ?? 0, style: p.u === 1 ? 'up' : 'down', startAt: p.a, perTick: p.k === 1 });
+  };
+  const quiet: CountInState = { ...plain, quiet: true, quietFrom: 1000 };
+  for (const [name, state] of [['a quiet count', quiet], ['the heaviest quiet count', heavy]] as const) {
+    it(`2.0.2 and 2.1.0 read ${name} from the frame, and count up`, async () => {
+      const frame = (await encodeLive(9, { [CLICK_EVENT]: clickWire({ ...click, songId: OTHER_SONG }), [PLAYHEAD_EVENT]: playhead, [COUNTIN_EVENT]: countInBleWire(state) }, KEY))!;
+      expect(frame).not.toBeNull();
+      const got = (await decodeLive(frame, KEY))!.events.countin as Record<string, unknown>;
+      expect(storeParse(got)).toMatchObject({ on: true, style: 'up', seq: state.seq });
+    });
+  }
+
+  it('a frame with no room to say a count is quiet says it as any count (those phones click)', async () => {
+    const events = { [CLICK_EVENT]: clickWire({ ...click, songId: OTHER_SONG }), [PLAYHEAD_EVENT]: playhead, [COUNTIN_EVENT]: countInBleWire(heavy) };
+    const got = parseCountInBle((await decodeLive((await encodeLive(2, events, KEY))!, KEY))!.events.countin)!;
+    expect(got.quiet).toBeUndefined();
+    const roomy = parseCountInBle((await decodeLive((await encodeLive(3, { [COUNTIN_EVENT]: countInBleWire(quiet) }, KEY))!, KEY))!.events.countin)!;
+    expect(roomy).toMatchObject({ quiet: true, quietFrom: 1000 });
+  });
+
   for (const [name, clickSong] of [
     ['everything on one song', SONG],
     ['the click left on another song', OTHER_SONG],

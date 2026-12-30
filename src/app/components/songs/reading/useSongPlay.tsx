@@ -6,7 +6,7 @@ import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/ap
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
 import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
-import { countInPlan, type CountInState, tickHushed, COUNTIN_HEARD_GRACE_MS, type CountFile } from '@/lib/countIn';
+import { countInPlan, type CountInState, tickHushed, type CountFile } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
 import type { SongChart } from '@/lib/ireal';
@@ -396,37 +396,39 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   /** What a quiet count may rely on: this song's own recording, loaded here as asked (RegiaState.holds, on one phone). */
   const countFile = (): CountFile => {
     const p = playerState();
-    if (!mine || p.previous || p.otherwise || p.status === 'error' || p.status === 'loading') return 'none';
+    if (p.track?.id !== song.id || (p.ref ?? file) !== file || p.previous || p.otherwise || p.status === 'error' || p.status === 'loading') return 'none';
     return p.status === 'playing' ? 'playing' : p.duration > 0 ? 'ready' : 'none';
   };
+  const relayCount = React.useRef<(() => void) | null>(null);
   /** The count on the click's side. `bar1At`: when it is over. */
   const countOnRight = (count: CountInState, bar1At: number) => {
     const level = clickLevel(file);
     if (level == null) return;
     const { events, endAt } = countInPlan(count);
     endCount();
-    const beats = () => events.filter((e) => !e.go).map((e) => ({ at: e.at, inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat }));
-    const now = beats();
-    const left = now.filter((b) => !tickHushed(count, b.at, countFile()));
-    const stop = countRight(left, level);
-    if (left.length === now.length) {
-      countStop.current = stop;
-      return;
-    }
-    // Left to the recording's drums: if it hasn't begun by then, ours after all.
-    let rest: (() => void) | undefined;
-    const late = window.setTimeout(
-      () => {
-        if (playerState().status !== 'playing') rest = countRight(beats().filter((b) => !left.some((x) => x.at === b.at)), level);
-      },
-      Math.max(0, bar1At - endAt + (count.quietFrom ?? 0) + COUNTIN_HEARD_GRACE_MS - nowMs()),
-    );
+    let said = '';
+    let stop: (() => void) | undefined;
+    // Laid again whenever what the file is doing changes which of the beats still to come are ours.
+    const lay = () => {
+      const file = countFile();
+      const ours = events
+        .filter((e) => !e.go && !tickHushed(count, e.at, file))
+        .map((e) => ({ at: e.at, inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat }))
+        .filter((b) => b.inMs >= 0);
+      const these = ours.map((b) => b.at).join();
+      if (stop && these === said) return;
+      said = these;
+      stop?.();
+      stop = countRight(ours, level);
+    };
+    lay();
+    relayCount.current = count.quiet ? lay : null;
     countStop.current = () => {
-      window.clearTimeout(late);
-      stop();
-      rest?.();
+      relayCount.current = null;
+      stop?.();
     };
   };
+  React.useEffect(() => relayCount.current?.(), [player.status, player.previous, player.duration, mine]);
   // Try-out builds: the file against our clock, from the moment it was counted for.
   const countedAt = React.useRef<number | null>(null);
   if (import.meta.env.VITE_TRACK_STATUS === '1') {

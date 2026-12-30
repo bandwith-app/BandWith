@@ -1153,7 +1153,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   const bandClick = clickRunning && !(!!live && !live.isLeader && !!click?.mine);
   const songPlays = countUi.counting || trackOn || ((playheadHere || bandClick) && !songEnded && !follow.paused);
   const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : swipeStep(d));
-  const stepHint = useStepHint(songPlays, current);
+  const stepHint = useStepHint(songPlays);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
   // The Duo folded like a laptop: the same finger on the half the song is on.
   useSwipeNav(uprightHalf, !!laptopSong && !!live && uprightThere, swiped);

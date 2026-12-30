@@ -166,7 +166,13 @@ export async function encodeLive(seq: number, events: LiveEvents, keyB64: string
   for (const [k, p] of payloads) body[k] = p;
   const json = utf8.encode(JSON.stringify(body));
   const out = new Uint8Array(LIVE_HEAD + json.length + MAC_BYTES);
-  if (out.length > LIVE_MAX_BYTES) return null;
+  if (out.length > LIVE_MAX_BYTES) {
+    // A quiet count with no room to say so goes as any count: those phones click, which only sounds twice.
+    const count = events.countin as Record<string, unknown> | undefined;
+    if (count?.m === undefined) return null;
+    const { m: _m, h: _h, ...loud } = count;
+    return encodeLive(seq, { ...events, countin: loud }, keyB64);
+  }
   out[0] = STAGE_BLE_SYNC_VERSION;
   out[1] = SYNC_LIVE;
   new DataView(out.buffer).setUint32(2, seq >>> 0);
