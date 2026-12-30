@@ -99,9 +99,48 @@ ok((await look()) === '1:3:Warm-up 1:2:Warm-up 1:1:Warm-up 1:4:Warm-up 2:5', `se
 await seed();
 await save(ANA, marked());
 await save(ANA, [e(S1, 1), e(S2, 1), e(S3, 2), e(S5, 3)]);
-ok((await look()) === '1:1:Warm-up 1:2:Warm-up 2:3 3:5:spare', `every spare replaced: the last set is still the spares (${await look()})`);
+ok((await look()) === '1:1:Warm-up 1:2:Warm-up 2:3 3:5', `every spare replaced by a new song: in doubt it is played (${await look()})`);
+await seed();
+await save(ANA, marked());
 await save(ANA, [e(S1, 1), e(S2, 1), e(S3, 2)]);
 ok((await look()) === '1:1:Warm-up 1:2:Warm-up 2:3', `the spares taken out are gone (${await look()})`);
+
+// ── in doubt a song is played ──
+/** Set 1 = the first `played` songs, the rest are Spares. */
+const start = async (played, spares, name = null) => {
+  await seed();
+  await save(ANA, [...played.map((s) => e(s, 1, { set_name: name, spare: false })), ...spares.map((s) => e(s, 2, { set_name: null, spare: true }))]);
+};
+/** What an older app sends; twice, as an outbox may (the second changes nothing). */
+const old = async (list, want, msg) => {
+  await save(ANA, list);
+  const once = await look();
+  await save(ANA, list);
+  const twice = await look();
+  ok(once === want && twice === want, `${msg} (${once}${twice === once ? '' : `, again ${twice}`})`);
+};
+await start([S1], [S2, S3, S4], 'Warm-up');
+await old([e(S1, 1), e(S2, 1), e(S3, 1), e(S4, 2)], '1:1:Warm-up 1:2:Warm-up 1:3:Warm-up 2:4:spare', 'two spares moved into Set 1: they are played, the one left is the spare');
+await start([S1, S2], [S3, S4, S5], 'Warm-up');
+await old([e(S1, 1), e(S2, 1), e(S3, 1), e(S4, 1), e(S5, 1)], '1:1:Warm-up 1:2:Warm-up 1:3:Warm-up 1:4:Warm-up 1:5:Warm-up', 'the break between 2 songs and 3 spares removed: all 5 are played');
+await start([S1], [S2, S3]);
+await old([e(S1, 1), e(S2, 2), e(S3, 1)], '1:1 1:3 2:2:spare', 'one spare moved into Set 1');
+await start([S1, S2], [S3, S4]);
+await old([e(S1, 1), e(S2, 2), e(S3, 2), e(S4, 2)], '1:1 2:2 2:3 2:4', 'a played song moved into the Spares: the mix is a normal set');
+await start([S1], [S2, S3]);
+await old([e(S1, 1), e(S3, 2), e(S2, 2)], '1:1 2:3:spare 2:2:spare', 'the spares reordered');
+await start([S1], [S2, S3]);
+await old([e(S1, 1), e(S2, 2), e(S3, 2), e(S4, 2)], '1:1 2:2:spare 2:3:spare 2:4:spare', 'a song added to the Spares');
+await start([S1], [S2]);
+await old([e(S1, 1), e(S3, 1), e(S2, 2)], '1:1 1:3 2:2:spare', 'a song added to Set 1');
+await start([S1], [S2, S3]);
+await old([e(S1, 1)], '1:1', 'every spare deleted');
+await start([S1], [S2], 'Warm-up');
+await old([e(S2, 1), e(S1, 2)], '1:2:spare 2:1:Warm-up', 'one song each, the two sets swapped: the spare is still the spare');
+await start([S1], [S2, S3, S4]);
+await old([e(S1, 1), e(S2, 2), e(S3, 3), e(S4, 3)], '1:1 2:2 3:3:spare 3:4:spare', 'the Spares split in two: only one of the two is Spares');
+await start([S1], [S2, S3]);
+await old([e(S1, 1), e(S2, 2), e(S3, 3)], '1:1 2:2 3:3:spare', 'split evenly: the last one');
 
 // ── conflicts ──
 await seed();

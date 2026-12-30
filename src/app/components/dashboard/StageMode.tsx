@@ -369,7 +369,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   // The summary: up when the session ends, or on request once ended.
   const [summaryAsked, setSummaryAsked] = useState(false);
   const summaryOpen = !!session && session.status === 'ended' && (session.justEnded || summaryAsked);
-  const summary = summaryOpen ? summaryOf(session.state, songs.length) : null;
+  const summary = summaryOpen ? summaryOf(session.state, inSetCount(songs)) : null;
   const closeSummary = () => {
     setSummaryAsked(false);
     session?.dismissSummary();

@@ -256,7 +256,7 @@ export function SetBlocks<S extends SortableSong>({
             <ListRow
               icon={<Plus />}
               title={t('New set')}
-              subtitle={t('Set {n}, at the end', { n: sets.length + 1 })}
+              subtitle={t('Set {n}, at the end', { n: sets.filter((s) => !s.spare).length + 1 })}
               onClick={() => {
                 if (moving) onMoveSong?.(moving.songUid, null);
                 setMoving(null);
