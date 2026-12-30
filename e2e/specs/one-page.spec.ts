@@ -23,6 +23,12 @@ const shown = (app: App) =>
       const hit = document.elementFromPoint(x, y);
       return !!hit && (el.contains(hit) || hit.contains(el));
     };
+    // A row counts by its middle, where it is tapped: its top may be under the list's pinned head.
+    const seen = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (el.contains(hit) || hit.contains(el));
+    };
     const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
     // Where the right column starts: the pages in it know (tablet.css, duo-panes.css).
     const edge = Math.min(...[...document.querySelectorAll('.bw-pane-detail')].map((p) => p.getBoundingClientRect().left).filter((x) => x > 40), innerWidth);
@@ -30,7 +36,7 @@ const shown = (app: App) =>
     return {
       right: heads.filter((h) => h.getBoundingClientRect().left >= edge).map(text),
       left: heads.filter((h) => h.getBoundingClientRect().left < edge).map(text),
-      lit: [...document.querySelectorAll('[data-hub-row][aria-current="true"]')].filter((b) => b.getBoundingClientRect().left < edge && over(b)).map((b) => b.getAttribute('aria-label') ?? text(b)),
+      lit: [...document.querySelectorAll('[data-hub-row][aria-current="true"]')].filter((b) => b.getBoundingClientRect().left < edge && seen(b)).map((b) => b.getAttribute('aria-label') ?? text(b)),
     };
   });
 

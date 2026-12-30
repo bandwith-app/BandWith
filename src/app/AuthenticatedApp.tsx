@@ -7931,6 +7931,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               userId={user?.id}
               askWho={askBandAdmin}
               onNewGig={() => handleCreateEvent('gig')}
+              onOpenGig={(eventId, date) => void navigateToEvent(eventId, date)}
             />
           )}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} bandName={realBand.name} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {

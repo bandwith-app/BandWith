@@ -12,17 +12,12 @@ const hub = source.slice(source.indexOf('<IdentityHub'), source.indexOf('/>', so
 describe('leaving the hub with the profile pane open (21)', () => {
   it('its close and its pages ask first', () => {
     expect(hub).toMatch(/onClose=\{\(\) => runGuarded\(closeIdentity\)\}/);
-    expect(hub).toMatch(/onEntityDetailClick=\{\(l\) => runGuarded\(/);
-    expect(hub).toMatch(/onEditBand=\{\(\) => runGuarded\(/);
-    expect(hub).toMatch(/onOpenDeputyGigs=\{\(\) => runGuarded\(/);
-    // Settings goes through handleGridNav, which asks.
-    expect(hub).toMatch(/handleGridNav\(section/);
-    expect(source).toMatch(/const handleGridNav = \(item: string\) => runGuarded\(/);
-  });
-
-  it('rates and band branding open over it, so the profile beside it stays as typed', () => {
-    expect(hub).toMatch(/onOpenBandSettings=\{\(\) => withBand\(\(\) => openPricingOver\('branding'\)\)\}/);
-    expect(hub).toMatch(/onOpenPricing=\{\(\) => withBand\(\(\) => openPricingOver\('rates'\)\)\}/);
+    // Every row goes through fromBand, which asks once for whatever is typed beside the list.
+    const rows = ['onEntityDetailClick', 'onEditProfile', 'onEditBand', 'onOpenBandSettings', 'onAddEntity', 'onOpenPricing', 'onOpenSettings', 'onOpenDeputyGigs'];
+    for (const r of rows) expect(hub, r).toMatch(new RegExp(`${r}=\\{\\([a-z]*\\) => fromBand\\(`));
+    expect(hub).toMatch(/onOpenMyMoney=\{[^\n]*\(\) => fromBand\('money'/);
+    const at = source.indexOf('const fromBand =');
+    expect(source.slice(at, at + 900)).toMatch(/runGuarded\(/);
   });
 
   // Re-review: callers already inside runGuarded must not ask a second time.

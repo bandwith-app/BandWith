@@ -7,9 +7,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Link, MessageSquare, Mic2, Plus, ScrollText } from '@/app/components/icons';
+import { ArrowUpRight, Calendar, Link, MessageSquare, Mic2, Plus, ScrollText } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { ScreenHeader } from '@/app/components/bw/Screen';
+import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { BigDate } from '@/app/components/strong/BigDate';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { StagePlotView, plotRatio } from '@/app/components/event/rider/StagePlotView';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -32,15 +35,18 @@ import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { dateName, useT } from '@/lib/i18n';
-import { PageAction } from '@/app/components/bw/PageAction';
+import { InPageAction, PageAction } from '@/app/components/bw/PageAction';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
+import { BesidePane } from '@/app/components/bw/BesidePane';
+import { PaneHead } from '@/app/components/bw/PaneHead';
+import { useHubInFront, usePickBeside, useRestingId, useRestingTouch } from '@/lib/restingPane';
 
 type Band = NonNullable<Parameters<typeof useEventMembers>[0]['selectedBand']> & { id: string; name: string };
 
 const longDay = (iso: string) => dateName(parseLocalDate(iso), { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** One gig's rider, on the same page as from the gig. */
-const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin: boolean; userId?: string; onClose: () => void }> = ({ gig, band, units, isAdmin, userId, onClose }) => {
-  const t = useT();
+/** A gig's lineup and stage, as its rider page reads them. */
+function useGigStage({ gig, band, units, isAdmin, userId }: GigStageProps) {
   const selected = useMemo(() => [band], [band]);
   const { members, loading } = useEventMembers({ eventId: gig.id, bandId: band.id, createdBy: gig.createdBy ?? undefined, currentUserId: userId, bands: selected, selectedBand: band });
   const active = useMemo(() => (members ?? []).filter((m) => m.status !== 'declined'), [members]);
@@ -58,7 +64,22 @@ const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin
     units,
     times: gig.times,
   });
-  const reading = !state.settled || (loading && !members);
+  return { state, people, reading: !state.settled || (loading && !members) };
+}
+
+interface GigStageProps {
+  gig: RiderGig;
+  band: Band;
+  units: StageUnits;
+  isAdmin: boolean;
+  userId?: string;
+}
+
+/** One gig's rider, on the same page as from the gig. */
+const GigRider: React.FC<GigStageProps & { onClose: () => void }> = ({ onClose, ...props }) => {
+  const { gig, isAdmin } = props;
+  const t = useT();
+  const { state, people, reading } = useGigStage(props);
   return (
     <RiderStageScreen
       state={state}
@@ -80,6 +101,37 @@ const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin
   );
 };
 
+/** The gig's stage plot, to look at: the one its rider page draws. Nothing to draw, nothing here. */
+const StagePreview: React.FC<GigStageProps & { /** Inside a card already. */ bare?: boolean }> = ({ bare, ...props }) => {
+  const t = useT();
+  const { state, reading } = useGigStage(props);
+  const plot = state.stage?.plots?.[0];
+  if (reading || !state.stage || !plot?.items.length) return null;
+  return (
+    <section className="flex flex-col gap-3" aria-label={t('Stage plot')} data-testid="stage-preview">
+      <HomeLabel>{t('Stage plot')}</HomeLabel>
+      <div className={bare ? undefined : 'rounded-[24px] bg-card p-4'}>
+        {/* All of it over the button, on a low window too. */}
+        <div className="w-full mx-auto" style={{ maxWidth: `max(240px, calc((100dvh - 320px) * ${plotRatio(plot)}))` }}>
+          <StagePlotView plot={plot} size="sm" units={props.units} inputs={state.stage.inputs} mixes={state.stage.monitorMixes} />
+        </div>
+      </div>
+    </section>
+  );
+};
+
+/** The row picked, beside the list: how it stands, and the one button that opens its rider. */
+const RiderPane: React.FC<{ title: string; facts?: string; line: string; button: (slot: HTMLElement | null) => React.ReactNode; leading?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }> = ({ title, facts, line, button, leading, actions, children }) => {
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  return (
+    <BesidePane label={title} head={<PaneHead title={title} facts={facts} leading={leading} actions={actions} stacks={!!leading} />} foot={setFoot} testId="rider-pane">
+      <p className="bw-body-lg [overflow-wrap:anywhere]">{line}</p>
+      {children}
+      {button(foot)}
+    </BesidePane>
+  );
+};
+
 export const RidersView: React.FC<{
   onBack: () => void;
   band: Band & Parameters<typeof stageUnitsFor>[0] & { members?: any[] };
@@ -87,9 +139,11 @@ export const RidersView: React.FC<{
   userId?: string;
   askWho: string;
   onNewGig?: () => void;
+  /** The gig's own page. */
+  onOpenGig?: (eventId: string, date: string) => void;
   /** Asked how they plug in (its notice): the input list opens at once. */
   plugInAsked?: number;
-}> = ({ onBack, band, isAdmin, userId, askWho, onNewGig, plugInAsked = 0 }) => {
+}> = ({ onBack, band, isAdmin, userId, askWho, onNewGig, onOpenGig, plugInAsked = 0 }) => {
   const t = useT();
   const bandId = String(band.id);
   const units = stageUnitsFor(band);
@@ -97,6 +151,8 @@ export const RidersView: React.FC<{
   const [failed, setFailed] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [openGig, setOpenGig] = useState<RiderGig | null>(null);
+  /** Goes up when a rider page closes: the plot on this page is read again. */
+  const [drawn, setDrawn] = useState(0);
   const [bandOpen, setBandOpen] = useState(false);
   const [listOpen, setListOpen] = useState(!!plugInAsked);
   useEffect(() => {
@@ -170,6 +226,23 @@ export const RidersView: React.FC<{
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
   };
+
+  // Two columns (tablet on its side, computer, the open Duo): a rider's gig is always beside the list.
+  const shell = useHubShell();
+  const two = shell === 'rail' || shell === 'book';
+  const inFront = useHubInFront();
+  const pickBeside = usePickBeside();
+  const [picked, setPicked] = useState<string | null>(null);
+  /** The row that serves every gig: the band's rider, or how I plug in. */
+  const every = isAdmin ? 'band' : mine.length > 0 ? 'input' : null;
+  const ids = rows.length > 0 ? [...rows.map((r) => r.g.id), ...(every ? [every] : [])] : [];
+  const resting = useRestingId({ on: two, open: picked, ids, first: (next ?? rows[0])?.g.id, scope: bandId });
+  useRestingTouch(!!resting, () => setPicked(resting));
+  useLeftOpen('riders', 'picked', picked, setPicked, { scope: bandId, ready: !!gigs, inList: true });
+  const shown = resting ?? picked;
+  const litId = two && !inFront && shown && ids.includes(shown) ? shown : null;
+  /** A row: beside the list it shows there; with nothing to show there, or on one column, it opens at once. */
+  const tap = (id: string, open: () => void) => (two && ids.length > 0 ? () => pickBeside(() => setPicked(id)) : open);
   const nextButton = next && (
     <BottomAction
       words={!next.g.rider ? t('Prepare') : next.g.rider.answer ? t('See answer') : t('Share link')}
@@ -196,66 +269,135 @@ export const RidersView: React.FC<{
     </div>
   );
 
+  /** Beside the list the next gig is a row like the others; on one column it has its own card on top. */
+  const listed = two ? rows : later;
+  const list = (
+    <>
+    <SavedCopyLine savedAt={savedAt} />
+    {next && !laptop && !two && (
+      <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
+        {nextText}
+        <StagePreview key={`${next.g.id} ${drawn}`} gig={next.g} band={band} units={units} isAdmin={isAdmin} userId={userId} bare />
+      </section>
+    )}
+    {gigs === null ? (
+      failed ? (
+        <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} />
+      ) : (
+        <SkeletonRows lead="date" />
+      )
+    ) : rows.length === 0 ? (
+      <EmptyState title={t('No gigs coming up')}>{t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.')}</EmptyState>
+    ) : listed.length > 0 && (
+      <HubGroup title={t('Coming gigs')} note={isAdmin ? undefined : t('Admins prepare and send the riders: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })}>
+        {listed.map(({ g, line, todo }) => (
+          <HubRow key={g.id} icon={two ? <Calendar /> : <ScrollText />} title={g.title} line={`${when(g)} · ${line}`} attention={todo && g.rider?.answer?.answer === 'changes'} open={litId === g.id} onClick={tap(g.id, () => setOpenGig(g))} />
+        ))}
+      </HubGroup>
+    )}
+    {!isAdmin && mine.length > 0 && (
+      <HubGroup title={t('For every gig')}>
+        <HubRow
+          icon={<Mic2 />}
+          title={t('Input list')}
+          line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')}
+          attention={toChoose}
+          open={litId === 'input'}
+          onClick={tap('input', () => setListOpen(true))}
+          testId="my-plug-in"
+        />
+      </HubGroup>
+    )}
+    {isAdmin && (
+      <HubGroup title={t('For every gig')}>
+        <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} open={litId === 'band'} onClick={tap('band', () => setBandOpen(true))} />
+      </HubGroup>
+    )}
+    </>
+  );
+
+  /** What stands beside the list for the row picked. */
+  const pane = () => {
+    if (!litId) return null;
+    const open = (words: string, on: () => void, spoken?: string, icon?: React.ReactNode) => (slot: HTMLElement | null) => (
+      <InPageAction slot={slot}>
+        <BottomAction words={words} spoken={spoken} icon={icon} onClick={on} />
+      </InPageAction>
+    );
+    if (litId === 'band') return <RiderPane key={litId} title={t('Band rider')} facts={band.name} line={t('The one new gigs start from')} button={open(t('Open', { context: 'verb' }), () => setBandOpen(true), undefined, <ScrollText />)} />;
+    if (litId === 'input') return <RiderPane key={litId} title={t('Input list')} facts={band.name} line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')} button={open(t('Open', { context: 'verb' }), () => setListOpen(true), undefined, <Mic2 />)} />;
+    const row = rows.find((r) => r.g.id === litId);
+    if (!row) return null;
+    const { g, line } = row;
+    const r = g.rider;
+    const go = () => setOpenGig(g);
+    const words = !isAdmin ? null : !r ? (g.leftOut ? null : 'prepare') : r.answer ? 'answer' : r.sentAt ? null : 'share';
+    return (
+      <RiderPane
+        key={g.id}
+        title={g.title}
+        facts={[when(g), g.venue].filter(Boolean).join(' · ')}
+        leading={<BigDate date={g.date} size={56} plain />}
+        actions={onOpenGig && <IconButton label={t('Open gig')} icon={<ArrowUpRight />} onClick={() => onOpenGig(g.id, g.date)} />}
+        line={words === 'prepare' ? t('No rider yet. We start from who plays: check it and send it.') : words === 'share' ? t('The rider is ready. The venue hasn’t got it yet.') : line}
+        button={
+          words === 'prepare'
+            ? open(t('Prepare'), go, t('Prepare the rider'), <ScrollText />)
+            : words === 'answer'
+              ? open(t('See answer'), go, t('See what the venue asks'), <MessageSquare />)
+              : words === 'share'
+                ? open(t('Share link'), go, t('SHARE LINK WITH THE VENUE'), <Link />)
+                : open(t('Open', { context: 'verb' }), go, undefined, <ScrollText />)
+        }
+      >
+        {!(g.leftOut && !r) && <StagePreview key={`${g.id} ${drawn}`} gig={g} band={band} units={units} isAdmin={isAdmin} userId={userId} />}
+      </RiderPane>
+    );
+  };
+  /** Only with nothing to show beside: the first gig is what is missing. */
+  const newGig = isAdmin && onNewGig && gigs?.length === 0 ? <BottomAction words={t('New gig')} icon={<Plus />} onClick={onNewGig} /> : null;
+
   return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      {...leftScroll('riders', 'list')}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
-      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-      data-testid="band-riders"
-    >
-      <ScreenHeader sticky collapseTitle={t('Riders & stage')} onBack={onBack} overline={band.name} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
-        {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
-        {laptop && next && (
-          <div className="bw-hub-fold">
-            <div className="rounded-[24px] bg-card text-card-foreground p-5">{nextText}</div>
-          </div>
-        )}
-      </ScreenHeader>
-      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: main ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
-        <SavedCopyLine savedAt={savedAt} />
-        {next && !laptop && (
-          <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
-            {nextText}
-          </section>
-        )}
-        {gigs === null ? (
-          failed ? (
-            <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} />
-          ) : (
-            <SkeletonRows lead="date" />
-          )
-        ) : rows.length === 0 ? (
-          <EmptyState title={t('No gigs coming up')}>{t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.')}</EmptyState>
-        ) : later.length > 0 && (
-          <HubGroup title={t('Coming gigs')} note={isAdmin ? undefined : t('Admins prepare and send the riders: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })}>
-            {later.map(({ g, line, todo }) => (
-              <HubRow key={g.id} icon={<ScrollText />} title={g.title} line={`${when(g)} · ${line}`} attention={todo && g.rider?.answer?.answer === 'changes'} onClick={() => setOpenGig(g)} />
-            ))}
-          </HubGroup>
-        )}
-        {!isAdmin && mine.length > 0 && (
-          <HubGroup title={t('For every gig')}>
-            <HubRow
-              icon={<Mic2 />}
-              title={t('Input list')}
-              line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')}
-              attention={toChoose}
-              onClick={() => setListOpen(true)}
-              testId="my-plug-in"
-            />
-          </HubGroup>
-        )}
-        {isAdmin && (
-          <HubGroup title={t('For every gig')}>
-            <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} onClick={() => setBandOpen(true)} />
-          </HubGroup>
-        )}
-        {main && <PageAction>{main}</PageAction>}
-      </div>
+    <>
+      {two ? (
+        <HubLayout
+          hub="riders"
+          title={t('Riders & stage')}
+          overline={band.name}
+          onBack={onBack}
+          primary={newGig ? () => newGig : undefined}
+          detailOpen={!!litId}
+          waiting={gigs === null && !failed}
+          data-testid="band-riders"
+        >
+          <div className="flex flex-col gap-8">{list}</div>
+        </HubLayout>
+      ) : (
+      <motion.div
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
+        transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+        {...leftScroll('riders', 'list')}
+        className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+        style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+        data-testid="band-riders"
+      >
+        <ScreenHeader sticky collapseTitle={t('Riders & stage')} onBack={onBack} overline={band.name} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
+          {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
+          {laptop && next && (
+            <div className="bw-hub-fold">
+              <div className="rounded-[24px] bg-card text-card-foreground p-5">{nextText}</div>
+            </div>
+          )}
+        </ScreenHeader>
+        <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: main ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
+          {list}
+          {main && <PageAction>{main}</PageAction>}
+        </div>
+      </motion.div>
+      )}
+      {pane()}
       {createPortal(
         <AnimatePresence>
           {openGig && (
@@ -268,6 +410,7 @@ export const RidersView: React.FC<{
               userId={userId}
               onClose={() => {
                 setOpenGig(null);
+                setDrawn((n) => n + 1);
                 void load();
               }}
             />
@@ -291,7 +434,7 @@ export const RidersView: React.FC<{
           plugs.reload();
         }}
       />
-    </motion.div>
+    </>
   );
 };
 

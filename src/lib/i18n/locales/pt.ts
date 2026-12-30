@@ -10648,6 +10648,9 @@ const dict: Dictionary = {
   "Find an event": "Encontre um evento",
   "Your result opens here.": "Seu resultado abre aqui.",
   "Your inbox": "Suas notificações",
+  "Mark as done": "Marcar como feito",
+  "Open again": "Reabrir",
+  "Other answers": "Outras respostas",
 };
 
 export default dict;
