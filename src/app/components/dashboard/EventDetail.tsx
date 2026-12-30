@@ -1,5 +1,6 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
 import { inPlay, withSetMarks } from '@/lib/setMarks';
+import { inSetCount } from '@/lib/stageLive';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { linkParts } from '@/lib/chatFiles';
 import { TravelLine } from '@/app/components/travel/Travel';
@@ -1924,7 +1925,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     open: isStageOpen,
     isLeader: isAdmin,
     currentSong: liveSong?.songId ? { id: liveSong.songId, title: liveSong.title } : null,
-    total: stageLive.songs.length,
+    total: inSetCount(stageLive.songs),
     connected: stageLive.connected,
     send: stageLive.sendSession,
     bridge: sessionBridge,

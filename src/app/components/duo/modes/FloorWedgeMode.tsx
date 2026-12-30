@@ -229,8 +229,9 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
 
   const go = useCallback(
     (delta: number) => {
-      const next = skipped?.size
-        ? stepOver(songs as { id?: string }[], index, delta, skipped)
+      // The setlist stops before its Spares too (366).
+      const next = skipped?.size || songs.some((s) => s.spare)
+        ? stepOver(songs as { id?: string }[], index, delta, skipped ?? new Set())
         : Math.min(Math.max(0, index + delta), Math.max(0, count - 1));
       if (next === index) return;
       haptic.tap();
@@ -307,6 +308,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const next = index + 1 < count && !songs[index + 1]?.spare ? songs[index + 1] : null;
   const spare = !!song?.spare;
   const inSet = inSetCount(songs);
+  // Before the Spares Next is off; from a spare it goes back to the set.
+  const canNext = spare ? inSet > 0 : !!next;
   const clickUi = useStageClickUi(click, song);
   // Follow the tempo (StageFollow): read from the floor, the countdown takes the lyrics' place.
   const tempoSong = useMemo(() => (song ? { ...song, lyrics: content.lyrics } : null), [song, content.lyrics]);
@@ -495,7 +498,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           size="pad"
           tone="accent"
           className="h-full"
-          disabled={index >= count - 1}
+          disabled={!canNext}
           onClick={() => go(1)}
           aria-label={t('Next song')}
         >
@@ -725,7 +728,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           size="pad"
           tone="accent"
           className="h-full"
-          disabled={!song || index >= count - 1}
+          disabled={!song || !canNext}
           onClick={() => go(1)}
           aria-label={t('Next song')}
         >
