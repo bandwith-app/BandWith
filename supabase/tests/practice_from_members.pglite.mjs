@@ -215,7 +215,35 @@ await clear();
 await as(ANA, `SELECT bw_review_song_suggestion($1, 'reject')`, [note.id]);
 ok((await said(PRIYA)).startsWith('Suggerimento non accettato'), 'the other kinds keep their words');
 
+// Another admin's sheet was open: what was refused or taken back is nobody's idea any more.
+await clear();
+const bridge = await ask(ANA, LIGHTS, [PRIYA], 'The bridge', { ideas: [again.id, back.id] });
+ok((await said(PRIYA)).endsWith('Ana: The bridge') && (await state(again.id)).status === 'rejected' && (await one(`SELECT idea_by FROM rehearsal_notes WHERE id = $1`, [bridge.note])).idea_by === null, `an idea refused or taken back isn't credited (${await said(PRIYA)})`);
+
+// Kept for me: nobody else can report it, which would hand its words over.
+const secret = await forMe(MARTA, LIGHTS, 'private words');
+const report = (by, what) => as(by, `SELECT bw_report_content($1, 'rehearsal_note', $2, 'spam', NULL, false)`, [VELVET, what]);
+const spied = await report(PRIYA, secret.note);
+ok((await one(`SELECT count(*)::int AS n FROM content_reports WHERE content_id = $1`, [secret.note])).n === 0, `what somebody keeps can't be reported by others (${spied.error ?? 'nothing said'})`);
+const seen = await report(PRIYA, bridge.note);
+ok(!seen.error, `an ask can (${seen.error ?? 'reported'})`);
+
 // ── 8. The account, the song ────────────────────────────────────────────────
+// Before Auth deletes the person, their name goes from what was sent (180).
+await clear();
+const martas = await idea(MARTA, LIGHTS);
+const joes2 = await idea(JOE, LIGHTS);
+await clear();
+const intro = await ask(ANA, LIGHTS, [PRIYA], 'Marta plays the intro', { ideas: [martas.id] });
+await as(ANA, `SELECT bw_review_song_suggestion($1, 'reject')`, [joes2.id]);
+ok((await said(PRIYA)).endsWith('Ana: Marta plays the intro (Idea di Marta)'), `before (${await said(PRIYA)})`);
+await q(`SELECT bw_account_deletion_notifications($1)`, [MARTA]);
+ok((await said(PRIYA)).endsWith('Ana: Marta plays the intro') && (await one(`SELECT idea_by FROM rehearsal_notes WHERE id = $1`, [intro.note])).idea_by === null, `whose idea it was is no longer said; the words are the admin's (${await said(PRIYA)})`);
+await q(`SELECT bw_account_deletion_notifications($1)`, [ANA]);
+ok(!/Ana/.test(await said(PRIYA)) && (await said(PRIYA)).endsWith(': Marta plays the intro'), `nor who asked (${await said(PRIYA)})`);
+ok(!/Ana/.test(await said(JOE)) && /vorerst nicht/.test(await said(JOE)), `"Not now" stays "Not now" (${await said(JOE)})`);
+
+// ── 8b ────────────────────────────────────────────────
 const hers = await forMe(MARTA, LIGHTS, 'For me');
 const last = await idea(MARTA, LIGHTS);
 await q(`DELETE FROM auth.users WHERE id = $1`, [MARTA]);

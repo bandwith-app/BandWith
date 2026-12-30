@@ -19,5 +19,5 @@ UNION ALL
 SELECT 'the ask answers its ideas, and no app can call its functions',
        (SELECT count(*) = 2 FROM pg_trigger WHERE tgenabled <> 'D' AND tgname IN ('rehearsal_note_assignees_idea_taken', 'rehearsal_note_assignees_mine_gone'))
        AND NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
-                          AND p.proname IN ('bw_trg_practice_idea_taken', 'bw_trg_note_mine_gone', 'bw_practice_idea', 'bw_practice_ideas_off', 'bw_371_lines')
+                          AND p.proname IN ('bw_trg_practice_idea_taken', 'bw_trg_note_mine_gone', 'bw_practice_idea', 'bw_practice_ideas_off', 'bw_practice_name_gone', 'bw_371_lines')
                           AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE')));

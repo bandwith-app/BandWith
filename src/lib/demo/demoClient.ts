@@ -436,7 +436,7 @@ const guardNote = (row: Row, before?: Row) => {
     row.ok_by = null;
     row.ok_at = null;
     // 371: whose idea an ask was.
-    const by = table('song_suggestions').filter((g) => (row.ideas ?? []).includes(g.id) && g.kind === 'practice').map((g) => g.created_by);
+    const by = table('song_suggestions').filter((g) => (row.ideas ?? []).includes(g.id) && g.kind === 'practice' && ['pending', 'accepted'].includes(g.status)).map((g) => g.created_by);
     row.idea_by = by.length ? by : null;
     return;
   }

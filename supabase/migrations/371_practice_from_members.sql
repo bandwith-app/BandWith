@@ -15,9 +15,9 @@
 --
 -- The apps already out: a member's own note is in their To practice; an admin sees the idea with its message, and
 -- saying yes there asks for the new app, which is the one that can send it (as 327 did).
--- Lines change in the live bodies of eight functions; the rest stays as it is, with its rights.
+-- Lines change in the live bodies of ten functions; the rest stays as it is, with its rights.
 -- Additive: no row changed. Idempotent. Needs 108, 327, 337 and 370.
--- Run 108, 267, 327, 337 or 370 again: run 371 again.
+-- Run 108, 180, 267, 314, 327, 337 or 370 again: run 371 again.
 --
 -- To take it off (what members kept for themselves and the ideas go):
 -- @undo
@@ -70,7 +70,7 @@
 --     AND EXISTS (SELECT 1 FROM public.songs s WHERE s.id = song_id AND s.band_id = song_suggestions.band_id));
 -- ALTER TABLE public.song_suggestions DROP CONSTRAINT IF EXISTS song_suggestions_kind_check;
 -- ALTER TABLE public.song_suggestions ADD CONSTRAINT song_suggestions_kind_check CHECK (kind IN ('new_song', 'lyrics', 'chords', 'note', 'version'));
--- DROP FUNCTION IF EXISTS public.bw_trg_practice_idea_taken(), public.bw_trg_note_mine_gone(), public.bw_note_only_me(uuid), public.bw_practice_idea(uuid[], uuid, text), public.bw_practice_ideas_off(uuid, uuid, uuid), public.bw_371_lines();
+-- DROP FUNCTION IF EXISTS public.bw_trg_practice_idea_taken(), public.bw_trg_note_mine_gone(), public.bw_note_only_me(uuid), public.bw_practice_idea(uuid[], uuid, text), public.bw_practice_ideas_off(uuid, uuid, uuid), public.bw_practice_name_gone(uuid), public.bw_371_lines();
 -- NOTIFY pgrst, 'reload schema';
 -- COMMIT;
 -- @end
@@ -189,6 +189,27 @@ BEGIN
 END;
 $$;
 
+/** Somebody's account goes: their name out of the asks that were sent, as who asked (the words stay, from a former member) and as whose idea it was. */
+CREATE OR REPLACE FUNCTION public.bw_practice_name_gone(p_uid uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+DECLARE
+  v_who text := nullif(public.bw_display_name(p_uid), '');
+BEGIN
+  UPDATE notifications n
+     SET body = replace(n.body, public.bw_practice_idea(r.idea_by, n.user_id, public.bw_user_lang(n.user_id)),
+                                public.bw_practice_idea(array_remove(r.idea_by, p_uid), n.user_id, public.bw_user_lang(n.user_id)))
+    FROM rehearsal_notes r
+   WHERE p_uid = ANY (r.idea_by) AND n.type = 'song_updated' AND n.data ->> 'note_id' = r.id::text AND n.user_id IS DISTINCT FROM p_uid;
+  UPDATE notifications n
+     SET body = public.bw_former_member_label(public.bw_user_lang(n.user_id)) || substr(n.body, length(v_who) + 1)
+    FROM rehearsal_notes r
+   WHERE v_who IS NOT NULL AND r.created_by = p_uid AND r.event_id IS NULL AND n.type = 'song_updated' AND n.data ->> 'note_id' = r.id::text
+     AND n.user_id IS DISTINCT FROM p_uid AND left(n.body, length(v_who)) = v_who;
+  UPDATE rehearsal_notes r SET idea_by = nullif(array_remove(r.idea_by, p_uid), '{}') WHERE p_uid = ANY (r.idea_by);
+END;
+$$;
+
 /** The ideas waiting on a song are taken back (one author's, if given, but for the one given), and their unread bell rows. */
 CREATE OR REPLACE FUNCTION public.bw_practice_ideas_off(p_song uuid, p_by uuid DEFAULT NULL, p_but uuid DEFAULT NULL)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO 'public'
@@ -216,7 +237,7 @@ AS $f$
     -- 371
     IF NEW.event_id IS NOT NULL OR NEW.only_me THEN NEW.ideas := NULL; END IF;
     NEW.idea_by := (SELECT array_agg(g.created_by ORDER BY g.created_at) FROM song_suggestions g
-                     WHERE g.id = ANY (NEW.ideas) AND g.kind = 'practice' AND g.band_id = NEW.band_id AND g.song_id = NEW.song_id AND g.created_by IS DISTINCT FROM NEW.created_by AND g.created_by IS NOT NULL);$b$),
+                     WHERE g.id = ANY (NEW.ideas) AND g.kind = 'practice' AND g.status IN ('pending', 'accepted') AND g.band_id = NEW.band_id AND g.song_id = NEW.song_id AND g.created_by IS DISTINCT FROM NEW.created_by AND g.created_by IS NOT NULL);$b$),
     ('public.bw_trg_song_suggestion_fill()', $a$  ELSIF NEW.kind = 'version' THEN$a$,
      $b$  ELSIF NEW.kind = 'practice' THEN -- 371: the song as it is, the words in the message. A newer one takes the place of mine still waiting.
     IF EXISTS (SELECT 1 FROM public.songs x WHERE x.id = NEW.song_id AND x.status IN ('suggested', 'archived')) THEN
@@ -255,7 +276,19 @@ AS $f$
   IF g.kind = 'practice' AND p_decision = 'accept' THEN
     RAISE EXCEPTION 'Update BandWith to review this' USING ERRCODE = '22023', HINT = 'app_update';
   END IF;
-  -- 327: an app that doesn't know it would say yes and change nothing.$b$);
+  -- 327: an app that doesn't know it would say yes and change nothing.$b$),
+    -- What somebody keeps for themselves can't be reported by others: they can't read it.
+    ('public.bw_report_content(uuid, text, uuid, text, text, boolean)', $a$FROM rehearsal_notes n WHERE n.id = p_content_id AND public.bw_is_band_member(n.band_id, v_me);$a$,
+     $b$FROM rehearsal_notes n WHERE n.id = p_content_id AND public.bw_is_band_member(n.band_id, v_me) AND (NOT n.only_me OR n.created_by = v_me);$b$),
+    -- An account deleted: their name goes from the asks too (who asked, whose idea), and "Not now" stays "Not now".
+    ('public.bw_account_deletion_notifications(uuid)', $a$ELSE public.bw_song_suggestion_text(g.status || '.body', x.lang,$a$,
+     $b$ELSE public.bw_song_suggestion_text(CASE WHEN g.kind = 'practice' AND g.status = 'rejected' THEN 'practice_no' ELSE g.status END || '.body', x.lang,$b$),
+    ('public.bw_account_deletion_notifications(uuid)', $a$  UPDATE public.notifications n
+     SET data = public.bw_jsonb_without_person(n.data, p_uid::text)$a$,
+     $b$  PERFORM public.bw_practice_name_gone(p_uid); -- 371
+
+  UPDATE public.notifications n
+     SET data = public.bw_jsonb_without_person(n.data, p_uid::text)$b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_371_lines() FROM PUBLIC, anon, authenticated;
 DO $do$
@@ -300,7 +333,7 @@ DROP TRIGGER IF EXISTS rehearsal_note_assignees_idea_taken ON public.rehearsal_n
 CREATE TRIGGER rehearsal_note_assignees_idea_taken AFTER INSERT ON public.rehearsal_note_assignees
   REFERENCING NEW TABLE AS fresh FOR EACH STATEMENT EXECUTE FUNCTION public.bw_trg_practice_idea_taken();
 
-REVOKE ALL ON FUNCTION public.bw_trg_practice_idea_taken(), public.bw_trg_note_mine_gone(), public.bw_practice_idea(uuid[], uuid, text), public.bw_practice_ideas_off(uuid, uuid, uuid)
+REVOKE ALL ON FUNCTION public.bw_trg_practice_idea_taken(), public.bw_trg_note_mine_gone(), public.bw_practice_idea(uuid[], uuid, text), public.bw_practice_ideas_off(uuid, uuid, uuid), public.bw_practice_name_gone(uuid)
   FROM PUBLIC, anon, authenticated;
 
 NOTIFY pgrst, 'reload schema';
