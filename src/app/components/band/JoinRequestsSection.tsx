@@ -58,7 +58,9 @@ export const JoinRequestsSection: React.FC<{
       const status = await decideJoinRequest(card.requestId, approve);
       setCards((list) => list.filter((c) => c.requestId !== card.requestId));
       setNotice(
-        status === (approve ? 'approved' : 'declined')
+        status === 'closed'
+          ? t('This request closed by itself. Nothing was changed.')
+          : status === (approve ? 'approved' : 'declined')
           ? approve
             ? t('{name} joined {band}', { name: card.name, band: card.bandName })
             : t('Request from {name} declined', { name: card.name })

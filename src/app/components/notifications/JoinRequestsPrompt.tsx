@@ -252,7 +252,9 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, away, i
       if (status !== (approve ? 'approved' : 'declined')) {
         setCards((list) => list.filter((c) => c.requestId !== current.requestId));
         tell(
-          status === 'expired'
+          status === 'closed'
+            ? t('This request closed by itself. Nothing was changed.')
+            : status === 'expired'
             ? t('This request expired with its invite.')
             : status === 'approved' || status === 'declined'
               ? t('Another admin already answered this request.')

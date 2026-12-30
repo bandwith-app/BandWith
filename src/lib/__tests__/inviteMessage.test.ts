@@ -25,7 +25,7 @@ describe('the message that goes with an invite', () => {
 describe('the message that goes with the band’s link', () => {
   it('says where the app is, on both stores', () => {
     const text = bandLinkMessage('Velvet Static', 'abc', 'Leo');
-    for (const part of ['Velvet Static', 'invite=abc', 'apps.apple.com', 'play.google.com']) expect(text).toContain(part);
+    for (const part of ['Velvet Static', '/join?band=abc', 'apps.apple.com', 'play.google.com']) expect(text).toContain(part);
   });
 
   it('from an iPhone or iPad names no other store', () => {

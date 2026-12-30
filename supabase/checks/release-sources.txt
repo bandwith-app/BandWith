@@ -192,10 +192,10 @@
 364 #825 fix/people-walk 9641aabc
 # Until 365 the band has no pencil marks: what an admin writes "For the band" waits on their device, unsent, and goes then.
 # until then: col ~song_band_pencil_marks.id
-365 #833 feat/md-pencil 7fd96f05
+365 #833 feat/md-pencil 0a8b035d
 # Until 366 a set's name and the Spares can't be saved: it goes in before the app.
 # until then: col setlist_songs.set_name, col setlist_songs.spare
 366 #833 feat/set-names 19c0de7b
 367 #833 feat/next-points da4a84f5
-368 #833 feat/next-points aa389073
+368 #833 feat/next-points 20885d56
 # == second half: release day (checklist, step 5): nothing in this release
