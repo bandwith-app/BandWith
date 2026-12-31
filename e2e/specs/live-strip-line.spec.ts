@@ -21,7 +21,10 @@ for (const big of [false, true]) {
       lines.push(
         await page.locator('[data-v2-strip-next]').filter({ visible: true }).first().evaluate((el) => ({
           height: Math.round(el.getBoundingClientRect().height),
-          cut: [...el.querySelectorAll('span:not([data-v2-next-title])')].filter((s) => s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map((s) => s.textContent ?? ''),
+          cut: [...el.querySelectorAll<HTMLElement>('span:not([data-v2-next-title])')]
+            // (Words only for a screen reader are one pixel wide.)
+            .filter((s) => s.offsetWidth > 1 && (s.scrollWidth > s.clientWidth + 1 || s.getBoundingClientRect().right > el.getBoundingClientRect().right + 1))
+            .map((s) => s.textContent ?? ''),
         })),
       );
       if (!(await next.isEnabled())) break;
