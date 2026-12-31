@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { addGigAbroad } from '../support/abroad';
 import { shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
-import { moneyCard, openMoneyPage } from '../support/money';
+import { moneyCard, openMoneyFlow as toMoneyFlow, openMoneyPage } from '../support/money';
 
 /**
  * Money in, money out, left (hub, Dec 22). Home, Money flow and Analytics each had a "Revenue"
@@ -57,10 +57,14 @@ async function openAnalytics(app: App) {
   await moneyCard(app, 'money-overview');
   await moneyCard(app, 'money-cash-chart');
 }
+/** Back from Money flow to the months: on two columns their row is beside it. */
+async function backToMonths(app: App) {
+  if (!(await app.page.getByTestId('money-row-months').filter({ visible: true }).count()))
+    await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+  await moneyCard(app, 'money-cash-chart');
+}
 async function openMoneyFlow(app: App) {
-  const link = cash(app).getByRole('button', { name: app.t('Open Money flow') });
-  await link.scrollIntoViewIfNeeded();
-  await link.click();
+  await toMoneyFlow(app);
   await expect(seen(app, 'flow-in')).toBeVisible();
   await app.settle();
 }
@@ -71,10 +75,12 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await openAnalytics(app);
   for (const text of ['$3,160', '$2,300', '$860', app.t('Left')]) await expect(cash(app)).toContainText(text);
   await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not received yet.', { amount: sent }));
+  await moneyCard(app, 'money-overview');
   await expect(seen(app, 'money-tile-net')).toContainText(app.t('Expected profit'));
   const tile = async (id: string) => Number((await seen(app, `money-tile-${id}`).innerText()).match(/\$([\d,.]+)/)![1].replace(/,/g, ''));
   expect(await tile('net')).toBe((await tile('booked')) - (await tile('musicians')) - (await tile('expenses')));
   await shot(app, 's1-analytics');
+  await moneyCard(app, 'money-cash-chart');
   await cash(app).scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, 's2-analytics-cash');
@@ -87,7 +93,7 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await expect(seen(app, 'flow-notes')).toContainText(sent);
   await shot(app, 's3-flow');
   await app.check('Money flow, in, out and left');
-  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+  await backToMonths(app);
   await expect(cash(app)).toBeVisible();
 });
 
@@ -118,7 +124,7 @@ test('@smoke a pay typed by hand too: it counts once and says so, one too many i
   await expect(list).toHaveCount(0);
   await expect(seen(app, 'flow-out')).toContainText('$2,300');
   // A list caught halfway through a scroll can have a row on the fold: the test ends on Analytics.
-  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+  await backToMonths(app);
   await expect(cash(app)).toContainText('$2,300');
   await expect(cash(app)).not.toContainText(app.t('Some entries may be counted twice: check them in Money flow.'));
   await app.settle();

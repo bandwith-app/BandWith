@@ -889,7 +889,7 @@ const business: AreaText = {
             ["**Tocado {year}** (miembros)", "Tus propios cachés de los conciertos de la banda tocados este año, pagados o no. Tócalo para abrir **Mi dinero**."],
           ],
         },
-        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra, por día, lo que pagaron los clientes, lo que enviaste a los músicos y lo escrito a mano. Toca la línea de un concierto para abrirlo. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Abrir Flujo de caja**; en un móvil, abre **Más herramientas** y toca **Flujo de caja**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
+        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra, por día, lo que pagaron los clientes, lo que enviaste a los músicos y lo escrito a mano. Toca la línea de un concierto para abrirlo. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Flujo de caja**, en **Más herramientas**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
         { type: "list", title: "Qué cuentan Entradas y Salidas", items: [
           "Lo que está en los conciertos ya cuenta: los pagos de los clientes y lo que has enviado a los músicos. No lo escribes otra vez.",
           "Todo va por el día en que se movió el dinero, no por la fecha del concierto.",
@@ -914,7 +914,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "En Inicio, toca **Contratado {year}** y luego **Abrir Flujo de caja**. En un móvil, toca **Flujo de caja** en **Más herramientas**.",
+            "En Inicio, toca **Contratado {year}** y luego **Flujo de caja**, en **Más herramientas**.",
             "Toca **+** (**Añadir movimiento**) arriba a la derecha.",
             "Elige **Ingreso** o **Gasto**.",
             "Escribe una **Descripción** (por ejemplo «Noche de jazz en el Café Central»), el **Importe** y la **Fecha**.",
@@ -1094,8 +1094,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "En el teléfono, las primeras listas están abiertas; el año y lo que está en **Más herramientas** están cerrados, una línea por cada parte: toca una línea para abrirla." },
-            { devices: ["tablet"], text: "En una tableta la página tiene dos columnas: lo que depende de ti y el año a la izquierda, el resto a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, las partes desde **Entradas y salidas** hacia abajo pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tableta en horizontal y en un ordenador las partes son una lista a la izquierda, cada una con su total, y la que tocas se abre al lado. Se abre en lo que depende de ti. En vertical la página es una sola columna, como en el teléfono." },
+            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, la lista está en la primera pantalla y la parte que tocas en la segunda." },
             { devices: ["duoLaptop"], text: "En posición portátil, los números del año están en la mitad superior." },
           ],
         },
@@ -1164,8 +1164,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En una tableta la página tiene dos columnas: los clientes que te deben, los músicos a los que debes y el año a la izquierda; entradas y salidas, beneficio por concierto, tipos de evento, músicos y exportaciones a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, entradas y salidas, beneficio por concierto, totales de los músicos y exportaciones pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tableta en horizontal y en un ordenador, toca **Este año** en la lista de la izquierda: los seis números se abren al lado. **Beneficio por concierto**, **Músicos** y las demás partes son filas de la misma lista." },
+            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, la lista está en la primera pantalla y la parte que tocas en la segunda." },
           ],
         },
         { type: "note", tone: "privacy", text: "El resumen de dinero es solo para admins. Para un miembro la app ni siquiera pide estos números, y el servidor rechaza a quien no sea admin de la banda." },

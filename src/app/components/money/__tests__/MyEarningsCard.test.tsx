@@ -11,13 +11,14 @@ vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/payouts', async (orig) => ({ ...(await orig<typeof import('@/lib/services/payouts')>()), getMemberStatement: mocks.statement }));
 vi.mock('../MyMoneySheet', () => ({ MyMoneySheet: ({ open }: { open: boolean }) => (open ? <div data-testid="my-money" /> : null) }));
 
-import { MyEarningsCard } from '../MyEarningsCard';
+import { MyEarningsCard, useMyEarnings } from '../MyEarningsCard';
 import type { StatementRow } from '@/lib/payouts';
 import { setActiveCurrency } from '@/lib/currency';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 
 const gig = (over: Partial<StatementRow>): StatementRow => ({ eventId: 'e', title: 'Rooftop Session', date: '2026-11-07', venue: null, fee: 300, paidAt: null, method: null, paidOn: null, note: null, currency: 'USD', ...over });
-const show = () => render(<MyEarningsCard bandId="b1" bandName="Velvet Static" userId="u-leo" name="Leo M." today="2026-11-16" />);
+const Mine = () => <MyEarningsCard bandId="b1" bandName="Velvet Static" userId="u-leo" name="Leo M." today="2026-11-16" mine={useMyEarnings({ bandId: 'b1', userId: 'u-leo', today: '2026-11-16' })} />;
+const show = () => render(<Mine />);
 
 beforeEach(() => {
   mocks.statement.mockReset();

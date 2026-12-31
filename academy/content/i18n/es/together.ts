@@ -603,7 +603,7 @@ const together: AreaText = {
           title: "Envía",
           items: [
             "Abre un chat y toca **Escribe un mensaje…** abajo.",
-            "Escribe el mensaje y toca **Enviar mensaje**. El campo crece mientras escribes y conserva los saltos de línea, así que una dirección o un repertorio pegados quedan tal cual. En un teclado, Intro envía y Mayús+Intro empieza una línea nueva; en una pantalla táctil, Intro empieza una línea nueva.",
+            "Escribe el mensaje y toca **Enviar mensaje**. El campo crece mientras escribes y conserva los saltos de línea, así que una dirección o un repertorio pegados quedan tal cual. En un teclado, Intro envía y Mayús+Intro empieza una línea nueva; en un teléfono o una tableta es igual con un teclado externo, mientras que el de la pantalla empieza una línea nueva.",
           ],
         },
         {

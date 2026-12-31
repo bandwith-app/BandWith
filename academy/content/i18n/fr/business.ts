@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Joué {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
-        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste, par jour, ce que les clients ont payé, ce que tu as envoyé aux musiciens et les lignes saisies à la main. Touche la ligne d’un concert pour l’ouvrir. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie** ; sur un téléphone, ouvre **Plus d’outils** et touche **Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
+        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste, par jour, ce que les clients ont payé, ce que tu as envoyé aux musiciens et les lignes saisies à la main. Touche la ligne d’un concert pour l’ouvrir. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Trésorerie**, sous **Plus d’outils**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
         { type: "list", title: "Ce que comptent Entrées et Sorties", items: [
           "Ce qui est sur les concerts y est déjà : les paiements des clients et ce que tu as envoyé aux musiciens. Tu ne le saisis pas une deuxième fois.",
           "Tout suit le jour où l’argent a bougé, pas la date du concert.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’accueil, touche **Confirmé {year}**, puis **Ouvrir la Trésorerie**. Sur un téléphone, touche **Trésorerie** sous **Plus d’outils**.",
+            "Sur l’accueil, touche **Confirmé {year}**, puis **Trésorerie**, sous **Plus d’outils**.",
             "Touche **+** (**Ajouter une opération**) en haut à droite.",
             "Choisis **Recette** ou **Dépense**.",
             "Saisis une **Description** (par exemple « Jazz Night @ Blue Note »), le **Montant** et la **Date**.",
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Sur un téléphone, les premières listes sont ouvertes ; l’année et ce qui se trouve sous **Plus d’outils** sont repliés, une ligne chacun : touche une ligne pour l’ouvrir." },
-            { devices: ["tablet"], text: "Sur une tablette, la page a deux colonnes : ce qui t’attend et l’année à gauche, le reste à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, les parties à partir de **Entrées et sorties** passent sur le second écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette en paysage et sur un ordinateur, les parties forment une liste à gauche, chacune avec son total, et celle que tu touches s’ouvre à côté. La page s’ouvre sur ce qui t’attend. En portrait, elle a une seule colonne, comme sur un téléphone." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, la liste est sur le premier écran et la partie que tu touches sur le second." },
             { devices: ["duoLaptop"], text: "En posture ordinateur portable, les chiffres de l’année sont sur la moitié supérieure." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur une tablette, la page a deux colonnes : les clients qui te doivent, les musiciens à payer et l’année à gauche ; entrées et sorties, bénéfice par concert, types d’événement, musiciens et exports à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, entrées et sorties, bénéfice par concert, totaux des musiciens et exports passent sur le second écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette en paysage et sur un ordinateur, touche **Cette année** dans la liste de gauche : les six chiffres s’ouvrent à côté. **Bénéfice par concert**, **Musiciens** et les autres parties sont des lignes de la même liste." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, la liste est sur le premier écran et la partie que tu touches sur le second." },
           ],
         },
         { type: "note", tone: "privacy", text: "La vue d’ensemble de l’argent est réservée aux admins. Pour un membre, l’app ne demande même pas ces chiffres, et le serveur refuse quiconque n’est pas admin du groupe." },

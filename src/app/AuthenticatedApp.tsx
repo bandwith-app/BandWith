@@ -36,7 +36,9 @@ import { useLeavesWithList, leaveForNotice } from '@/app/nav/useLeavesWithList';
 import { ReadAgain } from '@/app/components/academy/ReadAgain';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useLayoutEffect, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useHubShell } from '@/app/components/bw/HubLayout';
+import type { MoneyPart } from '@/app/views/AnalyticsView';
 import { flushSync } from "react-dom";
 import { useAfterClose } from '@/app/hooks/useAfterClose';
 import { uuidToNumericId } from '@/lib/numericId';
@@ -709,7 +711,18 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
   const [expandedCard, setExpandedCard] = useLayerValue<NonNullable<ExpandedCardType>>(nav, 'card');
   // Money flow opens on numbers read now: a gig paid or a deposit recorded since the app started is in them.
-  const moneyFlowOpen = expandedCard === 'finance';
+  // On two columns Money flow is the page beside Money's list, wherever it is asked from: never a block alone in the middle.
+  const hubShell = useHubShell();
+  const moneyBeside = hubShell === 'rail' || hubShell === 'book';
+  const [moneyAsk, setMoneyAsk] = useState<{ part: MoneyPart } | null>(null);
+  const [showAnalytics, setShowAnalytics] = useLayerFlag(nav, 'analytics');
+  useLayoutEffect(() => {
+    if (!moneyBeside || expandedCard !== 'finance') return;
+    setExpandedCard(null);
+    setMoneyAsk({ part: 'flow' });
+    setShowAnalytics(true);
+  }, [moneyBeside, expandedCard, setExpandedCard, setShowAnalytics]);
+  const moneyFlowOpen = moneyBeside ? showAnalytics : expandedCard === 'finance';
   useEffect(() => {
     if (moneyFlowOpen) void refetchFinance();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
@@ -3064,7 +3077,6 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   // In front of a page (opened over it, 17): from the model, so a page opened
   // from it and closed again leaves it in front (review L1).
   const settingsOver = nav.top.over?.id === 'settings';
-  const [showAnalytics, setShowAnalytics] = useLayerFlag(nav, 'analytics');
   // iPhone Duo open: a month bar tapped in Analytics (leading page) shows that
   // month in the calendar on the trailing page ("YYYY-MM").
   const [calendarFocusMonth, setCalendarFocusMonth] = useState<string | null>(null);
@@ -7676,6 +7688,19 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       ? 'none'
       : 'linear-gradient(to bottom, black 0%, black calc(100% - 60px), transparent 100%)';
 
+  /** Money flow's numbers: its own page on a phone, the page beside Money's list on two columns. */
+  const moneyFlowData = {
+    bandId: realBand?.id || selectedBand.id.toString(),
+    flow: financeData.flow,
+    transactions: financeData.recentTransactions,
+    loading: financeLoading,
+    error: financeError,
+    savedAt: financeSavedAt,
+    onRefetch: refetchFinance,
+    onTransactionAdded: () => { refetchFinance(); refetchDashboard?.(); },
+    onOpenGig: (eventId: string) => void navigateToEvent(eventId),
+  };
+
   return (
     <NavProvider value={nav}>
     <TakenDatesProvider value={myTakenDates}>
@@ -7774,7 +7799,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} plugNotices={(inboxNotifications ?? []).filter((n) => !n.read && isPlugNotice(n))} onPlugIn={(id) => { const n = (inboxNotifications ?? []).find((x) => x.id === id); if (n) navigateToNotificationTarget(notificationTarget(n.type, n.data), notificationBandId(n), n.id); }} askNotices={realNotifications} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} covered={isIdentityOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} pollsWaiting={pollsWaiting} plugNotices={(inboxNotifications ?? []).filter((n) => !n.read && isPlugNotice(n))} onPlugIn={(id) => { const n = (inboxNotifications ?? []).find((x) => x.id === id); if (n) navigateToNotificationTarget(notificationTarget(n.type, n.data), notificationBandId(n), n.id); }} askNotices={realNotifications} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} pageOpen={hubOpen || isMenuOpen} covered={isIdentityOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} openEvent={twoPane ? selectedEvent : null} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId, turn) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId, turn, true); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7930,7 +7955,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         />
 
         <AnimatePresence>
-          {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} onOpenGig={(eventId) => void navigateToEvent(eventId)} />}
+          {expandedCard === "finance" && !moneyBeside && <FinanceExpanded key="finance-expanded" onClose={() => setExpandedCard(null)} {...moneyFlowData} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} onOpenContract={(eventId) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(null); setContractForEvent(eventId); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} focusTurn={quoteFocus?.turn} focusFromHome={quoteFocus?.home} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
         </AnimatePresence>
       </div>
@@ -8051,7 +8076,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           {showAnalytics && (
             <AnalyticsView
               key="analytics"
-              onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); }}
+              onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); setMoneyAsk(null); }}
               dashboardData={computedDashboardData as any}
               dashboardLoad={{ failed: !!eventsError, stale: (masterEventsList?.length ?? 0) > 0, retry: () => void refetchEvents() }}
               isAdmin={isAdmin}
@@ -8063,6 +8088,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               onOpenEvent={(eventId) => { setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
               onOpenPayouts={(eventId) => { setCalendarFocusMonth(null); handleReviewPayouts(eventId); }}
               onOpenMoneyFlow={isAdmin ? () => setExpandedCard("finance") : undefined}
+              moneyFlow={moneyBeside && isAdmin ? <FinanceExpanded beside onClose={() => setShowAnalytics(false)} {...moneyFlowData} /> : undefined}
+              ask={moneyAsk}
               onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             />
           )}

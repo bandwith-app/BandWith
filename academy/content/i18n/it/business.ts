@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Suonato {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
         },
-        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca, per giorno, quanto hanno pagato i clienti, quanto hai mandato ai musicisti e le voci scritte a mano. Tocca la riga di un gig per aprirlo. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Apri Flusso di cassa**; su un telefono, apri **Altri strumenti** e tocca **Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
+        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca, per giorno, quanto hanno pagato i clienti, quanto hai mandato ai musicisti e le voci scritte a mano. Tocca la riga di un gig per aprirlo. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Flusso di cassa**, in **Altri strumenti**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
         { type: "list", title: "Cosa contano Entrate e Uscite", items: [
           "Quello che è sui gig c’è già: i pagamenti dei clienti e quanto hai inviato ai musicisti. Non lo scrivi di nuovo.",
           "Conta il giorno in cui i soldi si sono mossi, non la data del gig.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella Home, tocca **Confermato {year}**, poi **Apri Flusso di cassa**. Su un telefono, tocca **Flusso di cassa** in **Altri strumenti**.",
+            "Nella Home, tocca **Confermato {year}**, poi **Flusso di cassa**, in **Altri strumenti**.",
             "Tocca **+** (**Aggiungi movimento**) in alto a destra.",
             "Scegli **Entrata** o **Spesa**.",
             "Scrivi una **Descrizione** (per esempio “Jazz Night @ Blue Note”), l’**Importo** e la **Data**.",
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Sul telefono le prime liste sono aperte; l’anno e quello che sta sotto **Altri strumenti** sono chiusi, una riga per ciascuno: tocca una riga per aprirla." },
-            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: ciò che aspetta te e l’anno a sinistra, il resto a destra." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, le parti da **Entrate e uscite** in giù passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer le parti sono un elenco a sinistra, ognuna con il suo totale, e quella che tocchi si apre accanto. Si apre su ciò che aspetta te. In verticale la pagina è una sola colonna, come sul telefono." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte che tocchi sul secondo." },
             { devices: ["duoLaptop"], text: "In posizione laptop i numeri dell’anno stanno sulla metà superiore." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: i clienti che ti devono soldi, i musicisti da pagare e l’anno a sinistra; entrate e uscite, profitto per gig, tipi di evento, musicisti ed esportazioni a destra." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, entrate e uscite, profitto per gig, totali dei musicisti ed esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer, tocca **Quest’anno** nell’elenco a sinistra: i sei numeri si aprono accanto. **Profitto per gig**, **Musicisti** e le altre parti sono righe dello stesso elenco." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte che tocchi sul secondo." },
           ],
         },
         { type: "note", tone: "privacy", text: "La panoramica dei soldi è riservata agli admin. Per un membro l’app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band." },

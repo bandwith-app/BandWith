@@ -714,7 +714,7 @@ const together: AreaModule = {
           title: 'Send',
           items: [
             'Open a chat and tap **Write a message…** at the bottom.',
-            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a touch screen, Return starts a new line.',
+            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a phone or a tablet it is the same with an external keyboard, while the keyboard on the screen starts a new line.',
           ],
         },
         {

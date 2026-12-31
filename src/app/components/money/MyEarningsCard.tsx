@@ -11,23 +11,20 @@ import { getMemberStatement } from '@/lib/services/payouts';
 import { MoneyHead } from './MoneyOverviewCards';
 import { MyMoneySheet } from './MyMoneySheet';
 
-/**
- * 2.0: the viewer's own part of the money page: what the band still owes them, big (every
- * year's gigs), and what their gigs of the year are worth; a tap opens My money. It asks the server for
- * their own rows only (bw_member_statement), as My money does.
- */
-export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean; retry?: number }> = ({ bandId, bandName, userId, name, today, bands, failureSaid, retry }) => {
+const format = (n: number, cents?: boolean) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents);
+
+/** What the band still owes the viewer, and what their gigs of the year are worth. */
+export function useMyEarnings({ bandId, userId, today, retry }: { bandId: string; userId: string; today: string; retry?: number }) {
   const t = useT();
   const year = today.slice(0, 4);
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   // `off`: a database without statements. Nothing is said about money it can't read.
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'off'>('loading');
   const [tick, setTick] = useState(0);
-  const [open, setOpen] = useState(false);
   const reload = useCallback(() => setTick((n) => n + 1), []);
-  const format = (n: number, cents?: boolean) => moneyWithCents(n, getActiveSymbol(), intlLocale(), cents);
 
   useEffect(() => {
+    if (!bandId || !userId) return;
     let live = true;
     void getMemberStatement(bandId, userId, ...EVERY_DAY)
       .then((res) => {
@@ -51,20 +48,42 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
 
   const sums = useMemo(() => openTotals(rows ?? [], today), [rows, today]);
   const ofYear = useMemo(() => statementTotalsByCurrency((rows ?? []).filter((r) => r.date.startsWith(`${year}-`)), today), [rows, year, today]);
-  if (state === 'off' || (!rows && (state === 'loading' || failureSaid))) return null;
-  if (!rows)
+  const sent = sums.some((g) => g.totals.sent > 0);
+  return {
+    ready: !!rows,
+    state,
+    reload,
+    due: moneyByCurrency(sums, (x) => x.due, format),
+    owed: sums.some((g) => g.totals.due > 0),
+    sent,
+    /** "$450 from gigs played in 2026 · $120 sent, to confirm". */
+    line: [
+      t('{amount} from gigs played in {year}', { amount: moneyByCurrency(ofYear, playedTotal, format), year }),
+      sent ? t('{amount} sent, to confirm', { amount: moneyByCurrency(sums, (x) => x.sent, format) }) : null,
+    ].filter(Boolean).join(' · '),
+  };
+}
+
+/**
+ * 2.0: the viewer's own part of the money page: what the band still owes them, big (every
+ * year's gigs), and what their gigs of the year are worth; a tap opens My money. It asks the server for
+ * their own rows only (bw_member_statement), as My money does.
+ */
+export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; mine: ReturnType<typeof useMyEarnings>; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean }> = ({ bandId, bandName, userId, name, today, mine, bands, failureSaid }) => {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  if (mine.state === 'off' || (!mine.ready && (mine.state === 'loading' || failureSaid))) return null;
+  if (!mine.ready)
     return (
       <section className="flex flex-col gap-3">
         <MoneyHead title={t('Owed to you')} />
-        <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={reload} />
+        <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={mine.reload} />
       </section>
     );
-  const earned = moneyByCurrency(ofYear, playedTotal, format);
-  const sent = sums.some((g) => g.totals.sent > 0);
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-mine" aria-label={t('Owed to you')}>
-      <MoneyHead title={t('Owed to you')} rank={3} total={moneyByCurrency(sums, (x) => x.due, format)} />
+      <MoneyHead title={t('Owed to you')} rank={3} total={mine.due} />
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -72,12 +91,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className={ROW_TITLE}>{t('My money')}</span>
-          <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {[
-              t('{amount} from gigs played in {year}', { amount: earned, year }),
-              sent ? t('{amount} sent, to confirm', { amount: moneyByCurrency(sums, (x) => x.sent, format) }) : null,
-            ].filter(Boolean).join(' · ')}
-          </span>
+          <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{mine.line}</span>
         </span>
         <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>

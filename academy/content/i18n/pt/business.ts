@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Tocado {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
         },
-        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista, por dia, o que os clientes pagaram, o que você enviou aos músicos e os lançamentos digitados à mão. Toque na linha de um show para abri-lo. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**; em um celular, abra **Mais ferramentas** e toque em **Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
+        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista, por dia, o que os clientes pagaram, o que você enviou aos músicos e os lançamentos digitados à mão. Toque na linha de um show para abri-lo. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Fluxo de caixa**, em **Mais ferramentas**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
         { type: "list", title: "O que Entradas e Saídas contam", items: [
           "O que está nos shows já entra: os pagamentos dos clientes e o que você enviou aos músicos. Você não digita de novo.",
           "Vale o dia em que o dinheiro se moveu, não a data do show.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela Início, toque em **Fechado {year}** e depois em **Abrir Fluxo de caixa**. Em um celular, toque em **Fluxo de caixa** em **Mais ferramentas**.",
+            "Na tela Início, toque em **Fechado {year}** e depois em **Fluxo de caixa**, em **Mais ferramentas**.",
             "Toque em **+** (**Adicionar transação**) no canto superior direito.",
             "Escolha **Receita** ou **Despesa**.",
             "Digite uma **Descrição** (por exemplo “Jazz Night @ Blue Note”), o **Valor** e a **Data**.",
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "No celular, as primeiras listas ficam abertas; o ano e o que está em **Mais ferramentas** ficam fechados, uma linha para cada parte: toque em uma linha para abrir." },
-            { devices: ["tablet"], text: "Em um tablet a página tem duas colunas: o que espera por você e o ano à esquerda, o resto à direita." },
-            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, as partes a partir de **Entradas e saídas** passam para a segunda tela, chamada **De onde vem**." },
+            { devices: ["tablet"], text: "Em um tablet na horizontal e em um computador, as partes são uma lista à esquerda, cada uma com o seu total, e a que você toca abre ao lado. Ela abre no que espera por você. Na vertical, a página tem uma só coluna, como no celular." },
+            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, a lista fica na primeira tela e a parte que você toca, na segunda." },
             { devices: ["duoLaptop"], text: "Na posição de laptop, os números do ano ficam na metade de cima." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em um tablet a página tem duas colunas: os clientes que devem a você, os músicos a quem você deve e o ano à esquerda; entradas e saídas, lucro por show, tipos de evento, músicos e exportações à direita." },
-            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, entradas e saídas, lucro por show, totais dos músicos e exportações passam para a segunda tela, chamada **De onde vem**." },
+            { devices: ["tablet"], text: "Em um tablet na horizontal e em um computador, toque em **Este ano** na lista à esquerda: os seis números abrem ao lado. **Lucro por show**, **Músicos** e as outras partes são linhas da mesma lista." },
+            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, a lista fica na primeira tela e a parte que você toca, na segunda." },
           ],
         },
         { type: "note", tone: "privacy", text: "O resumo do dinheiro é só para admins. Para um membro, o app nem pede esses números, e o servidor recusa quem não é admin da banda." },

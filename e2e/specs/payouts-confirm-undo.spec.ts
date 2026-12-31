@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, sheetTitled } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
-import { openMoneyPage } from '../support/money';
+import { moneyPart, openMoneyPage } from '../support/money';
 
 /**
  * 12-20, cases 175 and 176: money marks that can't go wrong for good.
@@ -30,6 +30,7 @@ const toast = (app: App, message: string) => app.page.locator('.bw-toast').filte
 test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => {
   test('@smoke one tap opens the sheet; Confirm and tell them marks; Undo takes it back', async ({ app }) => {
     await openMoneyPage(app);
+    await moneyPart(app, 'money-payouts');
     const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
     const markAll = card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true });
     await markAll.scrollIntoViewIfNeeded();
@@ -64,6 +65,7 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
 
   test('closing the sheet marks nothing', async ({ app }) => {
     await openMoneyPage(app);
+    await moneyPart(app, 'money-payouts');
     const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
     await card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true }).click();
     const sheet = sheetTitled(app, app.t('Mark as sent?'));
@@ -85,6 +87,7 @@ test.describe('Mark as paid, a gig with no quote', () => {
 
   test('@smoke Money: still to collect, marked paid, undone; then marked on the gig, which says Paid', async ({ app }) => {
     await openMoneyPage(app);
+    await moneyPart(app, 'money-owing');
     const row = app.page.getByTestId('money-owing-row').filter({ hasText: 'Alex Rivera', visible: true }).first();
     const before = await moneyOf(app);
     await expect(row).toContainText(app.t('Still to collect'));

@@ -707,7 +707,7 @@ const together: AreaText = {
           title: "Inviare",
           items: [
             "Apri una chat e tocca **Scrivi un messaggio…** in basso.",
-            "Scrivi il messaggio e tocca **Invia messaggio**. Il campo cresce mentre scrivi e mantiene gli a capo, così un indirizzo o una scaletta incollati restano come sono. Su una tastiera Invio invia e Maiusc+Invio va a capo; su un touch screen Invio va a capo.",
+            "Scrivi il messaggio e tocca **Invia messaggio**. Il campo cresce mentre scrivi e mantiene gli a capo, così un indirizzo o una scaletta incollati restano come sono. Su una tastiera Invio invia e Maiusc+Invio va a capo; su un telefono o un tablet vale lo stesso con una tastiera esterna, mentre quella sullo schermo va a capo.",
           ],
         },
         {

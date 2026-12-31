@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Gespielt {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
         },
-        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** nach Tagen, was Kunden bezahlt haben, was du den Musikern geschickt hast und was von Hand eingetragen ist. Tippe auf die Zeile eines Gigs, um ihn zu öffnen. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**; auf einem Handy öffne **Weitere Werkzeuge** und tippe auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
+        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** nach Tagen, was Kunden bezahlt haben, was du den Musikern geschickt hast und was von Hand eingetragen ist. Tippe auf die Zeile eines Gigs, um ihn zu öffnen. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann unter **Weitere Werkzeuge** auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
         { type: "list", title: "Was Einnahmen und Ausgaben zählen", items: [
           "Was bei den Gigs steht, ist schon dabei: Kundenzahlungen und was du an Musiker gesendet hast. Du trägst es nicht noch einmal ein.",
           "Es zählt der Tag, an dem das Geld geflossen ist, nicht das Datum des Gigs.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**. Auf einem Handy tippe unter **Weitere Werkzeuge** auf **Cashflow**.",
+            "Tippe auf Start auf **Gebucht {year}**, dann unter **Weitere Werkzeuge** auf **Cashflow**.",
             "Tippe oben rechts auf **+** (**Buchung hinzufügen**).",
             "Wähle **Einnahme** oder **Ausgabe**.",
             "Gib eine **Beschreibung** (zum Beispiel „Jazz Night @ Blue Note“), den **Betrag** und das **Datum** ein.",
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Auf dem Handy sind die ersten Listen offen; das Jahr und alles unter **Weitere Werkzeuge** ist zugeklappt, je eine Zeile: Tippe auf eine Zeile, um sie zu öffnen." },
-            { devices: ["tablet"], text: "Auf einem Tablet hat die Seite zwei Spalten: links, was auf dich wartet, und das Jahr, rechts der Rest." },
-            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen wandern die Teile ab **Einnahmen und Ausgaben** auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und am Computer sind die Teile eine Liste links, jeder mit seiner Summe, und der angetippte öffnet sich daneben. Zuerst ist offen, was auf dich wartet. Im Hochformat hat die Seite eine Spalte, wie auf dem Handy." },
+            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung stehen die Zahlen des Jahres auf der oberen Hälfte." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf einem Tablet hat die Seite zwei Spalten: links die Kunden, die dir etwas schulden, die Musiker, denen du etwas schuldest, und das Jahr; rechts Einnahmen und Ausgaben, Gewinn pro Gig, Arten von Events, Musiker und Exporte." },
-            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen wandern Einnahmen und Ausgaben, Gewinn pro Gig, die Summen der Musiker und die Exporte auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und am Computer tippst du links in der Liste auf **Dieses Jahr**: Die sechs Zahlen öffnen sich daneben. **Gewinn pro Gig**, **Musiker** und die anderen Teile sind Zeilen derselben Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Geldübersicht ist nur für Admins. Für ein Mitglied fragt die App diese Zahlen gar nicht erst an, und der Server weist jeden ab, der kein Admin der Band ist." },

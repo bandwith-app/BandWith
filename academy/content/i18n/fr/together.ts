@@ -707,7 +707,7 @@ const together: AreaText = {
           title: "Envoyer",
           items: [
             "Ouvre une discussion et touche **Écris un message…** en bas.",
-            "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un écran tactile, Entrée passe à la ligne.",
+            "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un téléphone ou une tablette, c’est pareil avec un clavier externe, alors que celui de l’écran passe à la ligne.",
           ],
         },
         {

@@ -3107,6 +3107,7 @@ const dict: Dictionary = {
   "WELCOME TO BANDWITH": "BIENVENUE SUR BANDWITH",
   "YOUR ADMIN COMMAND CENTER": "TON CENTRE DE CONTRÔLE",
   "OVERVIEW": "APERÇU",
+  "Overview": "Aperçu",
   "Run gigs, rehearsals and quotes for the whole band from one place.": "Gère concerts, répétitions et devis de tout le groupe depuis un seul endroit.",
   "Schedule gigs & rehearsals for everyone": "Planifie concerts et répétitions pour tous",
   "Send branded quotes in minutes": "Envoie des devis à ton image en quelques minutes",
@@ -4335,7 +4336,6 @@ const dict: Dictionary = {
   "Total due: {amount}": "Total à payer : {amount}",
   "Who is owed": "À qui on doit",
   "Could not mark the payouts as sent. Try again.": "Impossible de marquer les paiements comme envoyés. Réessaie.",
-  "Where it comes from": "D’où ça vient",
   "Money": "Argent",
   // Calendar band filter
   "All bands": "Tous les groupes",

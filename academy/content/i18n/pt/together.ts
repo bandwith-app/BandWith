@@ -707,7 +707,7 @@ const together: AreaText = {
           title: "Enviar",
           items: [
             "Abra uma conversa e toque em **Escreva uma mensagem…** embaixo.",
-            "Digite a mensagem e toque em **Enviar mensagem**. O campo cresce enquanto você escreve e mantém as quebras de linha, então um endereço ou um repertório colado fica como está. Num teclado, Enter envia e Shift+Enter começa uma nova linha; numa tela de toque, Enter começa uma nova linha.",
+            "Digite a mensagem e toque em **Enviar mensagem**. O campo cresce enquanto você escreve e mantém as quebras de linha, então um endereço ou um repertório colado fica como está. Num teclado, Enter envia e Shift+Enter começa uma nova linha; num celular ou tablet é igual com um teclado externo, enquanto o da tela começa uma nova linha.",
           ],
         },
         {

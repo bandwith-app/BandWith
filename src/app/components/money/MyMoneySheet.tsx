@@ -5,6 +5,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
+import { BesidePane } from '@/app/components/bw/BesidePane';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { FirstAmount } from './MoneyOverviewCards';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
@@ -74,7 +76,9 @@ export const MyMoneySheet: React.FC<{
   zIndex?: number;
   /** The member's bands (187): with more than one, a band chooser with "All bands". `currency`: the band's. */
   bands?: { id: string; name: string; currency?: string | null; former?: boolean; owed?: boolean }[];
-}> = ({ open, onClose, onAgain, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
+  /** Money on two columns: it stands beside the list, whose row takes it away. */
+  beside?: boolean;
+}> = ({ beside, open, onClose, onAgain, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
   const laptop = useLaptopPose();
   const thisYear = Number(today.slice(0, 4));
@@ -296,8 +300,8 @@ export const MyMoneySheet: React.FC<{
   };
 
   // Back closes the page first, before the screen beneath it.
-  useLeavesWithList(open, onClose, { ownRow: true, back: onAgain });
-  useSystemBack(open, () => {
+  useLeavesWithList(open && !beside, onClose, { ownRow: true, back: onAgain });
+  useSystemBack(open && !beside, () => {
     onClose();
     return true;
   });
@@ -327,32 +331,9 @@ export const MyMoneySheet: React.FC<{
   );
 
   const errorInView = useErrorInView();
-  return (
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const content = (
     <>
-      {createPortal(
-        <AnimatePresence>
-          {open && (
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%', pointerEvents: 'none' }}
-              transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-              className="bw-pane-detail bw-pane-one fixed inset-0 bg-background text-foreground flex flex-col overflow-hidden"
-              style={{ zIndex, overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-              role="dialog"
-              aria-label={t('My money')}
-              data-testid="my-money"
-            >
-              {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
-              <div ref={errorInView} className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-                {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
-                <FoldColumn split={laptop}>
-                <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
-                  <ScreenHeader pane onBack={onClose} overline={(scope === ALL_BANDS ? t('All bands') : shownBandName) || undefined} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
-                  {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
-                </div>
-                <div className="max-w-2xl mx-auto w-full">
-                  <div className="px-4 pt-4 pb-8 flex flex-col gap-5">
                     {bandList.length > 0 && (
                       // 187: one band, or all of them.
                       <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Band')}>
@@ -490,18 +471,58 @@ export const MyMoneySheet: React.FC<{
                       </section>
                     )}
                     {rows && totals && <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>}
-                  </div>
-                </div>
-                </FoldColumn>
-              </div>
-              <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-                <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
+    </>
+  );
+  const statement = (
+    <>
                   {makeError && <FormError>{makeError}</FormError>}
                   {/* One lime button: the money to confirm or still owed, when there is some. */}
                   <PillButton spoken={Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')} variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!yearRows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
                     {/* Phones open the share sheet (D-12). */}
                     {`${Capacitor.isNativePlatform() ? t('Share PDF') : t('Download PDF')} · ${year}`}
                   </PillButton>
+    </>
+  );
+  return (
+    <>
+      {beside && open && (
+        <BesidePane label={t('My money')} head={<PaneHead title={t('My money')} facts={scope === ALL_BANDS ? t('All bands') : shownBandName} />} foot={setFoot} testId="my-money">
+          <div ref={errorInView} className="flex-1 flex flex-col gap-5">{content}</div>
+          {foot && createPortal(<div className="flex flex-col gap-3">{statement}</div>, foot)}
+        </BesidePane>
+      )}
+      {!beside && createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%', pointerEvents: 'none' }}
+              transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+              className="bw-pane-detail bw-pane-one fixed inset-0 bg-background text-foreground flex flex-col overflow-hidden"
+              style={{ zIndex, overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+              role="dialog"
+              aria-label={t('My money')}
+              data-testid="my-money"
+            >
+              {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
+              <div ref={errorInView} className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+                {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
+                <FoldColumn split={laptop}>
+                <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
+                  <ScreenHeader pane onBack={onClose} overline={(scope === ALL_BANDS ? t('All bands') : shownBandName) || undefined} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
+                  {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
+                </div>
+                <div className="max-w-2xl mx-auto w-full">
+                  <div className="px-4 pt-4 pb-8 flex flex-col gap-5">
+                    {content}
+                  </div>
+                </div>
+                </FoldColumn>
+              </div>
+              <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
+                  {statement}
                 </div>
               </div>
             </motion.div>

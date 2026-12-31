@@ -902,7 +902,7 @@ const business: AreaModule = {
             ['**Played {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
         },
-        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists what clients paid, what you sent the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap **Booked {year}** on Home, then **Open Money flow**; on a phone, open **More tools** and tap **Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
+        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists what clients paid, what you sent the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap **Booked {year}** on Home, then **Money flow**, under **More tools**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
         { type: "list", title: "What Money in and Money out count", items: [
           "What is on the gigs is already in: client payments, and what you sent to musicians. You don’t type it again.",
           "Everything goes by the day the money moved, not by the gig’s date.",
@@ -927,7 +927,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On Home, tap **Booked {year}**, then **Open Money flow**. On a phone, tap **Money flow** under **More tools**.',
+            'On Home, tap **Booked {year}**, then **Money flow**, under **More tools**.',
             'Tap **+** (**Add transaction**) at the top right.',
             'Pick **Income** or **Expense**.',
             'Type a **Description** (for example "Jazz Night @ Blue Note"), the **Amount** and the **Date**.',
@@ -1109,8 +1109,8 @@ const business: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['phone'], text: 'On a phone the first lists are open; the year and what sits under **More tools** are closed, one line each: tap a line to open it.' },
-            { devices: ['tablet'], text: 'On a tablet the page is in two columns: what needs you and the year on the left, the rest on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the parts from **Money in and out** down move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet on its side and on a computer the parts are a list on the left, each with its total, and the one you tap opens beside it. It opens on what needs you first. Held upright, the page is one column, like on a phone.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the list is on the first screen and the part you tap on the second.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the year’s numbers sit on the top half.' },
           ],
         },
@@ -1179,8 +1179,8 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On a tablet the page is in two columns: clients who owe you, the musicians you owe and the year on the left; money in and out, profit per gig, the kinds of event, the musicians and the exports on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, money in and out, profit per gig, the musicians’ totals and the exports move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet on its side and on a computer, tap **This year** in the list on the left: the six numbers open beside it. **Profit per gig**, **Musicians** and the other parts are rows of the same list.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the list is on the first screen and the part you tap on the second.' },
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.' },

@@ -18,6 +18,14 @@ import type { PayoutDetails } from '@/lib/payouts';
 const gigMoney = (n: number, currency?: string | null): string =>
   currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto');
 
+/** What is owed to the musicians: one total per currency (180), dollars and euros are never added up. */
+export const payoutsTotal = (gigs: GigPayouts[]): string => {
+  const sums = new Map<string, number>();
+  for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
+  // The band's own currency first, as in what clients owe.
+  return [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+};
+
 const ACT =
   'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 const ACT_FIRST = 'bg-accent text-accent-foreground';
@@ -104,11 +112,7 @@ export const AnalyticsPayoutsCard: React.FC<{
     if (results.some((r) => r.error)) showAppToast(t('Couldn’t undo every payout. Open the gig to check them.'), 'error');
   };
 
-  // One total per currency (180): dollars and euros are never added up.
-  const sums = new Map<string, number>();
-  for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
-  // The band's own currency first, as in what clients owe.
-  const total = [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+  const total = payoutsTotal(gigs);
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-payouts" aria-label={t('You owe musicians')}>

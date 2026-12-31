@@ -707,7 +707,7 @@ const together: AreaText = {
           title: "Senden",
           items: [
             "Öffne einen Chat und tippe unten auf **Nachricht schreiben…**.",
-            "Schreib deine Nachricht und tippe auf **Nachricht senden**. Das Feld wächst beim Schreiben mit und behält Zeilenumbrüche, sodass eine eingefügte Adresse oder Setlist so bleibt, wie sie ist. Auf einer Tastatur sendet die Eingabetaste und Umschalt+Eingabetaste beginnt eine neue Zeile; auf einem Touchscreen beginnt die Eingabetaste eine neue Zeile.",
+            "Schreib deine Nachricht und tippe auf **Nachricht senden**. Das Feld wächst beim Schreiben mit und behält Zeilenumbrüche, sodass eine eingefügte Adresse oder Setlist so bleibt, wie sie ist. Auf einer Tastatur sendet die Eingabetaste und Umschalt+Eingabetaste beginnt eine neue Zeile; auf einem Handy oder Tablet ist es mit einer externen Tastatur genauso, die Tastatur auf dem Bildschirm beginnt eine neue Zeile.",
           ],
         },
         {

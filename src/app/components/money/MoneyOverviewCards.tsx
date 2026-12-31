@@ -59,17 +59,24 @@ export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({
   );
 };
 
+/** Two columns: a part of Money has the page beside the list to itself, and its name is that page's. */
+export const OnItsPage = React.createContext(false);
+
 /**
  * A part of Money: its name small, its total big. One total is the first thing on the page (what
  * clients owe, or what is owed to musicians when no client owes) and is in dots, the next one is second,
  * the rest is calm. In more than one currency the first one is in dots, the others are words under it.
  */
-export const MoneyHead: React.FC<{ title: string; total?: string | null; rank?: 1 | 2 | 3 }> = ({ title, total, rank = 1 }) => (
-  <div className="flex flex-col gap-1 min-w-0" data-testid="money-head">
-    <h2 className="bw-label-md">{title}</h2>
-    {total && (rank === 1 ? <FirstAmount total={total} /> : <span className={cn('tabular-nums [overflow-wrap:anywhere]', rank === 2 ? 'bw-h2' : ROW_TITLE)}>{total}</span>)}
-  </div>
-);
+export const MoneyHead: React.FC<{ title: string; total?: string | null; rank?: 1 | 2 | 3 }> = ({ title, total, rank = 1 }) => {
+  const alone = React.useContext(OnItsPage);
+  if (alone && !total) return null;
+  return (
+    <div className="flex flex-col gap-1 min-w-0" data-testid="money-head">
+      {!alone && <h2 className="bw-label-md">{title}</h2>}
+      {total && (alone || rank === 1 ? <FirstAmount total={total} /> : <span className={cn('tabular-nums [overflow-wrap:anywhere]', rank === 2 ? 'bw-h2' : ROW_TITLE)}>{total}</span>)}
+    </div>
+  );
+};
 
 /** The card's title and, beside it, its year or its totals; 2-3 currencies wrap under the title on a narrow screen (review L3). */
 const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side }) => (
@@ -83,17 +90,19 @@ const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side
  * A part of the money page: a card with its title, or (`fold`, the phone's "More tools")
  * one row with its name and its total, that opens in place.
  */
-export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) =>
-  fold ? (
+export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) => {
+  const alone = React.useContext(OnItsPage);
+  return fold ? (
     <FoldCard bare title={title} summary={side} testId={testId}>
       <div className="flex flex-col gap-4">{children}</div>
     </FoldCard>
   ) : (
     <Card className="p-5 gap-4" data-testid={testId}>
-      <Head title={title} side={side} />
+      {!alone && <Head title={title} side={side} />}
       {children}
     </Card>
   );
+};
 
 // ------------------------------------------------------------------ the six numbers
 
@@ -115,6 +124,12 @@ const centsOf = (o: Pick<OverviewTotals, 'booked' | 'collected' | 'toCollect' | 
 const keptWords = (kept: number, currency?: string | null): string =>
   tr('Expected profit also includes {amount} from clients that isn’t in your prices: kept from canceled gigs, or paid over the price.', { amount: overviewMoney(kept, currency) });
 
+/** The year in a line: "$8,400 booked · $5,200 collected". */
+export const yearLine = ({ totals }: MoneyOverview): string => {
+  const cents = centsOf(totals);
+  return tr('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked, null, cents), collected: overviewMoney(totals.collected, null, cents) });
+};
+
 /** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
 export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {
   const t = useT();
@@ -124,7 +139,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
   return (
     <MoneyCard
       title={year}
-      side={t('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked, null, cents), collected: overviewMoney(totals.collected, null, cents) })}
+      side={yearLine(overview)}
       fold={fold}
       testId="money-overview"
     >
