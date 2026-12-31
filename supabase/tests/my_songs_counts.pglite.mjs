@@ -206,7 +206,7 @@ const WHY = Object.fromEntries([
     'bw_decide_join_request', 'bw_invitation_state', 'bw_preview_invitation', 'bw_request_join_with_invite', 'bw_trg_invite_declined_notify',
   ], 'starts from an invitation or a request to join, which the guard refuses'],
   [[
-    'bw_band_link_ask', 'bw_band_link_decide', 'bw_band_link_look', 'bw_trg_band_link_members',
+    'bw_band_link_ask', 'bw_band_link_decide', 'bw_band_link_look', 'bw_trg_band_link_members', 'bw_join_request_names_out',
   ], 'starts from a band\u2019s link or a request made by it: the guard refuses a link to a place of one\u2019s own'],
   [[
     'bw_contract_view', 'bw_quote_link_view', 'bw_rider_view', 'bw_trg_transaction_income',

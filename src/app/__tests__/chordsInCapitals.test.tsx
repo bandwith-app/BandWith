@@ -12,8 +12,7 @@ const code = import.meta.glob('../**/*.tsx', { query: '?raw', import: 'default' 
 const PLACES: [where: string, file: string, how: string][] = [
   ['Live: the chord being played', 'components/dashboard/StageFollow', 'bw-display-xl normal-case'],
   ['Live: "Vamp Em7 in 4"', 'components/dashboard/StageFollow', '<NoteText text={big} />'],
-  ['Live: "Vamp Em7 · Bar 2"', 'components/dashboard/StageV2Wide', '<NoteText text={where.here} />'],
-  ['Live: what comes next', 'components/dashboard/StageV2Wide', '<NoteText text={where.then} />'],
+  ['Live: "Vamp Em7 · Bar 2", and what comes next', 'components/dashboard/StageV2Wide', '<NoteText text={said} />'],
   ['Live: the map of the sections', 'components/dashboard/StageV2Wide', '<NoteText text={s.label ? sectionLabel(s.label, t) : \'\'} />'],
   ['Live: "Next song", its cue', 'components/dashboard/StageV2Wide', 'bw-label-xs normal-case text-white/70'],
   ['Live: "Resume", from where', 'components/dashboard/StageV2', '<NoteText text={place} />'],
