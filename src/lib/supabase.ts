@@ -12,6 +12,7 @@ import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
 import { writeDeadlineFetch } from './writeDeadline';
+import { signedInFetch } from './signedInFetch';
 import { noteLateAnswer, patience, readDeadlineFetch } from './readDeadline';
 import { answerNotingFetch, getIsNetworkOnline, setServerProbe } from './offline/networkState';
 
@@ -43,6 +44,12 @@ if (isDemoMode) {
 } else if (!supabaseUrl || !supabasePublishableKey) {
   console.warn('Missing Supabase environment variables');
 }
+
+const signedIn = {
+  publicKey: supabasePublishableKey || 'placeholder-key',
+  hasSession: async (): Promise<boolean> => !!(await readStoredSession()),
+  token: async (): Promise<string | null> => (await supabase.auth.getSession()).data.session?.access_token ?? null,
+};
 
 // Create a Supabase client using the standard browser client.
 // The @supabase/ssr createServerClient is for Next.js/Remix server environments
@@ -78,7 +85,8 @@ export const supabase = isDemoMode
     // that a hung request reported (networkState.ts).
     // Dec 24: a read with no answer on a Wi-Fi without internet ends, and the app says offline (readDeadline.ts).
     // Dec 23: a write with no answer ends after 15 s, never a form that stays closed (writeDeadline.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(readDeadlineFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis)))))))) },
+    // Dec 31: a request made while the sign-in is being renewed never goes out as nobody's (signedInFetch.ts).
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(signedInFetch(refreshDeadlineFetch(syncedFetch(readDeadlineFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis)))))), signedIn))) },
   }
 );
 
