@@ -135,7 +135,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
     : fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed', { ...(isAdmin && { context: 'toPay' }) }) : year;
 
   return (
-    <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : undefined}>
+    <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : 'money-members'}>
 
       {people === null || (rows === null && people.length === 0) ? (
         <div className="flex justify-center py-4">

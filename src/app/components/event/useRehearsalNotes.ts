@@ -18,7 +18,7 @@ import {
   sendUnkept,
   type NoteOp,
   type RejectedNote,
-  sentMark, takeSent, type OutboxApi, type NoteSent } from '@/lib/rehearsalNotesOutbox';
+  sentMark, takeSent, takeSentAfter, type OutboxApi, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 
 const api: OutboxApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
@@ -135,8 +135,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
       // A background reload failed after a good load: the list on screen stays.
     } else {
       // No signal: the notes kept in this rehearsal's live pack (plan §3.1).
-      const kept = await occurrenceNotesFromPack(userId, eventId!, date!);
-      if (kept) setSaved(takeSent(kept, userId, bandId));
+      const kept = await occurrenceNotesFromPack(userId, eventId!, date!, takeSentAfter(userId, bandId));
+      if (kept) setSaved(kept);
       setLoadFailed(!kept);
     }
     setLoaded(true);

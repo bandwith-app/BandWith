@@ -207,18 +207,25 @@ export async function bandChartFromPacks(userId: string | null | undefined, song
   return packs[0]?.bandCharts?.[songId] ?? null;
 }
 
+/** What this device sent after a pack's notes were read (`at`; not known: all it sent), put into them. */
+type WithSent = (rows: RehearsalNote[], at: string | undefined) => RehearsalNote[];
+
 /** A rehearsal occurrence's notes, from its pack (offline). */
-export async function occurrenceNotesFromPack(userId: string | null | undefined, eventId: string, date: string): Promise<RehearsalNote[] | null> {
+export async function occurrenceNotesFromPack(userId: string | null | undefined, eventId: string, date: string, withSent: WithSent = (rows) => rows): Promise<RehearsalNote[] | null> {
   const p = (await listPacks(userId)).find((x) => x.eventId === eventId && x.bandNotes?.date === date);
-  return p?.bandNotes?.occurrence ?? null;
+  return p?.bandNotes ? withSent(p.bandNotes.occurrence, p.bandNotes.at) : null;
 }
 
 /** The band's open notes kept in its packs (offline), one copy per note. */
-export async function openBandNotesFromPacks(userId: string | null | undefined, bandId: string): Promise<RehearsalNote[] | null> {
+export async function openBandNotesFromPacks(userId: string | null | undefined, bandId: string, withSent: WithSent = (rows) => rows): Promise<RehearsalNote[] | null> {
   const packs = (await listPacks(userId)).filter((p) => p.bandId === bandId && p.bandNotes);
   if (!packs.length) return null;
   const byId = new Map<string, RehearsalNote>();
-  packs.sort((a, b) => a.savedAt.localeCompare(b.savedAt)).forEach((p) => p.bandNotes!.open.forEach((n) => byId.set(n.id, n)));
+  packs.sort((a, b) => a.savedAt.localeCompare(b.savedAt)).forEach((p, i) => {
+    const had = new Set(p.bandNotes!.open.map((n) => n.id));
+    // A note of mine an older pack never had: only the newest one says whether it is still there.
+    for (const n of withSent(p.bandNotes!.open, p.bandNotes!.at)) if (had.has(n.id) || i === packs.length - 1) byId.set(n.id, n);
+  });
   return [...byId.values()];
 }
 
@@ -1189,6 +1196,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   let bandNotes = prev?.bandNotes;
   // A rehearsal's band notes: fetched only when on, or to keep held ones current.
   if (event.event_type === 'rehearsal' && (!args.partial || prev?.bandNotes)) {
+    const at = new Date().toISOString();
     const [occurrence, open] = await Promise.all([
       fetchOccurrenceNotes(event.id, event.event_date).catch(() => null),
       fetchOpenBandNotes(event.band_id).catch(() => null),
@@ -1196,7 +1204,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     const ids = new Set(songIds);
     if (!occurrence || !open) complete = false;
     if (occurrence && open) {
-      const fresh = { date: event.event_date, occurrence, open: open.filter((n) => !n.songId || ids.has(n.songId)) };
+      const fresh = { at, date: event.event_date, occurrence, open: open.filter((n) => !n.songId || ids.has(n.songId)) };
       if (!args.partial) bandNotes = fresh;
       else if (prev?.bandNotes) {
         // Switched off: the notes already held, kept current; none added.

@@ -50,8 +50,8 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** What Money's list opens beside it, on two columns. */
-/** Each part's card in one column, by its testId (My money and Money flow stand over the page by themselves). */
-const CARD_OF: Partial<Record<MoneyPart, string>> = { owing: 'money-owing', payouts: 'money-payouts', year: 'money-overview', months: 'money-cash-chart', profit: 'money-profit', types: 'money-by-type', musicians: 'money-musicians', exports: 'money-exports' };
+/** Each part's card in one column, by its testId, an admin's and a member's (My money and Money flow stand over the page by themselves). */
+const CARD_OF: Partial<Record<MoneyPart, string[]>> = { owing: ['money-owing'], payouts: ['money-payouts'], year: ['money-overview', 'money-year'], months: ['money-cash-chart', 'money-booked-chart'], profit: ['money-profit'], types: ['money-by-type'], musicians: ['money-musicians', 'money-members'], exports: ['money-exports'] };
 
 export type MoneyPart = 'owing' | 'payouts' | 'mine' | 'year' | 'months' | 'flow' | 'profit' | 'types' | 'musicians' | 'exports';
 
@@ -546,7 +546,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   ) : dashFailedNote ? (
     <div className="flex flex-col gap-2">{dashFailedNote}</div>
   ) : (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" data-testid="money-year">
       <div data-large-stack className="flex gap-2">
         <StatCard label={isAdmin ? t('Total revenue') : t('Total earned')} value={fmt(totalRevenue)} accent delay={0.05} />
         <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
@@ -562,7 +562,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   // Monthly breakdown: booked fees by gig date (members, and admins before 212).
   const bookedMonthCard = (
-    <Card className="p-5 gap-4">
+    <Card className="p-5 gap-4" data-testid="money-booked-chart">
       {!two && <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>}
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={retryFees} />
@@ -806,13 +806,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const pickBeside = usePickBeside();
   // One column again with a part read beside the list: that one is open, and in sight.
   const wasTwo = useRef(two);
-  const read = useRef<string | null>(null);
+  const read = useRef<string[] | null>(null);
   if (wasTwo.current !== two) {
     wasTwo.current = two;
     read.current = two || !picked ? null : CARD_OF[picked] ?? null;
   }
   useLayoutEffect(() => {
-    const card = !two && read.current ? document.querySelector<HTMLElement>(`[data-testid="${read.current}"]`) : null;
+    const card = !two && read.current ? document.querySelector<HTMLElement>(read.current.map((id) => `[data-testid="${id}"]`).join()) : null;
     // Its name: the page's place after a turn puts it in sight (useScrollOnTurn).
     const name = card?.querySelector('h2, h3') ?? card;
     if (!name) return;

@@ -112,13 +112,23 @@ export const OUTBOX_EVENT = 'bw:rehearsal-notes-outbox';
 /** A change the server has now, told just before it leaves the outbox: a list read earlier takes it in, whoever sent it. */
 export const NOTE_SENT = 'bw:rehearsal-note-sent';
 /** What went in this visit, in order: a list read before it, or kept on this device, takes it in. */
-const gone: NoteSent[] = [];
+const gone: (NoteSent & { at: number })[] = [];
 /** Where the list of what went is now: taken before a read, given back to `takeSent` with its rows. */
 export const sentMark = () => gone.length;
-export const takeSent = (rows: RehearsalNote[], userId: string | null | undefined, bandId: string | null | undefined, since = 0): RehearsalNote[] =>
+export const takeSent = (rows: RehearsalNote[], userId: string | null | undefined, bandId: string | null | undefined, since: number): RehearsalNote[] =>
   applyOps(rows, gone.slice(since).filter((g) => g.userId === userId && (g.op.kind !== 'save' || g.op.note.bandId === bandId)).map((g) => g.op), userId);
+/** The same for a copy kept on this device, read at `at`. What went before it is in it, and may have been changed by
+ *  somebody else since: never put back over theirs. */
+export const takeSentAfter = (userId: string | null | undefined, bandId: string | null | undefined) => (rows: RehearsalNote[], at: string | undefined): RehearsalNote[] => {
+  const from = at ? Date.parse(at) : 0;
+  const first = gone.findIndex((g) => g.at >= from);
+  return first < 0 ? rows : takeSent(rows, userId, bandId, first);
+};
+/** What I hid while my hidden list was being read. */
+export const takeHidden = (ids: ReadonlySet<string>, userId: string, since: number): Set<string> =>
+  applyHidden(ids, gone.slice(since).filter((g) => g.userId === userId).map((g) => g.op), userId);
 const tellSent = (userId: string, op: NoteOp) => {
-  gone.push({ userId, op });
+  gone.push({ userId, op, at: Date.now() });
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<NoteSent>(NOTE_SENT, { detail: { userId, op } }));
 };
 export interface NoteSent {

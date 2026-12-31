@@ -303,7 +303,7 @@ export interface LivePack {
    */
   bandCharts?: Record<string, LivePackFile>;
   /** Rehearsals: this occurrence's notes and the band's open notes on these songs. */
-  bandNotes?: { date: string; occurrence: RehearsalNote[]; open: RehearsalNote[] };
+  bandNotes?: { date: string; occurrence: RehearsalNote[]; open: RehearsalNote[]; /** When they were read (ISO; packs since 2.2): later than this, the pack doesn't know. */ at?: string };
   version: string;
   /** When it was downloaded (ISO). */
   savedAt: string;

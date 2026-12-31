@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, takeSent, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
+import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, sentMark, takeHidden, takeSentAfter, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { oneAskEach, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { tellIfLost, type Kept } from './useRehearsalNotes';
@@ -137,10 +137,11 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       const hiddenHit = hiddenCache.get(userId!);
       if (withHidden || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
         // A read that fails (throws) is no signal, like one that answers null.
+        const mark = sentMark();
         void fetchMyHiddenNotes(userId!)
           .catch(() => null)
           .then((ids) => {
-            if (ids && isDeviceAccount(userId)) writeHiddenCopy(userId!, ids, Date.now());
+            if (ids && isDeviceAccount(userId)) writeHiddenCopy(userId!, takeHidden(ids, userId!, mark), Date.now());
             if (here()) setSavedHidden(readHiddenCopy(userId));
           });
       } else setSavedHidden(new Set(hiddenHit.ids));
@@ -158,9 +159,9 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         setSaved(withOkHere(rows));
       } else if (!hit) {
         // No signal: the band's notes kept in its live packs (plan §3.1).
-        const kept = await openBandNotesFromPacks(userId, bandId!).catch(() => null);
+        const kept = await openBandNotesFromPacks(userId, bandId!, takeSentAfter(userId, bandId)).catch(() => null);
         if (!here()) return;
-        if (kept) setSaved(withOkHere(takeSent(kept, userId, bandId)));
+        if (kept) setSaved(withOkHere(kept));
         setUnread(!kept);
         setLoaded(true);
         return;
