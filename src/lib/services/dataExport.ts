@@ -41,6 +41,7 @@ import { t } from '@/lib/i18n';
  * - pastBands: the bands they left, or were taken out of, and when (368, 372);
  *   empty on a database before 372
  * Any Supabase error aborts the export (no partial or made-up data).
+ * Of a band they left: that they were in it (pastBands). Its songs and notes are the band's, and no longer theirs to read.
  */
 
 export const DATA_EXPORT_FORMAT_VERSION = 1;

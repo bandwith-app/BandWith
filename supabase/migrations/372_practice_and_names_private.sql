@@ -15,6 +15,8 @@
 --     And a trigger, for an account deleted straight in Auth: by then the request is all that says whose notice it was.
 --  3. The bands I was in (368 keeps them, no app reads the table): a person reads their own, for Export my data.
 --
+--     Left out: somebody whose invitation was taken back first, and whose account is then deleted straight in Auth, not
+--     from the app. The count below finds those notices.
 -- Additive: no row changed. Idempotent. Needs 132, 180, 256, 368, 370 and 371.
 -- Run 132, 180 or 371 again: run 372 again.
 --

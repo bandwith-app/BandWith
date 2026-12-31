@@ -158,7 +158,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
   /** The lists scrolled away from their open row, and which row it was; and how far down each is. Read as they scroll: at
    *  the turn the screen has its new size already, and a taller one has pulled the list down. */
   const away = useRef(new WeakMap<HTMLElement, Element>());
-  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number }>());
+  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number; words: number }>());
   useEffect(() => {
     const timers = new Map<HTMLElement, number>();
     const scrolled = (e: Event) => {
@@ -168,7 +168,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       timers.set(el, window.setTimeout(() => {
         timers.delete(el);
         if (!el.isConnected) return;
-        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now() });
+        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now(), words: el.textContent!.length });
         const found = litIn(el);
         if (found && !found.seen) away.current.set(el, found.lit);
         else away.current.delete(el);
@@ -203,16 +203,16 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       const read = said?.mark === mark ? said : undefined;
       // One hidden under what is open on this shape keeps the place it had, or was scrolled to since.
       if (!el.getClientRects().length) {
-        if (had && read && read.when > had.when) places.current.set(mark, { ...had, at: read.at, tall: read.tall, when: read.when });
+        if (had && read && read.when > had.when) places.current.set(mark, { ...had, at: read.at, tall: read.tall, when: read.when, away: away.current.get(el)?.matches('[aria-current="true"]') ?? had.away });
         continue;
       }
       // As last scrolled, if it holds the same things since: at the turn the taller screen has pulled it down already, or
       // the search the keyboard is on has pulled it up. Longer or shorter (a search cleared, rows that came): as it is now.
-      const same = read && Math.abs(read.tall - el.scrollHeight) <= 2;
+      const same = read?.words === el.textContent!.length ? read : null;
       places.current.set(mark, {
         key: layer.key,
-        at: same ? read.at : el.scrollTop,
-        tall: el.scrollHeight,
+        at: same ? same.at : el.scrollTop,
+        tall: same ? same.tall : el.scrollHeight,
         when: Date.now(),
         away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id),
       });
