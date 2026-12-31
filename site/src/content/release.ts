@@ -21,7 +21,7 @@ export const V21 = { version: '2.1.0', day: '2026-12-30' };
  * Turn a store on in STORE_HAS_V22 when its page says 2.2, then publish the site again. Until both are on, the schema
  * keeps giving the mobile app 2.1, and the words say 2.2 arrives there as an update.
  */
-export const V22 = { version: '2.2.0', day: '2027-01-01' };
+export const V22 = { version: '2.2.0', day: '2026-12-31' };
 
 /**
  * Does the store give 2.0 to who installs today? Turn each one on when its page says 2.0, then publish the site again.

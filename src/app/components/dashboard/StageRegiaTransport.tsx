@@ -231,7 +231,7 @@ export const RegiaTransport: React.FC<{
         play={{
           again,
           label: preparing ? t('Preparing…') : again ? t('From the top') : fileAlone || alone ? t('Play', { context: 'live' }) : t('Play in sync'),
-          spoken: preparing ? t('Preparing…') : cued || on !== index ? [alone ? t('Play', { context: 'live' }) : t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : alone ? `${again ? t('From the top') : t('Play', { context: 'live' })} · ${t('Only here')}` : t('Play in sync'),
+          spoken: preparing ? t('Preparing…') : cued || on !== index ? [alone ? t('Play', { context: 'live' }) : t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone && !alone ? t('Play', { context: 'live' }) : alone ? `${again ? t('From the top') : t('Play', { context: 'live' })} · ${t('Only here')}` : t('Play in sync'),
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.

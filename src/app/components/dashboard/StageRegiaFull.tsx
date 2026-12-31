@@ -444,7 +444,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const noticeSays: RegiaSays | null = at.silent
     ? silencedSays(t, weak)
     : notice
-    ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? t(briefError === t('Slow download') ? '“{title}” isn’t loading.' : '“{title}” can’t be played.', { title: shown.title }) : notice }
+    ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? (briefError === t('Slow download') ? t('“{title}” isn’t loading.', { title: shown.title }) : t('“{title}” can’t be played.', { title: shown.title })) : notice }
     : null;
   // Try again is for the song the message names, never another: the one Play was asked for starts, a file that failed is asked for again.
   const retry = at.silent || !notice ? null : broken ? () => void regia.retry() : regia.error?.kind === 'load' ? () => void regia.tryAgain() : null;

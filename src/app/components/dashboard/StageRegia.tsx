@@ -550,7 +550,9 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
         full: notice,
         short:
           regia.error?.kind === 'load' || (regia.error?.kind !== 'no-audio' && shownFailed)
-            ? t((regia.error?.kind === 'load' ? regia.error.reason : shownFailed) === 'slow' ? '“{title}” isn’t loading.' : '“{title}” can’t be played.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
+            ? (regia.error?.kind === 'load' ? regia.error.reason : shownFailed) === 'slow'
+              ? t('“{title}” isn’t loading.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
+              : t('“{title}” can’t be played.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
             : notice,
       }
     : null;
