@@ -68,6 +68,6 @@ describe('what moves the pages', () => {
       const bare = lines.filter((t) => /pages? (?:that )?(?:move|follow|turn)|move the pages|follow the (?:music|song)/i.test(t) && !says.test(t) && !/Do the pages turn/.test(t));
       expect(bare, p).toEqual([]);
     }
-    expect(body(false).textContent).toMatch(/A PDF on its own stays still, and you scroll it\. A pedal doesn’t turn its pages/);
+    expect(body(false).textContent).toMatch(/A PDF on its own stays still, and you scroll it\. A page-turner pedal turns its pages too\./);
   });
 });

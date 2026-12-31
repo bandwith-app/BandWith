@@ -85,7 +85,7 @@ const STORIES: Story[] = [
 export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2><p class="nv">${whereV2()}</p>` +
   `${filmFrame('home')}<p class="also"><a href="/film/">The film’s six chapters, and every word of it</a></p>` +
   `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf"><p>${esc(s.fine)}</p></div>` : ''}</li>`).join('')}</ol>` +
-  `<p class="also"><a href="/whats-new/">Everything new in 2.0</a></p><p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
+  `<p class="also"><a href="/whats-new/">Everything new in 2.2</a></p><p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
 
 /**
  * "What is BandWith?": the definition (seo.test: one short paragraph) and the home's

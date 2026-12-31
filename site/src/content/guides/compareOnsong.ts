@@ -14,7 +14,7 @@ const ROWS: [string, string, string][] = [
   ['Price for a band of five', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year) from January 1, 2027`, '$25 a month or $240 a year, with what’s in Premium'],
   ['Chords and lyrics', 'Yes. Each player changes the key on their own screen, and a setlist can have its own key for a song', 'Yes, with transpose and capo'],
   ['PDF charts', 'PDF pages or photos, in the order you choose. The chords in them can’t be transposed', 'Yes, and it can transpose the chords in them'],
-  ['Notes on a chart', 'A marker, circles, signs, text and freehand drawing, on the words, the chart and the PDF pages. Only you see yours', 'Drawings, sticky notes and clips, on Premium'],
+  ['Notes on a chart', 'A marker, circles, signs, text and freehand drawing, on the words, the chart and the PDF pages. Only you see yours; an admin can also write for the whole band', 'Drawings, sticky notes and clips, on Premium'],
   ['Same song on every screen', 'Yes, over the internet, or Bluetooth in the phone app', 'Yes, over local Wi-Fi or Bluetooth, on Premium'],
   ['Page-turner pedals', 'Yes, from song to song, and from section to section while the band plays', 'Yes'],
   ['MIDI and lights', 'No', 'Yes, on Premium'],

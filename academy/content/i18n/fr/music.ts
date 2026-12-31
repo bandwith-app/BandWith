@@ -1078,7 +1078,7 @@ const music: AreaText = {
       summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : pour toi ou, si tu es admin, pour tout le groupe.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["crayon", "écrire sur le morceau", "surligner", "surligneur", "respiration", "dessiner", "annotations", "mes repères", "gomme"],
+      keywords: ["crayon", "écrire sur le morceau", "surligner", "surligneur", "respiration", "dessiner", "annotations", "mes repères", "gomme", "repères du groupe", "pour le groupe"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "Ce que tu écris pour toi reste à toi : personne d’autre dans le groupe ne le voit, admins compris. Un admin peut aussi écrire **Pour le groupe** : ces marques, tout le groupe les voit, en bleu, et seuls les admins les changent." },
@@ -1414,7 +1414,7 @@ const music: AreaText = {
       summary: "Le lien entre les setlists, les sets qu’elles contiennent, les setlists enregistrées et les concerts.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["sets", "set 1", "set 2", "modèle", "setlist enregistrée", "setlist du concert"],
+      keywords: ["sets", "set 1", "set 2", "modèle", "setlist enregistrée", "setlist du concert", "réserve", "nom du set", "rappel"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Une setlist est une liste ordonnée de morceaux du groupe, divisée en sets (Set 1, Set 2…), par exemple avant et après une pause. Un morceau y figure une fois." },
@@ -1636,7 +1636,7 @@ const music: AreaText = {
       summary: "Un écran noir, lisible d’un coup d’œil, pour jouer : les paroles ou les accords du morceau en cours, la setlist et, le jour du concert, le déroulé. Il marche aux concerts comme aux répétitions.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["scène", "jour du concert", "live", "déroulé", "go live", "mode concert", "répétition", "Live", "répétition live", "gros accords", "paroles seules", "plein écran", "options"],
+      keywords: ["scène", "jour du concert", "live", "déroulé", "go live", "mode concert", "répétition", "Live", "répétition live", "gros accords", "paroles seules", "plein écran", "options", "demander de le travailler", "à travailler"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

@@ -35,6 +35,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches. Pendant qu’un morceau joue, maintiens le bouton une demi-seconde pour changer : un simple toucher affiche seulement **Maintiens pour changer de morceau**.",
           "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**. Pendant le morceau il dit **En lecture** ; en répétition, c’est **Pause**, puis **Reprendre**. Sur un morceau sans BPM il dit **Tu mènes** (voir [[live-v2-lead-a-song]]).",
           "**Arrêter** a sa propre place à côté, pour l’admin qui mène, et il est éteint quand rien ne joue. Maintiens-le pour arrêter le morceau pour tous ; pendant le décompte, un toucher suffit.",
+          "Quand un morceau est fini, la barre dit **Fin du morceau** et reste là. Le bouton du milieu de celui qui mène devient **Du début**, pour le rejouer ; avec **Suivant**, un toucher suffit pour continuer.",
           "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]). Sur un morceau avec un tempo, le membre a aussi la lumière du tempo juste à côté : le tempo avec **Lumière** dessous (**Lumière du tempo** sur un écran large), un toucher la lance ou l’arrête (voir [[stage-click]]).",
         ],
       },
@@ -287,7 +288,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Touche **Suivant** ou **Précédent** en bas.",
+          "Touche **Suivant** ou **Précédent** en bas. Pendant qu’un morceau joue, maintiens-le une demi-seconde.",
           "Balaie le morceau sur le côté : vers la gauche pour le morceau suivant, vers la droite pour le précédent.",
           "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues. Sur une partition dont les pages restent fixes, elles tournent d’abord ses pages. Pendant qu’un morceau joue, la personne qui mène garde l’appui : un seul appui ne change jamais de morceau.",
           "Touche le bandeau et choisis un morceau dans la setlist.",

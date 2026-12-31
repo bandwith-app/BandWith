@@ -62,4 +62,4 @@ export const transposeASong = () => hero({
   sheet('c', 'which', 'Which key should you choose?', 'The singer decides. These four things help.', steps(WHICH)) +
   sheet('l', 'app', 'Or tap once', '', app) +
   questions(QA) +
-  nextPage('/sheet-music-app/', 'Sheet music app', 'PDFs and photos on the song, and a pencil only you see.');
+  nextPage('/sheet-music-app/', 'Sheet music app', 'PDFs and photos on the song, and a pencil to write on them.');

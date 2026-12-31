@@ -1080,7 +1080,7 @@ const music: AreaText = {
       summary: "Marque uma respiração, uma nota longa, uma palavra para lembrar ou desenhe à mão sobre a letra ou a grade: só para você ou, se você é admin, para a banda toda.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["lápis", "escrever na música", "destacar", "marca-texto", "respiração", "desenhar", "anotações", "minhas marcas", "borracha"],
+      keywords: ["lápis", "escrever na música", "destacar", "marca-texto", "respiração", "desenhar", "anotações", "minhas marcas", "borracha", "marcas da banda", "para a banda"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "O que você escreve para si é só seu: ninguém mais da banda vê, nem os admins. Um admin também pode escrever **Para a banda**: essas marcas todo mundo vê, em azul, e só os admins mudam." },
@@ -1414,7 +1414,7 @@ const music: AreaText = {
       summary: "Como as setlists, os sets dentro delas e as setlists salvas se relacionam com os shows.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["sets", "set 1", "set 2", "modelo", "setlist salva", "setlist do show"],
+      keywords: ["sets", "set 1", "set 2", "modelo", "setlist salva", "setlist do show", "reservas", "nome do set", "bis"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Uma setlist é uma lista ordenada de músicas da banda, dividida em sets (Set 1, Set 2…), por exemplo antes e depois de um intervalo. Uma música entra uma vez numa setlist." },
@@ -1636,7 +1636,7 @@ const music: AreaText = {
       summary: "Uma tela preta, fácil de ler de relance, para tocar: a letra ou os acordes da música atual, a setlist e, no dia do show, o roteiro. Funciona em shows e em ensaios.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["palco", "dia do show", "ao vivo", "roteiro", "go live", "modo apresentação", "ensaio", "Live", "ensaio ao vivo", "acordes grandes", "só a letra", "tela cheia", "opções"],
+      keywords: ["palco", "dia do show", "ao vivo", "roteiro", "go live", "modo apresentação", "ensaio", "Live", "ensaio ao vivo", "acordes grandes", "só a letra", "tela cheia", "opções", "pedir para praticar", "para praticar"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

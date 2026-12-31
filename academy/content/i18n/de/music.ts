@@ -1078,7 +1078,7 @@ const music: AreaText = {
       summary: "Markiere einen Atem, einen gehaltenen Ton, ein wichtiges Wort oder zeichne von Hand auf den Text oder den Chart: für dich oder, als Admin, für die ganze Band.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Stift", "auf den Song schreiben", "markieren", "Marker", "Atemzeichen", "zeichnen", "Anmerkungen", "meine Markierungen", "Radierer"],
+      keywords: ["Stift", "auf den Song schreiben", "markieren", "Marker", "Atemzeichen", "zeichnen", "Anmerkungen", "meine Markierungen", "Radierer", "zeichen der band", "für die band"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "Was du für dich schreibst, bleibt deins: Niemand sonst in der Band sieht es, auch Admins nicht. Ein Admin kann auch **Für die Band** schreiben: Diese Markierungen sehen alle in Blau, und nur Admins ändern sie." },
@@ -1414,7 +1414,7 @@ const music: AreaText = {
       summary: "Wie Setlists, die Sets darin und gespeicherte Setlists mit Gigs zusammenhängen.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["Sets", "Set 1", "Set 2", "Vorlage", "gespeicherte Setlist", "Gig-Setlist"],
+      keywords: ["Sets", "Set 1", "Set 2", "Vorlage", "gespeicherte Setlist", "Gig-Setlist", "reserve", "name des sets", "zugabe"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Eine Setlist ist eine geordnete Liste von Songs der Band, aufgeteilt in Sets (Set 1, Set 2…), zum Beispiel vor und nach einer Pause. Ein Song steht einmal in einer Setlist." },
@@ -1636,7 +1636,7 @@ const music: AreaText = {
       summary: "Ein schwarzer Bildschirm zum Spielen, auf einen Blick lesbar: Songtext oder Akkorde des aktuellen Songs, die Setlist und am Gig-Tag der Ablauf. Er funktioniert bei Gigs und bei Proben.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["Bühne", "Gig-Tag", "live", "Ablauf", "Go live", "Auftrittsmodus", "Probe", "Live", "Probe live", "große Akkorde", "nur Songtext", "Vollbild", "Optionen"],
+      keywords: ["Bühne", "Gig-Tag", "live", "Ablauf", "Go live", "Auftrittsmodus", "Probe", "Live", "Probe live", "große Akkorde", "nur Songtext", "Vollbild", "Optionen", "zum üben schicken", "üben"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

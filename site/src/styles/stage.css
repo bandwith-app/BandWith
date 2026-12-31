@@ -105,7 +105,7 @@
 span.sdl__x { border-color: transparent; }
 .sdl__x:hover { border-color: #fff; color: #fff; }
 
-.sdp__bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6cqw; margin-top: 3cqw; }
+.sdp__bar { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6cqw; margin-top: 3cqw; }
 .sdp__b { display: grid; place-items: center; align-content: center; gap: 0.4cqw; height: 13cqw; padding: 0; border: 0; border-radius: 99px; background: #1f1f1f; color: #fff; font-family: var(--font-mono); font-size: 3.1cqw; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; cursor: pointer; transition: background-color .25s, transform .2s var(--ease); }
 .sdp__b:hover { background: #2c2c2c; }
 .sdp__b:active { transform: scale(.95); }
@@ -124,11 +124,28 @@ span.sdl__x { border-color: transparent; }
 .sdp__stop i { position: relative; width: 4.4cqw; height: 4.4cqw; border: .7cqw solid currentColor; border-radius: 1.1cqw; }
 .sdp__stop::before { content: ""; position: absolute; inset: 0; background: var(--lime); transform: scaleX(0); transform-origin: left; }
 .sdp__stop.is-held::before { animation: sdHold .7s linear var(--held, 0ms) forwards; }
+/* Prev and Next, held while a song plays: the fill says how far. */
+.sdp__step { position: relative; }
+.sdp__step.is-hold { overflow: hidden; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.sdp__step.is-hold::before { content: ""; position: absolute; inset: 0; background: rgba(255,255,255,.3); transform: scaleX(0); transform-origin: left; }
+.sdp__step.is-held::before { animation: sdHold .5s linear var(--held, 0ms) forwards; }
+.sdp__step .ico { position: relative; }
+/* A tap too short: how it works, over the bar for a moment. Nothing moves for it, and it takes no tap. */
+.sdp__told { position: absolute; left: 0; right: 0; bottom: 100%; z-index: 3; display: flex; justify-content: center; margin: 0; padding-bottom: 2cqw; pointer-events: none; }
+.sdp__told span { max-width: 100%; padding: 2.4cqw 4cqw; border-radius: 5cqw; background: #fff; color: #000; box-shadow: 0 0 0 1cqw #000; font-family: var(--font-mono); font-size: 3.4cqw; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-align: center; text-wrap: balance; }
+.sdp--member .sdp__told span { padding: 3cqw 5cqw; font-size: 6.4cqw; }
 @keyframes sdHold { to { transform: scaleX(1); } }
 .sdp__play { grid-auto-flow: column; justify-content: center; background: var(--lime); color: #000; gap: 2cqw; }
 .sdp__play:hover { background: #e2ff6e; }
 .sdp__play b { font-size: 4cqw; line-height: 1; }
 .sdp button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+/* The song is over: Play starts it from the top. */
+.sdp__play--top { grid-auto-flow: row; grid-template-columns: auto auto; align-content: center; justify-content: center; gap: .6cqw 1.6cqw; letter-spacing: 0; }
+.sdp__play--top b { max-width: 24cqw; font-size: 3.3cqw; line-height: 1.05; }
+.sdp__bar--v2 .sdp__play--top .ico { width: 4cqw; height: 4cqw; }
+.sdp__play--top span { grid-column: 1 / -1; font-size: 2.6cqw; font-weight: 500; line-height: 1.1; text-transform: none; }
+.sdv__end { margin: 5cqw 0 0; font-family: var(--font-display); font-weight: 700; font-size: 6cqw; line-height: 1; letter-spacing: -0.02em; text-transform: uppercase; color: var(--lime); }
 
 /* Member phones */
 .sdp--member .sdp__screen { padding: 9cqw 7cqw 7cqw; }
@@ -154,13 +171,21 @@ span.sdl__x { border-color: transparent; }
 .sdm__next { margin: 4cqw 0 0; padding-top: 4cqw; border-top: 1px solid rgba(255,255,255,.12); font-size: 4.8cqw; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sds__bar--sm { gap: 1cqw; margin-top: 4cqw; }
 .sds__bar--sm i { height: 1.4cqw; }
-.sdp__bar--sm { grid-template-columns: 1fr 2.6fr 1fr; gap: 2.4cqw; margin-top: 5cqw; }
+.sdp__bar--sm { grid-template-columns: 1fr 2.5fr 1.15fr 1fr; gap: 1.6cqw; margin-top: 5cqw; }
 .sdp__bar--sm .sdp__b { height: 15cqw; border-radius: 6cqw; font-size: 4.2cqw; }
 .sdp__bar--sm .sdp__b .ico { width: 6cqw; height: 6cqw; }
 .sdm__mid { gap: .6cqw; letter-spacing: 0.02em; }
+.sdp__bar--sm .sdm__mid.is-on { font-size: 3.7cqw; letter-spacing: 0; }
 .sdm__mid.is-on, .sdm__mid.is-back { background: none; box-shadow: inset 0 0 0 2px rgba(213,251,70,.6); }
 .sdm__mid.is-back b { color: var(--lime); line-height: 1; }
-.sdm__mid.is-back span { font-size: 3.2cqw; font-weight: 500; opacity: .7; text-transform: none; letter-spacing: 0; }
+.sdm__mid b { line-height: 1; font-weight: inherit; }
+.sdm__mid.is-on span { max-width: 29.5cqw; line-height: 1.1; }
+.sdm__mid.is-on span, .sdm__mid.is-back span { font-size: 3.2cqw; font-weight: 500; opacity: .7; text-transform: none; letter-spacing: 0; }
+/* A member's own beat light, or the leader's shown here. */
+.sdm__light { gap: .8cqw; letter-spacing: 0; text-transform: none; }
+.sdm__light b { font-size: 5cqw; line-height: 1; }
+.sdp__bar--sm .sdm__light span { font-size: 3.4cqw; font-weight: 500; line-height: 1; }
+.sdm__light.is-on { background: var(--lime); color: #000; }
 .sdm__mid.is-follow { background: var(--lime); color: #000; }
 .sdp.is-off { filter: grayscale(1); }
 .sdp.is-off .sdm__title, .sdp.is-off .sdm__meta, .sdp.is-off .sdm__next { opacity: .45; }
@@ -208,4 +233,7 @@ span.sdl__x { border-color: transparent; }
   .sd__band { gap: 8px; }
   .sdp { border-width: 3px; }
   .sd__m figcaption { font-size: 9px; letter-spacing: 0; }
+  /* The members' phones are small here: their four buttons take the room there is. */
+  .sdp__bar--sm { margin-inline: -3cqw; grid-template-columns: 1.1fr 2.2fr 1.2fr 1.1fr; }
+  .sdp__bar--sm .sdp__b { height: 24cqw; }
 }

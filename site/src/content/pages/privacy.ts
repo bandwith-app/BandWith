@@ -79,14 +79,14 @@ export const page: ChannelPage = {
         label: 'Only you see it',
         items: [
           { title: 'My songs', line: 'Your own songs, setlists and versions. No band sees one until you suggest it or add it, and neither do the admins.' },
-          { title: 'Your marks and notes', line: 'What you write on a song with My pencil, your notes and your files stay in your account.' },
+          { title: 'Your marks and notes', line: 'What you write for yourself with My pencil, your notes and your files stay in your account.' },
         ],
       },
       {
         label: 'On your phone',
         items: [
           { title: 'New role, fresh copy', line: 'When a role changes, the phone drops what it kept of the band and loads it again.' },
-          { title: 'App lock', line: 'Your face, fingerprint or the passcode when BandWith starts again. On by default in the phone and tablet apps.' },
+          { title: 'App lock', line: 'On by default in the phone and tablet apps when BandWith starts again. A minute untouched in Live locks the rest too.' },
         ],
       },
       {

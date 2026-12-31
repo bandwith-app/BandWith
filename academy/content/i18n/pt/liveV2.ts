@@ -35,6 +35,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas. Enquanto uma música toca, segure o botão por meio segundo para trocar: um toque só diz **Segure para trocar de música**.",
           "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**. Enquanto a música toca, diz **Tocando**; no ensaio é **Pausar**, depois **Retomar**. Numa música sem BPM diz **Você conduz** (veja [[live-v2-lead-a-song]]).",
           "**Parar** tem o seu próprio lugar ao lado, para o admin que conduz, e fica apagado quando nada toca. Segure para parar a música para todos; durante a contagem basta um toque.",
+          "Quando uma música termina, a barra diz **Fim da música** e fica ali. O botão do meio de quem conduz vira **Do início**, para tocar de novo; com **Próximo** basta um toque para seguir.",
           "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]). Numa música com andamento, o membro tem ao lado também a luz do tempo: o andamento com **Luz** embaixo (**Luz do tempo** em telas largas); um toque inicia ou para (veja [[stage-click]]).",
         ],
       },
@@ -287,7 +288,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Toque em **Próximo** ou **Anterior** embaixo.",
+          "Toque em **Próximo** ou **Anterior** embaixo. Enquanto uma música toca, segure por meio segundo.",
           "Deslize a música para o lado: para a esquerda para a próxima música, para a direita para a anterior.",
           "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas. Enquanto uma música toca, quem conduz o mantém pisado: uma só pisada nunca muda de música.",
           "Toque na faixa e escolha uma música da setlist.",

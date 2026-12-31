@@ -64,7 +64,7 @@ export const bandManagementApp = () => hero({
   to: ['#jobs', 'What it does'],
 }) +
   sheet('b', 'what', 'What is a band management app?', '',
-    `<div class="gtx"><p class="big">It’s one shared place for everything a band has to agree on: when you play, what you play, who’s on stage and who gets paid.</p><p>Most bands start with a group chat, a spreadsheet and a folder of PDFs. That works until a date changes and only half the band sees the message. A band management app keeps one version of the plan, and everyone looks at the same one.</p><p><a class="allq" href="/whats-new/">What’s new in BandWith 2.0<i data-i="right"></i></a></p></div>`) +
+    `<div class="gtx"><p class="big">It’s one shared place for everything a band has to agree on: when you play, what you play, who’s on stage and who gets paid.</p><p>Most bands start with a group chat, a spreadsheet and a folder of PDFs. That works until a date changes and only half the band sees the message. A band management app keeps one version of the plan, and everyone looks at the same one.</p><p><a class="allq" href="/whats-new/">What’s new in BandWith 2.2<i data-i="right"></i></a></p></div>`) +
   sheet('c', 'jobs', 'Six jobs, one app', 'These are real screens from BandWith.', jobs) +
   sheet('l', 'week', 'One week, five players', 'Velvet Static is a made-up New York band. You’ll know the week.', week) +
   sheet('k', 'not', 'What BandWith doesn’t do', 'Better to know now than after the first gig.', not) +

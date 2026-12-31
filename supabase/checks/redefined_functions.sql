@@ -120,6 +120,8 @@ FROM (VALUES
   ('bw_place_upload_ok', '336', '325', '(''song-files'', ''song-scores'', ''song-pages'')'),
   ('bw_propose_song', '333', '327', 's.id, public.bw_link_base(s, m.id))'),
   ('bw_report_content', '371', '314', 'AND (NOT n.only_me OR n.created_by = v_me);'),
+  -- 372: a deleted account leaves no name in the notice of its request to join. False: run 372 again.
+  ('bw_account_deletion_notifications', '372', '180', 'PERFORM public.bw_join_request_name_gone(p_uid); -- 372'),
   ('bw_account_deletion_notifications', '371', '180', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
   ('bw_trg_practice_asked', '371', '370', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
   ('bw_trg_note_kind_stays', '371', '370', 'NEW.idea_by := '),

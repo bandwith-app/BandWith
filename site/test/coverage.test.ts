@@ -31,6 +31,13 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['whose turn a quote is, and a change after the yes', 'quotes-contracts', [/quotes that wait for you/, /what differs from what the client accepted/]],
   ['the calendar opens on the month, the gig on its next step', 'calendar-gigs', [/opens on the whole month/, /One next step/]],
   ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
+  // Release 2.2.
+  ['Ask to practice', 'songs', [/Ask to practice/, /sees who has practiced/, /suggests it/]],
+  ['the band’s marks', 'songs', [/An admin can also write for the whole band/, /only admins change it/]],
+  ['sets with a name, and spares', 'songs', [/give them a name and keep a few spares/]],
+  ['the lock in Live', 'stage', [/only the music stays open/, /own unlock/]],
+  ['Next and Prev held while a song plays, and the end of a song', 'stage', [/While a song plays you hold Next or Prev/, /End of the song/, /From the top/]],
+  ['one link for the whole band', 'people', [/Invite the band/, /works for 30 days/, /turn it off/]],
   ['rehearsal timer and summary (#207)', 'rehearsals-polls', [/Start rehearsal/, /Pause/, /Rehearsal summary/]],
   ['rehearsal notes, mark now, write later (#209)', 'rehearsals-polls', [/\bMark\b/, /To write/]],
   ['To practice, and the open notes at the next rehearsal (#211)', 'rehearsals-polls', [/To practice/, /each open note sits under its song/]],

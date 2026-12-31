@@ -1078,7 +1078,7 @@ const music: AreaText = {
       summary: "Segna un respiro, una nota tenuta, una parola da ricordare o disegna a mano sulle parole o sulla griglia: per te, oppure, se sei admin, per tutta la band.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["matita", "scrivere sul brano", "evidenziare", "evidenziatore", "respiro", "disegnare", "annotazioni", "i miei segni", "gomma"],
+      keywords: ["matita", "scrivere sul brano", "evidenziare", "evidenziatore", "respiro", "disegnare", "annotazioni", "i miei segni", "gomma", "segni della band", "per la band"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "Quello che scrivi per te resta tuo: nessun altro nella band lo vede, admin compresi. Un admin può anche scrivere **Per la band**: quei segni li vedono tutti, in blu, e li cambiano solo gli admin." },
@@ -1414,7 +1414,7 @@ const music: AreaText = {
       summary: "Come scalette, i set al loro interno e le scalette salvate si collegano ai gig.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["set", "set 1", "set 2", "modello", "scaletta salvata", "scaletta del gig"],
+      keywords: ["set", "set 1", "set 2", "modello", "scaletta salvata", "scaletta del gig", "riserve", "nome del set", "bis"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Una scaletta è un elenco ordinato di brani della band, diviso in set (Set 1, Set 2…), per esempio prima e dopo una pausa. Un brano sta in una scaletta una volta sola." },
@@ -1636,7 +1636,7 @@ const music: AreaText = {
       summary: "Una schermata nera, leggibile a colpo d’occhio, per suonare: il testo o gli accordi del brano corrente, la scaletta e, il giorno del gig, il programma della serata. Funziona ai gig e alle prove.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["palco", "giorno del gig", "live", "programma della serata", "go live", "modalità concerto", "prova", "Live", "prova live", "accordi grandi", "solo testo", "schermo intero", "opzioni"],
+      keywords: ["palco", "giorno del gig", "live", "programma della serata", "go live", "modalità concerto", "prova", "Live", "prova live", "accordi grandi", "solo testo", "schermo intero", "opzioni", "chiedi di studiarlo", "da studiare"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

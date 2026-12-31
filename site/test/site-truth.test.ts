@@ -23,7 +23,7 @@ import { finalizePage } from '../tools/i18n';
 import { llmsFullTxt } from '../tools/seo';
 import { TABS } from '../src/ui/demos/songs';
 import { MUSICIANS } from '../src/ui/demos/money';
-import { memberButton, memberStatus, leaderStatus, initialState, memberStep, memberOwn, setOnline } from '../src/ui/stageModel';
+import { LIGHT_SAYS, memberButton, memberStatus, leaderStatus, initialState, memberStep, memberOwn, setOnline } from '../src/ui/stageModel';
 import REGIONS from '../src/content/regions.json';
 
 const SITE = path.resolve(__dirname, '..');
@@ -45,7 +45,9 @@ const home = read('index.html') + read('src/content/homeData.ts') + read('partia
 
 describe('finding 1: the Live page and its demo are the new Live (live_v2, on in production)', () => {
   // What the demo's phones write, as StageV2.tsx writes it.
-  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · Bluetooth'];
+  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · Bluetooth',
+    // 2.2: Prev and Next are held while a song plays, its end, and the members' beat light.
+    'Hold to change song', 'While a song plays, hold to change song, or pick it in the setlist.', 'End of the song', 'From the top', 'End of the setlist', 'Light', 'Hidden'];
 
   it('every label of the demo is a label of the app', () => {
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
@@ -76,6 +78,11 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
         expect(DICT[lang][l], l).toBe(APP[lang][l]);
       }
       expect(DICT[lang]['Auto in {n} s']).toBe(APP[lang]['Auto in {n} s']);
+      for (const l of ['Hold to change song', 'While a song plays, hold to change song, or pick it in the setlist.', 'End of the song', 'From the top', 'End of the setlist', 'Hidden']) {
+        expect(DICT[lang][l], l).toBe(APP[lang][l]);
+      }
+      expect(DICT[lang].Light).toBe(APP[lang]['Light|beat']);
+      for (const l of Object.values(LIGHT_SAYS)) expect(DICT[lang][`${l} · {n} BPM`], l).toBe(`${APP[lang][l]} · {n} BPM`);
       expect(DICT[lang]['Count-in · {n} BPM']).toBe(APP[lang]['Count-in · {bpm} BPM'].replace('{bpm}', '{n}'));
     });
   }

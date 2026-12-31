@@ -1052,7 +1052,7 @@ const music: AreaText = {
       summary: "Marca una respiración, una nota tenida, una palabra que recordar o dibuja a mano sobre la letra o el cuadro: para ti o, si eres admin, para toda la banda.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["lápiz", "escribir en la canción", "resaltar", "marcador", "respiración", "dibujar", "anotaciones", "mis marcas", "goma"],
+      keywords: ["lápiz", "escribir en la canción", "resaltar", "marcador", "respiración", "dibujar", "anotaciones", "mis marcas", "goma", "marcas de la banda", "para la banda"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "Lo que escribes para ti es solo tuyo: nadie más de la banda lo ve, tampoco los admins. Un admin también puede escribir **Para la banda**: esas marcas las ve toda la banda, en azul, y solo las cambian los admins." },
@@ -1373,7 +1373,7 @@ const music: AreaText = {
       summary: "Cómo se relacionan con los conciertos las setlists, los sets que contienen y las setlists guardadas.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["sets", "set 1", "set 2", "plantilla", "setlist guardada", "setlist del concierto"],
+      keywords: ["sets", "set 1", "set 2", "plantilla", "setlist guardada", "setlist del concierto", "reservas", "nombre del set", "bises"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Una setlist es una lista ordenada de canciones de la banda, dividida en sets (Set 1, Set 2…), por ejemplo antes y después de un descanso. Una canción está una vez en una setlist." },
@@ -1575,7 +1575,7 @@ const music: AreaText = {
       summary: "Una pantalla negra para tocar, fácil de leer de un vistazo: la letra o los acordes de la canción actual, la setlist y, el día del concierto, el horario. Funciona en conciertos y en ensayos.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["escenario", "día del concierto", "en directo", "horario", "go live", "modo actuación", "ensayo", "Live", "ensayo en vivo", "acordes grandes", "solo letra", "pantalla completa", "opciones"],
+      keywords: ["escenario", "día del concierto", "en directo", "horario", "go live", "modo actuación", "ensayo", "Live", "ensayo en vivo", "acordes grandes", "solo letra", "pantalla completa", "opciones", "pedir que la practiquen", "para practicar"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

@@ -17,13 +17,18 @@ export const bandTabWord = (t: T = now, solo = noBand): string => (BAND_TAB_NAME
 
 export type PlaceName = 'offline' | 'privacy' | 'blocked' | 'help' | 'plan' | 'prices';
 
-/** Where something is, from the bottom menu on ("Band › App settings › Offline & live"), for texts that send a person there. */
+/**
+ * Where something is, from the bottom menu on ("Band › You & settings › App settings › Offline & sync"), for texts
+ * that send a person there. The Band page opens on The band: what is on the other tab says so. With no band the
+ * page has no tabs.
+ */
 export function placeOf(name: PlaceName, t: T = now): string {
+  const you = noBand ? [] : [t('You & settings')];
   const rows: Record<PlaceName, string[]> = {
-    offline: [t('App settings'), t('Offline & sync')],
-    privacy: [t('Privacy & account')],
-    blocked: [t('Privacy & account'), t('Blocked people')],
-    help: [t('Help & support')],
+    offline: [...you, t('App settings'), t('Offline & sync')],
+    privacy: [...you, t('Privacy & account')],
+    blocked: [...you, t('Privacy & account'), t('Blocked people')],
+    help: [...you, t('Help & support')],
     plan: [t('Plan')],
     prices: [t('Prices & quotes')],
   };

@@ -40,6 +40,7 @@ export const liveV2Articles: Article[] = [
           "**Prev** and **Next** go to the previous and the next song. On a narrow screen they are arrows only. While a song is playing, hold the button for half a second to change song: a tap only says **Hold to change song**.",
           "The button in the middle changes with the moment. For the admin who leads it is **Play**. While the song plays it says **Playing**; in a rehearsal it is **Pause**, then **Resume**. On a song with no BPM it says **Leading** (see [[live-v2-lead-a-song]]).",
           "**Stop** has its own place beside it, for the admin who leads, and is off when nothing plays. Hold it to stop the song for everyone; during the count-in a tap is enough.",
+          "When a song has played out, the bar says **End of the song** and stays there. The leader’s middle button becomes **From the top**, to play it again; **Next** goes on with a tap.",
           "For a member it is **Following**, **Back now** or **Follow** (see [[live-v2-follow-the-leader]]). On a song with a tempo, the member also has the beat light beside it: the tempo with **Light** under it (**Beat light** on a wide screen), tap to start or stop (see [[stage-click]]).",
         ],
       },
@@ -292,7 +293,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "list",
         items: [
-          "Tap **Next** or **Prev** at the bottom.",
+          "Tap **Next** or **Prev** at the bottom. While a song plays, hold it for half a second.",
           "Swipe the song sideways: to the left for the next song, to the right for the previous one.",
           "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first. While a song plays, whoever leads keeps it down: a single press never changes the song.",
           "Tap the strip and pick a song from the setlist.",
@@ -415,7 +416,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Find the tempo",
         items: [
-          "Open the song's page and open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.",
+          "Open the song's page, open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.",
           "**Track** opens on **Tempo**, with the song drawn on its bars. Tap **Play** with **Click** on. The app can get it wrong: does the high click fall on the first beat of each bar? Then tap **In time**. If not, **Not in time** takes you to the 1.",
           "Is the tempo itself wrong, too fast or too slow? Open the tempo's row and tap **Half** or **Double**, or tap along on **Tap**. **Find it again** listens to the file once more.",
           "When the file can be counted in more than one way, you choose: **Use** takes one, **Keep** leaves what there is, and each has its button to hear it. When the song says another BPM than the file, the app asks which one is right: **Track tempo** or **Song tempo**.",
@@ -526,7 +527,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Open the lyrics",
         items: [
-          "Open the song's page and open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**.",
+          "Open the song's page, open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**.",
           "Tap **Lyrics**. The heading asks **Do the lyrics follow?** A dot on a tab means there is still something to check there.",
         ],
       },
@@ -598,7 +599,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Match the sections",
         items: [
-          "Open the song's page and open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**, then **Sections**.",
+          "Open the song's page, open **Options** (•••) and tap **Edit song**. In **Details**, under **Track**, tap **Make the words follow**, then **Sections**.",
           "Each section has its bars: − and + make it shorter or longer. Tap a section to rename it, or to take it out with the bin when the file skips it.",
           "To cut one in two, play or tap the song's drawing at that bar, then tap the button that starts a section there.",
           "Or tap **Tap them while it plays**: the file plays, and you tap **Tap** as each section starts. **One back** takes a tap back, **Done** keeps what you marked.",
