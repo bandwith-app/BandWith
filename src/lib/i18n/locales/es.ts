@@ -10432,6 +10432,7 @@ const dict: Dictionary = {
   "{title} stopped. Press Play to start it again.": "{title} se ha parado. Pulsa Play para empezar otra vez.",
   "Nobody is leading": "Nadie dirige",
   "Last of set {n}": "Última del set {n}",
+  "Set end": "Fin del set",
   "Last of {name}": "Última de {name}",
   "Live plays the setlist as it is saved. Without them, your changes stay here.": "Live toca la setlist guardada. Si abres sin ellos, tus cambios se quedan aquí.",
   "Save and open": "Guardar y abrir",

@@ -137,6 +137,7 @@ export const RegiaTransport: React.FC<{
   onNext: () => void;
   /** A song plays: Prev and Next are held. */
   held?: boolean;
+  told?: boolean;
   /** The song on the band is over by its own line, nothing sounding. */
   over?: boolean;
   /** Changes when the song looked at changed by itself: no tap already on its way counts. */
@@ -147,7 +148,7 @@ export const RegiaTransport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ regia, songs, index, cued = false, reach = 'all', sync, canPrev, canNext, onPrev, onNext, held, over = false, guard, onSent, onOptions, accent, className, style }) => {
+}> = ({ regia, songs, index, cued = false, reach = 'all', sync, canPrev, canNext, onPrev, onNext, held, told, over = false, guard, onSent, onOptions, accent, className, style }) => {
   const t = useT();
   const song = songs[index];
   const at = regiaHere(regia, song, cued, sync);
@@ -192,6 +193,7 @@ export const RegiaTransport: React.FC<{
         onPrev={onPrev}
         onNext={onNext}
         held={held}
+        told={told}
         at={index}
         onPlay={state.kind === 'silent' || fileAlone ? () => void regia.toggle() : waits ? () => void regia.play(on) : send}
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
