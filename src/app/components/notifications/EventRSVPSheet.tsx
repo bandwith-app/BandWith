@@ -325,7 +325,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const conflictEvent = conflict?.event ?? null;
 
   const isRehearsal = eventType === 'rehearsal';
-  const isQuote = eventType === 'quote';
+  const isQuote = eventType === 'quote' || (!isRehearsal && data.tentative === true);
   // The same two answers as everywhere: a booked date, or a possible one.
   const CHOICES: { value: RsvpStatus; label: string }[] = [
     { value: 'confirmed', label: isQuote ? t("I'm free") : t("I'm in") },

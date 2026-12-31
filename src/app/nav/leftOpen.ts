@@ -123,12 +123,12 @@ const keysInFront = (nav: Nav, state: NavState) =>
     .map((l) => l!.key);
 
 const WORDS = 'repertoire words';
+/** The person's hand, or something asked for from a notification. */
+const TOUCHED = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
 
 interface TurnedScroll extends LeftScroll {
   /** Whose opening it is of. */
   key: number;
-  /** What was scrolled: still there after the turn, it kept its place by itself. */
-  el: HTMLElement;
   /** The list was scrolled away from the row open beside it, or read alone with none open: its place stays. */
   away: boolean;
 }
@@ -154,8 +154,10 @@ const readAlone = (el: HTMLElement, id: LayerId) =>
 function useScrollOnTurn(nav: Nav, shape: string | null): void {
   const { state } = nav;
   const places = useRef(new Map<string, TurnedScroll>());
-  /** The lists scrolled away from their open row, and which row it was. Read as they scroll: at the turn the screen has its new size already. */
+  /** The lists scrolled away from their open row, and which row it was; and how far down each is. Read as they scroll: at
+   *  the turn the screen has its new size already, and a taller one has pulled the list down. */
   const away = useRef(new WeakMap<HTMLElement, Element>());
+  const down = useRef(new WeakMap<HTMLElement, LeftScroll>());
   useEffect(() => {
     let timer = 0;
     const scrolled = (e: Event) => {
@@ -163,7 +165,9 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       if (!(el instanceof HTMLElement) || !el.dataset.leftScroll || el.dataset.leftScroll.startsWith(WORDS)) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        const found = el.isConnected ? litIn(el) : null;
+        if (!el.isConnected) return;
+        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight });
+        const found = litIn(el);
         if (found && !found.seen) away.current.set(el, found.lit);
         else away.current.delete(el);
       }, 150);
@@ -174,6 +178,14 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       document.removeEventListener('scroll', scrolled, true);
     };
   }, []);
+  /** Nobody touched the screen since the last turn: a device opening passes through more than one shape, and the place
+   *  read is still the one before them all. */
+  const untouched = useRef(false);
+  useEffect(() => {
+    const touch = () => void (untouched.current = false);
+    TOUCHED.forEach((k) => window.addEventListener(k, touch, { capture: true, passive: true }));
+    return () => TOUCHED.forEach((k) => window.removeEventListener(k, touch, true));
+  }, []);
   const last = useRef(shape);
   if (last.current !== shape) {
     last.current = shape;
@@ -183,8 +195,9 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       const mark = el.dataset.leftScroll!;
       const layer = layerIn(topOf(state), layerOf(mark));
       // One hidden under what is open on this shape keeps the place it had.
-      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight, away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id) });
+      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length && !(untouched.current && places.current.has(mark))) places.current.set(mark, { key: layer.key, ...(down.current.get(el) ?? { at: el.scrollTop, tall: el.scrollHeight }), away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id) });
     }
+    untouched.current = true;
   }
   const drawn = useRef(shape);
   useEffect(() => {
@@ -197,7 +210,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
         const mark = el.dataset.leftScroll!;
         const was = places.current.get(mark);
         if (mark.startsWith(WORDS) || !el.getClientRects().length) continue;
-        if (was?.at && was.el !== el) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
+        if (was?.at) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
         const lit = litIn(el);
         if (!lit || lit.seen) continue;
         if (was?.away) {
@@ -212,11 +225,10 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
     };
     look();
     const stop = () => cancelAnimationFrame(frame);
-    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
-    touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    TOUCHED.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
     return () => {
       stop();
-      touched.forEach((k) => window.removeEventListener(k, stop, true));
+      TOUCHED.forEach((k) => window.removeEventListener(k, stop, true));
     };
   }, [shape]);
 }
@@ -274,11 +286,10 @@ export function useLeftScroll(nav: Nav, shape: string | null = null): void {
     look();
     // Touched meanwhile, or something asked for from a notification: it is the person's again.
     const stop = () => cancelAnimationFrame(frame);
-    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
-    touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    TOUCHED.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
     return () => {
       stop();
-      touched.forEach((k) => window.removeEventListener(k, stop, true));
+      TOUCHED.forEach((k) => window.removeEventListener(k, stop, true));
     };
   }, [keys]);
 }

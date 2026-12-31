@@ -68,6 +68,14 @@ test('@smoke each tab keeps its own place in the scroll', async ({ app }) => {
   await expect.poll(() => scrollTop(app)).toBe(0);
   await tab(app, 'The band').dispatchEvent('click');
   await expect.poll(() => scrollTop(app)).toBe(40);
+  // Scrolled and left at once, before the page has told of the scroll.
+  await hub(app).evaluate((e, name) => {
+    e.scrollTo({ top: 55 });
+    [...e.querySelectorAll<HTMLElement>('[role="tab"]')].find((x) => x.textContent === name)!.click();
+  }, app.t('You & settings'));
+  await selected(app, 'You & settings');
+  await tab(app, 'The band').dispatchEvent('click');
+  await expect.poll(() => scrollTop(app)).toBe(55);
 });
 
 test('@smoke @desktop two columns: what needs a look and who plays; a person tapped opens in Members', async ({ app }) => {

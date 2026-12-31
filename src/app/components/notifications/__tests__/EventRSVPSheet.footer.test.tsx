@@ -75,6 +75,12 @@ describe('EventRSVPSheet footer', () => {
     expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm free", "I can't"]);
   });
 
+  it('a gig still to be confirmed asks the same, whatever kind the invite says', () => {
+    const possible = { ...invite, data: { ...invite.data, tentative: true } } as Notification;
+    render(<EventRSVPSheet notification={possible} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm free", "I can't"]);
+  });
+
   it('shows the two answers side by side', () => {
     open();
     expect(screen.getByRole('radiogroup', { name: 'Your answer' }).className).toMatch(/grid-cols-2/);

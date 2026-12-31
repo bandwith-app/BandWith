@@ -47,3 +47,30 @@ test(`largest text: the lit line stays whole @smoke`, async ({ app }) => {
     .toContain('river');
   expect([...cut]).toEqual([]);
 });
+
+for (const size of [1, 2])
+  test(`the words stay still as the band comes in, text ${size * 100}% @smoke`, async ({ app }) => {
+    test.slow();
+    await openLiveOn(app, SEED.gigToday, { bpm: 60, chart, lyrics });
+    const { page } = app;
+    if (size > 1) await largeText(app, size);
+    await big(page).click();
+    // The count is on: from here to the second line, where the first one stands, frame by frame.
+    await page.waitForTimeout(1500);
+    const moved = await page.evaluate(
+      () =>
+        new Promise<string[]>((done) => {
+          const first = [...document.querySelectorAll<HTMLElement>('[data-line]')].find((e) => e.checkVisibility() && !e.hasAttribute('data-chord-row') && e.textContent?.includes('Lanterns'))!;
+          const at = first.getBoundingClientRect().top;
+          const [out, began] = [new Set<string>(), performance.now()];
+          const look = () => {
+            const by = Math.round(first.getBoundingClientRect().top - at);
+            if (Math.abs(by) > 3 && out.size < 6) out.add(`${by}px after ${Math.round(performance.now() - began)} ms, lit ${first.hasAttribute('data-follow-now')}, ${document.querySelector('[data-follow-strip]')?.textContent ?? 'no row over it'}`);
+            if (performance.now() - began < 9000) requestAnimationFrame(look);
+            else done([...out]);
+          };
+          look();
+        }),
+    );
+    expect(moved).toEqual([]);
+  });

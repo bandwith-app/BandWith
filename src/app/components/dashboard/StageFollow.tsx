@@ -842,12 +842,18 @@ export const FollowStrip: React.FC<{
   const t = useT();
   const frame = useFrame(follow);
   // The count-in strip says it is starting; a row here for those beats would push the song up when it goes.
-  const countingIn = !!useCountInStrip();
+  const stripUp = !!useCountInStrip();
+  // The strip goes a moment before the playhead says bar 1 is here: no hint for that moment either.
+  const counted = useRef(false);
+  if (stripUp) counted.current = true;
+  else if (frame && frame.status.kind !== 'starting') counted.current = false;
+  const countingIn = stripUp || counted.current;
   if (!follow.shown) return null;
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).
   // Hold and Tap tempo are in Options; where we are is the strip / deck / rail.
-  // (And while bar 1 is coming, the leader is told how to re-align.)
-  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (frame.status.kind === 'paused' && frame.status.held) || (follow.leader && frame.status.kind === 'starting' && !countingIn)))) return null;
+  // Nothing while bar 1 is coming: the count comes a moment after the playhead and goes a moment before it, and a row for
+  // those moments pushed the words down and up again (Dec 31).
+  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (frame.status.kind === 'paused' && frame.status.held)))) return null;
   if (noStatus && !follow.leader) return null;
   const text =
     follow.active && frame
@@ -1031,6 +1037,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const placedPin = useRef<Element | null>(null);
   /** When the line lit was last put on screen (0: looked at again since). */
   const placedAt = useRef(0);
+  const [, lookAgain] = useState(0);
   const placedBox = useRef<{ box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null>(null);
   // What is pinned above the row (its `top`): measured again when the box scrolls or something sticky
   // comes or goes, as Stage's sideways head does once the Stage manager card scrolls away (gate 3, N5).
@@ -1300,7 +1307,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         if (watch && typeof ResizeObserver !== 'undefined') {
           let first = true;
           watch.ro = new ResizeObserver(() => {
-            if (!first) watch.resized = true;
+            if (!first) {
+              watch.resized = true;
+              // Now, not at the next bar: while the band is counted in the next one is seconds away.
+              lookAgain((n) => n + 1);
+            }
             first = false;
           });
           watch.ro.observe(watch.box);

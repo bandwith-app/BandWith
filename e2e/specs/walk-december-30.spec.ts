@@ -142,8 +142,9 @@ test('@smoke the song open beside the list is in sight after the Duo is folded a
   await expect(lit).toBeInViewport({ ratio: 0.9 });
 });
 
-test('@smoke a list read with nothing opened keeps its place when the Duo is folded and opened', async ({ app }) => {
-  test.skip(test.info().project.name !== 'duo-book', 'the Duo, book to closed to book');
+test('@smoke a list read with nothing opened keeps its place when the device is folded or turned, and back', async ({ app }) => {
+  const duo = test.info().project.name === 'duo-book';
+  test.skip(!duo && test.info().project.name !== 'ipad-landscape', 'the Duo folded, the tablet turned');
   await app.open();
   await openRepertoire(app);
   const list = app.page.locator('[data-left-scroll^="repertoire list"]').filter({ visible: true }).first();
@@ -151,12 +152,13 @@ test('@smoke a list read with nothing opened keeps its place when the Duo is fol
   await app.page.waitForTimeout(400);
   const last = app.page.getByTestId('rep-song-row').filter({ visible: true }).last();
   await expect(last).toBeInViewport();
-  await app.page.setViewportSize({ width: 466, height: 678 });
-  await regions(app, DUO_CLOSED_P, 466, 678);
+  const { width, height } = app.page.viewportSize()!;
+  await app.page.setViewportSize(duo ? { width: 466, height: 678 } : { width: height, height: width });
+  if (duo) await regions(app, DUO_CLOSED_P, 466, 678);
   await app.settle();
   await expect(last).toBeInViewport();
-  await app.page.setViewportSize({ width: 951, height: 669 });
-  await regions(app, DUO_BOOK, 951, 669);
+  await app.page.setViewportSize({ width, height });
+  if (duo) await regions(app, DUO_BOOK, 951, 669);
   await app.settle();
   await expect(last).toBeInViewport();
 });
@@ -179,7 +181,10 @@ test('@smoke the row open beside the list is in sight after the tablet is turned
   await expect(lit).toBeInViewport({ ratio: 0.9 });
   // Scrolled away from by hand to look for another one: turning doesn't bring it back.
   const list = app.page.locator('[data-left-scroll^="repertoire list"]').filter({ visible: true }).first();
-  await list.evaluate((el) => el.scrollTo(0, 0));
+  await list.evaluate((el) => {
+    el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+    el.scrollTo(0, 0);
+  });
   await app.page.waitForTimeout(400);
   await expect(lit).not.toBeInViewport();
   await app.page.setViewportSize({ width: height, height: width });

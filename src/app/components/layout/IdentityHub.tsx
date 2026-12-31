@@ -264,6 +264,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const scroller = useRef<HTMLDivElement>(null);
   const tabScroll = useRef<Record<BandHalf, number>>({ band: 0, you: 0 });
   const shownHalf = useRef(half);
+  // Read as the other tab is drawn, before this one goes: a slow device says it was scrolled only later.
+  if (shownHalf.current !== half && scroller.current) tabScroll.current[shownHalf.current] = scroller.current.scrollTop;
   useLayoutEffect(() => {
     if (shownHalf.current === half) return;
     shownHalf.current = half;

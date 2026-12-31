@@ -119,23 +119,44 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
   const over = useFollowFrame(follow)?.status.kind === 'end' && follow.active;
   if (!nn) return null;
   const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
+  // NEXT comes and goes, its beats count down: its room is always there, with its words on as many rows as they need
+  // (large text), so the song under it stands still.
+  const nextUp = (next: { chord: string; beats: number } | null) => (
+    <div className="grid min-w-0 pb-1">
+      <p aria-hidden data-room={t('Next · {n} beats', { n: 4 })} className="bw-label-xs [grid-area:1/1] invisible before:content-[attr(data-room)]" style={MONO} />
+      <p className="bw-label-xs text-white/60 [grid-area:1/1] self-end" style={MONO}>
+        {next && (next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: next.beats }))}
+      </p>
+      <p data-v2-next-chord={next ? '' : undefined} className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
+        {next ? <AccText text={next.chord} /> : '\u00a0'}
+      </p>
+    </div>
+  );
   if (nn.starting && nn.next) {
     return (
       // Before Play and while it counts nothing sounds yet: the first chord stands where NOW lights up, and at GO
       // the lime comes under it. The chord being read doesn't move.
-      <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
-        <div className="px-4 pt-2 pb-3 min-w-0">
+      <div key="first" data-v2-now-next className={cn('grid min-w-0', className)}>
+        <div className="[grid-area:1/1] self-end px-4 pt-2 pb-3 min-w-0">
           <p className="bw-label-xs text-white/60" style={MONO}>{t('First chord')}</p>
           <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: big, color: accent }}>
             <AccText text={nn.next.chord} />
           </p>
+        </div>
+        {/* The room NOW and NEXT take from GO. */}
+        <div aria-hidden className="[grid-area:1/1] invisible flex items-end gap-4 min-w-0">
+          <div className="px-4 pt-2 pb-3 shrink-0">
+            <p className="bw-label-xs">{'\u00a0'}</p>
+            <p className="font-semibold leading-none" style={{ fontSize: big }}>{'\u2013'}</p>
+          </div>
+          {nextUp(null)}
         </div>
       </div>
     );
   }
   return (
     // The song is over: its room stays (the setlist above doesn't move), an empty NOW doesn't.
-    <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible', className)}>
+    <div key="now" data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible', className)}>
       <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
@@ -144,16 +165,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
           {nn.now ? <AccText text={nn.now} /> : '–'}
         </p>
       </div>
-      {nn.next && (
-        <div className="min-w-0 pb-1">
-          <p className="bw-label-xs text-white/60" style={MONO}>
-            {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
-          </p>
-          <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
-            <AccText text={nn.next.chord} />
-          </p>
-        </div>
-      )}
+      {nextUp(nn.next)}
     </div>
   );
 };
@@ -594,9 +606,9 @@ export const StageV2TopDeck: React.FC<{
       </ol>
       <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
-        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always className="shrink-0 max-w-[65%]" />
         {where && (
-          <p className="bw-label-xs text-right shrink-0" style={MONO}>
+          <p className="bw-label-xs text-right min-w-0" style={MONO}>
             <span className="block"><NoteText text={where.here} /></span>
             <span className="block text-white/60"><NoteText text={where.then} /></span>
           </p>
@@ -643,11 +655,11 @@ export const StageV2LaptopDeck: React.FC<{
   const music = (
     <>
       <div className="flex items-end justify-between gap-4">
-        <div data-whole className="min-w-0">
+        <div data-whole className="shrink-0 max-w-[65%]">
           <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always={!regia} />
         </div>
         {where && (
-          <p className="bw-label-xs text-right shrink-0" style={MONO}>
+          <p className="bw-label-xs text-right min-w-0" style={MONO}>
             <span data-whole className="block"><NoteText text={where.here} /></span>
             <span data-whole className="block text-white/60"><NoteText text={where.then} /></span>
           </p>
