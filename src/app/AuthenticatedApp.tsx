@@ -1,3 +1,4 @@
+import { invitePossible } from '@/lib/inboxAsk';
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { hasMarks, marksFields } from '@/lib/setMarks';
 import { rehearsalRows } from '@/lib/rehearsalLibrary';
@@ -6042,8 +6043,10 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
     return !!ev && eventTypeOf(ev) === 'quote';
   };
-  /** An invitation to a date still possible: as it was sent, or as the date is now (lib/inboxAsk.ts). */
-  const asksPossible = (data?: { tentative?: unknown; event_id?: unknown } | null) => !!data?.tentative || possibleDate(String(data?.event_id ?? ''));
+  const asksPossible = (data?: { tentative?: unknown; event_id?: unknown } | null) => {
+    const ev = inviteEventsRef.current.find((e) => e.eventId === String(data?.event_id ?? ''));
+    return invitePossible(data?.tentative, ev && (eventTypeOf(ev) === 'quote' ? 'QUOTE' : 'BOOKED'));
+  };
   const sendRowAnswer = async (eventId: string, answer: RowAnswer, shown: InviteWhen): Promise<void> => {
     try {
       const { kind, noticeFailed } = await answerInvite(rowInvite(eventId), answer === 'yes' ? 'confirmed' : 'declined', undefined, shown);

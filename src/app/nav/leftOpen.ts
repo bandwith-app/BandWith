@@ -124,13 +124,14 @@ const keysInFront = (nav: Nav, state: NavState) =>
 
 const WORDS = 'repertoire words';
 /** The person's hand, or something asked for from a notification. */
-const TOUCHED = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
+const TOUCHED = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'bw-device-back', 'push-navigate'] as const;
 
 interface TurnedScroll extends LeftScroll {
   /** Whose opening it is of. */
   key: number;
   /** The list was scrolled away from the row open beside it, or read alone with none open: its place stays. */
   away: boolean;
+  when: number;
 }
 
 /** The row open beside the list, and whether it is in sight. */
@@ -157,24 +158,25 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
   /** The lists scrolled away from their open row, and which row it was; and how far down each is. Read as they scroll: at
    *  the turn the screen has its new size already, and a taller one has pulled the list down. */
   const away = useRef(new WeakMap<HTMLElement, Element>());
-  const down = useRef(new WeakMap<HTMLElement, LeftScroll>());
+  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number }>());
   useEffect(() => {
-    let timer = 0;
+    const timers = new Map<HTMLElement, number>();
     const scrolled = (e: Event) => {
       const el = e.target;
       if (!(el instanceof HTMLElement) || !el.dataset.leftScroll || el.dataset.leftScroll.startsWith(WORDS)) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
+      window.clearTimeout(timers.get(el));
+      timers.set(el, window.setTimeout(() => {
+        timers.delete(el);
         if (!el.isConnected) return;
-        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight });
+        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now() });
         const found = litIn(el);
         if (found && !found.seen) away.current.set(el, found.lit);
         else away.current.delete(el);
-      }, 150);
+      }, 150));
     };
     document.addEventListener('scroll', scrolled, { capture: true, passive: true });
     return () => {
-      window.clearTimeout(timer);
+      timers.forEach((t) => window.clearTimeout(t));
       document.removeEventListener('scroll', scrolled, true);
     };
   }, []);
@@ -194,8 +196,26 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
     for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
       const mark = el.dataset.leftScroll!;
       const layer = layerIn(topOf(state), layerOf(mark));
-      // One hidden under what is open on this shape keeps the place it had.
-      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length && !(untouched.current && places.current.has(mark))) places.current.set(mark, { key: layer.key, ...(down.current.get(el) ?? { at: el.scrollTop, tall: el.scrollHeight }), away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id) });
+      if (!layer || mark.startsWith(WORDS)) continue;
+      const had = places.current.get(mark);
+      if (had && untouched.current) continue;
+      const said = down.current.get(el);
+      const read = said?.mark === mark ? said : undefined;
+      // One hidden under what is open on this shape keeps the place it had, or was scrolled to since.
+      if (!el.getClientRects().length) {
+        if (had && read && read.when > had.when) places.current.set(mark, { ...had, at: read.at, tall: read.tall, when: read.when });
+        continue;
+      }
+      // As last scrolled, if it holds the same things since: at the turn the taller screen has pulled it down already, or
+      // the search the keyboard is on has pulled it up. Longer or shorter (a search cleared, rows that came): as it is now.
+      const same = read && Math.abs(read.tall - el.scrollHeight) <= 2;
+      places.current.set(mark, {
+        key: layer.key,
+        at: same ? read.at : el.scrollTop,
+        tall: el.scrollHeight,
+        when: Date.now(),
+        away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id),
+      });
     }
     untouched.current = true;
   }

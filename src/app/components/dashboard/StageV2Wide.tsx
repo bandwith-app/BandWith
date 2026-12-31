@@ -147,7 +147,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
         <div aria-hidden className="[grid-area:1/1] invisible flex items-end gap-4 min-w-0">
           <div className="px-4 pt-2 pb-3 shrink-0">
             <p className="bw-label-xs">{'\u00a0'}</p>
-            <p className="font-semibold leading-none" style={{ fontSize: big }}>{'\u2013'}</p>
+            <p data-room={nn.next.chord} className="font-semibold leading-none before:content-[attr(data-room)]" style={{ fontSize: big }} />
           </div>
           {nextUp(null)}
         </div>

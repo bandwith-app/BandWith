@@ -163,6 +163,31 @@ test('@smoke a list read with nothing opened keeps its place when the device is 
   await expect(last).toBeInViewport();
 });
 
+test('@smoke a search cleared, then the device turned: the list is where it was', async ({ app }) => {
+  const duo = test.info().project.name === 'duo-book';
+  test.skip(!duo && test.info().project.name !== 'ipad-landscape', 'the Duo folded, the tablet turned');
+  await app.open();
+  await openRepertoire(app);
+  const field = app.page.getByRole('searchbox').filter({ visible: true }).first();
+  const list = app.page.locator('[data-left-scroll^="repertoire list"]').filter({ visible: true }).first();
+  await field.fill('e');
+  await app.settle();
+  await list.evaluate((el) => el.scrollTo(0, 220));
+  await app.page.waitForTimeout(400);
+  await field.fill('');
+  await app.settle();
+  await list.evaluate((el) => el.scrollTo(0, 220));
+  await app.page.waitForTimeout(400);
+  const { width, height } = app.page.viewportSize()!;
+  await app.page.setViewportSize(duo ? { width: 466, height: 678 } : { width: height, height: width });
+  if (duo) await regions(app, DUO_CLOSED_P, 466, 678);
+  await app.settle();
+  await app.page.setViewportSize({ width, height });
+  if (duo) await regions(app, DUO_BOOK, 951, 669);
+  await app.settle();
+  expect(Math.abs((await list.evaluate((el) => el.scrollTop)) - 220)).toBeLessThan(90);
+});
+
 test('@smoke the row open beside the list is in sight after the tablet is turned and turned back', async ({ app }) => {
   test.skip(test.info().project.name !== 'ipad-landscape', 'the tablet, sideways to upright to sideways');
   await app.open();

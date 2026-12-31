@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { drawnCell } from '@/lib/songPage/drawnCell';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * The song while the band is counted in: back at its top, its first line (or
@@ -207,20 +208,19 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     place(root, el, box, now);
     // The rows around the song settle a moment later (large text wraps them): its first line is still whole. Lit by
     // Follow, Follow looks (FollowArea).
-    if (lit || typeof ResizeObserver === 'undefined') return;
+    if (lit) return;
     let tall = box.clientHeight;
     let hand = false;
     const byHand = () => void (hand = true);
-    const ro = new ResizeObserver(() => {
+    const stop = watchSize(box, () => {
       if (hand || box.clientHeight === tall) return;
       tall = box.clientHeight;
       if (el.isConnected) place(root, el, box, now);
     });
-    ro.observe(box);
     box.addEventListener('wheel', byHand, { passive: true });
     box.addEventListener('touchmove', byHand, { passive: true });
     return () => {
-      ro.disconnect();
+      stop();
       box.removeEventListener('wheel', byHand);
       box.removeEventListener('touchmove', byHand);
     };

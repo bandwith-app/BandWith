@@ -15,6 +15,8 @@ export function useBackWiring(isNative: boolean, back: (mode: BackMode) => boole
     if (!isNative) return;
     // Listening at all takes over Android's own Back: with nothing to close, it goes back in the web view as before.
     const handlerPromise = App.addListener('backButton', (e) => {
+      // A key of the device's, which no page hears: somebody is here (nav/leftOpen.ts).
+      window.dispatchEvent(new Event('bw-device-back'));
       if (!runLockBack() && !latest.current('native') && e?.canGoBack) window.history.back();
     });
     return () => {

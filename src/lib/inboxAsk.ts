@@ -13,6 +13,9 @@ import { pollStillAsks } from '@/lib/pollAsks';
 import { isHoldOver, type DateHold } from '@/lib/dateHolds';
 import { isGigOver } from '@/lib/gigTiming';
 
+/** An invitation to a date still possible: as the date is now, when this device knows it; else as it was sent. */
+export const invitePossible = (tentative: unknown, status?: string | null): boolean => (status ? /^QUOTED?$/i.test(status) : !!tentative);
+
 export interface AskNotice {
   id: string;
   type: string;
@@ -103,7 +106,7 @@ export function rowState(n: AskNotice, f: AskFacts): RowState {
 
   const reask = isDateReask(n);
   if (n.type === 'event_invite' || reask) {
-    const possible = !!n.data?.tentative || f.event?.status === 'QUOTE';
+    const possible = invitePossible(n.data?.tentative, f.event?.status);
     if (f.event?.cancelled) return { kind: 'over', why: 'cancelled' };
     const ev = f.event;
     const date = ev?.date ?? n.data?.event_date;
