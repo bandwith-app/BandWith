@@ -617,7 +617,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Der Name der Band und die Suche bleiben auf der oberen Hälfte, der Rest scrollt auf der unteren." },
-            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Dein Profil (**Profil bearbeiten**) ist rechts von Anfang an offen. Tippe auf einen Bereich: Seine Liste nimmt die linke Seite ein, und rechts steht, was offen ist." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Unter **Die Band** stehen rechts **Prüfen** (oder **Alles in Ordnung**) und **Wer spielt**. Unter **Du & Einstellungen** ist rechts dein Profil (**Profil bearbeiten**) offen. Tippe auf einen Bereich: Seine Liste nimmt die linke Seite ein, und rechts steht, was offen ist." },
           ],
         },
       ],

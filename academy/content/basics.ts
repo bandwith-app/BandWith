@@ -624,7 +624,7 @@ const basics: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "The band's name and the search stay on the upper half; the rest scrolls on the lower half." },
-            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Your profile (**Edit profile**) is open on the right from the start. Tap a section: its list takes the left side and what is open stands on the right." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "On **The band**, the right side shows **Needs a look** (or **All in order**) and **Who plays**. On **You & settings**, your profile (**Edit profile**) is open there. Tap a section: its list takes the left side and what is open stands on the right." },
           ],
         },
       ],

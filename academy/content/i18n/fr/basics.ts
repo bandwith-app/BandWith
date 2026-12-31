@@ -617,7 +617,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Le nom du groupe et la recherche restent sur la moitié du haut ; le reste défile sur celle du bas." },
-            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Ton profil (**Modifier le profil**) est ouvert à droite dès le départ. Touche une section : sa liste prend le côté gauche et ce qui est ouvert se trouve à droite." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Dans **Le groupe**, la droite montre **À vérifier** (ou **Tout est en ordre**) et **Qui joue**. Dans **Toi et réglages**, ton profil (**Modifier le profil**) y est ouvert. Touche une section : sa liste prend le côté gauche et ce qui est ouvert se trouve à droite." },
           ],
         },
       ],

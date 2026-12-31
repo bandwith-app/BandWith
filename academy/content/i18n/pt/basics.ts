@@ -617,7 +617,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "O nome da banda e a busca ficam na metade de cima; o resto rola na de baixo." },
-            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "O seu perfil (**Editar perfil**) está aberto à direita desde o início. Toque numa seção: a lista dela ocupa o lado esquerdo e o que está aberto fica à direita." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Em **A banda**, à direita ficam **Para revisar** (ou **Tudo em ordem**) e **Quem toca**. Em **Você e ajustes**, o seu perfil (**Editar perfil**) fica aberto ali. Toque numa seção: a lista dela ocupa o lado esquerdo e o que está aberto fica à direita." },
           ],
         },
       ],

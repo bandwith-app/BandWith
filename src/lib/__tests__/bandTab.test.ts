@@ -1,9 +1,8 @@
 /** 2.0: every text that says where something is starts from the menu item's own name, so one line changes both. */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BAND_TAB_NAME, bandTabWord, placeOf, setTabHasNoBand } from '../bandTab';
 import { translate, type Locale } from '../i18n';
+import hub from '@/app/components/layout/IdentityHub.tsx?raw';
 
 const say = (l: Locale) => (s: string, v?: Record<string, string | number>) => translate(l, s, v);
 
@@ -37,7 +36,6 @@ describe('where something is', () => {
 
   // The path is only true as long as each row stays on that tab of the page.
   it('each row is on the tab the path says', () => {
-    const hub = readFileSync(resolve(process.cwd(), 'src/app/components/layout/IdentityHub.tsx'), 'utf8');
     const group = (name: string) => hub.slice(hub.indexOf(`const ${name} = `), hub.indexOf('\n  );\n', hub.indexOf(`const ${name} = `)));
     for (const row of ['App settings', 'Privacy & account', 'Help & support']) {
       expect(group('appGroup')).toContain(`t('${row}')`);
