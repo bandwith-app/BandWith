@@ -4,7 +4,7 @@
  * and in Live beside the card. Play in sync sends everyone, in one line; Stop is held, and has
  * its place whatever plays.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -108,9 +108,24 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
   );
 };
 
-export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean; main?: boolean; over?: boolean }> = ({ regia, sync, cued = false, main, over }) => (
-  <StopButton counting={!!sync?.stop && !!sync.counting} off={!canStop(regia, sync, cued)} onStop={() => stopAll(regia, sync)} main={main} over={over} />
-);
+/** The file goes quiet over this long after the band is paused (`stop` fades it). */
+const FADES_FOR = 900;
+
+/**
+ * `paused`: the band's song is, so there is nothing to stop, as on Live's own bar: Resume or From the top take the file with them.
+ * Only a file started here by itself since then still answers to Stop; not the one fading out, or Stop would come and go beside them.
+ */
+export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean; main?: boolean; over?: boolean; paused?: boolean }> = ({ regia, sync, cued = false, main, over, paused = false }) => {
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    if (!paused) return setQuiet(false);
+    const t = setTimeout(() => setQuiet(true), FADES_FOR);
+    return () => clearTimeout(t);
+  }, [paused]);
+  // (Resume counts in: Stop ends the count.)
+  const off = paused && !sync?.counting ? !quiet || regia.status !== 'playing' : !canStop(regia, sync, cued);
+  return <StopButton counting={!!sync?.stop && !!sync.counting} off={off} onStop={() => stopAll(regia, sync)} main={main} over={over} />;
+};
 
 /** Who a song sent gets to: everyone; with no signal, who follows by Bluetooth, or nobody. */
 export type BandReach = 'all' | 'bluetooth' | 'none';
@@ -213,7 +228,7 @@ export const RegiaTransport: React.FC<{
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
         playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : over && at.synced && !saysEnd ? t('End of the song') : undefined}
         onTheOne={on === index && sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
-        beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} over={over && at.synced} />}
+        beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} over={over && at.synced} paused={at.paused} />}
         prevAs={
           lost && (!at.synced || sync?.pause) ? (
             // The band still plays: Pause stays in reach, in the place of the song before.
