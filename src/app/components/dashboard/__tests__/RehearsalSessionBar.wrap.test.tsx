@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { RehearsalSessionBar } from '../RehearsalSession';
+import { RehearsalDeckControls, RehearsalSessionBar } from '../RehearsalSession';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 
 const live = {
@@ -35,5 +35,26 @@ describe('RehearsalSessionBar on a narrow screen', () => {
     expect(row.classList.contains('flex-wrap')).toBe(true);
     // A minimum width: never squeezed under the buttons.
     expect([...timerColumn.classList].some((c) => c.startsWith('min-w-[') && c !== 'min-w-0')).toBe(true);
+  });
+});
+
+describe('A rehearsal not saved yet', () => {
+  const ended = { ...live, status: 'ended', unsaved: true, state: { ...live.state, endedAt: Date.now() } } as unknown as RehearsalSessionControls;
+  const offline = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+  it('keeps its sign once ended, where the words have no room', () => {
+    const online = offline();
+    const { container } = render(<RehearsalSessionBar session={ended} accentColor="#D4FF3F" onShowSummary={vi.fn()} />);
+    expect(screen.getByText('Ended')).toBeTruthy();
+    expect(container.querySelector('[data-waits]')).toBeTruthy();
+    online.mockRestore();
+  });
+
+  it('has the sign on the flat half of a folded Duo too', () => {
+    const online = offline();
+    const { container } = render(<RehearsalDeckControls session={ended} clock onShowSummary={vi.fn()} />);
+    expect(container.querySelector('[data-waits]')).toBeTruthy();
+    expect(screen.getByText('Saved when back online')).toBeTruthy();
+    online.mockRestore();
   });
 });

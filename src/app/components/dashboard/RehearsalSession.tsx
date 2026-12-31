@@ -132,7 +132,7 @@ export const RehearsalSessionBar: React.FC<{
             <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
             <span className="bw-label-xs text-white/70 flex gap-1.5" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
-              {status === 'ended' ? statusLabel(status, t) : <InRoomOf sign={canControl ? waits : undefined} other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
+              <InRoomOf sign={canControl ? waits : undefined} other={status === 'live' ? t('Timer paused') : statusLabel(status === 'paused' ? 'live' : status, t)}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>
               {waits && canControl && <span aria-hidden data-room={t('Saved when back online')} className="hidden @min-[900px]:inline [.bw-large-text_&]:hidden whitespace-nowrap before:content-['·_'attr(data-room)]" />}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
@@ -206,6 +206,7 @@ export const RehearsalDeckControls: React.FC<{
   const status = session?.status ?? 'idle';
   const seconds = useSessionSeconds(session?.state ?? null, status);
   const canControl = !!session?.canControl;
+  const waits = useWaitsToSave(!!session?.unsaved);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const running = status === 'live' || status === 'paused';
   useEffect(() => {
@@ -228,8 +229,9 @@ export const RehearsalDeckControls: React.FC<{
           <span role="timer" aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })} className="bw-num text-[20px] leading-none font-medium text-white" style={MONO}>
             {formatClock(seconds)}
           </span>
+          <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
           <span className="bw-label-xs text-white/70" role="status">
-            {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
+            <InRoomOf sign={canControl ? waits : undefined} other={status === 'live' ? t('Timer paused') : statusLabel(status === 'paused' ? 'live' : status, t)}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>
           </span>
         </span>
       ) : startable ? null : <span className="flex-1" />}
