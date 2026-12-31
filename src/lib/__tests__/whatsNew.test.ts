@@ -24,6 +24,8 @@ import {
 
 /** The release before: flags, grouped lines and the tour's badge are checked on it. */
 const LIVE = RELEASES.find((r) => r.id === '2026-12-live-v2')!;
+/** 2.1, out since Dec 30. */
+const TWO_ONE = RELEASES.find((r) => r.id === '2027-01-app-2-1')!;
 /** 2.0, out since Dec 28. */
 const TWO = RELEASES.find((r) => r.id === '2027-01-app-2')!;
 /** Out since Dec 22: people closed these cards. */
@@ -107,24 +109,40 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 });
 
-describe('this release (2.1): the track, the count, the stage, the rider, your part, who is free', () => {
+describe('this release (2.2): the Band page, songs to practice, marks for everyone, one link, the lock, hold to change song', () => {
   const ON = { hasBand: true, flags: { live_v2: true } };
   it('its cards in order, at most 7, all the band’s; no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['words-follow', 'count-1234', 'stage-inputs', 'rider-ready', 'gig-day', 'whos-free', 'one-night']);
+    expect(CURRENT.id).toBe('2027-01-app-2-2');
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['band-page', 'ask-practice', 'band-marks', 'one-link', 'live-lock', 'hold-next', 'also-2-2']);
     expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
     expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
-    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('count-1234');
+    const also = itemsFor(CURRENT, ON).find((i) => i.id === 'also-2-2')!;
+    expect(also.lines).toHaveLength(6);
+    expect(also.more).toBe(false);
+    // The new Live's own things only where the band has it.
+    const off = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } });
+    expect(off.map((i) => i.id)).not.toContain('hold-next');
+    expect(off.find((i) => i.id === 'also-2-2')!.lines!.map((l) => l.title)).not.toContain('The beat light, in the bar');
     expect(itemsFor(CURRENT, { hasBand: false })).toEqual([]);
-    expect(CURRENT.items.find((i) => i.id === 'count-1234')!.body).toContain('The count is now 1 2 3 4. You come in after 4.');
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(false);
     expect(badgeShown('to-practise', who)).toBe(false);
   });
 
+  // One card for everybody: what only some can do says for whom, as in 2.1.
+  it('what only admins or only members have says so first', () => {
+    const texts = Object.fromEntries(CURRENT.items.flatMap((i) => [[i.title, i.body ?? ''], ...(i.lines ?? []).map((l) => [l.title, l.text])]));
+    for (const t of ['Write on a song for everyone', 'One link for the whole band', 'Names for your sets, and Spares', 'Money keeps its list too', 'A new song, from + or from Home']) {
+      expect(texts[t], t).toMatch(/^For admins: /);
+    }
+    expect(texts['The beat light, in the bar']).toMatch(/^For members: /);
+  });
+
   // A card added to a release already out is never seen by who closed its cards: a new release, a new entry.
   it('a release already out keeps the cards it went out with', () => {
-    expect(RELEASES.map((r) => r.id)).toEqual(['2027-01-app-2-1', '2027-01-app-2', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(RELEASES.map((r) => r.id)).toEqual(['2027-01-app-2-2', '2027-01-app-2-1', '2027-01-app-2', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(TWO_ONE.items.map((i) => i.id)).toEqual(['words-follow', 'count-1234', 'stage-inputs', 'rider-ready', 'gig-day', 'whos-free', 'one-night']);
     expect(TODOS.items.map((i) => i.id)).toEqual(['todos', 'gear-list', 'contract-ready', 'not-needed', 'timed-lyrics', 'pause', 'home-wide']);
     expect(BEFORE.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front']);
     expect(TWO.items.map((i) => i.id)).toEqual(['new-look', 'my-songs', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
@@ -132,7 +150,7 @@ describe('this release (2.1): the track, the count, the stage, the rider, your p
     expect(new Set(ids).size, 'a card is in one release only').toBe(ids.length);
   });
 
-  it.each([TWO, TODOS, BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
+  it.each([TWO_ONE, TWO, TODOS, BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
     const who = { userId: 'u8', createdAt: OLD, hasBand: true, tourRunning: false, now: NOW };
     markCardsSeen('u8', before);
     expect(shouldShowCards(who)).toBe(true);
