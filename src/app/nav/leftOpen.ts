@@ -129,7 +129,7 @@ interface TurnedScroll extends LeftScroll {
   key: number;
   /** What was scrolled: still there after the turn, it kept its place by itself. */
   el: HTMLElement;
-  /** The list was scrolled away from the row open beside it: it stays away. */
+  /** The list was scrolled away from the row open beside it, or read alone with none open: its place stays. */
   away: boolean;
 }
 
@@ -140,6 +140,11 @@ const litIn = (el: HTMLElement) => {
   const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
   return { lit, row, box, seen: row.top >= box.top - 1 && row.bottom <= box.bottom + 1 };
 };
+
+/** No row is lit in it and no row's page is open over it (one page at a time). Read from what is drawn, not from where:
+ *  at the turn the screen has its new size already and the pages still the old one's places. */
+const readAlone = (el: HTMLElement, id: LayerId) =>
+  !litIn(el) && ![...document.querySelectorAll<HTMLElement>(`[data-left-scroll^="${id} "]`)].some((o) => !o.dataset.leftScroll!.startsWith(`${id} list`) && o.getClientRects().length);
 
 /**
  * The tablet turned, the Duo folded or opened (`shape`): some lists are drawn anew for the other shape, and started
@@ -178,7 +183,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       const mark = el.dataset.leftScroll!;
       const layer = layerIn(topOf(state), layerOf(mark));
       // One hidden under what is open on this shape keeps the place it had.
-      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight, away: away.current.get(el)?.matches('[aria-current="true"]') ?? false });
+      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight, away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id) });
     }
   }
   const drawn = useRef(shape);

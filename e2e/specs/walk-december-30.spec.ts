@@ -80,6 +80,11 @@ test('@smoke under Live’s Options nothing of Live can be tapped', async ({ app
       .map((el) => el.getAttribute('aria-label')),
   );
   expect(reached).toEqual([]);
+  // A tap beside the sheet closes it, the upright half of the Duo folded as a laptop too.
+  await app.page.mouse.click(8, 8);
+  await app.settle();
+  await expect(app.page.locator('[data-v2-options-sheet]').filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.locator('[data-bw-live-root]').first()).toBeAttached();
 });
 
 test('@smoke a song being read in the locked repertoire says the band is playing', async ({ app }) => {
@@ -135,6 +140,25 @@ test('@smoke the song open beside the list is in sight after the Duo is folded a
   await regions(app, DUO_BOOK, 951, 669);
   await app.settle();
   await expect(lit).toBeInViewport({ ratio: 0.9 });
+});
+
+test('@smoke a list read with nothing opened keeps its place when the Duo is folded and opened', async ({ app }) => {
+  test.skip(test.info().project.name !== 'duo-book', 'the Duo, book to closed to book');
+  await app.open();
+  await openRepertoire(app);
+  const list = app.page.locator('[data-left-scroll^="repertoire list"]').filter({ visible: true }).first();
+  await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await app.page.waitForTimeout(400);
+  const last = app.page.getByTestId('rep-song-row').filter({ visible: true }).last();
+  await expect(last).toBeInViewport();
+  await app.page.setViewportSize({ width: 466, height: 678 });
+  await regions(app, DUO_CLOSED_P, 466, 678);
+  await app.settle();
+  await expect(last).toBeInViewport();
+  await app.page.setViewportSize({ width: 951, height: 669 });
+  await regions(app, DUO_BOOK, 951, 669);
+  await app.settle();
+  await expect(last).toBeInViewport();
 });
 
 test('@smoke the row open beside the list is in sight after the tablet is turned and turned back', async ({ app }) => {

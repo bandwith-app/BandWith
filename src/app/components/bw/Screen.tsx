@@ -760,7 +760,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', closesAnywhere && 'bw-scrim-whole', overLive && 'bw-scrim-live')}
+            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', (closesAnywhere || overLive) && 'bw-scrim-whole', overLive && 'bw-scrim-live')}
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />
