@@ -143,3 +143,15 @@ test('@smoke turned with a tab and a page open: both kept, and what was typed', 
   await app.settle();
   await selected(app, 'You & settings');
 });
+
+test('@smoke the Duo as a book: a page picked on the left takes "Your bands" away', async ({ app }) => {
+  test.skip(test.info().project.name !== 'duo-book', 'the list stays in reach beside the sheet');
+  await openHub(app);
+  await app.settle();
+  await hub(app).getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Your bands') });
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  await hubRow(app, 'To-dos').click();
+  await expect(sheet).toHaveCount(0);
+});

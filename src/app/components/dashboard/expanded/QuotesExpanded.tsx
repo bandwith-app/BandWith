@@ -91,6 +91,7 @@ import { cn } from '@/app/components/ui/utils';
 import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
 import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
+import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -415,7 +416,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const openQuote = (q: MockQuote) => {
     fromHome.current = null;
     setPick((p) => ({ n: p.n + 1 }));
-    if (!isCreating) {
+    if (!isCreating || nothingTyped()) {
+      if (isCreating) closeEditor();
       setFocusWhileEditing(null);
       setSelectedQuote(q);
       return;
@@ -425,10 +427,34 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
   // (Here and above: a quote waiting for the share sheet to close gives way to what the user picks now.)
   const startNewQuote = () => {
+    // Beside the list with a quote being changed: asked about first, then the new one opens. (One already being
+    // written is the new quote.)
+    if (isCreating) {
+      if (editingQuote)
+        runGuarded(() => {
+          closeEditor();
+          setWantsNew(true);
+        });
+      return;
+    }
     setFocusWhileEditing(null);
     setSelectedQuote(null);
     setIsCreating(true);
   };
+  const closeEditor = () => {
+    discardUnsavedCopy();
+    setIsCreating(false);
+    setEditingQuote(null);
+  };
+  /** The quote in the editor is as it was opened: nothing to ask. (A copy not saved yet would go with it.) */
+  const nothingTyped = () => !!editingQuote && !unsavedCopyRef.current && !savingRef.current && !hasUnsavedChanges();
+  // Once the share sheet of the one just saved is closed, as for another quote above.
+  const [wantsNew, setWantsNew] = useState(false);
+  useEffect(() => {
+    if (!wantsNew || isCreating || sharingQuote) return;
+    setWantsNew(false);
+    startNewQuote();
+  });
   // 159: the quote of a notification is not in the list (deleted, or the list is older):
   // read it; gone, say so instead of opening the list in silence.
   const checkedFocus = useRef<string | null>(null);
@@ -1238,7 +1264,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   const handleEditQuote = (quote: Quote) => {
     // Review #2: another quote's Edit while one is in the editor asks first.
-    if (isCreating && editingQuote?.id !== quote.id) {
+    if (isCreating && editingQuote?.id !== quote.id && !nothingTyped()) {
       setFocusWhileEditing(quote as MockQuote);
       return;
     }

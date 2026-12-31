@@ -97,6 +97,21 @@ for (const lang of ['es', 'it', 'fr', 'de'] as const) {
         await openWithFocusSongs(app, { minutesAgo: 47 });
         await openEvent(app, WEEKLY);
         await openLive(app);
+        // The timer stopped and gone on: its words are whole, and the song under it doesn't move.
+        const song = app.page.locator('[data-stage-song-body]').filter({ visible: true }).first();
+        const top = async () => Math.round((await song.boundingBox())!.y);
+        const whole = () => timerBar(app).locator('[role="status"]').first().evaluate((e) =>
+          // ("TEMPORIZADOR" takes some of the gap before the button.)
+          e.scrollWidth <= e.clientWidth + 8 && getComputedStyle(e).textOverflow !== 'ellipsis');
+        const before = await top();
+        await timerBar(app).getByRole('button', { name: app.t('Pause timer') }).click();
+        await expect(timerBar(app).getByRole('button', { name: app.t('Resume timer') })).toBeVisible();
+        await app.page.screenshot({ path: test.info().outputPath('timer.png') });
+        expect(await whole()).toBe(true);
+        expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+        await timerBar(app).getByRole('button', { name: app.t('Resume timer') }).click();
+        await expect(timerBar(app).getByRole('button', { name: app.t('Pause timer') })).toBeVisible();
+        expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
         await timerBar(app).getByRole('button', { name: app.t('End', { context: 'session' }), exact: true }).click();
         for (const name of ['Keep going', 'End now']) {
           const b = (await timerBar(app).getByRole('button', { name: app.t(name), exact: true }).boundingBox())!;
@@ -108,3 +123,17 @@ for (const lang of ['es', 'it', 'fr', 'de'] as const) {
     });
   }
 }
+
+test.describe('a bar with no chord', () => {
+  test.use({ role: 'admin', autoOpen: false, lang: 'it' });
+  test('is "N.C.", as in the song, and the chords stay as large as without it @smoke @desktop', async ({ app }) => {
+    test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'NOW and NEXT beside the song');
+    const quiet = { ...chart, sections: [{ label: 'Verse', bars: ['C', 'N.C.'].map(bar) }, { label: 'Chorus', bars: ['F', 'G'].map(bar) }] };
+    await openLiveOn(app, SEED.gigToday, { bpm: 100, chart: quiet, lyrics: '# Verse\n[C]Lanterns in the [N.C.]rain\n# Chorus\n[F]Paper boats go [G]by' });
+    await big(app.page).click();
+    await state(app.page, 'going');
+    const now = app.page.locator('[data-v2-now-next]').filter({ visible: true }).first();
+    await expect(now).toContainText('N.C.', { timeout: 15_000 });
+    expect(await now.locator('[data-v2-next-chord]').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(28);
+  });
+});

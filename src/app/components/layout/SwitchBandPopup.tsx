@@ -8,6 +8,7 @@ import { BandRow } from '@/app/components/layout/BandRow';
 import { useT } from '@/lib/i18n';
 import { parseInviteCode } from '@/lib/services/invitations';
 import { openInviteToken } from '@/lib/inviteOpen';
+import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 
 interface SwitchBandPopupProps {
   isOpen: boolean;
@@ -63,6 +64,9 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
     openInviteToken(token);
     onClose();
   };
+
+  // On the Duo as a book the list on the left stays in reach: a page picked there takes this away.
+  useLeavesWithList(isOpen, onClose);
 
   // Rendered at the top level: the home scroller it is declared in keeps
   // fixed layers on the leading page in iOS WebKit. Above whatever is open on

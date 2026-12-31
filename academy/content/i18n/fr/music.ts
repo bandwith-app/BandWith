@@ -1705,10 +1705,10 @@ const music: AreaText = {
           title: "Le minuteur de la répétition",
           items: [
             "L’admin touche **Commencer la répétition** sur l’écran du morceau. Le temps défile pour tout le groupe : les membres le voient mais ne le pilotent pas.",
-            "**Mettre le minuteur en pause** arrête le temps (une pause ne compte pas) et **Relancer le minuteur** repart ; le morceau a sa propre **Pause**. **Terminer** demande d’abord : **Continuer** ou **Terminer maintenant**.",
+            "**Suspendre le minuteur** arrête le temps (une pause ne compte pas) et **Relancer le minuteur** repart ; le morceau a sa propre **Pause**. **Terminer** demande d’abord : **Continuer** ou **Terminer maintenant**.",
             "À la fin, tout le monde voit le **Résumé de la répétition** : le temps répété sans les pauses et les morceaux joués (chaque morceau à l’écran pendant que le temps défilait compte une fois). L’admin peut encore **Reprendre la répétition**.",
             "La séance est enregistrée : fermer l’écran ou relancer l’app la conserve, et la page de la répétition l’affiche sous **SÉANCE DE RÉPÉTITION**. Une répétition récurrente a une séance par date.",
-            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Mettre le minuteur en pause** / **Relancer le minuteur** et **Terminer la répétition** (avec une question : **Terminer la répétition ?**, **Continuer** ou **Terminer maintenant**). Une carte au-dessus des boutons indique le morceau suivant. Une fois la répétition finie, **Résumé** rouvre le résumé, qui s’affiche toujours au-dessus de l’écran du morceau.",
+            "Sans internet, le temps de l’admin continue et s’enregistre au retour en ligne. Sur un téléphone à double écran plié comme un ordinateur portable, l’écran au sol affiche le temps et, pour l’admin, **Suspendre le minuteur** / **Relancer le minuteur** et **Terminer la répétition** (avec une question : **Terminer la répétition ?**, **Continuer** ou **Terminer maintenant**). Une carte au-dessus des boutons indique le morceau suivant. Une fois la répétition finie, **Résumé** rouvre le résumé, qui s’affiche toujours au-dessus de l’écran du morceau.",
           ],
         },
         {

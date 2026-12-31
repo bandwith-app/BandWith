@@ -75,6 +75,9 @@ const hidden = (sheet: Element) => {
   const front = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2)?.closest(PAGE);
   return !!front && !front.contains(sheet) && !sheet.contains(front);
 };
+/** The guide, opened with "?" from the list: read in front of a form, which stays as it is under it. */
+const GUIDE = '[data-over-forms]';
+const guideCame = (before: Seen, now: Seen) => [...now.pages].some((el) => !before.pages.has(el) && el.matches(GUIDE));
 const brought = (before: Seen, now: Seen) =>
   now.place !== before.place ||
   [...now.lit].some((el) => !before.lit.has(el) && before.all.has(el)) ||
@@ -124,7 +127,8 @@ function onClick(e: MouseEvent) {
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
     const now = look(before);
-    if (brought(before, now)) return leave(left.filter((p) => !returnedTo(p, before.place, now.place)), keeps);
+    const forms = guideCame(before, now);
+    if (brought(before, now)) return leave(left.filter((p) => !(forms && p.typed) && !returnedTo(p, before.place, now.place)), keeps);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
   timer = window.setTimeout(() => {

@@ -59,6 +59,14 @@ const StartWords: React.FC<{ children: React.ReactNode }> = ({ children }) => <s
 const statusLabel = (status: SessionStatus, t: ReturnType<typeof useT>) =>
   status === 'live' ? t('Rehearsing') : status === 'paused' ? t('Paused') : status === 'ended' ? t('Ended') : t('Not started');
 
+/** What is said now, in the room of what it says the other time too: nothing under it moves as the timer stops and goes. */
+const InRoomOf: React.FC<{ other: string; children: string }> = ({ other, children }) => (
+  <span className="grid min-w-0">
+    <span aria-hidden data-room={other} className="[grid-area:1/1] invisible before:content-[attr(data-room)]" />
+    <span className="[grid-area:1/1]">{children}</span>
+  </span>
+);
+
 /**
  * Live mode on a rehearsal: the session timer (plan A1b). The admin starts,
  * pauses and ends it; members see the same clock. Ending shows the summary.
@@ -115,10 +123,10 @@ export const RehearsalSessionBar: React.FC<{
             >
               {formatClock(seconds)}
             </span>
-            <span className="bw-label-xs text-white/70 truncate" role="status">
+            <span className="bw-label-xs text-white/70" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
-              {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
-              {waits && canControl ? ` · ${t('Saved when back online')}` : ''}
+              {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
+              {waits && canControl ? t('Saved when back online') : ''}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
                 only its text changes, so screen readers announce it (#296 round 10). */}
@@ -155,7 +163,7 @@ export const RehearsalSessionBar: React.FC<{
                   className={cn(pill, 'border border-white/40 text-white')}
                 >
                   {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-                  {status === 'live' ? t('Pause timer') : t('Resume timer')}
+                  <InRoomOf other={status === 'live' ? t('Resume timer') : t('Pause timer')}>{status === 'live' ? t('Pause timer') : t('Resume timer')}</InRoomOf>
                 </button>
                 <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
                   {t('End', { context: 'session' })}
@@ -214,7 +222,7 @@ export const RehearsalDeckControls: React.FC<{
             {formatClock(seconds)}
           </span>
           <span className="bw-label-xs text-white/70" role="status">
-            {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
+            {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
           </span>
         </span>
       ) : startable ? null : <span className="flex-1" />}
@@ -243,7 +251,7 @@ export const RehearsalDeckControls: React.FC<{
         <span className="flex items-center gap-2 ml-auto">
           <button type="button" onClick={tap(() => (status === 'live' ? session?.pause() : session?.resume()))} className={cn(pill, 'border border-white/40 text-white')}>
             {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-            {status === 'live' ? t('Pause timer') : t('Resume timer')}
+            <InRoomOf other={status === 'live' ? t('Resume timer') : t('Pause timer')}>{status === 'live' ? t('Pause timer') : t('Resume timer')}</InRoomOf>
           </button>
           <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
             {t('End rehearsal')}

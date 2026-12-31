@@ -393,3 +393,38 @@ test('the list’s Back asks about the quote being written beside it @desktop', 
   await expect(ask).toHaveCount(0);
   await expect(app.page.locator('.bw-expanded-bar').filter({ visible: true })).toHaveCount(0);
 });
+
+test('beside the list: the guide opens over the quote being written, another row asks only for changes, + starts a new one @smoke @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'the list beside the quote');
+  const { page } = app;
+  const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+  const ask = page.getByText(app.t('Save your changes?'), { exact: true }).filter({ visible: true });
+  await app.open();
+  await editQuote(app, GALA);
+  // Nothing changed: the other quote simply opens.
+  const other = page.locator('.bw-pane-hub').last().getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first();
+  await other.click();
+  await app.settle();
+  await expect(page.getByText(app.t('Open another quote?'))).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveCount(0);
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  // "?": the guide in front, and the quote as it was once it closes.
+  if (test.info().project.name !== 'duo-book') {
+    await page.locator('.bw-expanded-bar').filter({ visible: true }).last().getByRole('button', { name: app.t('Help for this screen') }).click();
+    const guide = page.locator('[data-over-forms]');
+    await expect(guide).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(ask).toHaveCount(0);
+    await guide.getByRole('button').first().click();
+    await expect(guide).toHaveCount(0);
+    await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  }
+  // "+": asked about once, then an empty new quote.
+  await seen('New quote').last().click();
+  await expect(ask).toBeVisible();
+  await seen('Discard').last().click();
+  await app.settle();
+  await expect(ask).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveValue('');
+});

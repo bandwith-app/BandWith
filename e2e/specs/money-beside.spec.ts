@@ -1,6 +1,7 @@
 import { expect, test } from '../fixtures';
 import { DUO_BOOK, DUO_CLOSED_P } from '../support/devices';
 import { openMoneyPage } from '../support/money';
+import { textZoom } from '../support/textZoom';
 
 /**
  * Owner 12-30, on an iPad: Money opened from Home was a narrow block in the middle, with no list on the left.
@@ -255,7 +256,7 @@ test('a part read beside the list is open and in sight when the tablet is turned
   await expect(page.getByTestId('money-row-musicians')).toHaveAttribute('aria-current', 'true');
 });
 
-test('a card opened on one column is the part beside the list on two, and open again after; folded away, it is not @desktop', async ({ app }) => {
+test('a card opened on one column is the part beside the list on two, and open again after; folded away, it is not @smoke', async ({ app }) => {
   const name = test.info().project.name;
   test.skip(!['ipad-portrait', 'duo-closed'].includes(name), 'one column, then two');
   const { page } = app;
@@ -296,4 +297,26 @@ test('a card opened on one column is the part beside the list on two, and open a
   await app.settle();
   await wide();
   await expect(page.getByTestId('money-row-profit')).toHaveAttribute('aria-current', 'true');
+});
+
+test.describe('the largest text, in French', () => {
+  test.use({ lang: 'fr' });
+  test('the names of six months stand apart, all on the card @smoke', async ({ app }) => {
+    const { page } = app;
+    await textZoom(page, 2);
+    await app.open();
+    await openMoneyPage(app);
+    if (['ipad-landscape', 'duo-book'].includes(test.info().project.name)) await page.getByTestId('money-row-months').click();
+    const chart = page.getByTestId('money-cash-chart').filter({ visible: true });
+    if (!(await chart.locator('[data-held-size]').first().isVisible().catch(() => false))) await chart.getByRole('button').first().click();
+    await app.settle();
+    const box = (await chart.boundingBox())!;
+    const names = await chart.locator('[data-held-size]').evaluateAll((els) => els.map((el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return [b.left, b.right]; }));
+    expect(names).toHaveLength(6);
+    names.forEach(([l, r], i) => {
+      expect(r).toBeLessThanOrEqual(box.x + box.width);
+      if (i) expect(l - names[i - 1][1]).toBeGreaterThanOrEqual(4);
+    });
+    await shot(page, 'money-months-large');
+  });
 });

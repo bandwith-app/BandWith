@@ -125,6 +125,7 @@ const OpenSheet: React.FC<{ target: AcademyTarget; onClose: () => void }> = ({ t
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      data-over-forms=""
       // iPhone Duo: under the rail (z-190), so a menu item stays a tap away
       // and picking one closes the guide (12-20 case 12).
       className={`bw-pane-detail fixed inset-0 ${rail ? 'z-[185]' : 'z-[200]'} flex flex-col bg-background text-foreground`}

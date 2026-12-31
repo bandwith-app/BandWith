@@ -90,11 +90,10 @@ export function useLiveLayout(ref: React.RefObject<HTMLElement | null>): { layou
 
 /** `always`: also before Play, over the words (the top deck): the first chord, where NOW will be, so Play moves no word. */
 function useNowNext(follow: FollowTempo, source: ChordSource = null, always = false) {
-  const t = useT();
   const frame = useFollowFrame(follow);
   const { semitones, flats } = useTranspose();
-  // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
-  const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
+  // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7", and "N.C." (in words it made every chord small).
+  const show = (chord: string) => (chord === 'N.C.' ? chord : chordLabel(transposeChord(chord, semitones, flats)));
   // The place the lime is drawn: the chart's bar or the lyric's chord. With no chords on screen, the timeline's own.
   const fromChart = (has: boolean) => (source ? source === 'chart' : follow.ctx?.timeline.source === 'chart' && has);
   const first = always && follow.canFollow ? follow.firstChord?.[fromChart(!!follow.firstChord.chart) ? 'chart' : 'lyric'] : undefined;
@@ -124,12 +123,12 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
   // is another chord (Dec 31), and a size that changed with them would move the song.
   const widest = useMemo(() => {
     const em = (list: string[]) => {
-      const w = list.map((c) => chordEm(c === 'N.C.' ? t('No chord') : chordLabel(transposeChord(c, semitones, flats))));
+      const w = list.map((c) => chordEm(c === 'N.C.' ? c : chordLabel(transposeChord(c, semitones, flats))));
       return Math.max(1, ...w.map((x, i) => x + 0.75 * (w[i + 1] ?? w[0])));
     };
     const all = follow.songChords;
     return all ? Math.max(em(all.chart), em(all.lyric)) : 1;
-  }, [follow.songChords, semitones, flats, t]);
+  }, [follow.songChords, semitones, flats]);
   const over = useFollowFrame(follow)?.status.kind === 'end' && follow.active;
   if (!nn) return null;
   // (50 px: the lime's sides and the gap.)
@@ -175,7 +174,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
     // The song is over: its room stays (the setlist above doesn't move), an empty NOW doesn't.
     <div data-fits-itself className={cn('@container min-w-0', className)}>
     <div key="now" data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible')}>
-      <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
+      <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now === 'N.C.' ? t('No chord') : nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
         </p>

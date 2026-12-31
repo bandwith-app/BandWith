@@ -320,7 +320,11 @@ export const StageV2Strip: React.FC<{
                       )}
                     </>
                   ) : line.next ? (
-                    <span className="shrink-0 whitespace-pre">{`${t('Next', { context: 'song' })} · `}</span>
+                    // At the largest text its arrow is enough: "SIGUIENTE · H…" didn't say which song.
+                    <>
+                      <span className="shrink-0 whitespace-pre @max-[14em]:hidden">{`${t('Next', { context: 'song' })} · `}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[14em]:block" aria-hidden />
+                    </>
                   ) : (
                     <span className="shrink-0">{t('Last song')}</span>
                   )}
@@ -691,6 +695,13 @@ export const Toggle: React.FC<{ on: boolean; accent: string; className?: string 
   </span>
 );
 
+/** "Instrumental interlude with…· Bar 1": a section's name longer than two rows keeps its bar in sight. */
+const shortPlace = (place: string) => {
+  const at = place.lastIndexOf(' · ');
+  const name = at > 0 ? place.slice(0, at) : place;
+  return name.length > 28 ? `${name.slice(0, 26).trimEnd()}…${at > 0 ? place.slice(at) : ''}` : place;
+};
+
 const StateButton: React.FC<{
   state: TransportState;
   onPlay: () => void;
@@ -805,7 +816,7 @@ const StateButton: React.FC<{
             style={start.style}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
-            {words(t('Resume'), place && <NoteText text={place} />, undefined, false, true)}
+            {words(t('Resume'), place && <NoteText text={shortPlace(place)} />, undefined, false, true)}
           </button>
           <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
             {t('From the top')}
@@ -832,7 +843,7 @@ const StateButton: React.FC<{
         >
           <CountCell over />
           <span className={cn('contents', counts && 'invisible')}>
-            <Toggle on accent={accent} className="@max-[560px]:hidden" />
+            <Toggle on accent={accent} className="@max-[720px]:hidden" />
             {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
           </span>
         </button>
@@ -871,7 +882,7 @@ const StateButton: React.FC<{
           className={cn(base, 'text-black')}
           style={{ backgroundColor: accent }}
         >
-          <Toggle on={false} accent={accent} className="@max-[560px]:hidden" />
+          <Toggle on={false} accent={accent} className="@max-[720px]:hidden" />
           <CountCell edge />
           {words(t('Follow'), t('Back to the band'))}
         </button>

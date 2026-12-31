@@ -220,7 +220,8 @@ export const translate = (l: Locale, source: string, vars?: TranslateVars): stri
     if (!failed || Date.now() - failed > 30_000) void loadLocale(l);
     return interpolate(source, vars);
   }
-  const ctx = vars?.context;
+  // "1 rifiutato", "1 refusé": a word that changes at one has its own entry, "{count} declined|one".
+  const ctx = vars?.context ?? (vars?.count === 1 || vars?.n === 1 ? 'one' : undefined);
   const text = (ctx !== undefined ? dict[`${source}|${ctx}`] : undefined) ?? dict[source] ?? source;
   return interpolate(text, vars);
 };

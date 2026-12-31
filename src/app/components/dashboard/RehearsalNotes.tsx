@@ -801,7 +801,7 @@ export const RehearsalNotesBar: React.FC<{
         }}
         className={cn(pill, 'border border-white text-white')}
       >
-        {compact && flash ? <Check className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />} {t('Mark', { context: 'note' })}
+        {flash ? <Check className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />} {t('Mark', { context: 'note' })}
       </button>
       <button
         type="button"
@@ -816,7 +816,8 @@ export const RehearsalNotesBar: React.FC<{
         <StickyNote className="w-4 h-4" aria-hidden />
         {!compact ? count : controls.rejected?.length ? t('Not saved') : toWrite > 0 ? toWrite : controls.notes.length}
       </button>
-      <span className={compact ? 'sr-only' : 'bw-label-xs text-white/70 truncate min-w-0'} role="status" aria-live="polite">
+      {/* "Marked" is seen in the button's own sign and in the count beside it: in words there was no room ("MARK…"). */}
+      <span className={compact || flash ? 'sr-only' : 'bw-label-xs text-white/70 truncate min-w-0'} role="status" aria-live="polite">
         {flash ? t('Marked') : status}
       </span>
     </section>

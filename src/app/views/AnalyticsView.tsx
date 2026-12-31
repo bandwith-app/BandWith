@@ -51,6 +51,8 @@ import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** What Money's list opens beside it, on two columns. */
 /** Each part's card in one column, by its testId, an admin's and a member's (My money and Money flow stand over the page by themselves). */
+/** Six months in one row: at a large text their names keep to their room ("JUINJUIL"). */
+const MONTH = { 'data-held-size': '', style: { '--held-size': '12.5px' } as React.CSSProperties };
 const CARD_OF: Partial<Record<MoneyPart, string[]>> = { owing: ['money-owing'], payouts: ['money-payouts'], year: ['money-overview', 'money-year'], months: ['money-cash-chart', 'money-booked-chart'], profit: ['money-profit'], types: ['money-by-type'], musicians: ['money-musicians', 'money-members'], exports: ['money-exports'] };
 
 export type MoneyPart = 'owing' | 'payouts' | 'mine' | 'year' | 'months' | 'flow' | 'profit' | 'types' | 'musicians' | 'exports';
@@ -584,7 +586,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 <LedColumn lit={lit} current={current} index={i * 2} />
                 <LedColumn lit={lit} current={current} index={i * 2 + 1} />
               </span>
-              <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')}>{month}</span>
+              <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')} {...MONTH}>{month}</span>
             </span>
           );
           const motionProps = {
@@ -656,7 +658,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                   <LedColumn lit={x.litIn} current={x.current} index={i * 2} />
                   <LedColumn lit={x.litOut} current={x.current} index={i * 2 + 1} soft />
                 </span>
-                <span className={cn('bw-label-sm', x.current ? 'text-foreground' : 'text-muted-foreground')}>{x.month}</span>
+                <span className={cn('bw-label-sm', x.current ? 'text-foreground' : 'text-muted-foreground')} {...MONTH}>{x.month}</span>
               </span>
             );
             const label = t('{month} in {in}, out {out}', { month: x.longLabel, in: overviewMoney(x.in), out: overviewMoney(x.out) });
@@ -798,7 +800,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const first: MoneyPart = moFailed && !overview ? 'year' : overview?.owing.length ? 'owing' : payoutGigs.length > 0 || notArrived.length > 0 ? 'payouts' : !isAdmin && mine.owed ? 'mine' : 'year';
   const ids = parts.map((p) => p.id);
   const scope = String(bandId ?? '');
-  const resting = useRestingId({ on: two && known && !allFailed, open: picked, ids, first, scope }) as MoneyPart | null;
+  const resting = useRestingId({ on: two && known && !allFailed, open: picked, ids, first, scope, folds: !two }) as MoneyPart | null;
   const litId = resting ?? picked;
   const shown = parts.find((p) => p.id === litId) ?? null;
   useRestingTouch(!!resting, () => setPicked(resting));
