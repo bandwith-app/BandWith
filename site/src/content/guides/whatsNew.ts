@@ -1,9 +1,9 @@
 /**
- * /whats-new/: BandWith 2.1, then 2.0, what changed and where to read more. The versions, the days and the switches come from
+ * /whats-new/: BandWith 2.2, then 2.1 and 2.0, what changed and where to read more. The versions, the days and the switches come from
  * content/release.ts and content/site.ts: nothing here is one step ahead of the app (test/search-words.test.ts).
  * The pictures are the home's (public/shots/app): a new set of those is a new set here.
  */
-import { STORE_HAS_V21, V2, V21, updateV2, whereV21 } from '../release';
+import { STORE_HAS_V22, V2, V21, V22, updateV2, whereV22 } from '../release';
 import { SCORES_LIVE, SETLIST_HANDOFF_LIVE } from '../site';
 import { esc, hero, nextPage, questions, sheet } from './parts';
 import { more } from './templateParts';
@@ -34,7 +34,7 @@ const big = `<ol class="gj">${BIG.map(([t, x, s, part, alt, href, link]) =>
 const tiles = (list: [string, string][]) => `<ul class="gn">${list.map(([t, x]) => `<li><i data-i="ck"></i><h3>${esc(t)}</h3><p>${esc(x)}</p></li>`).join('')}</ul>`;
 const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ['My songs', 'A repertoire of your own. Only you see it, it stays the same when you switch band, and you can suggest a song to a band when it’s ready.'],
-  ['My pencil', 'Write on a song, circle a bar, mark a breath. Only you see it.'],
+  ['My pencil', 'Write on a song, circle a bar, mark a breath. Only you see your marks.'],
   ['A key for one setlist', 'Tonight’s singer needs it lower? Change the key in that setlist only, and see how many semitones it moved.'],
   ...(scores ? [['A part for each player', 'Add a MusicXML score. Each player reads their own part, and in Live it can follow the song.'] as [string, string]] : []),
   ['PDFs and photos as the score', 'Keep the pages on the song, in the order you choose, and write on them.'],
@@ -43,6 +43,20 @@ const SONGS = (scores: boolean, handoff: boolean): [string, string][] => [
   ...(handoff ? [['Bring a setlist from this site', 'Made one with the free setlist maker? It goes straight into your band.'] as [string, string]] : []),
 ];
 const LATEST: [string, string][] = [
+  ['The Band page', 'The last tab has the whole band in one place: songs, to-dos, riders, gear, members and files, each with a line that says how it stands. Your profile and settings are beside it.'],
+  ['The list stays beside the page', 'On a computer, or a tablet held sideways, the Band page and Money keep the list on the left and open what you tap on the right.'],
+  ['Ask to practice', 'An admin asks the whole band, or only some, to work on a song, and sees who has practiced it. A member keeps a song for themselves or suggests it to the band.'],
+  ['Marks for the whole band', 'With My pencil an admin can write on a song for everyone, in blue. What you write for yourself is still only yours.'],
+  ['Sets with a name, and spares', 'Call a set Dinner or Dancing. Keep a few spares ready: they’re not in the count or the time, and the setlist stops before them.'],
+  ['A lock for the music stand', 'After a minute with no touch, Live, the setlist and the repertoire stay open. The rest asks for the code, the face or the fingerprint of your phone or tablet. A computer doesn’t lock.'],
+  ['One link for the whole band', 'An admin shares it in the band’s chat, people ask to join, and an admin lets them in. It works for 30 days, and you can turn it off or make a new one. A new admin is still invited by email.'],
+  ['No song changed by mistake', 'While a song plays in Live, you hold Next or Prev to change it. When a song is over, the screen says so.'],
+  ['The beat light, one tap away', 'A member has it in the bar at the bottom of Live, on a song with a tempo. It lights only their own screen.'],
+  ['When to leave, for admins too', 'An admin who plays the gig now sees how far it is and when to leave.'],
+  ['A new song from anywhere', 'Start it from + or from Home. When you edit a song, it opens on the part you used last.'],
+  ['Enter sends', 'With a keyboard connected to a phone or a tablet, Enter sends the chat message and Shift+Enter starts a new line.'],
+];
+const IN_21: [string, string][] = [
   ['One date you can’t make', 'You can say no to one date of a weekly rehearsal and stay in for the others.'],
   ['Words that follow the track', 'An admin adds a backing track to a song and can make the words follow it. Once an admin has said which key the file is in, the track changes key with the song.'],
   ['The click, apart', 'With Pro, an admin can have the click on one side, apart from the track. The track as it is stays free.'],
@@ -57,19 +71,21 @@ const outOn = (day: string) => `<span>Out on</span> <time datetime="${day}" data
 const SIGNAL = `<div class="gtx"><p class="big">Gigs, songs, setlists and the pages you’ve already seen still open.</p><p>What you change waits on your device and is sent when you’re back online. If something can’t be saved, you decide what to keep. Before you leave home, Offline & sync tells you if your next 7 days are ready. Payments, invites and sending quotes or contracts still need internet.</p></div>`;
 
 const qa = (): [string, string][] => [
+  ['What is new in BandWith 2.2?', 'BandWith 2.2 has a new Band page, with the whole band in one place. Admins ask for songs to practice, write on a song for everyone and invite the band with one link. Sets have names. On phones and tablets, Live left untouched locks everything but the music. The update is free.'],
+  ['How do I update to BandWith 2.2?', updateV2(STORE_HAS_V22)],
   ['What is new in BandWith 2.1?', 'BandWith 2.1 counts in 1 2 3 4 and opens the Calendar on the month with who’s free. A member who says yes to a gig sees their part, fee and when to leave. An admin can add a backing track the words follow, draw a stage plot and share one band rider. The update is free.'],
-  ['How do I update to BandWith 2.1?', updateV2(STORE_HAS_V21)],
   ['Does the update cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
 
 export const whatsNew = (scores: boolean = SCORES_LIVE, handoff: boolean = SETLIST_HANDOFF_LIVE) => hero({
-  lines: ['What’s new in', 'BandWith 2.1'],
-  lead: `Start together, have the stage ready, see the whole month. ${whereV21()}`,
+  lines: ['What’s new in', 'BandWith 2.2'],
+  lead: `One page for the band, songs to practice, a lock for the music stand. ${whereV22()}`,
   to: ['#latest', 'See what changed'],
 }) +
-  sheet('k', 'latest', 'New in 2.1', outOn(V21.day), tiles(LATEST)) +
+  sheet('k', 'latest', 'New in 2.2', outOn(V22.day), tiles(LATEST)) +
+  sheet('k', 'in-2-1', 'New in 2.1', outOn(V21.day), tiles(IN_21)) +
   sheet('b', 'big', 'The big changes in 2.0', outOn(V2.day), big) +
   sheet('k', 'songs', 'Songs, setlists and the stage', '', tiles(SONGS(scores, handoff))) +
   sheet('l', 'signal', 'It works with no signal', '', SIGNAL.replace('&', '&amp;')) +

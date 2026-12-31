@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['Four moments', 'on stage.'] },
     steps: [
       { title: 'Go live', body: 'On gig day, open the gig and tap Live, under The band follows your screen, or tap Live on the gig’s card on Home. Live opens on the song: a strip on top says where the band is in the setlist and what comes next. Tap the strip for the whole setlist.', shot: 'live-v2-screen', region: [0, 0.4], badge: 'Live' },
-      { title: 'The band follows you', body: 'As admin you lead: tap Next, Prev or a song in the setlist and every phone moves with you, on the lyrics, the chords or the chord chart. A member can look at another song: after 8 seconds the screen goes back to the band by itself, or they tap Back now.', shot: 'live-v2-screen', region: [0.6, 1], badge: 'Following' },
+      { title: 'The band follows you', body: 'As admin you lead: tap Next, Prev or a song in the setlist and every phone moves with you, on the lyrics, the chords or the chord chart. While a song plays you hold Next or Prev, so no tap moves the band by mistake. A member can look at another song: after 8 seconds the screen goes back to the band by itself, or they tap Back now.', shot: 'live-v2-screen', region: [0.6, 1], badge: 'Following' },
       { title: 'Count it in', body: 'As leader, tap Play: every phone shows the count-in on the same beat, then the song starts on bar 1 for everyone and the chord to play now lights up on its beat. Hold Stop to end it for the whole band; in a rehearsal, Pause keeps the place. On a good connection each phone stays within about 20–40 ms of the leader’s.', shot: 'live-v2-chords-lit', region: [0, 0.4], badge: 'Count-in · 100 BPM' },
       { title: 'No signal? Still in sync.', body: 'Say yes once and the phone apps download the setlists of your next 7 days: lyrics, chords, your notes and the gig’s Bluetooth key. In a basement with no signal, the leader’s phone keeps the band on the same song, the same count-in and the same beat light over Bluetooth. No pairing.', shot: 'live-offline-ready', region: [0.04, 0.44], badge: 'Bluetooth' },
     ],
@@ -48,7 +48,7 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['Made for', 'a dark stage.'] },
-    lead: 'Three things to know first. The other twelve are sorted by when you reach for them.',
+    lead: 'Three things to know first. The other fourteen are sorted by when you reach for them.',
     featured: [
       {
         title: 'The chord to play now',
@@ -74,7 +74,7 @@ export const page: ChannelPage = {
         label: 'Keeping time',
         items: [
           { title: 'Count-in, your way', line: 'One or two bars in the song’s own meter, or your drummer counts. Add Vibrate on every beat or Sound in headphones.' },
-          { title: 'A beat you see', line: 'In Options, for rehearsals: the beat light, a glow on the edge of the screen at the song’s BPM, never a sound.' },
+          { title: 'A beat you see', line: 'In Options, for rehearsals: the beat light, a glow on the screen’s edge, never a sound. Members have it in the bar too.' },
         ],
       },
       {
@@ -93,6 +93,8 @@ export const page: ChannelPage = {
         items: [
           { title: 'Skip a song tonight', line: 'Tap Skip a song in the setlist, then the song. Every phone jumps over it; the gig’s setlist keeps it.' },
           { title: 'Awake, and quiet', line: 'While you play, the screen stays awake and BandWith’s notifications wait. Android silences calls once you allow it.' },
+          { title: 'Locked on the music stand', line: 'After a minute with no touch, only the music stays open. The rest asks for your phone’s or tablet’s own unlock.' },
+          { title: 'The end is the end', line: 'When a song is over, every screen says End of the song. From the top plays it again, Next goes on with a tap.' },
           { title: 'A secret key per gig', line: 'Only the band’s active members get it, and only their phones find the leader over Bluetooth.' },
           { title: 'Rehearsals too', line: 'At a rehearsal you have the rehearsal’s songs, chords and the beat light, plus the timer and notes.' },
         ],

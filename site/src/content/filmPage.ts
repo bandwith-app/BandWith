@@ -18,4 +18,4 @@ export const filmPage = () =>
   `<section class="flp" id="film"><div class="in"><h1>One gig, start to finish.</h1><p class="lead">Three minutes with a made-up band and a real app: from the quote to the last player paid.</p>${filmFrame('film')}${chapters}</div></section>` +
   sheet('b', 'words', 'Every word of it', 'What the film says, chapter by chapter, and where to read more.', words) +
   sheet('l', 'start', 'Now your next gig', '', `<div class="flg"><p class="big">Add your band and your next date. It’s free to start.</p><p class="cta"><a class="btn big k" href="${signupUrl('site-film')}" data-web-cta><span>Start free</span></a>${viaWeb('site-film')}<a class="btn big o" href="/get/"><span>Get the app</span></a></p></div>`) +
-  nextPage('/whats-new/', 'What’s new in 2.1', 'What changed, one feature at a time.');
+  nextPage('/whats-new/', 'What’s new in 2.2', 'What changed, one feature at a time.');
