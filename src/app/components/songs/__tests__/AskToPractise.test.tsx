@@ -1,3 +1,4 @@
+import de from '@/lib/i18n/locales/de';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -197,6 +198,14 @@ describe('a member suggested it (371)', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(review).toHaveBeenCalledTimes(2);
     expect(toast).toHaveBeenCalledWith('Marta Cole will see your answer.', 'success');
+  });
+
+  it('Not now on two people’s: both are named, and the sentence is about two', async () => {
+    s.ideas = [idea('g1', 'Sam Ortiz', null), idea('g2', 'Marta Cole', null)];
+    render(<AskToPractiseSheet open song={SONG} onClose={vi.fn()} ideas={[...s.ideas] as never} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Sam Ortiz and Marta Cole will see your answer.', 'success'));
+    expect(de['{names} will see your answer.']).toContain('sehen');
   });
 
   it('replaced while it is open: it isn’t sent for the old one; it says so, shows the new words, and the next Send carries it', async () => {

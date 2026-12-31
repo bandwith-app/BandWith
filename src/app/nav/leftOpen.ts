@@ -134,9 +134,9 @@ interface TurnedScroll extends LeftScroll {
   when: number;
 }
 
-/** The row open beside the list, and whether it is in sight. */
+/** The row open beside the list (or, one column again, the part that was: Money), and whether it is in sight. */
 const litIn = (el: HTMLElement) => {
-  const lit = el.querySelector<HTMLElement>('[aria-current="true"]');
+  const lit = el.querySelector<HTMLElement>('[aria-current="true"], [data-was-beside]');
   if (!lit) return null;
   const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
   return { lit, row, box, seen: row.top >= box.top - 1 && row.bottom <= box.bottom + 1 };

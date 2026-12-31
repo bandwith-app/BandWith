@@ -62,6 +62,9 @@ export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({
 /** Two columns: a part of Money has the page beside the list to itself, and its name is that page's. */
 export const OnItsPage = React.createContext(false);
 
+/** One column again (the tablet turned, the Duo folded): the card that was being read beside the list is open. Its testId. */
+export const WasBeside = React.createContext<string | null>(null);
+
 /**
  * A part of Money: its name small, its total big. One total is the first thing on the page (what
  * clients owe, or what is owed to musicians when no client owes) and is in dots, the next one is second,
@@ -92,8 +95,9 @@ const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side
  */
 export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) => {
   const alone = React.useContext(OnItsPage);
+  const read = React.useContext(WasBeside);
   return fold ? (
-    <FoldCard bare title={title} summary={side} testId={testId}>
+    <FoldCard bare defaultOpen={!!testId && read === testId} title={title} summary={side} testId={testId}>
       <div className="flex flex-col gap-4">{children}</div>
     </FoldCard>
   ) : (

@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures';
+import { DUO_BOOK, DUO_CLOSED_P } from '../support/devices';
 import { openMoneyPage } from '../support/money';
 
 /**
@@ -227,4 +228,29 @@ test('a sheet of Money, and My money, stay as they are when the tablet is turned
   await expect(page.getByTestId('money-page')).toBeVisible();
   await turn(wide);
   await expect(page.locator('[data-testid^="money-row-"][aria-current="true"]')).toHaveCount(1);
+});
+
+test('a part read beside the list is open and in sight when the tablet is turned or the Duo folded @desktop', async ({ app }) => {
+  const name = test.info().project.name;
+  test.skip(!['ipad-landscape', 'duo-book'].includes(name), 'two columns, then one');
+  const { page } = app;
+  await app.open();
+  await openMoneyPage(app);
+  await page.getByTestId('money-row-musicians').click();
+  await app.settle();
+  const wide = page.viewportSize()!;
+  const duo = name === 'duo-book';
+  const fold = (r: unknown, w: number, h: number) =>
+    page.evaluate(([x, vw, vh]) => (window as unknown as { __bwApplyRegions: (y: unknown) => void }).__bwApplyRegions({ ...(x as object), viewport: { w: vw, h: vh } }), [r, w, h] as const);
+  const small = duo ? { width: 466, height: 678 } : { width: wide.height, height: wide.width };
+  await page.setViewportSize(small);
+  if (duo) await fold(DUO_CLOSED_P, small.width, small.height);
+  await app.settle();
+  const card = page.getByTestId('money-musicians').filter({ visible: true });
+  await expect(card.getByRole('button', { expanded: true }).first()).toBeInViewport();
+  await shot(page, 'money-musicians-turned');
+  await page.setViewportSize(wide);
+  if (duo) await fold(DUO_BOOK, wide.width, wide.height);
+  await app.settle();
+  await expect(page.getByTestId('money-row-musicians')).toHaveAttribute('aria-current', 'true');
 });

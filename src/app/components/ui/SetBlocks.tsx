@@ -172,7 +172,7 @@ export function SetBlocks<S extends SortableSong>({
               className="mt-1 min-h-12 px-3 py-2 rounded-[14px] border-[1.5px] border-dashed border-foreground/40 inline-flex items-center justify-center gap-2 bw-button-sm text-foreground disabled:opacity-40 active:scale-[var(--press-scale,0.97)] transition-transform"
             >
               <Plus className="w-4 h-4" aria-hidden />
-              {many ? t('Add songs to {set}', { set: nameOf(i) }) : t('Add songs')}
+              {!many ? t('Add songs') : set.spare ? t('Add spares') : t('Add songs to {set}', { set: nameOf(i) })}
             </button>
           )}
         </section>

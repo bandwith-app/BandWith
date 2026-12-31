@@ -44,12 +44,15 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk, useAskClient } from '@/app/components/money/useAskClient';
-import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, OnItsPage, ProfitPerGigCard, overviewMoney, yearLine } from '@/app/components/money/MoneyOverviewCards';
+import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, OnItsPage, WasBeside, ProfitPerGigCard, overviewMoney, yearLine } from '@/app/components/money/MoneyOverviewCards';
 import { anyCents } from '@/lib/moneyTogether';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** What Money's list opens beside it, on two columns. */
+/** Each part's card in one column, by its testId (My money and Money flow stand over the page by themselves). */
+const CARD_OF: Partial<Record<MoneyPart, string>> = { owing: 'money-owing', payouts: 'money-payouts', year: 'money-overview', months: 'money-cash-chart', profit: 'money-profit', types: 'money-by-type', musicians: 'money-musicians', exports: 'money-exports' };
+
 export type MoneyPart = 'owing' | 'payouts' | 'mine' | 'year' | 'months' | 'flow' | 'profit' | 'types' | 'musicians' | 'exports';
 
 interface AnalyticsViewProps {
@@ -801,6 +804,25 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   useRestingTouch(!!resting, () => setPicked(resting));
   useLeftOpen('analytics', 'picked', picked, setPicked, { scope, ready: known, inList: true });
   const pickBeside = usePickBeside();
+  // One column again with a part read beside the list: that one is open, and in sight.
+  const wasTwo = useRef(two);
+  const read = useRef<string | null>(null);
+  if (wasTwo.current !== two) {
+    wasTwo.current = two;
+    read.current = two || !picked ? null : CARD_OF[picked] ?? null;
+  }
+  useLayoutEffect(() => {
+    const card = !two && read.current ? document.querySelector<HTMLElement>(`[data-testid="${read.current}"]`) : null;
+    // Its name: the page's place after a turn puts it in sight (useScrollOnTurn).
+    const name = card?.querySelector('h2, h3') ?? card;
+    if (!name) return;
+    name.setAttribute('data-was-beside', '');
+    const at = window.setTimeout(() => name.removeAttribute('data-was-beside'), 1000);
+    return () => {
+      window.clearTimeout(at);
+      name.removeAttribute('data-was-beside');
+    };
+  }, [two]);
   const latest = useRef({ onFlow, onAsked });
   latest.current = { onFlow, onAsked };
   useEffect(() => {
@@ -980,7 +1002,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     return (
       <>
         <HubLayout hub="analytics" title={t('Money')} overline={overline} onBack={onClose} actions={help} data-testid="money-page">
-          <div className="flex flex-col gap-4">{page}</div>
+          <WasBeside.Provider value={read.current}>
+            <div className="flex flex-col gap-4">{page}</div>
+          </WasBeside.Provider>
         </HubLayout>
         {sheets}
       </>
@@ -1002,7 +1026,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         </ScreenHeader>
 
         <div className="px-4 pt-4 flex flex-col gap-4 mx-auto w-full max-w-2xl" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-          {page}
+          <WasBeside.Provider value={read.current}>{page}</WasBeside.Provider>
         </div>
       </motion.div>
       {sheets}

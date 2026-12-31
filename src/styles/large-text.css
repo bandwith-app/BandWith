@@ -676,6 +676,8 @@
   .bw-large-text :where(button, a).rounded-full:where(.h-11) { min-height: 44px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-12) { min-height: 48px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-\[52px\]) { min-height: 52px; }
+  /* The big ones side by side ("Tritt einer Band bei", on three lines): the round ends left their last letters outside. */
+  .bw-large-text :where(button, a).rounded-full:where(.h-\[52px\]):where(:not(.w-\[52px\], [data-tab-key])) { border-radius: 28px; padding-inline: 12px; }
   /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
   .bw-large-text button.h-7.whitespace-nowrap {
     height: auto;

@@ -231,7 +231,7 @@ export const AskToPractiseSheet: React.FC<{ open: boolean; song: Asked; onClose:
     now.current.ideas = left;
     setIdeas(left);
     if (failed) return showAppToast(userMessage(failed, t('Could not save the review.')), 'error');
-    showAppToast(told.length ? t('{name} will see your answer.', { name: names(told) }) : t('This suggestion isn’t waiting any more.'), told.length ? 'success' : 'info');
+    showAppToast(told.length > 1 ? t('{names} will see your answer.', { names: names(told) }) : told.length ? t('{name} will see your answer.', { name: names(told) }) : t('This suggestion isn’t waiting any more.'), told.length ? 'success' : 'info');
     onClose();
   };
 

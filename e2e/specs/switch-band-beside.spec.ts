@@ -8,9 +8,10 @@ import { textZoom } from '../support/textZoom';
  * beside its list. "Switch band" opened its sheet under that page, so nothing seemed to happen
  * (owner, 12-27, on the Duo).
  */
-/** Could a finger reach it. */
+/** Could a finger reach it (scrolled to, on a phone on its side at the largest text). */
 const onTop = (target: Locator) =>
   target.evaluate((el) => {
+    el.scrollIntoView({ block: 'nearest' });
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!top && (top === el || el.contains(top));

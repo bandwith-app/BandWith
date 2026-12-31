@@ -459,7 +459,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const signed = (type: string, amount: number, currency?: string | null) => `${type === 'income' ? '+' : '-'}${exactMoney(type === 'income' ? amount : Math.abs(amount), currency, cents)}`;
   const shortDate = (ymd: string) => dateName(parseLocalDate(ymd), { month: 'short', day: 'numeric' });
   const displayTransactions = [
-    ...shown.map((tr) => ({ key: tr.id, row: tr as Transaction | null, eventId: null as string | null, day: tr.date, title: tr.title, type: tr.type as 'income' | 'expense', about: `${categoryLabel[tr.category || 'OTHER'] ?? tr.category} · ${shortDate(tr.date)}`, amount: signed(tr.type, Number(tr.amount), tr.currency) })),
+    ...shown.map((tr) => ({ key: tr.id, row: tr as Transaction | null, eventId: null as string | null, day: tr.date, title: tr.title, type: tr.type as 'income' | 'expense', about: `${categoryLabel[tr.category || 'OTHER'] ?? categoryLabel[(tr.category || 'OTHER').toUpperCase()] ?? tr.category} · ${shortDate(tr.date)}`, amount: signed(tr.type, Number(tr.amount), tr.currency) })),
     ...gigLines.map((m) => ({ key: m.id, row: null, eventId: m.eventId, day: m.date, title: m.gig, type: m.type, about: `${m.type === 'income' ? t('Client payment') : t('Musicians’ pay')} · ${shortDate(m.date)}`, amount: signed(m.type, m.amount, m.currency) })),
   ].sort((a, b) => b.day.localeCompare(a.day));
 

@@ -376,8 +376,8 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                           {!inSet && elsewhere?.[song.id] && (
                             <Tag variant={isChecked ? 'accent' : undefined} className={isChecked ? undefined : 'bg-sheet-foreground/[0.12] text-sheet-foreground'}>
                               {isChecked
-                                ? t('Moves from {set}', { set: elsewhere[song.id] })
-                                : t('In {set}', { set: elsewhere[song.id] })}
+                                ? elsewhere[song.id] === t('Spares') ? t('Moves from the spares') : t('Moves from {set}', { set: elsewhere[song.id] })
+                                : elsewhere[song.id] === t('Spares') ? t('In the spares') : t('In {set}', { set: elsewhere[song.id] })}
                             </Tag>
                           )}
                         </span>

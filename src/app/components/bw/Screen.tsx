@@ -419,7 +419,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     // can stick to the top of the page while the title scrolls under it.
     className={cn(
       collapse ? 'contents' : 'px-4 flex flex-col gap-3 bg-background',
-      sticky && !collapse && room && 'sticky top-0 z-30',
+      // (What scrolls under it stops a little below its words, not at their feet.)
+      sticky && !collapse && room && 'sticky top-0 z-30 shadow-[0_8px_0_0_var(--color-background)]',
       !collapse && className,
     )}
     style={collapse ? undefined : { paddingTop: 'calc(var(--safe-top) + 8px)' }}
