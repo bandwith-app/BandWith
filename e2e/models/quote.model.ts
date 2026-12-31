@@ -87,7 +87,7 @@ export const quote = defineLifecycle({
       see: 'UNDO: the event is a quote (tentative) again.',
     },
     noRevert: {
-      see: 'A past gig (Uptown Fest Opening) or a rehearsal: no Revert to quote (Options).',
+      see: 'A past gig (Uptown Fest Opening), a gig that never was a quote, or a rehearsal: no Revert to quote (Options).',
       source: 'EventDetail.tsx canRevertToQuote / isPast',
     },
   },

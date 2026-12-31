@@ -15,7 +15,7 @@ import { accidentals } from '@/lib/ireal';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText, NoteText } from '@/app/components/ui/Accidentals';
-import { ArrowLeft, Check, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, X } from '@/app/components/icons';
+import { ArrowLeft, Check, ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -525,6 +525,7 @@ export const StageV2Transport: React.FC<{
       data-count-bar={(state.kind === 'going' && state.counting) || ['following', 'follow', 'back', 'alone'].includes(state.kind) ? '' : undefined}
       data-with-stop={beside ? '' : undefined}
       data-paused={state.kind === 'paused' || undefined}
+      data-with-options={onOptions ? '' : undefined}
       style={style}
       // Over the song: a lit line that reaches under the bar never takes its taps.
       className={cn('@container relative z-10 shrink-0', className)}
@@ -573,7 +574,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </StepButton>}
-      <MainCell tight={!!onOptions} beside={beside} play={playWraps ? playRoom : play?.label} again={!playWraps && play?.again && !playHint} pause={!!onPause} wraps={playWraps}>
+      <MainCell tight={!!onOptions} beside={beside} play={playWraps ? playRoom : play?.label} again={!playWraps && play?.again && !playHint} pause={!!onPause} paused={state.kind === 'paused'} wraps={playWraps}>
       <StateButton tight={!!onOptions} byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
       <StepButton
@@ -597,38 +598,62 @@ export const StageV2Transport: React.FC<{
 };
 
 /**
+ * Paused there is one more button, and nothing to stop: From the top has Stop's place, so Resume stands where Pause was and the
+ * bar is as tall as while the song played (walk 13: it was twice as tall, and the words moved). The stage manager's file can still
+ * be ended: from Options, or, on a phone (its bar has none), with Stop's sign.
+ */
+const PAUSED_ROW = '[&>button:disabled]:hidden @min-[440px]:gap-1.5 @min-[440px]:[&>button]:grow-0 [&_[data-stop-word]]:hidden';
+/** On the stage manager's wide bar the two columns are as wide as their words: they are measured as while the song plays (PausedRoom). */
+const PAUSED_OVER = '@min-[440px]:row-start-1 @min-[440px]:col-start-2 @min-[440px]:col-span-2 @min-[440px]:[contain:inline-size]';
+/**
  * `data-one-row`: large text finds room for "Pause" elsewhere (wholeWords.ts), or Stop went under it as the song started (the Duo as a book).
  * The main button, and what stands beside it in the same place. `play`: Play's words; they, "Count-in", "Playing" and (in the narrowest) "Pause" are
  * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
  * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
  */
-const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: boolean; tight?: boolean; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, again, tight, pause, wraps, children }) => {
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: boolean; tight?: boolean; pause?: boolean; paused?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, again, tight, pause, paused, wraps, children }) => {
   const t = useT();
   if (!beside) return <>{children}</>;
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
+  const rooms = (
+    <>
+      {play && (
+        <span aria-hidden data-play-room data-again={again || undefined} className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
+          <Play className={cn('w-6 h-6 shrink-0 @max-[300px]:hidden', again && tight && AGAIN_TIGHT.sign)} />
+          <span data-play-words className={cn(words, again ? cn('whitespace-normal', tight && AGAIN_TIGHT.words) : wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
+        </span>
+      )}
+      {pause && (
+        <span aria-hidden data-play-room className="invisible min-w-0 @min-[300px]:hidden flex items-center px-2">
+          <span className={words} style={MONO}>{t('Pause')}</span>
+        </span>
+      )}
+      {[t('Count-in'), t('Playing')].map((x) => (
+        <span key={x} aria-hidden data-play-room className={cn('invisible min-w-0 flex items-center justify-center', SAYS_ONLY)}>
+          <span className={words} style={MONO}>{x}</span>
+        </span>
+      ))}
+    </>
+  );
   return (
-    <div data-one-row className="min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
+    <>
+    {paused && wraps && (
+      <>
+        <span aria-hidden className="invisible h-0 overflow-hidden hidden @min-[440px]:grid row-start-1 col-start-2 grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]">{rooms}</span>
+        <span aria-hidden className="invisible h-0 overflow-hidden hidden @min-[440px]:flex row-start-1 col-start-3 gap-2 px-3">
+          <Square className="w-5 h-5 shrink-0" />
+          <span className="bw-button-sm text-[16px] @max-[640px]:[.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
+        </span>
+      </>
+    )}
+    <div data-one-row className={cn('min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2', paused ? cn(PAUSED_ROW, tight && '[&>button]:hidden', wraps ? PAUSED_OVER : '@min-[440px]:col-span-2') : '@min-[440px]:contents')}>
       <div data-main-room className={cn('flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]', wraps && PLAY_WRAPS.main)}>
         {children}
-        {play && (
-          <span aria-hidden data-play-room data-again={again || undefined} className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
-            <Play className={cn('w-6 h-6 shrink-0 @max-[300px]:hidden', again && tight && AGAIN_TIGHT.sign)} />
-            <span data-play-words className={cn(words, again ? cn('whitespace-normal', tight && AGAIN_TIGHT.words) : wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
-          </span>
-        )}
-        {pause && (
-          <span aria-hidden data-play-room className="invisible min-w-0 @min-[300px]:hidden flex items-center px-2">
-            <span className={words} style={MONO}>{t('Pause')}</span>
-          </span>
-        )}
-        {[t('Count-in'), t('Playing')].map((x) => (
-          <span key={x} aria-hidden data-play-room className={cn('invisible min-w-0 flex items-center justify-center', SAYS_ONLY)}>
-            <span className={words} style={MONO}>{x}</span>
-          </span>
-        ))}
+        {rooms}
       </div>
       {beside}
     </div>
+    </>
   );
 };
 
@@ -695,15 +720,30 @@ export const Toggle: React.FC<{ on: boolean; accent: string; className?: string 
   </span>
 );
 
+/** Too long to share its line with the bar. */
+const longPlace = (text = '') => text.lastIndexOf(' · ') > 18;
 /** Where Resume goes on from. A long section's name ("Instrumental interlude with guitar solo") keeps to one line, and its bar stays in sight. */
 const Place: React.FC<{ text: string }> = ({ text }) => {
   const at = text.lastIndexOf(' · ');
-  if (at <= 18) return <NoteText text={text} />;
+  // A number stays with its word: "Bar 2" was on two lines.
+  const together = (x: string) => x.replace(/ (?=\d+$)/, '\u00a0');
+  if (at < 0) return <NoteText text={together(text)} />;
+  // Where the room is short each has its own line, and no dot between them.
+  const own = '@max-[440px]:block @max-[800px]:[.bw-large-text_&]:block';
+  const [name, bar] = [text.slice(0, at), <span className={own}>{together(text.slice(at + 3))}</span>];
+  if (longPlace(text))
+    return (
+      <>
+        {/* Never asks for room of its own: it pushed Next off the screen. */}
+        <span data-preview="true" className="block w-0 min-w-full"><span className="block truncate" title={name}><NoteText text={name} /></span></span>
+        <span className="block">{bar}</span>
+      </>
+    );
   return (
     <>
-      {/* Never asks for room of its own: it pushed Next off the screen. */}
-      <span className="block w-0 min-w-full truncate" title={text.slice(0, at)}><NoteText text={text.slice(0, at)} /></span>
-      <span className="block">{text.slice(at + 3)}</span>
+      <span className={own}><NoteText text={together(name)} /></span>
+      <span className="@max-[440px]:hidden @max-[800px]:[.bw-large-text_&]:hidden"> · </span>
+      {bar}
     </>
   );
 };
@@ -811,20 +851,20 @@ const StateButton: React.FC<{
         // text); else From the top goes over it (the book pose, where Options takes room too:
         // "RES…"): Resume stays where Pause was, so a second tap never starts the song again.
         // Under 300 px (the closed Duo on its side) a word too long for the room (200% text) breaks
-        // with a hyphen; in a narrow bar at large text Stop, off, leaves its room (large-text.css).
-        <div className="flex flex-wrap-reverse items-stretch gap-2 @max-[300px]:gap-y-0 min-w-0">
+        // with a hyphen. (`data-one-row`: wholeWords.ts turned the two rows over, and From the top was where Pause had been.)
+        <div data-one-row className="flex flex-wrap-reverse items-stretch gap-2 @max-[300px]:gap-y-0 min-w-0">
           <button
             type="button"
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? (byBand ? t('Resume from {place}', { place }) : t('Resume from {place}, counted in', { place })) : t('Resume')}
-            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 @min-[440px]:py-0 break-words', start.className)}
+            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 @min-[440px]:py-0 @max-[800px]:px-2 break-words', longPlace(place) && '[&>[data-bar-words]]:grow', start.className)}
             style={start.style}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
             {words(t('Resume'), place && <Place text={place} />, undefined, false, true)}
           </button>
-          <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
+          <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[800px]:flex-[1_1_5.5rem] @max-[560px]:flex-[1_1_5rem] @max-[440px]:flex-[1_1_4rem] max-w-full min-h-12 px-3 @max-[800px]:px-2 @max-[440px]:px-1 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
             {t('From the top')}
           </button>
         </div>

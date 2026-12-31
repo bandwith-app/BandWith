@@ -2363,7 +2363,8 @@ const StageScreen: React.FC<StageModeProps> = ({
                       }>
                       {resumeLine}
                       {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
-                      {session && <RehearsalDeckControls session={session} clock onShowSummary={() => setSummaryAsked(true)} />}
+                      {/* (Clear of the notes' chips under it.) */}
+                      {session && <RehearsalDeckControls className="pb-2" session={session} clock onShowSummary={() => setSummaryAsked(true)} />}
                       {/* Mark while the band plays, in one tap, as the floor wedge had it: the bar with it lies under the two halves. */}
                       {notes && (
                         <WedgeNotesPad

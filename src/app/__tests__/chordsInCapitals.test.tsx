@@ -15,7 +15,7 @@ const PLACES: [where: string, file: string, how: string][] = [
   ['Live: "Vamp Em7 · Bar 2", and what comes next', 'components/dashboard/StageV2Wide', '<NoteText text={said} />'],
   ['Live: the map of the sections', 'components/dashboard/StageV2Wide', '<NoteText text={s.label ? sectionLabel(s.label, t) : \'\'} />'],
   ['Live: "Next song", its cue', 'components/dashboard/StageV2Wide', 'bw-label-xs normal-case text-white/70'],
-  ['Live: "Resume", from where', 'components/dashboard/StageV2', '<NoteText text={text.slice(0, at)} />'],
+  ['Live: "Resume", from where', 'components/dashboard/StageV2', '<NoteText text={name} />'],
   ['Live: the arrangement', 'components/dashboard/StageV2', '<NoteText text={p.arrangement.words} />'],
   ['the bar being edited', 'components/songs/editor/useBars', 'bw-label-sm text-muted-foreground"><NoteText text={text} />'],
   ['Practice: the place in the song', 'components/ui/PracticeFollow', '<NoteText text={placeName(place)} />'],

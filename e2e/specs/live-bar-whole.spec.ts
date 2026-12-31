@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { SEED, openEvent } from '../support/flows';
+import { SEED, intoLive, liveControl, openEvent } from '../support/flows';
 import { textZoom } from '../support/textZoom';
 import { big, openLiveOn, state } from '../support/liveBand';
 import { WEEKLY, isLaptop, openLive, openWithFocusSongs, timerBar } from '../support/live';
@@ -221,3 +221,165 @@ test.describe('a section with a very long name', () => {
     expect(past.filter((x) => x.out > 1), JSON.stringify(past)).toEqual([]);
   });
 });
+
+for (const lang of ['en', 'de', 'es', 'fr'] as const) {
+  for (const size of [1, 2]) {
+    test.describe(`a song paused, ${lang}, text ${size * 100}%`, () => {
+      test.use({ role: 'admin', autoOpen: false, lang });
+      for (const [what, label] of [['an ordinary section', 'Verse 1'], ['a long name', 'Instrumental interlude with guitar solo and audience singalong']] as const) {
+        test(`${what}: the bar is as tall as before, Resume where Pause was, its bar whole${lang === 'en' || lang === 'de' ? ' @smoke @desktop' : ' @smoke'}`, async ({ app }) => {
+          test.slow();
+          const { page } = app;
+          if (size > 1) await textZoom(page, size);
+          const sections = [{ label, bars: ['C', 'F', 'G', 'C'].map(bar) }, { label: 'Chorus', bars: ['F', 'G'].map(bar) }];
+          await openLiveOn(app, WEEKLY, { bpm: 120, chart: { ...chart, sections }, lyrics: `# ${label}\n[C]Lanterns in the [F]rain\n[G]Paper boats go [C]by\n# Chorus\n[F]Paper boats go [G]by` });
+          const look = () =>
+            page.evaluate(() => {
+              const tall = (e: Element) => (e as HTMLElement).checkVisibility();
+              const bars = [...document.querySelectorAll<HTMLElement>('[data-v2-transport]')].filter(tall);
+              const row = bars[bars.length - 1];
+              const main = row.querySelector<HTMLElement>('[data-state]')!.getBoundingClientRect();
+              const lines = (e: Element, word: RegExp) => {
+                const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+                const at = document.createRange();
+                for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+                  const m = word.exec(n.nodeValue ?? '');
+                  if (!m) continue;
+                  at.setStart(n, m.index);
+                  at.setEnd(n, m.index + m[0].length);
+                  return new Set([...at.getClientRects()].map((r) => Math.round(r.top))).size;
+                }
+                return 0;
+              };
+              return {
+                height: Math.round(row.getBoundingClientRect().height),
+                main: { x: Math.round(main.x), y: Math.round(main.y), right: Math.round(main.right), height: Math.round(main.height) },
+                barLines: lines(row.querySelector('[data-state]')!, /\S+\s\d+$/),
+                out: [...row.querySelectorAll<HTMLElement>('button')].filter(tall).map((e) => {
+                  const r = e.getBoundingClientRect();
+                  return { said: e.textContent, out: Math.round(Math.max(r.right - window.innerWidth, -r.left, r.bottom - window.innerHeight, e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight)) };
+                }).filter((x) => x.out > 1),
+              };
+            });
+          await big(page).click();
+          await state(page, 'pause');
+          await page.waitForTimeout(1200);
+          const before = await look();
+          await big(page).click();
+          await state(page, 'paused');
+          await app.settle();
+          const after = await look();
+          await page.screenshot({ path: test.info().outputPath('paused.png') });
+          const said = JSON.stringify({ before, after });
+          test.info().annotations.push({ type: 'bar', description: said });
+          expect(after.out, said).toEqual([]);
+          expect(after.barLines, said).toBe(1);
+          // The words of the song stay where they are (at the largest text the bar may take a line more).
+          expect(after.height - before.height, said).toBeLessThanOrEqual(size > 1 ? 24 : 2);
+          expect(Math.abs(after.main.x - before.main.x), said).toBeLessThanOrEqual(2);
+          expect(after.main.height, said).toBeLessThanOrEqual(size > 1 ? 112 : 84);
+        });
+      }
+    });
+  }
+}
+
+for (const lang of ['fr', 'es', 'de'] as const) {
+  for (const size of [1, 2]) {
+    test.describe(`the flat half of the Duo as a laptop, ${lang}, text ${size * 100}%`, () => {
+      test.use({ role: 'admin', autoOpen: false, lang });
+      test('Pause timer and End rehearsal are whole, over the bar, clear of the chips under them @smoke', async ({ app, context }) => {
+        test.skip(!isLaptop(), 'the other shapes have their own bar');
+        if (size > 1) await textZoom(app.page, size);
+        await openWithFocusSongs(app, { minutesAgo: 62 });
+        await openEvent(app, WEEKLY);
+        await openLive(app);
+        const row = app.page.locator('[data-deck-row="rehearsal"]').filter({ visible: true });
+        const look = () =>
+          row.evaluate((e) => {
+            const bar = [...document.querySelectorAll('[data-v2-transport]')].filter((x) => x.checkVisibility()).pop()!.getBoundingClientRect();
+            const chips = e.nextElementSibling!.querySelector('button')!.getBoundingClientRect();
+            return [...e.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).map((b) => ({ side: Math.round(b.right - innerWidth), overBar: Math.round(bar.top - b.bottom), chips: Math.round(chips.top - b.bottom) }));
+          });
+        const right = async () => {
+          const seen = await look();
+          expect(seen, JSON.stringify(seen)).toHaveLength(2);
+          expect(seen.filter((x) => x.side > 0 || x.overBar < 0 || x.chips < 6), JSON.stringify(seen)).toEqual([]);
+        };
+        await app.page.screenshot({ path: test.info().outputPath('deck.png') });
+        await right();
+        await context.setOffline(true);
+        await row.getByRole('button', { name: app.t('Pause timer') }).click();
+        await expect(row.locator('[data-waits]')).toBeVisible({ timeout: 15_000 });
+        await app.page.screenshot({ path: test.info().outputPath('deck-paused.png') });
+        await right();
+      });
+    });
+  }
+}
+
+/** Silence, a minute of it: the stage manager's file. */
+const silence = () => {
+  const n = 8000 * 60;
+  const b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return b;
+};
+for (const lang of ['en', 'es'] as const) {
+  for (const size of [1, 2]) {
+    test.describe(`the stage manager's bar, paused, ${lang}, text ${size * 100}%`, () => {
+      test.use({ role: 'admin', autoOpen: false, lang });
+      test('is as tall as while the song played, and Resume is where Pause was @smoke @desktop', async ({ app }) => {
+        test.slow();
+        const { page } = app;
+        if (size > 1) await textZoom(page, size);
+        await page.context().route('**/bar-e2e/**', (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: silence(), headers: { 'access-control-allow-origin': '*' } }));
+        await openLiveOn(app, WEEKLY, { bpm: 120 });
+        await page.evaluate(() => {
+          const db = JSON.parse(localStorage.getItem('bw-demo-db-v7')!);
+          db.songs.forEach((s: { audio_url?: string }, i: number) => (s.audio_url = `https://media.example/bar-e2e/${i}.wav`));
+          localStorage.setItem('bw-demo-db-v7', JSON.stringify(db));
+        });
+        await page.reload();
+        await app.settle();
+        await openEvent(app, WEEKLY);
+        await intoLive(app);
+        await app.settle();
+        await (await liveControl(app, page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Playback: run the tracks from here')).click();
+        await app.settle();
+        const row = page.locator('[data-v2-transport]').filter({ visible: true }).last();
+        const main = row.locator('[data-state]');
+        const look = () =>
+          row.evaluate((e) => {
+            const at = (x: Element) => { const r = x.getBoundingClientRect(); return { x: Math.round(r.x), right: Math.round(r.right), y: Math.round(r.y), bottom: Math.round(r.bottom) }; };
+            const top = e.querySelector('[data-from-top]');
+            return {
+              height: Math.round(e.getBoundingClientRect().height),
+              main: at(e.querySelector('[data-state]')!),
+              top: top && at(top),
+              out: [...e.querySelectorAll<HTMLElement>('button')].filter((b) => b.checkVisibility() && (b.getBoundingClientRect().right > innerWidth + 1 || b.scrollWidth > b.clientWidth + 1)).map((b) => b.textContent),
+            };
+          });
+        await main.click();
+        await expect(main).toHaveAttribute('data-state', 'pause', { timeout: 15_000 });
+        await page.waitForTimeout(1200);
+        const before = await look();
+        await main.click();
+        await expect(main).toHaveAttribute('data-state', 'paused');
+        await app.settle();
+        const after = await look();
+        await page.screenshot({ path: test.info().outputPath('paused.png') });
+        const said = JSON.stringify({ before, after });
+        test.info().annotations.push({ type: 'bar', description: said });
+        expect(after.out, said).toEqual([]);
+        expect(Math.abs(after.main.x - before.main.x), said).toBeLessThanOrEqual(12);
+        // A second tap in the middle of Pause never starts the song again.
+        const [x, y] = [(before.main.x + before.main.right) / 2, (before.main.y + before.main.bottom) / 2];
+        expect(!!after.top && x >= after.top.x && x <= after.top.right && y >= after.top.y && y <= after.top.bottom, said).toBe(false);
+        // (In a narrow bar with Options or at the largest text, its Stop there too, the two may need a row each.)
+        if (size === 1 && (await row.boundingBox())!.width >= 440) expect(after.height - before.height, said).toBeLessThanOrEqual(2);
+      });
+    });
+  }
+}

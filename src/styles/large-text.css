@@ -983,9 +983,8 @@
       display: none;
     }
   }
-  /* Paused, there is one more button and the place it goes on from: Stop, off, is its sign alone, or Options left the screen. */
+  /* Paused, there is one more button and the place it goes on from, or Options left the screen. */
   @container (min-width: 440px) {
-    .bw-large-text [data-v2-transport][data-paused] button:disabled [data-stop-word],
     .bw-large-text [data-v2-transport][data-paused] [data-state='paused'] > svg {
       display: none;
     }
@@ -995,6 +994,9 @@
   }
   /* Up to a tablet's column: its words alone, a little smaller, so the longest ("PRINCIPIO") leaves Options its place. */
   @container (min-width: 440px) and (max-width: 800px) {
+    .bw-large-text [data-v2-transport][data-paused] [data-state='paused'] .bw-button-sm {
+      font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
+    }
     .bw-large-text [data-v2-transport] [data-again] {
       padding-inline: 8px;
     }
@@ -1036,9 +1038,13 @@
     .bw-large-text [data-with-stop] :is(button, [data-play-room]) > svg:has(+ span > [data-play-words], + [data-play-words]) {
       display: none;
     }
-    /* Paused, Stop is off: its room goes to Resume and to From the top. */
-    .bw-large-text [data-with-stop][data-paused] [data-main-room] + button:disabled {
-      display: none;
+    /* Paused: Resume and From the top side by side, so the bar keeps its height and the song its place. */
+    .bw-large-text [data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.25 / var(--bw-text-scale)));
+    }
+    /* (The Duo as a book: Options is in the bar too.) */
+    .bw-large-text [data-with-options][data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.02 / var(--bw-text-scale)));
     }
   }
   @container (max-width: 320px) {
@@ -1085,6 +1091,11 @@
     .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-state] {
       padding-inline: 2px;
     }
+  }
+  /* The Duo as a laptop: the rehearsal's time, Pause and End on one row, over the fold of the flat half ("TERMINER LA" was cut at the edge). */
+  .bw-large-text [data-deck-row='rehearsal'] :is(.bw-label-md, .bw-label-xs) {
+    font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    line-height: 1.15;
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {

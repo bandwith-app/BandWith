@@ -262,8 +262,9 @@ export const RehearsalDeckControls: React.FC<{
             {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
             <InRoomOf other={status === 'live' ? t('Resume timer') : t('Pause timer')}>{status === 'live' ? t('Pause timer') : t('Resume timer')}</InRoomOf>
           </button>
-          <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
-            {t('End rehearsal')}
+          <button type="button" onClick={tap(() => setConfirmEnd(true))} aria-label={t('End rehearsal')} className={cn(pill, 'border border-white text-white')}>
+            <span className="[.bw-large-text_&]:hidden">{t('End rehearsal')}</span>
+            <span className="hidden [.bw-large-text_&]:inline">{t('End', { context: 'session' })}</span>
           </button>
         </span>
       ) : (
