@@ -170,6 +170,30 @@ for (const lang of ['fr', 'es', 'de'] as const) {
   });
 }
 
+test.describe('rehearsal timer, the largest text', () => {
+  test.use({ role: 'admin', autoOpen: false });
+
+  test('with no signal, the pause moves neither the song nor the buttons @smoke', async ({ app, context }) => {
+    test.skip(isLaptop(), 'the flat half has its own');
+    test.slow();
+    await textZoom(app.page, 2);
+    await openWithFocusSongs(app, { minutesAgo: 2 });
+    await openEvent(app, WEEKLY);
+    await openLive(app);
+    const song = app.page.locator('[data-stage-song-body]').filter({ visible: true }).first();
+    const end = timerBar(app).getByRole('button').last();
+    const places = async () => [await song.boundingBox(), await end.boundingBox()].map((b) => Math.round(b!.y));
+    await context.setOffline(true);
+    // The header says it first.
+    await app.page.waitForTimeout(1200);
+    const before = await places();
+    await timerBar(app).getByRole('button', { name: app.t('Pause timer') }).click();
+    await expect(timerBar(app).locator('[data-waits]')).toBeVisible({ timeout: 15_000 });
+    const after = await places();
+    after.forEach((y, i) => expect(Math.abs(y - before[i])).toBeLessThanOrEqual(2));
+  });
+});
+
 test.describe('a section with a very long name', () => {
   test.use({ role: 'admin', autoOpen: false, lang: 'de' });
   test('Resume keeps to the height of its bar @smoke @desktop', async ({ app }) => {
