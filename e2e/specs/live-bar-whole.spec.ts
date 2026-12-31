@@ -162,6 +162,7 @@ for (const lang of ['fr', 'es', 'de'] as const) {
       await context.setOffline(true);
       await timerBar(app).getByRole('button', { name: app.t('Pause timer') }).click();
       await expect(timerBar(app).getByText(app.t('Saved when back online'))).toBeAttached({ timeout: 15_000 });
+      await expect(timerBar(app).locator('[data-waits]')).toBeVisible();
       await app.page.screenshot({ path: test.info().outputPath('waits.png') });
       expect(await clear()).toBe(true);
       expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);

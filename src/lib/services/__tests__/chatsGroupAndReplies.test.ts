@@ -318,6 +318,22 @@ describe('reply quotes (07 #11)', () => {
     expect(m.reply_to?.sender?.full_name).toBe('Leo Line');
   });
 
+  // Whoever left closed their profile to the band: their old messages said "Member" (Privacy words, Dec 31).
+  it('a former member keeps their name on what they wrote, and on what is quoted from it', async () => {
+    const base = db(null);
+    h.resolve = (table, calls) => (table === 'profiles' ? { data: [{ id: 'me', full_name: 'Me' }], error: null } : base(table, calls));
+    h.rpc.mockImplementation(async (name: string, args: { p_user_ids: string[] }) =>
+      name === 'bw_lineup_names' ? { data: args.p_user_ids.map((id) => ({ user_id: id, full_name: `Name of ${id}` })), error: null } : { data: null, error: null });
+    const { data } = await getMessages('c1', { limit: 50 });
+    const m = (data || []).find((x) => x.id === 'm2') as Message;
+    expect(m.reply_to?.sender?.full_name).toBe('Name of u1');
+    expect(m.reply_to?.sender?.email).toBeUndefined();
+    // Nobody is asked about twice, nor those whose name was read already.
+    expect(h.rpc.mock.calls.every(([, a]) => !(a as { p_user_ids: string[] }).p_user_ids.includes('me'))).toBe(true);
+    h.rpc.mockRejectedValue(new Error('offline'));
+    expect((await getMessages('c1', { limit: 50 })).data?.length).toBeGreaterThan(0);
+  });
+
   it('a quote from before the reader deleted the chat stays hidden', async () => {
     h.resolve = db(at(2));
     const { data } = await getMessages('c1', { limit: 50, before: at(10) });

@@ -60,10 +60,13 @@ const statusLabel = (status: SessionStatus, t: ReturnType<typeof useT>) =>
   status === 'live' ? t('Rehearsing') : status === 'paused' ? t('Paused') : status === 'ended' ? t('Ended') : t('Not started');
 
 /** What is said now, in the room of what it says the other time too: nothing under it moves as the timer stops and goes. */
-const InRoomOf: React.FC<{ other: string; children: string }> = ({ other, children }) => (
+const InRoomOf: React.FC<{ other: string; children: string; /** A sign after the words, with its room kept while it isn't there. */ sign?: boolean }> = ({ other, children, sign }) => (
   <span className="grid min-w-0">
-    <span aria-hidden data-room={other} className="[grid-area:1/1] invisible before:content-[attr(data-room)]" />
-    <span className="[grid-area:1/1]">{children}</span>
+    <span aria-hidden data-room={other} className="[grid-area:1/1] invisible before:content-[attr(data-room)]">{sign !== undefined && <span className="inline-block w-5 h-3" />}</span>
+    <span className="[grid-area:1/1]">
+      {children}
+      {sign !== undefined && <span aria-hidden className="inline-block w-5 h-3">{sign && <WifiOff data-waits="" className="w-3.5 h-3.5 ml-1.5" />}</span>}
+    </span>
   </span>
 );
 
@@ -119,18 +122,17 @@ export const RehearsalSessionBar: React.FC<{
               role="timer"
               aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })}
               // Past the hour, smaller where the buttons stand close: "1:02:04" went under Pause.
-              className={cn('bw-num text-[28px] leading-none font-medium whitespace-nowrap', (seconds >= 3600 || waits) && '@max-[520px]:text-[20px] @max-[520px]:leading-[28px]')}
+              className={cn('bw-num text-[28px] leading-none font-medium whitespace-nowrap', seconds >= 3600 && '@max-[520px]:text-[20px] @max-[520px]:leading-[28px]')}
               style={{ ...MONO, color: status === 'live' ? accentColor : 'rgba(255,255,255,0.7)' }}
             >
               {formatClock(seconds)}
-              {/* Beside the clock, where there is always room: a line of its own pushed the song down at the first pause.
-                  In words on a wide bar. (Only its text changes, so screen readers announce it.) */}
-              {waits && canControl && <WifiOff aria-hidden data-waits="" className={cn('inline-block align-middle w-4 h-4 ml-2 text-white/70', seconds >= 3600 && '@max-[520px]:hidden')} />}
             </span>
+            {/* Not saved yet: a sign after the words under the clock, whose room is always kept (a line of its own pushed the song
+                down at the first pause), and in words on a wide bar. (Only its text changes, so screen readers announce it.) */}
             <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
             <span className="bw-label-xs text-white/70 flex gap-1.5" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
-              {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
+              {status === 'ended' ? statusLabel(status, t) : <InRoomOf sign={canControl ? waits : undefined} other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
               {waits && canControl && <span aria-hidden data-room={t('Saved when back online')} className="hidden @min-[900px]:inline [.bw-large-text_&]:hidden whitespace-nowrap before:content-['·_'attr(data-room)]" />}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,

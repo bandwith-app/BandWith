@@ -7,6 +7,7 @@ import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { personName } from '@/lib/personName';
+import { lineupNames } from './lineupNames';
 import { isDirectChatBetween, type DirectChatFacts } from '@/lib/directChat';
 import { t, loadLocale, translate } from '@/lib/i18n';
 import { mentionedUserIds } from '@/lib/chatMentions';
@@ -979,6 +980,18 @@ export const createChat = async (
  * (audit 07 #11). `clearedAt`: when the reader deleted this chat; left out,
  * it is looked up (only when a row is a reply).
  */
+/**
+ * Whoever left the band closed their profile to it, and their old messages said "Member": the name alone comes from the
+ * gigs they played with it. A message never waits for more than its own reading, and never fails for a name.
+ */
+const namesOfThoseGone = async (ids: string[]): Promise<Map<string, string>> => {
+  try {
+    return ids.length > 0 ? await lineupNames(ids) : new Map();
+  } catch {
+    return new Map();
+  }
+};
+
 const withReplies = async (chatId: string, rows: Message[], clearedAt?: string | null): Promise<Message[]> => {
   const ids = replyTargetIds(rows);
   if (ids.length === 0) return rows;
@@ -1018,6 +1031,7 @@ const withReplies = async (chatId: string, rows: Message[], clearedAt?: string |
       if (missing.length > 0) {
         const { data: people } = await supabase.from('profiles').select('id, full_name, email, avatar_url').in('id', missing);
         for (const p of (people || []) as NonNullable<Message['sender']>[]) known.set(p.id, p);
+        for (const [id, full_name] of await namesOfThoseGone(missing.filter((a) => !!a && !known.has(a)) as string[])) known.set(id, { id, full_name } as NonNullable<Message['sender']>);
       }
       for (const q of targets) q.sender = known.get(q.sender_id);
     }
@@ -1111,6 +1125,7 @@ export const getMessages = async (
         .select('id, full_name, email, avatar_url')
         .in('id', senderIds);
       const byId = new Map((senders || []).map((p: any) => [p.id, p]));
+      for (const [id, full_name] of await namesOfThoseGone(senderIds.filter((id) => !byId.has(id)))) byId.set(id, { id, full_name });
       for (const m of rows as any[]) {
         if (!m.sender && byId.has(m.sender_id)) m.sender = byId.get(m.sender_id);
       }
@@ -1889,6 +1904,7 @@ export const searchChatsAndMessages = async (
         .select('id, full_name, email')
         .in('id', senderIds);
       (senderProfiles || []).forEach((p: { id: string; full_name?: string | null; email?: string | null }) => senders.set(p.id, personName(p, t('Unknown'))));
+      for (const [id, name] of await namesOfThoseGone(senderIds.filter((id) => !senders.has(id)))) senders.set(id, name);
     }
     results.push(...visibleMessages.map((msg) => asResult(msg, chatMap.get(msg.chat_id), user.id, (id) => senders.get(id))));
 
