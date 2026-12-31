@@ -73,7 +73,7 @@ const SetStarts: React.FC<{ songs: DisplaySong[] }> = ({ songs }) => {
       {rows.map((r) => (
         <span key={r.key} className="w-full flex items-baseline gap-3">
           <span className="shrink-0 min-w-[46px] max-w-[9rem] truncate bw-label-xs text-muted-foreground">{r.label}</span>
-          <span className="flex-1 min-w-0 truncate [font-family:var(--font-display)] font-bold text-[16px] leading-[1.15] tracking-[-0.02em]">{r.title}</span>
+          <span className="flex-1 min-w-0 truncate pb-[0.12em] -mb-[0.12em] [font-family:var(--font-display)] font-bold text-[16px] leading-[1.15] tracking-[-0.02em]">{r.title}</span>
           {r.end && <span className="shrink-0 bw-label-xs text-muted-foreground">{r.end}</span>}
         </span>
       ))}

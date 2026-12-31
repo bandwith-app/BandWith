@@ -110,7 +110,6 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
-  '/src/app/views/AnalyticsView.tsx': { not: 'Duo trailing page of Analytics' },
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
   '/src/app/components/layout/IdentityHub.tsx': { not: 'Edit band details: a form page, opened from the Band page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },

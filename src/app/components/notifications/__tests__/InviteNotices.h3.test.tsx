@@ -327,7 +327,7 @@ describe('368: a request that closed by itself (the person got in another way, o
 });
 
 describe('fourth walk: a request answered already, on Home or by another admin', () => {
-  it.each([['declined', 'Request from Sam Lee declined'], ['approved', 'Sam Lee joined Velvet Static']])('%s: its notice says so, with nothing to answer', async (status, said) => {
+  it.each([['declined', 'Request from Sam Lee declined'], ['approved', 'Sam Lee joined Velvet Static'], ['member', 'Sam Lee joined Velvet Static'], ['cancelled', 'Request withdrawn']])('%s: its notice says so, with nothing to answer', async (status, said) => {
     svc.status.mockResolvedValue(status);
     render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back" />);
     expect(await screen.findByText(said)).toBeTruthy();

@@ -359,9 +359,12 @@ export const ClientsOweCard: React.FC<{
   onOpenEvent?: (eventId: string) => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments" (178); `afterClose` runs when Pricing closes (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
-}> = ({ owing, unsettled = [], bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
+  /** The page holds the sheet (useAskClient): the card changes place as the tablet is turned, what is typed stays. */
+  onAsk?: (c: OwingClient) => void;
+}> = ({ owing, unsettled = [], bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings, onAsk }) => {
   const t = useT();
-  const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
+  const own = useAskClient({ bandId, bandName, wayBack: onAsk ? 'owing-card' : 'owing', onChanged, onOpenEvent, onOpenBandSettings });
+  const ask = onAsk ?? own.ask;
   const payment = useMarkPaid(onChanged);
   // The one lime button of the page: the client latest to pay (the list's order).
   const asks = owing.find(canAsk);
@@ -399,7 +402,7 @@ export const ClientsOweCard: React.FC<{
           ))}
         </ul>
       )}
-      {layer}
+      {own.layer}
     </section>
   );
 };

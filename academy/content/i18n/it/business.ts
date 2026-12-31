@@ -1171,7 +1171,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer, tocca **Quest’anno** nell’elenco a sinistra: i sei numeri si aprono accanto. **Profitto per gig**, **Musicisti** e le altre parti sono righe dello stesso elenco." },
+            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer, tocca **Quest’anno** nell’elenco a sinistra: i sei numeri si aprono accanto. **Utile per gig**, **Musicisti** e le altre parti sono righe dello stesso elenco." },
             { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte che tocchi sul secondo." },
           ],
         },

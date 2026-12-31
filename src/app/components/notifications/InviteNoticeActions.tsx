@@ -150,13 +150,15 @@ export const InviteNoticeActions: React.FC<{
   const outcome = (status: JoinRequestStatus | null) =>
     status === 'closed'
       ? closedWords
-      : status === 'approved'
+      : status === 'approved' || status === 'member'
         ? t('{name} joined {band}', { name, band })
         : status === 'declined'
           ? t('Request from {name} declined', { name })
           : status === 'expired'
             ? t('This request expired with its invite.')
-            : null;
+            : status === 'cancelled'
+              ? t('Request withdrawn')
+              : null;
   const answered = outcome(person?.closed ? 'closed' : answer);
   const over = done ?? (answered ? { text: answered, warn: false } : null);
 

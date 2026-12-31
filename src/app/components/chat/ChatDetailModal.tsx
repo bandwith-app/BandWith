@@ -77,6 +77,10 @@ import { BLOCKS_CHANGED, blockedIdsHere, useBlockedIds } from '@/lib/blockedPeop
 import { openBlock, openReport } from '@/lib/moderation';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 
+type SendOutcome = 'sent' | 'queued' | 'failed';
+/** The last send of each chat, while it goes: also with the chat closed, or opened again meanwhile. */
+const chatSends = new Map<string, Promise<SendOutcome>>();
+
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
  * closes with a swipe down on the messages (like iMessage), with Back on
@@ -1193,7 +1197,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setRestrictionReason(t(p.reason));
   };
 
-  const deliver = async (pending: Message, opts: { fromQueue?: boolean } = {}): Promise<'sent' | 'queued' | 'failed'> => {
+  const deliver = async (pending: Message, opts: { fromQueue?: boolean } = {}): Promise<SendOutcome> => {
     const sentFrom = pending.chat_id;
     const author = pending.sender_id;
     setSendError('');
@@ -1305,7 +1309,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         return error ? 'failed' : 'sent';
       }
 
-      let outcome: 'sent' | 'queued' | 'failed' = 'sent';
+      let outcome: SendOutcome = 'sent';
       if (error) {
         const offline = (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineError(error) || isNoAnswer(error);
         const refused = chatErrorMessage(error, '');
@@ -1318,6 +1322,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // when the network is back, with the same client id (main, #291 r4).
           outcome = 'queued';
           setSendError(t('No connection. It’s sent when you’re back online.'));
+          setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
+        } else if (kept && sendsWaiting.current > 1 && !isRefusal(error)) {
+          // A hiccup with others written after it: it waits, and so do they, for the outbox to send them in order.
+          outcome = 'queued';
           setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
         } else if (opts.fromQueue) {
           // A bubble already on screen (Try again) and the server said no, or
@@ -1369,22 +1377,44 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
   // One at a time, in the order they were written: the composer is free at once, and a message
   // written while the one before is still going waits its turn (kept on this device meanwhile).
-  const sendChain = useRef<Promise<unknown>>(Promise.resolve());
   const sendsWaiting = useRef(0);
   const send = (pending: Message, opts: { fromQueue?: boolean } = {}) => {
     // A send from the screen: an outbox flush waits for it (Claude #291 r5).
     const release = beginChatSend();
     sendsWaiting.current += 1;
     setSending(true);
-    if (sendsWaiting.current > 1 && !opts.fromQueue && pending.client_id && pending.sender_id) {
-      void putChatOutbox(pending.sender_id, { chatId: pending.chat_id, clientId: pending.client_id, body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null });
-    }
-    const done = sendChain.current.then(() => deliver(pending, opts)).finally(() => {
+    const { chat_id: chatId, client_id: clientId, sender_id: author } = pending;
+    const before = chatSends.get(chatId);
+    const kept = before && !opts.fromQueue && clientId && author
+      ? putChatOutbox(author, { chatId, clientId, body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null })
+      : null;
+    const turn = async (): Promise<SendOutcome> => {
+      const last = await before;
+      if (kept && (await kept)) {
+        const mine = (await listChatOutbox(author)).find((x) => x.clientId === clientId);
+        // Deleted while it waited (the chat was closed and opened again), or gone out with the outbox.
+        if (!mine || mine.refused !== undefined) return 'sent';
+        // The one before waits for the network: this one after it, never ahead.
+        if (last === 'queued') {
+          if (chatIdRef.current === chatId) setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
+          return 'queued';
+        }
+      }
+      return deliver(pending, opts);
+    };
+    const done = turn().finally(() => {
       release();
       sendsWaiting.current -= 1;
       if (sendsWaiting.current === 0) setSending(false);
     });
-    sendChain.current = done.catch(() => {});
+    const mine = done.catch((): SendOutcome => 'failed');
+    chatSends.set(chatId, mine);
+    void mine.then((outcome) => {
+      if (chatSends.get(chatId) !== mine) return;
+      chatSends.delete(chatId);
+      // Several wait, with the network there: the outbox sends them, in order.
+      if (before && outcome === 'queued' && author && navigator.onLine) void flushChatOutbox(author);
+    });
     return done;
   };
 
@@ -1649,6 +1679,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           }
           reused = !!up.error;
           uploaded = true;
+        }
+        // The words written before it go first.
+        if ((await chatSends.get(chatId)) === 'queued' && kept) {
+          queueMicrotask(() => void flushChatOutbox(uid));
+          return waits();
         }
         const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
           file: { path, name, size: file.size, mime: check.mime },

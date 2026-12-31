@@ -12,12 +12,9 @@
   .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]):is(.bw-label-xs, .bw-label-sm, .bw-label-md) {
     font-size: calc(12px * min(1, 1.2 / var(--bw-text-scale)));
   }
-  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]):is(.bw-h3, :has(> .bw-h3:only-child)) {
-    --face: calc(18px * min(1, 1.2 / var(--bw-text-scale)));
-    font-size: var(--face);
-  }
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]).bw-h3,
   .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]) > .bw-h3:only-child {
-    font-size: var(--face);
+    font-size: calc(18px * min(1, 1.2 / var(--bw-text-scale)));
   }
   .bw-large-text [data-nav-tile] {
     container-type: inline-size;

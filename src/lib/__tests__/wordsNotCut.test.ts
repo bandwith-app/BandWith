@@ -159,6 +159,12 @@ describe('words that are never cut', () => {
     expect(group).toContain('flex-wrap');
     expect(group).not.toMatch(/truncate|whitespace-nowrap|text-\[/);
   });
+  it('a name cut after two lines keeps the foot of its "g" and "p" (My money, 12-30)', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/index.css', 'utf8');
+    expect(css).toMatch(/:is\(\.bw-row-title,[^{]*:is\(\.truncate, \[class\*="line-clamp-"\]\)[^{]*\{\s*padding-bottom: 0\.16em;\s*margin-bottom: -0\.16em;/);
+  });
+
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/large-text.css', 'utf8');
@@ -167,7 +173,8 @@ describe('words that are never cut', () => {
     expect(live).toContain('<span data-v2-number-title ');
     expect(live).not.toContain('data-v2-title-row');
     expect(css).toMatch(/\n  \.bw-large-text \[data-v2-number-title\] \{\s*flex-direction: column;/);
-    expect(css).toMatch(/:root\[data-bw-rail-host\] \.bw-large-text \.bw-rep-find \{\s*flex-wrap: wrap;/);
+    // Whose songs: a line of their own where Songs and Setlists leave no room for a band's name.
+    expect(readFileSync('src/styles/index.css', 'utf8')).toMatch(/\n  \.bw-rep-find \{[^}]*flex-flow: row wrap;/);
     // A band's name in a row that slides, in a column narrower than it: two lines, not cut.
     expect(css).toMatch(/\[role="tablist"\]\.overflow-x-auto > button > \.truncate \{\s*white-space: normal;/);
     // Chat: New chat is in the row, not over the title.

@@ -711,18 +711,34 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
   const [isDayPickerOpen, setIsDayPickerOpen] = useState(false);
   const [expandedCard, setExpandedCard] = useLayerValue<NonNullable<ExpandedCardType>>(nav, 'card');
   // Money flow opens on numbers read now: a gig paid or a deposit recorded since the app started is in them.
-  // On two columns Money flow is the page beside Money's list, wherever it is asked from: never a block alone in the middle.
+  // On two columns Money flow is the page beside Money's list, wherever it is asked from: never a block alone in the
+  // middle. One and the same page on every shape: what is typed in it stays when the tablet is turned.
   const hubShell = useHubShell();
   const moneyBeside = hubShell === 'rail' || hubShell === 'book';
   const [moneyAsk, setMoneyAsk] = useState<{ part: MoneyPart } | null>(null);
+  /** Money flow is what stands beside Money's list. */
+  const [flowBeside, setFlowBeside] = useState(false);
   const [showAnalytics, setShowAnalytics] = useLayerFlag(nav, 'analytics');
+  const flowCard = expandedCard === 'finance';
+  // In the place it has, with what is open on it and its way back (a notification opened it in front of a gig).
+  const { swapHub } = nav;
   useLayoutEffect(() => {
-    if (!moneyBeside || expandedCard !== 'finance') return;
-    setExpandedCard(null);
-    setMoneyAsk({ part: 'flow' });
-    setShowAnalytics(true);
-  }, [moneyBeside, expandedCard, setExpandedCard, setShowAnalytics]);
-  const moneyFlowOpen = moneyBeside ? showAnalytics : expandedCard === 'finance';
+    if (moneyBeside && flowCard) {
+      setFlowBeside(true);
+      setMoneyAsk({ part: 'flow' });
+      swapHub('card', { id: 'analytics' });
+    } else if (!moneyBeside && flowBeside && showAnalytics) {
+      setFlowBeside(false);
+      swapHub('analytics', { id: 'card', arg: 'finance' }, { over: true });
+    }
+  }, [moneyBeside, flowCard, flowBeside, showAnalytics, swapHub]);
+  // Money closed, whichever way: the next time it opens as it was left, not on what was asked for once.
+  useEffect(() => {
+    if (showAnalytics || flowCard) return;
+    setFlowBeside(false);
+    setMoneyAsk(null);
+  }, [showAnalytics, flowCard]);
+  const moneyFlowOpen = flowCard || (showAnalytics && flowBeside);
   useEffect(() => {
     if (moneyFlowOpen) void refetchFinance();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
@@ -7955,7 +7971,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
         />
 
         <AnimatePresence>
-          {expandedCard === "finance" && !moneyBeside && <FinanceExpanded key="finance-expanded" onClose={() => setExpandedCard(null)} {...moneyFlowData} />}
+          {moneyFlowOpen && isAdmin && <FinanceExpanded key="finance-expanded" beside={moneyBeside} onClose={() => setExpandedCard(null)} {...moneyFlowData} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} onOpenContract={(eventId) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(null); setContractForEvent(eventId); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} focusTurn={quoteFocus?.turn} focusFromHome={quoteFocus?.home} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
         </AnimatePresence>
       </div>
@@ -8076,7 +8092,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
           {showAnalytics && (
             <AnalyticsView
               key="analytics"
-              onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); setMoneyAsk(null); }}
+              onClose={() => { setShowAnalytics(false); setCalendarFocusMonth(null); }}
               dashboardData={computedDashboardData as any}
               dashboardLoad={{ failed: !!eventsError, stale: (masterEventsList?.length ?? 0) > 0, retry: () => void refetchEvents() }}
               isAdmin={isAdmin}
@@ -8088,8 +8104,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               onOpenEvent={(eventId) => { setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
               onOpenPayouts={(eventId) => { setCalendarFocusMonth(null); handleReviewPayouts(eventId); }}
               onOpenMoneyFlow={isAdmin ? () => setExpandedCard("finance") : undefined}
-              moneyFlow={moneyBeside && isAdmin ? <FinanceExpanded beside onClose={() => setShowAnalytics(false)} {...moneyFlowData} /> : undefined}
+              onFlow={isAdmin ? setFlowBeside : undefined}
               ask={moneyAsk}
+              onAsked={() => setMoneyAsk(null)}
               onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             />
           )}

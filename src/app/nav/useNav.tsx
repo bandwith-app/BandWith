@@ -52,6 +52,8 @@ export interface Nav {
   openHub: (id: HubId, arg?: unknown, opts?: { over?: boolean; again?: boolean; step?: boolean }) => void;
   openDetail: (id: DetailId, arg?: unknown, from?: 'list' | 'detail', opts?: { again?: boolean; own?: boolean }) => void;
   close: (id: LayerId) => void;
+  /** The page in the list column shown as another from now on (navModel, swapHub). */
+  swapHub: (from: HubId, to: { id: HubId; arg?: unknown }, opts?: { over?: boolean }) => void;
   /** One step back; false when there is nowhere to go. */
   back: () => boolean;
   update: (id: LayerId, arg: unknown | ((prev: unknown) => unknown)) => void;
@@ -199,6 +201,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
     [dispatch],
   );
   const close = useCallback((id: LayerId) => dispatch({ type: 'close', id }), [dispatch]);
+  const swapHub = useCallback((from: HubId, to: { id: HubId; arg?: unknown }, opts?: { over?: boolean }) => dispatch({ type: 'swapHub', from, to, over: opts?.over }), [dispatch]);
   const back = useCallback(() => {
     if (!backOf(latest.current)) return false;
     dispatch({ type: 'back' });
@@ -233,6 +236,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       openHub,
       openDetail,
       close,
+      swapHub,
       back,
       update,
       restore,
@@ -244,7 +248,7 @@ export function useNavStore(initialTab: TabName = 'Home'): Nav {
       now,
       backFloor,
     };
-  }, [state, go, openTab, openHub, openDetail, close, back, update, restore, now, backFloor, inFront, isInFront]);
+  }, [state, go, openTab, openHub, openDetail, close, swapHub, back, update, restore, now, backFloor, inFront, isInFront]);
 }
 
 export const NavProvider: React.FC<{ value: Nav; children: React.ReactNode }> = ({ value, children }) => (

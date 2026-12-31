@@ -1712,6 +1712,11 @@ span.bw-voice-bv[data-voice-cont='true'] {
 /* Words typed in a form's row are as big as the ones picked beside them: index.html's
    16 px for every input (iOS zooms under it) made "Maya Chen" smaller than "Sat, Dec 12". */
 input.bw-row-title { font-size: 19px; }
+/* A name cut after a line or two has room under it for its "g" and "p": its line is as tall as its capitals. */
+:is(.bw-row-title, .bw-h1.normal-case, .bw-h2.normal-case, .bw-h3.normal-case):is(.truncate, [class*="line-clamp-"]):not([class*="mb-"]) {
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
+}
 
 /* A setlist being edited (walk A7). As a laptop its name, totals and Save stand in the header on the upright half. */
 :root[data-bw-posture="tabletop"] .bw-fold-form > .bw-deck-edit:first-child {

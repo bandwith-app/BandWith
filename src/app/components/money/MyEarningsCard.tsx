@@ -69,7 +69,7 @@ export function useMyEarnings({ bandId, userId, today, retry }: { bandId: string
  * year's gigs), and what their gigs of the year are worth; a tap opens My money. It asks the server for
  * their own rows only (bw_member_statement), as My money does.
  */
-export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; mine: ReturnType<typeof useMyEarnings>; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean }> = ({ bandId, bandName, userId, name, today, mine, bands, failureSaid }) => {
+export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; mine: ReturnType<typeof useMyEarnings>; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean; /** The page holds My money: it stays open as the tablet is turned. */ onOpen?: () => void }> = ({ bandId, bandName, userId, name, today, mine, bands, failureSaid, onOpen }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   if (mine.state === 'off' || (!mine.ready && (mine.state === 'loading' || failureSaid))) return null;
@@ -86,7 +86,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
       <MoneyHead title={t('Owed to you')} rank={3} total={mine.due} />
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={onOpen ?? (() => setOpen(true))}
         className="w-full min-h-[64px] rounded-[24px] bg-card text-card-foreground px-4 py-3 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -95,7 +95,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
         </span>
         <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
       </button>
-      <MyMoneySheet open={open} onClose={() => setOpen(false)} bandId={bandId} bandName={bandName} userId={userId} name={name} today={today} formatMoney={format} bands={bands} />
+      {!onOpen && <MyMoneySheet open={open} onClose={() => setOpen(false)} bandId={bandId} bandName={bandName} userId={userId} name={name} today={today} formatMoney={format} bands={bands} />}
     </section>
   );
 };

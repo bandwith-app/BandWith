@@ -1101,7 +1101,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Auf dem Handy sind die ersten Listen offen; das Jahr und alles unter **Weitere Werkzeuge** ist zugeklappt, je eine Zeile: Tippe auf eine Zeile, um sie zu öffnen." },
-            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und am Computer sind die Teile eine Liste links, jeder mit seiner Summe, und der angetippte öffnet sich daneben. Zuerst ist offen, was auf dich wartet. Im Hochformat hat die Seite eine Spalte, wie auf dem Handy." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und auf einem Computer sind die Teile eine Liste links, jeder mit seiner Summe, und der angetippte öffnet sich daneben. Zuerst ist offen, was auf dich wartet. Im Hochformat hat die Seite eine Spalte, wie auf dem Handy." },
             { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung stehen die Zahlen des Jahres auf der oberen Hälfte." },
           ],
@@ -1171,7 +1171,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und am Computer tippst du links in der Liste auf **Dieses Jahr**: Die sechs Zahlen öffnen sich daneben. **Gewinn pro Gig**, **Musiker** und die anderen Teile sind Zeilen derselben Liste." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und auf einem Computer tippst du links in der Liste auf **Dieses Jahr**: Die sechs Werte öffnen sich daneben. **Gewinn pro Gig**, **Musiker** und die anderen Teile sind Zeilen derselben Liste." },
             { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
           ],
         },

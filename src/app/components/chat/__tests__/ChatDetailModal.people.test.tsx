@@ -277,6 +277,49 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle(50);
   });
 
+  /** Writes and sends without waiting for the answer. */
+  const write = async (text: string) => {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await settle(20);
+  };
+  const sentWords = () => svc.sendMessage.mock.calls.map((c: unknown[]) => c[1]);
+  const saved = (id: string, content: string, clientId?: unknown) => ({ data: { id, chat_id: 'c1', sender_id: 'me', content, client_id: clientId, created_at: new Date().toISOString() }, error: null });
+
+  it('a message deleted while it waits behind another never goes out', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementation(() => new Promise((done) => answers.push(done)));
+    const first = render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await write('Second');
+    first.unmount();
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle(50);
+    const deletes = screen.getAllByRole('button', { name: /^Delete/ });
+    fireEvent.click(deletes[deletes.length - 1]);
+    await settle(50);
+    answers[0](saved('s1', 'First'));
+    await settle(100);
+    expect(sentWords()).toEqual(['First']);
+  });
+
+  it('a message with no answer is never overtaken by the ones written after it', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementationOnce(() => new Promise((done) => answers.push(done)));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await write('Second');
+    await write('Third');
+    answers[0]({ data: null, error: new TypeError('Failed to fetch') });
+    await settle(5000);
+    // The network never went away for the phone: they leave by themselves, in order.
+    expect(sentWords()).toEqual(['First', 'First', 'Second', 'Third']);
+    expect(screen.queryByText(/Waiting for connection/)).toBeNull();
+  });
+
   it('B-10: Options can mute this chat (mine only), then unmute it', async () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();

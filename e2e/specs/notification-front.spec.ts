@@ -39,7 +39,7 @@ const DESTINATIONS: Record<NotificationTarget['screen'] | 'notice' | 'newGig', D
     { detail: () => ({}), page: (app) => hub(app, 'Quotes') },
     { detail: (i) => ({ quoteId: i.quote }), page: (app) => vis(app.page.locator('.bw-pane-detail')).filter({ hasText: /40th birthday party/i }).last(), backs: 2 },
   ],
-  finance: [{ detail: () => ({}), page: (app) => hub(app, 'Money flow') }],
+  finance: [{ detail: () => ({}), page: (app) => vis(app.page.getByTestId('money-flow')).or(hub(app, 'Money flow')).last() }],
   // The seed has no invitation: "This invite expired" shows, in front of everything, and the first Back closes it (walk L1).
   invites: [{ detail: () => ({}), page: (app) => vis(app.page.getByRole('dialog', { name: app.t('This invite expired') })).last(), backs: 2 }],
   bandMembers: [{ detail: () => ({}), page: (app) => vis(app.page.locator('.bw-pane-hub, .bw-hub-shell')).filter({ hasText: SEED.members[0] }).last() }],
@@ -378,7 +378,7 @@ test('Live: every notification asks; Stay keeps Live as it is and leaves it unre
   expect(await read()).toBe(false);
   await push(app, { screen: 'finance', notificationId: i.notice });
   await leaveLive(app).getByRole('button', { name: app.t('Leave'), exact: true }).click();
-  await expect.poll(() => inFront(hub(app, 'Money flow'))).toBe(true);
+  await expect.poll(() => inFront(DESTINATIONS.finance[0].page(app))).toBe(true);
   await expect.poll(read).toBe(true);
 });
 
