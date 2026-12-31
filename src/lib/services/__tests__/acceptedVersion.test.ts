@@ -117,7 +117,7 @@ describe('who said yes, and to what', () => {
     const asks = await acceptedTerms(other, null, version('en', own));
     expect(asks.apart!.lines.map((d) => words(d, 'contract'))).toEqual(['The client accepted a deposit of $600. This contract says $1,200.']);
     // Some of it received: the term is still the one agreed, and still said.
-    expect((await acceptedTerms(other, 600, version('en', own))).apart!.lines).toHaveLength(1);
+    expect((await acceptedTerms(other, { deposit_paid: true, deposit_amount: 600 }, version('en', own))).apart!.lines).toHaveLength(1);
     expect((await acceptedTerms(was, null, version())).apart).toBeUndefined();
   });
   it('another cancellation policy: the one they accepted', async () => {

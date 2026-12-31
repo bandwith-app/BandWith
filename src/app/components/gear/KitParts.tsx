@@ -45,8 +45,8 @@ export const GearStatus: React.FC<{ status: string; className?: string }> = ({ s
 export const PILL_WRAPS = 'h-auto min-h-14 py-2 whitespace-normal leading-tight';
 
 /** A row's words and, beside them, its status: under them when there is no room (larger text, a long language). */
-export const GearRowText: React.FC<{ status: string; children: React.ReactNode }> = ({ status, children }) => (
-  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+export const GearRowText: React.FC<{ status: string; children: React.ReactNode; className?: string }> = ({ status, children, className }) => (
+  <span className={cn('flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
     <span className="grow basis-40 min-w-0 flex flex-col gap-0.5">{children}</span>
     {status !== 'available' && <GearStatus status={status} />}
   </span>

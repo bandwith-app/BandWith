@@ -127,6 +127,96 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
+    // 2.2. `shippedAt` gets its day when it is out for everyone, as 2.1's did.
+    id: '2027-01-app-2-2',
+    shippedAt: '2027-01-01',
+    items: [
+      {
+        id: 'band-page',
+        title: 'A new Band page',
+        body: 'The last tab is the band: songs, to-dos, riders, gear, members and files, each with a line that says how it stands. Your own things and the settings are beside it, in You & settings.',
+        article: 'account-menu',
+        bandOnly: true,
+      },
+      {
+        id: 'ask-practice',
+        title: 'Ask to practice',
+        body: 'It’s in a song’s Options. Admins send the song to the whole band or to some, and see who practiced it. Members keep it for themselves, or suggest it to the band.',
+        article: 'stage-mode',
+        bandOnly: true,
+      },
+      {
+        id: 'band-marks',
+        title: 'Write on a song for everyone',
+        body: 'For admins: open My pencil and choose For the band. What you mark shows on everyone’s song. With Only me, it stays yours.',
+        article: 'my-pencil',
+        bandOnly: true,
+      },
+      {
+        id: 'one-link',
+        title: 'One link for the whole band',
+        body: 'For admins: share it in the band’s chat. Each person asks to join, and you let them in. It works for 30 days, and you can turn it off or make a new one.',
+        article: 'invite-members',
+        bandOnly: true,
+      },
+      {
+        id: 'live-lock',
+        title: 'A lock for the music stand',
+        body: 'On a phone or tablet, after a minute without a touch while you play, only the music stays open: the song, the setlist and the repertoire. The rest asks for your device’s own unlock.',
+        article: 'live-lock',
+        bandOnly: true,
+      },
+      {
+        id: 'hold-next',
+        title: 'Hold to change song',
+        body: 'While a song plays, hold Next or Prev to change it: a stray touch does nothing. When a song is over, the screen says End of the song.',
+        article: 'stage-mode',
+        flag: 'live_v2',
+        bandOnly: true,
+      },
+      {
+        id: 'also-2-2',
+        title: 'Smaller things',
+        body: 'Also in this version:',
+        lines: [
+          {
+            title: 'Names for your sets, and Spares',
+            text: 'For admins: name a set, and keep a few Spares. They don’t count in the songs or the time.',
+            bandOnly: true,
+          },
+          {
+            title: 'The beat light, in the bar',
+            text: 'For members: it’s at the bottom of the song screen, for your screen only.',
+            flag: 'live_v2',
+            bandOnly: true,
+          },
+          {
+            title: 'Money keeps its list too',
+            text: 'For admins: on a wide screen, the year, the clients who owe and the exports open beside the list.',
+            bandOnly: true,
+          },
+          {
+            title: 'A new song, from + or from Home',
+            text: 'For admins: write it down as soon as you have it, without opening the Repertoire.',
+            bandOnly: true,
+          },
+          {
+            title: 'How far the gig is, for admins too',
+            text: 'If you play it, its page also says when to leave.',
+            bandOnly: true,
+          },
+          {
+            title: 'Enter sends the message',
+            text: 'With a keyboard connected, no tap is needed in the chat.',
+            bandOnly: true,
+          },
+        ],
+        article: 'whats-new',
+        bandOnly: true,
+      },
+    ],
+  },
+  {
     // 2.1.
     id: '2027-01-app-2-1',
     shippedAt: '2026-12-30',

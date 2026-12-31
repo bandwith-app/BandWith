@@ -111,6 +111,15 @@ describe('85: a gig stays on Home until it ends', () => {
     expect(screen.getByTestId('next-up').getAttribute('data-date')).toBe('2099-03-08');
   });
 
+  it('Live asks for last night’s date, not next week’s', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2099, 2, 2, 0, 10));
+    const onGoLive = vi.fn();
+    renderHome([{ ...gig, event_date: '2099-02-08', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } }], { onGoLive });
+    within(screen.getByTestId('next-up')).getByRole('button', { name: /Live/ }).click();
+    expect(onGoLive).toHaveBeenCalledWith('g-rooftop', '2099-03-01');
+  });
+
   // Walk 7, F1: its page keeps Live for three hours past the end, and so does Home.
   it('running late: still Next up, with Live, and no "Until" a time gone by', () => {
     vi.useFakeTimers({ toFake: ['Date'] });

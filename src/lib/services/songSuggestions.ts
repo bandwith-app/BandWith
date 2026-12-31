@@ -13,6 +13,7 @@ import type { SongChart } from '../ireal';
 import type { SongSuggestion, SuggestionKind, SuggestionStatus } from '../songSuggestions';
 // Storage room for an accepted song's files (Codex review of #295).
 import { isStorageFullError, isSuggestionFile, songFilesFit, storageFullError } from './songFiles';
+import { lockGate } from '@/lib/liveLock';
 
 /**
  * Members suggest, admins review (migration 108). Rows are read under RLS:
@@ -116,6 +117,8 @@ export async function suggestSongChange(input: {
     const proposed =
       input.kind === 'note'
         ? { note: (input.note || '').trim() }
+        : input.kind === 'practice'
+        ? {}
         : {
             ...(input.lyrics !== undefined ? { lyrics: input.lyrics } : {}),
             ...(input.chordChart ? { chord_chart: input.chordChart } : {}),
@@ -242,12 +245,13 @@ export async function countPendingSuggestions(bandId: string, createdBy?: string
 /** How many suggestions have this status (the server's total, not a page). Null if it could not be read. */
 export async function countSongSuggestions(
   bandId: string,
-  opts: { status: SuggestionStatus | SuggestionStatus[]; createdBy?: string },
+  opts: { status: SuggestionStatus | SuggestionStatus[]; createdBy?: string; except?: string[] },
 ): Promise<number | null> {
   try {
     let q = supabase.from('song_suggestions').select('id', { count: 'exact', head: true }).eq('band_id', bandId);
     q = Array.isArray(opts.status) ? q.in('status', opts.status) : q.eq('status', opts.status);
     if (opts.createdBy) q = q.eq('created_by', opts.createdBy);
+    if (opts.except?.length) q = q.not('id', 'in', `(${opts.except.join()})`);
     const { count, error } = await q;
     return error ? null : count || 0;
   } catch {
@@ -306,6 +310,7 @@ export interface SuggestTarget {
 let suggestTarget: SuggestTarget | null = null;
 const suggestListeners = new Set<() => void>();
 export const openSuggestChange = (song: SuggestTarget) => {
+  if (lockGate(() => openSuggestChange(song))) return;
   suggestTarget = { ...song };
   suggestListeners.forEach((l) => l());
 };

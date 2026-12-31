@@ -215,7 +215,7 @@ test.describe('A copy of the prices on this device is never saved back whole (13
 test.describe('Edit band details leaves the price list alone when it cannot be read (130)', () => {
   const editBand = async (app: App) => {
     await openHub(app);
-    const band = app.page.getByRole('region', { name: app.t('Current band') });
+    const band = app.page.getByRole('region', { name: app.t('Admins only') });
     await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
     const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
     await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();

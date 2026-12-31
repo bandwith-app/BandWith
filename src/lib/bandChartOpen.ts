@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import { openSongResource } from './services/songFiles';
 import { getIsNetworkOnline } from './offline/networkState';
 import { bandChartFromPacks } from './livePackStore';
@@ -16,6 +17,8 @@ export type BandChartOpen = 'opened' | 'offline-missing' | 'failed';
  * says so ("offline-missing"), so the screen doesn't ask to try again.
  */
 export async function openBandChart(userId: string | null | undefined, song: { id: string; chart_url?: string | null }): Promise<BandChartOpen> {
+  // Locked in Live: a file opens in another app, which is the way out (the copy on the device too).
+  if (lockGate()) return 'opened';
   const online = getIsNetworkOnline();
   if (online && (await openSongResource(song.chart_url))) return 'opened';
   if (userId && packFilesAvailable()) {

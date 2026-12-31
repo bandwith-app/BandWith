@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Pause, Play } from '@/app/components/icons';
+import { Pause, Play, WifiOff } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
 import {
@@ -31,6 +32,20 @@ export function useSessionSeconds(state: SessionState | null, status: SessionSta
   return state ? elapsedSeconds(state, now) : 0;
 }
 
+/** A save on its way takes a second or two: said only with no internet, or once it is clearly not going through. */
+const SAVE_MS = 6000;
+function useWaitsToSave(unsaved: boolean): boolean {
+  const online = useOnline();
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    setLong(false);
+    if (!unsaved) return;
+    const id = window.setTimeout(() => setLong(true), SAVE_MS);
+    return () => window.clearTimeout(id);
+  }, [unsaved]);
+  return unsaved && (!online || long);
+}
+
 /** "1 h 52 min", "45 min". */
 export const formatSpan = (sec: number, t: ReturnType<typeof useT>) => {
   const { h, m } = spanParts(sec);
@@ -43,6 +58,17 @@ const StartWords: React.FC<{ children: React.ReactNode }> = ({ children }) => <s
 
 const statusLabel = (status: SessionStatus, t: ReturnType<typeof useT>) =>
   status === 'live' ? t('Rehearsing') : status === 'paused' ? t('Paused') : status === 'ended' ? t('Ended') : t('Not started');
+
+/** What is said now, in the room of what it says the other time too: nothing under it moves as the timer stops and goes. */
+const InRoomOf: React.FC<{ other: string; children: string; /** A sign after the words, with its room kept while it isn't there. */ sign?: boolean }> = ({ other, children, sign }) => (
+  <span className="grid min-w-0">
+    <span aria-hidden data-room={other} className="[grid-area:1/1] invisible before:content-[attr(data-room)]">{sign !== undefined && <span className="inline-block w-5 h-3" />}</span>
+    <span className="[grid-area:1/1]">
+      {children}
+      {sign !== undefined && <span aria-hidden className="inline-block w-5 h-3">{sign && <WifiOff data-waits="" className="w-3.5 h-3.5 ml-1.5" />}</span>}
+    </span>
+  </span>
+);
 
 /**
  * Live mode on a rehearsal: the session timer (plan A1b). The admin starts,
@@ -57,6 +83,7 @@ export const RehearsalSessionBar: React.FC<{
   const t = useT();
   const { status, state, canControl } = session;
   const seconds = useSessionSeconds(state, status);
+  const waits = useWaitsToSave(session.unsaved);
   const [confirmEnd, setConfirmEnd] = useState(false);
   useEffect(() => {
     if (status !== 'live' && status !== 'paused') setConfirmEnd(false);
@@ -94,15 +121,19 @@ export const RehearsalSessionBar: React.FC<{
             <span
               role="timer"
               aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })}
-              className="bw-num text-[28px] leading-none font-medium"
+              // Past the hour, smaller where the buttons stand close: "1:02:04" went under Pause.
+              className={cn('bw-num text-[28px] leading-none font-medium whitespace-nowrap', seconds >= 3600 && '@max-[520px]:text-[20px] @max-[520px]:leading-[28px]')}
               style={{ ...MONO, color: status === 'live' ? accentColor : 'rgba(255,255,255,0.7)' }}
             >
               {formatClock(seconds)}
             </span>
-            <span className="bw-label-xs text-white/70 truncate" role="status">
+            {/* Not saved yet: a sign after the words under the clock, whose room is always kept (a line of its own pushed the song
+                down at the first pause), and in words on a wide bar. (Only its text changes, so screen readers announce it.) */}
+            <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
+            <span className="bw-label-xs text-white/70 flex gap-1.5" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
-              {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
-              {session.unsaved && canControl ? ` · ${t('Saved when back online')}` : ''}
+              <InRoomOf sign={canControl ? waits : undefined} other={status === 'live' ? t('Timer paused') : statusLabel(status === 'paused' ? 'live' : status, t)}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>
+              {waits && canControl && <span aria-hidden data-room={t('Saved when back online')} className="hidden @min-[900px]:inline [.bw-large-text_&]:hidden whitespace-nowrap before:content-['·_'attr(data-room)]" />}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
                 only its text changes, so screen readers announce it (#296 round 10). */}
@@ -112,7 +143,8 @@ export const RehearsalSessionBar: React.FC<{
                 : ''}
             </span>
           </span>
-          <span className="flex items-center gap-2 ml-auto shrink-0">
+          {/* The question and its two answers never leave the screen: they wrap ("Terminer maintenant" on a phone). */}
+          <span className={cn('flex items-center gap-2 ml-auto', canControl && confirmEnd ? 'flex-wrap justify-end min-w-0' : 'shrink-0')}>
             {canControl && confirmEnd ? (
               <>
                 <span className="bw-label-xs text-white">{t('End rehearsal?')}</span>
@@ -138,7 +170,7 @@ export const RehearsalSessionBar: React.FC<{
                   className={cn(pill, 'border border-white/40 text-white')}
                 >
                   {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-                  {status === 'live' ? t('Pause timer') : t('Resume timer')}
+                  <InRoomOf other={status === 'live' ? t('Resume timer') : t('Pause timer')}>{status === 'live' ? t('Pause timer') : t('Resume timer')}</InRoomOf>
                 </button>
                 <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
                   {t('End', { context: 'session' })}
@@ -174,6 +206,7 @@ export const RehearsalDeckControls: React.FC<{
   const status = session?.status ?? 'idle';
   const seconds = useSessionSeconds(session?.state ?? null, status);
   const canControl = !!session?.canControl;
+  const waits = useWaitsToSave(!!session?.unsaved);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const running = status === 'live' || status === 'paused';
   useEffect(() => {
@@ -196,8 +229,9 @@ export const RehearsalDeckControls: React.FC<{
           <span role="timer" aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })} className="bw-num text-[20px] leading-none font-medium text-white" style={MONO}>
             {formatClock(seconds)}
           </span>
+          <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
           <span className="bw-label-xs text-white/70" role="status">
-            {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
+            <InRoomOf sign={canControl ? waits : undefined} other={status === 'live' ? t('Timer paused') : statusLabel(status === 'paused' ? 'live' : status, t)}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>
           </span>
         </span>
       ) : startable ? null : <span className="flex-1" />}
@@ -226,10 +260,11 @@ export const RehearsalDeckControls: React.FC<{
         <span className="flex items-center gap-2 ml-auto">
           <button type="button" onClick={tap(() => (status === 'live' ? session?.pause() : session?.resume()))} className={cn(pill, 'border border-white/40 text-white')}>
             {status === 'live' ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4" aria-hidden />}
-            {status === 'live' ? t('Pause timer') : t('Resume timer')}
+            <InRoomOf other={status === 'live' ? t('Resume timer') : t('Pause timer')}>{status === 'live' ? t('Pause timer') : t('Resume timer')}</InRoomOf>
           </button>
-          <button type="button" onClick={tap(() => setConfirmEnd(true))} className={cn(pill, 'border border-white text-white')}>
-            {t('End rehearsal')}
+          <button type="button" onClick={tap(() => setConfirmEnd(true))} aria-label={t('End rehearsal')} className={cn(pill, 'border border-white text-white')}>
+            <span className="[.bw-large-text_&]:hidden">{t('End rehearsal')}</span>
+            <span className="hidden [.bw-large-text_&]:inline">{t('End', { context: 'session' })}</span>
           </button>
         </span>
       ) : (

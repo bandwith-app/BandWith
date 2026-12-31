@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useAnsweredHere } from '@/app/hooks/useAnsweredHere';
 import { listSubPlaces, SUBS_CHANGED, type SubPlaces } from '@/lib/services/deputies';
 import { countSongSuggestions, SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 
@@ -34,7 +35,19 @@ export function useSubPlaces(bandId: string | null, gigs: string[], refresh: unk
   return useAsked(bandId && ids ? bandId : null, `${ids}:${String(refresh)}`, () => listSubPlaces(gigs), SUBS_CHANGED) ?? undefined;
 }
 
-/** Members' song suggestions waiting for an admin. */
-export function useSuggestionsToReview(bandId: string | null, refresh: unknown): number {
-  return useAsked(bandId, String(refresh), () => countSongSuggestions(bandId!, { status: 'pending' }), SUGGESTIONS_CHANGED) ?? 0;
+/** Members' song suggestions waiting for an admin, without those this device has answered (their ask may still be on its way). */
+export function useSuggestionsToReview(bandId: string | null, refresh: unknown, userId?: string | null): number {
+  const answered = useAnsweredHere(userId, bandId);
+  const except = [...answered];
+  const known = useAsked(
+    bandId,
+    `${String(refresh)}:${except.join()}`,
+    async () => {
+      const waiting = await countSongSuggestions(bandId!, { status: 'pending', except });
+      return waiting === null ? null : { waiting, except };
+    },
+    SUGGESTIONS_CHANGED,
+  );
+  // Answered since it was counted, and no signal to count again.
+  return known ? Math.max(0, known.waiting - except.filter((id) => !known.except.includes(id)).length) : 0;
 }

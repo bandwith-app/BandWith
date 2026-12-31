@@ -425,7 +425,7 @@ const business: AreaText = {
         { type: "p", text: "Admins bekommen eine Push- und eine In-App-Mitteilung, wenn der Kunde das Angebot zum ersten Mal öffnet, es annimmt, ablehnt oder schreibt. Eine Annahme bekommt außerdem eine eigene Karte, wenn ein Admin die App das nächste Mal öffnet, mit dem Betrag und **Angebot öffnen** ([[notifications-inbox]])." },
         { type: "p", text: "Eine Mitteilung sagt, dass der Kunde annehmen möchte? Er hat es versucht, aber Datum oder Uhrzeit des Gigs sind nicht mehr die im Angebot. Sie öffnet das Angebot: Tippe auf **Nehmen**, unter **Das Datum des Gigs** (oder **Die Uhrzeit des Gigs**), dann auf **Senden**, und er kann annehmen." },
         { type: "note", tone: "warning", text: "**Neuer Link** und **Link deaktivieren** fragen vorher nach, weil der aktuelle Link des Kunden sofort aufhört zu funktionieren." },
-        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **Senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Optionen** › **Kopie erstellen**." },
+        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **Senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (ein anderer Kundenname, oder E-Mail oder Telefon ersetzt oder entfernt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Änderst du im Namen nur Leerzeichen oder Groß- und Kleinschreibung, bleibt der Link. Verträge aus dem Angebot behalten den Namen, der darin steht. Sind E-Mail oder Telefon noch die alten, sagt es das Formular vor dem Speichern. Beim Senden siehst du, wohin es geht, mit **Ändern** daneben. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Optionen** › **Kopie erstellen**." },
         { type: "p", text: "Hat der Kunde eine frühere Version angenommen, sagt das Angebot, was nicht gleich ist, zum Beispiel „Angenommen: $6,000. Dein Angebot sagt $6,200.“ Lässt sich alles zurücksetzen (ein Preis nicht), setzt **Behalten, was der Kunde angenommen hat** (**Behalten**, wenn es der Button unten ist) das Angebot darauf zurück. **Den Kunden nach der Änderung fragen** öffnet eine Antwort mit der fertigen Frage: Lies sie und schick sie ab. Auch der Gig sagt es (**Der Kunde hat eine frühere Version angenommen**, mit **Angebot öffnen**), und die Mitteilung nennt die Teile, die nicht gleich sind. PDF und Vertrag enthalten, was der Kunde angenommen hat; ein anderer Preis bleibt wie in deinem Angebot, und sie sagen es dir vor dem Senden." },
       ],
     },
@@ -599,7 +599,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "„Zurück zum Angebot: Der Gig verschwindet aus den Kalendern der Musiker, bis du ihn wieder bestätigst. Ihre Antworten bleiben erhalten.“ Hast du die Zusage selbst eingetragen, springt das verknüpfte Angebot auf den Stand davor: **Angesehen** oder **Gesendet**, wenn der Kunde es hatte, **Entwurf**, wenn es nie geteilt wurde. Hat der Kunde auf seiner Seite zugesagt, bleibt seine Zusage und der Termin ist wieder vorgemerkt. Wenn es nicht zurückgeht, sagt die App warum: „Zurück geht nicht: Die Anzahlung ist schon bezahlt“, der Kunde hat schon alles bezahlt, oder der Gig wurde schon gespielt." },
-        { type: "p", text: "Proben und private Gigs haben kein **Zurück zum Angebot**: Sie waren nie Angebote, es gibt also nichts, wohin sie zurückkönnten. Ein vergangener Gig hat es auch nicht." },
+        { type: "p", text: "Nur ein Gig, der aus einem Angebot entstanden ist, hat **Zurück zum Angebot**. Ein direkt angelegter Gig, eine Probe und ein privater Gig waren nie Angebote, es gibt also nichts, wohin sie zurückkönnten. Ein vergangener Gig hat es auch nicht." },
         { type: "note", tone: "tip", text: "Ein Mitglied, das in der Zwischenzeit einen Link zum Gig öffnet, sieht „Noch nicht bestätigt“: Der Gig kommt in seinen Kalender zurück, sobald du ihn wieder bestätigst." },
       ],
     },
@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Gespielt {year}** (Mitglieder)", "Deine eigenen Gagen für die Gigs der Band, die dieses Jahr gespielt wurden, bezahlt oder nicht. Tippe darauf, um **Mein Geld** zu öffnen."],
           ],
         },
-        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** nach Tagen, was Kunden bezahlt haben, was du den Musikern geschickt hast und was von Hand eingetragen ist. Tippe auf die Zeile eines Gigs, um ihn zu öffnen. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**; auf einem Handy öffne **Weitere Werkzeuge** und tippe auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
+        { type: "p", text: "**Cashflow** sagt, was dieses Jahr mit dem Geld passiert ist: **Einnahmen {year}**, **Ausgaben {year}** und was **Übrig** ist. Darunter listet **Letzte Aktivität** nach Tagen, was Kunden bezahlt haben, was du den Musikern geschickt hast und was von Hand eingetragen ist. Tippe auf die Zeile eines Gigs, um ihn zu öffnen. Zum Öffnen tippe auf Start auf **Gebucht {year}**, dann unter **Weitere Werkzeuge** auf **Cashflow**. Tippe auf **+** (**Buchung hinzufügen**), um einen Eintrag hinzuzufügen, siehe [[add-a-transaction]]." },
         { type: "list", title: "Was Einnahmen und Ausgaben zählen", items: [
           "Was bei den Gigs steht, ist schon dabei: Kundenzahlungen und was du an Musiker gesendet hast. Du trägst es nicht noch einmal ein.",
           "Es zählt der Tag, an dem das Geld geflossen ist, nicht das Datum des Gigs.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf Start auf **Gebucht {year}**, dann auf **Cashflow öffnen**. Auf einem Handy tippe unter **Weitere Werkzeuge** auf **Cashflow**.",
+            "Tippe auf Start auf **Gebucht {year}**, dann unter **Weitere Werkzeuge** auf **Cashflow**.",
             "Tippe oben rechts auf **+** (**Buchung hinzufügen**).",
             "Wähle **Einnahme** oder **Ausgabe**.",
             "Gib eine **Beschreibung** (zum Beispiel „Jazz Night @ Blue Note“), den **Betrag** und das **Datum** ein.",
@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Eine neue Band startet mit der Währung, die beim Erstellen gewählt wurde. Jede Geldangabe in der App folgt der Währung der Band. Jedes Angebot behält die Währung, mit der es erstellt wurde." },
-        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: **Band › Einstellungen › Einheiten**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
+        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: **Band › Du & Einstellungen › Einstellungen › Einheiten**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "Öffnen",
           items: [
             "Mitglieder tippen auf Start auf **Demnächst** oder **Gespielt {year}**.",
-            "Oder tippe auf der Seite **Band** unter **Nur du** auf **Mein Geld**: So kommen auch Admins hin.",
+            "Oder tippe auf der Seite **Band** unter **Du & Einstellungen** auf **Mein Geld**: So kommen auch Admins hin.",
             "Oder tippe unter **Du bist dran** bei **Dir stehen {amount} zu** auf **Öffnen**: Mein Geld öffnet sich bei diesem Gig.",
           ],
         },
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Auf dem Handy sind die ersten Listen offen; das Jahr und alles unter **Weitere Werkzeuge** ist zugeklappt, je eine Zeile: Tippe auf eine Zeile, um sie zu öffnen." },
-            { devices: ["tablet"], text: "Auf einem Tablet hat die Seite zwei Spalten: links, was auf dich wartet, und das Jahr, rechts der Rest." },
-            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen wandern die Teile ab **Einnahmen und Ausgaben** auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und auf einem Computer sind die Teile eine Liste links, jeder mit seiner Summe, und der angetippte öffnet sich daneben. Zuerst ist offen, was auf dich wartet. Im Hochformat hat die Seite eine Spalte, wie auf dem Handy." },
+            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung stehen die Zahlen des Jahres auf der oberen Hälfte." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf einem Tablet hat die Seite zwei Spalten: links die Kunden, die dir etwas schulden, die Musiker, denen du etwas schuldest, und das Jahr; rechts Einnahmen und Ausgaben, Gewinn pro Gig, Arten von Events, Musiker und Exporte." },
-            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen wandern Einnahmen und Ausgaben, Gewinn pro Gig, die Summen der Musiker und die Exporte auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
+            { devices: ["tablet"], text: "Auf einem Tablet im Querformat und auf einem Computer tippst du links in der Liste auf **Dieses Jahr**: Die sechs Werte öffnen sich daneben. **Gewinn pro Gig**, **Musiker** und die anderen Teile sind Zeilen derselben Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen steht die Liste auf dem ersten Bildschirm und der angetippte Teil auf dem zweiten." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Geldübersicht ist nur für Admins. Für ein Mitglied fragt die App diese Zahlen gar nicht erst an, und der Server weist jeden ab, der kein Admin der Band ist." },
@@ -1454,7 +1454,7 @@ const business: AreaText = {
     { q: "Ist die nummerierte Zahlungsaufforderung eine steuerliche Rechnung?", a: "Nein. Sie ist eine nummerierte Zahlungsaufforderung für deinen Kunden und deine Unterlagen und nach der Zahlung eine Quittung. Wo das Gesetz eine steuerliche Rechnung verlangt, stell sie so aus wie bisher.", roles: ["admin"] },
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },
-    { q: "Warum kann ich eine Probe nicht in ein Angebot zurückverwandeln?", a: "Proben und private Gigs waren nie Angebote, deshalb haben sie kein Zurück zum Angebot.", roles: ["admin"] },
+    { q: "Warum hat dieser Gig kein Zurück zum Angebot?", a: "Das hat nur ein Gig, der aus einem Angebot entstanden ist. Direkt angelegte Gigs, Proben und private Gigs waren nie Angebote.", roles: ["admin"] },
     { q: "Können Kunden die Anzahlung online zahlen?", a: "Ja, über deinen eigenen Stripe-Zahlungslink: Du trägst ihn auf der Seite Band unter Preise & Angebote, Branding & Zahlung ein. Die Kundenseite und das PDF zeigen ihn, und das Geld geht direkt an dich. Wenn es da ist, markiere die Anzahlung im angenommenen Angebot als erhalten.", roles: ["admin"] },
     { q: "Mitglieder sehen keine Verträge. Stimmt etwas nicht?", a: "Doch, alles in Ordnung. Verträge enthalten den Kunden und den Preis des Gigs, deshalb können nur Admins sie öffnen.", roles: ["admin", "member"] },
   ],

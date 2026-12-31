@@ -32,6 +32,8 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
+/** A server without the band's link (349): the email sheet by itself; the link has InviteBandSheet.test.tsx. */
+vi.mock('@/lib/services/bandLink', async (orig) => ({ ...(await orig<object>()), getBandLink: async () => null }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -68,6 +70,7 @@ globalThis.ResizeObserver = class {
 
 import { BandMembersView } from '../BandMembersView';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
+import { registerUnsavedGuard, runGuarded } from '@/lib/unsavedGuard';
 import { AlreadyInBandError } from '@/lib/services/invitations';
 
 const setRoster = (rows: Row[]) => {
@@ -85,7 +88,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const openSheet = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
 };
 const type = async (value: string) => {
   fireEvent.change(screen.getByPlaceholderText('Name or email address…'), { target: { value } });
@@ -202,12 +205,15 @@ describe('Band members: invites say what happened (H3)', () => {
   it('a Delete request left waiting (the leave was cancelled) lapses', async () => {
     setRoster([me]);
     requestDeleteBandSheet('b1');
-    const later = Date.now() + 60_000;
-    const now = vi.spyOn(Date, 'now').mockReturnValue(later);
+    const off = registerUnsavedGuard((_proceed, cancel) => {
+      cancel();
+      return true;
+    });
+    runGuarded(() => {});
+    off();
     render(<BandMembersView onClose={() => {}} />);
     await screen.findByRole('button', { name: /^Actions for/ });
     expect(screen.queryByText('Delete Velvet Static?')).toBeNull();
-    now.mockRestore();
   });
 
   it('199: the email did not go, so the sheet says so and keeps the code to share', async () => {
@@ -257,7 +263,7 @@ describe('Band members: invites say what happened (H3)', () => {
     // Narrow screens wrap the line instead of cutting it (hub review of the 214 screens).
     expect(screen.getByText(/just joined/).className).not.toMatch(/\btruncate\b/);
     // The Invite button's band sits above the rows' "…" buttons (z-10), so nothing shows through.
-    const cta = screen.getAllByRole('button', { name: 'Invite member' }).map((b) => b.closest('.bw-sticky-cta')).find(Boolean);
+    const cta = screen.getAllByRole('button', { name: 'Invite the band' }).map((b) => b.closest('.bw-sticky-cta')).find(Boolean);
     expect(cta?.className).toMatch(/\bz-20\b/);
   });
 

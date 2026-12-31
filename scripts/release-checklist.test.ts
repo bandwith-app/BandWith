@@ -718,7 +718,7 @@ describe('every proof takes a marker from the final body (Codex, review #278)', 
       if (!f || replacedByOpenPr.has(k.m)) continue; // the file is on its own branch until it merges
       // With its comments, as pg_get_functiondef shows it: 184's marker is a
       // comment line (its only change drops an updated_at bump).
-      const body = markerBody(read(`${MIGRATIONS}/${f}`), k.fn);
+      const body = writes(read(`${MIGRATIONS}/${f}`), k.fn) || null;
       expect(body, `${k.m} defines ${k.fn}`).not.toBeNull();
       expect(body ?? '', `${k.m} ${k.fn}: ${k.txt}`).toContain(k.txt);
     }
@@ -827,15 +827,15 @@ END $do$;`;
     expect(checkSql).toMatch(/\('342', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'PERFORM public\.bw_quote_tell_apart/);
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
     // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
-    expect(final('bw_decide_join_request')).toBe('264');
+    expect(final('bw_decide_join_request')).toBe('368'); // the band's link: a line on top of 264's
     // Loop r3: 230's invite sweep (live) re-created by 264.
     expect(final('bw_email_invite_sweep')).toBe('264');
     // 339 (a rehearsal that repeats) changes lines of 178's.
     expect(final('bw_live_pack_window_events')).toBe('339');
     // 341 (a notice says the next night) changes a line of each function that writes an event's day.
     for (const fn of ['bw_trg_event_changed', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
-    // 358 changes the English head of the playback notice, which 341 had changed a line of.
-    expect(final('bw_trg_stage_manager_notify')).toBe('358');
+    // 358 changes the English head of the playback notice, which 341 had changed a line of; 369 lets a draft confirmed through.
+    expect(final('bw_trg_stage_manager_notify')).toBe('369');
     // 355 ("I can't" on one date) adds its own to the server's words.
     expect(final('bw_trg_server_notification_text')).toBe('355');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.

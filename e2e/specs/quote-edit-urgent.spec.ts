@@ -375,3 +375,100 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
     await expect(app.page.getByRole('button', { name: app.t('Recalculate') }).filter({ visible: true }).first()).toBeVisible();
   });
 });
+
+test('the list’s Back asks about the quote being written beside it @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop'].includes(test.info().project.name), 'the list beside the quote, with its own Back');
+  await app.open();
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  await app.page.locator('.bw-expanded-bar').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+  const ask = app.page.getByText(app.t('Save your changes?'), { exact: true }).filter({ visible: true });
+  await expect(ask).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('Keep editing'), exact: true }).filter({ visible: true }).last().click();
+  await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  await app.page.locator('.bw-expanded-bar').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).filter({ visible: true }).last().click();
+  await app.settle();
+  // Once: the quotes are closed, and nothing asks again.
+  await expect(ask).toHaveCount(0);
+  await expect(app.page.locator('.bw-expanded-bar').filter({ visible: true })).toHaveCount(0);
+});
+
+test('beside the list: the guide opens over the quote being written, another row asks only for changes, + starts a new one @smoke @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'the list beside the quote');
+  const { page } = app;
+  const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+  const ask = page.getByText(app.t('Save your changes?'), { exact: true }).filter({ visible: true });
+  await app.open();
+  await editQuote(app, GALA);
+  // Nothing changed: the other quote simply opens.
+  const other = page.locator('.bw-pane-hub').last().getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first();
+  await other.click();
+  await app.settle();
+  await expect(page.getByText(app.t('Open another quote?'))).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveCount(0);
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  // "?": the guide in front, and the quote as it was once it closes.
+  if (test.info().project.name !== 'duo-book') {
+    await page.locator('.bw-expanded-bar').filter({ visible: true }).last().getByRole('button', { name: app.t('Help for this screen') }).click();
+    const guide = page.locator('[data-over-forms]');
+    await expect(guide).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(ask).toHaveCount(0);
+    await guide.getByRole('button').first().click();
+    await expect(guide).toHaveCount(0);
+    await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  }
+  // "+": asked about once, then an empty new quote.
+  await seen('New quote').last().click();
+  await expect(ask).toBeVisible();
+  await seen('Discard').last().click();
+  await app.settle();
+  await expect(ask).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveValue('');
+});
+
+for (const [field, value] of [['Client', 'Harbor Events'], ['Client email', 'new@harbor-events.com']] as const) {
+  test(`beside the list: + over a sent quote with a changed ${field}, saved, still opens the new quote @smoke @desktop`, async ({ app }) => {
+    test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'the list beside the quote');
+    const { page } = app;
+    const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+    await app.open();
+    await editQuote(app, GALA);
+    await client(app, field).fill(value);
+    await seen('New quote').last().click();
+    await page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).last().click();
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: test.info().outputPath('after.png') });
+    // The client's own sheet comes first, when there is one to send.
+    const send = page.getByText(app.t('Send the update'), { exact: true }).filter({ visible: true });
+    if (await send.count()) await page.keyboard.press('Escape');
+    await app.settle();
+    await page.screenshot({ path: test.info().outputPath('end.png') });
+    await expect(client(app, 'Client')).toHaveValue('');
+  });
+}
+
+test('beside the list: one question at a time, with the guide in front and over a copy not saved yet @smoke @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop'].includes(test.info().project.name), 'the list beside the quote, and "?" in its bar');
+  const { page } = app;
+  const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+  const question = page.locator('[data-leave-question]').filter({ visible: true });
+  await app.open();
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  await page.locator('.bw-expanded-bar').filter({ visible: true }).last().getByRole('button', { name: app.t('Help for this screen') }).click();
+  await expect(page.locator('[data-over-forms]')).toBeVisible();
+  await page.locator('.bw-pane-hub').last().getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first().click();
+  await expect(question).toHaveCount(1);
+  await page.waitForTimeout(900);
+  await expect(question).toHaveCount(1);
+  await expect(question).toBeInViewport();
+  await seen('Keep editing').last().click();
+  await expect(question).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  await seen('New quote').last().click();
+  await seen('Discard').last().click();
+  await expect(client(app, 'Client')).toHaveValue('');
+});

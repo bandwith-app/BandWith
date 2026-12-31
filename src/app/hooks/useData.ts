@@ -35,6 +35,7 @@ import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { DATE_HOLDS_CHANGED, refreshesDateHolds } from '@/lib/dateHolds';
 import { todosChanged } from '@/lib/todos';
+import { bandNotesChanged } from '@/app/components/event/useBandNotes';
 import type { PipelineTotal } from '@/lib/quotePipeline';
 
 // ============================================
@@ -983,6 +984,8 @@ export const useNotifications = (options?: {
         if (refreshesDateHolds(notification.type)) window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
         // A to-do given to me: in Home's "Your turn" at once.
         if ((notification.data as { kind?: string } | null)?.kind === 'task') todosChanged();
+        // Asked to practice a song: in To practice at once.
+        if ((notification.data as { practise?: unknown } | null)?.practise) bandNotesChanged(notification.band_id);
       },
       // On UPDATE - update existing notification (e.g., marked as read)
       (updatedNotification) => {

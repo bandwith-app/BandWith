@@ -18,7 +18,7 @@ describe('a page with a list and what is open beside it', () => {
   const UPRIGHT_ONLY = '/src/app/components/deputy/DeputyGigsScreen.tsx';
   const hubs = using(/<HubLayout\b/).filter((f) => f !== UPRIGHT_ONLY);
   it('is a HubLayout', () => {
-    const views = ['BandMembersView', 'BandTodosView', 'ContractsView', 'InventoryView', 'RidersView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`);
+    const views = ['AnalyticsView', 'BandMembersView', 'BandTodosView', 'ContractsView', 'InventoryView', 'RidersView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`);
     expect(hubs).toEqual(['/src/app/components/deputy/DeputyGigsBeside.tsx', ...views]);
   });
   it.each(hubs)('%s: something is open by itself, the list may still be loading, and the open row is marked', (f) => {
@@ -37,11 +37,14 @@ const OPEN_BESIDE = [
   'components/band/MemberDetail',
   // The start page about a dated thing (a night, a past gig).
   'components/bw/StartPage',
+  'components/dashboard/expanded/FinanceExpanded',
   'components/deputy/DeputyGigsList',
   'components/gear/KitDetail',
   'components/gear/NextGigGear',
+  'components/money/MyMoneySheet',
   'components/songs/SongPage',
   'components/songs/reading/SongReading',
+  'views/AnalyticsView',
   'views/BandTodosView',
   'views/ContractsView',
   'views/InventoryView',

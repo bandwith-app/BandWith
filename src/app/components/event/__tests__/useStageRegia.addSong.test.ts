@@ -68,6 +68,11 @@ vi.mock('@/lib/regiaAudio', async () => ({
 }));
 vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => {} }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { useStageRegia, type RegiaSong } from '../useStageRegia';
 import type { StageRegiaBridge } from '../useStageLive';
 import type { RegiaPlayer } from '@/lib/regiaAudio';
@@ -100,7 +105,7 @@ const clearPendingOrder = vi.fn();
 // useStageLive's pending order save (ids of the last move not saved yet).
 const pending = { ids: null as string[] | null };
 const pendingOrder = () => pending.ids;
-const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[]) =>
+const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[], currentId: string | null = 'r1') =>
   renderHook(() =>
     useStageRegia({
       eventId: 'gig-1',
@@ -113,7 +118,7 @@ const setup = (live: RegiaSong[] = SONGS, stored?: RegiaSong[]) =>
       bridge: { current: {} } as { current: StageRegiaBridge },
       songs: live,
       ...(stored ? { savedSongs: stored, clearPendingOrder, pendingOrder } : {}),
-      currentId: 'r1',
+      currentId,
       select: vi.fn(),
       jumpTo,
       createPlayer: player,
@@ -132,6 +137,18 @@ beforeEach(() => {
 });
 
 describe('Regia: a song off the setlist added on stage', () => {
+  it('picked in the sheet already open when the lock came: nothing is added until the unlock', async () => {
+    const { result } = setup();
+    act(() => result.current.turnOn());
+    lockNow.on = true;
+    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Juicy', audio: 'sb://song-files/b/audio/d.mp3' })));
+    expect(db.rows.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
+    expect(jumpTo).not.toHaveBeenCalled();
+    lockNow.on = false;
+    await act(async () => void lockNow.waiting!());
+    await waitFor(() => expect(db.rows).toHaveLength(4));
+  });
+
   it('a song another admin removed meanwhile does not come back, nothing is written, pick again', async () => {
     const { result } = setup();
     act(() => result.current.turnOn());
@@ -241,5 +258,31 @@ describe('Regia: a song off the setlist added on stage', () => {
     expect(out).toBe('changed');
     expect(db.rows.map((r) => r.id)).toEqual(['r1', 'r2']);
     expect(clearPendingOrder).not.toHaveBeenCalled();
+  });
+});
+
+// 366: with no song current, an added one is the setlist's last, not one of the Spares.
+describe('a song added from Playback and the Spares', () => {
+  it('with nothing current it goes before the Spares, in the last set', async () => {
+    const songs: RegiaSong[] = [SONGS[0], SONGS[1], { ...SONGS[2], setNumber: 2, spare: true }];
+    db.rows = songs.map((s, i) => ({ id: s.id!, setlist_id: 'sl', song_id: s.songId!, position: i + 1, set_number: s.setNumber! }));
+    const { result } = setup(songs, songs, null);
+    act(() => result.current.turnOn());
+    await act(async () => void (await result.current.playExtra({ id: 'd', title: 'Canal Street', audio: 'sb://song-files/b/audio/d.mp3' })));
+    expect(db.rows.map((r) => [r.song_id, r.set_number])).toEqual([['a', 1], ['b', 1], ['d', 1], ['c', 2]]);
+  });
+});
+
+// 366: the spare playing was called for; a song added then is played, not put in reserve.
+describe('a song added while a spare is current', () => {
+  it('goes to the last played set, at its end', async () => {
+    const songs: RegiaSong[] = [SONGS[0], SONGS[1], { ...SONGS[2], setNumber: 2, spare: true }];
+    db.rows[2].set_number = 2;
+    const { result } = setup(songs, songs, 'r3');
+    act(() => result.current.turnOn());
+    await act(async () => {
+      await result.current.playExtra({ id: 'd', title: 'Juicy', audio: null });
+    });
+    expect(db.rows.map((r) => `${r.id}:${r.set_number}`)).toEqual(['r1:1', 'r2:1', 'new-1:1', 'r3:2']);
   });
 });

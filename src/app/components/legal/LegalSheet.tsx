@@ -6,6 +6,7 @@ import { useT, getLocale } from '@/lib/i18n';
 import { useCloseOnBack } from '@/lib/overlayBack';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
+import { readAgain } from '@/app/nav/readAgain';
 
 export type LegalDoc = 'terms' | 'privacy' | 'help';
 
@@ -32,7 +33,7 @@ export const LegalSheet: React.FC<{ doc: LegalDoc | null; onClose: () => void }>
   useCloseOnBack(!!doc, onClose);
   // Another menu item, or another row of the list beside it: the text goes with the page it was opened from.
   useCloseOnNavigate(!!doc, onClose);
-  useLeavesWithList(!!doc, onClose);
+  useLeavesWithList(!!doc, onClose, { back: () => doc && readAgain({ legal: doc }) });
   if (!doc || typeof document === 'undefined') return null;
   const title = doc === 'terms' ? tr('Terms of Service') : doc === 'help' ? tr('Help & support') : tr('Privacy Policy');
   return createPortal(

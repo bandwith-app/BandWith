@@ -210,7 +210,9 @@ describe('Context line', () => {
   it('sits under the screen title', () => {
     render(<ScreenHeader title="Repertoire" context="85 songs · 72 ready" contextTone="turn" />);
     const title = screen.getByRole('heading', { name: 'Repertoire' });
-    const line = screen.getByText('85 songs · 72 ready');
+    // Each fact is a piece of its own (it breaks between two); read as one line.
+    const line = screen.getByText('72 ready').closest('p')!;
+    expect(line.textContent!.replace(/\u200b/g, '')).toBe('85 songs · 72 ready');
     expect(title.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

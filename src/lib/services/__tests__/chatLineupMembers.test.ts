@@ -120,7 +120,8 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
     h.resolve = resolver();
     await sendMessage('ev-chat', 'Load-in at 6');
     const added = writes('chat_participants', 'upsert').filter((rows) => rows.length > 1 || rows[0]?.user_id !== 'me').flat().map((r) => r.user_id);
-    expect(added.sort()).toEqual(['line-1', 'me', 'new-1']);
+    // Who is there already is not written again.
+    expect(added.sort()).toEqual(['line-1', 'new-1']);
   });
 
   // Put on the lineup later, they saw every earlier message as unread.
@@ -128,8 +129,8 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
     const lineup = [{ user_id: 'me', status: 'confirmed', created_at: '2026-12-01T10:00:00Z' }, { user_id: 'new-1', status: null, created_at: '2026-12-20T18:00:00Z' }];
     h.resolve = (table, calls) => (table === 'event_members' ? { data: lineup, error: null } : resolver()(table, calls));
     await sendMessage('ev-chat', 'Load-in at 6');
-    const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
-    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual(lineup.map((r) => [r.user_id, r.created_at]));
+    const rows = writes('chat_participants', 'upsert').find((r) => r[0]?.user_id !== 'me') as { user_id: string; last_read_at?: string | null }[];
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual([['new-1', '2026-12-20T18:00:00Z']]);
   });
 
   // Round 9 (main, option b): the restore path fails closed. Membership
@@ -178,7 +179,7 @@ describe('sendMessage adds the band to its chat', () => {
     };
     await sendMessage('band-chat', 'Load-in at 6');
     const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
-    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual([['me', '2026-01-05T10:00:00Z'], ['new-1', '2026-12-20T18:00:00Z'], ['old-1', null]]);
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual([['new-1', '2026-12-20T18:00:00Z'], ['old-1', null]]);
   });
 });
 

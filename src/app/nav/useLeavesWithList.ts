@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 import { handleBackFromStack, takeBackMark } from '@/lib/backStack';
 import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { placeOnScreen } from './useNav';
@@ -21,6 +22,17 @@ interface Options {
   ownRow?: boolean;
   /** Something can be typed in it: asked about first, when the row that was tapped did not ask already. */
   typed?: boolean;
+  /**
+   * It is a page of the navigation model (a gig or a song beside its list): a notification's page takes its place
+   * by itself and Back returns to it. Closed for the notification, it was gone from Back.
+   */
+  ofTheModel?: boolean;
+  /**
+   * A page only read (the guide, the Terms, My money, the words of a song): closed for a notification, this opens
+   * it again on Back. Read as it closes, so it says what was shown then; it must not need the page that opened it,
+   * which may be gone by then (readAgain.ts).
+   */
+  back?: () => void;
 }
 interface Open extends Options {
   close: () => void;
@@ -64,6 +76,12 @@ const hidden = (sheet: Element) => {
   const front = document.elementFromPoint?.(r.left + r.width / 2, r.top + r.height / 2)?.closest(PAGE);
   return !!front && !front.contains(sheet) && !sheet.contains(front);
 };
+/** The guide, opened with "?" from the list: read in front of a form, which stays as it is under it. */
+const GUIDE = '[data-over-forms]';
+const QUESTION = '[data-leave-question]';
+const guideCame = (before: Seen, now: Seen) => [...now.pages].some((el) => !before.pages.has(el) && el.matches(GUIDE));
+/** The row asked by itself ("Open another quote?"): the form under the question is that question's, not asked twice. */
+const askedByRow = (before: Seen, now: Seen) => [...now.sheets].some((el) => !before.sheets.has(el) && (el.matches(QUESTION) || !!el.querySelector(QUESTION)));
 const brought = (before: Seen, now: Seen) =>
   now.place !== before.place ||
   [...now.lit].some((el) => !before.lit.has(el) && before.all.has(el)) ||
@@ -113,7 +131,8 @@ function onClick(e: MouseEvent) {
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
     const now = look(before);
-    if (brought(before, now)) return leave(left.filter((p) => !returnedTo(p, before.place, now.place)), keeps);
+    const forms = guideCame(before, now) || askedByRow(before, now);
+    if (brought(before, now)) return leave(left.filter((p) => !(forms && p.typed) && !returnedTo(p, before.place, now.place)), keeps);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
   timer = window.setTimeout(() => {
@@ -122,9 +141,43 @@ function onClick(e: MouseEvent) {
   }, 0);
 }
 
-export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false }: Options = {}): void {
+/**
+ * A notification's page is about to open: every form and page drawn over the app goes, or it opened under
+ * them (owner, iPad). The caller has asked about what was typed (runGuarded) before.
+ * Returns what brings back the pages that were only read, or null.
+ */
+const forNotice = new Set<{ close: () => void; back?: () => void }>();
+export const leaveForNotice = (): (() => void) | null => {
+  const pages = [...forNotice];
+  const backs = pages.map((p) => p.back).filter((b): b is () => void => !!b);
+  pages.forEach((p) => p.close());
+  return backs.length ? () => backs.forEach((back) => back()) : null;
+};
+export function useLeavesForNotice(shown: boolean, close: () => void, back?: () => void): void {
+  const latest = useRef({ close, back });
+  latest.current = { close, back };
+  useEffect(() => {
+    if (!shown) return;
+    const page = {
+      close: () => latest.current.close(),
+      get back() {
+        return latest.current.back;
+      },
+    };
+    forNotice.add(page);
+    return () => {
+      forNotice.delete(page);
+    };
+  }, [shown]);
+}
+
+export function useLeavesWithList(asked: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false, back }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
+  // Saved or discarded and still fading out: it has left. (Closed again, it took away the new page that had come in its place.)
+  const present = useIsPresent();
+  const shown = asked && present;
+  useLeavesForNotice(shown && !ofTheModel, close, back);
   useEffect(() => {
     if (!shown) return;
     const page: Open = { close: () => latest.current(), ownRow, typed, place: placeOnScreen() };

@@ -433,7 +433,7 @@ const business: AreaModule = {
         { type: 'p', text: 'Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and **Open the quote** ([[notifications-inbox]]).' },
         { type: 'p', text: 'A notification says that the client wants to accept? They tried, but the gig’s date or time is no longer the one on the quote. It opens the quote: tap **Use**, under **The gig’s date** (or **The gig’s time**), then **Send**, and they can accept.' },
         { type: 'note', tone: 'warning', text: '**New link** and **Turn off link** ask first, because the client\'s current link stops working right away.' },
-        { type: 'p', text: 'A quote never sent shows **Send** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **Options** › **Make a copy**.' },
+        { type: 'p', text: 'A quote never sent shows **Send** here instead. So does a sent quote you give to another client (another client name, or an email or phone replaced or removed): the old link stops working, and the new client sees only their own conversation once you send it. Changing only spaces or capital letters in the name keeps the link. Contracts made from the quote keep the name written on them. If the email or phone is still the old one, the form says so before you save. When you send, you see where it goes, with **Change** beside it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **Options** › **Make a copy**.' },
         { type: 'p', text: 'If the client accepted an earlier version, the quote says what is not the same, for example “Accepted: $6,000. Your quote says $6,200.” When all of it can go back (a price can’t), **Keep what the client accepted** (**Keep it** when it is the button at the bottom) puts the quote back to it. **Ask the client about the change** opens a reply with the question already written: read it, then send it. The gig says it too (**The client accepted an earlier version**, with **Open the quote**), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted; a price that isn’t the same stays as on your quote, and they say so before you send them.' },
       ],
     },
@@ -607,7 +607,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: "\"Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.\" If you recorded the yes yourself, the linked quote goes back to where it was before it: **Viewed** or **Sent** if the client had it, **Draft** if it was never shared. If the client said yes on their page, their yes stays and the date is on hold again. When it can't go back, the app says why: \"Can't go back: the deposit is already paid\", the client already paid in full, or the gig was already played." },
-        { type: 'p', text: "Rehearsals and personal gigs have no **Revert to quote**: they never were quotes, so there is nothing to go back to. A past gig has none either." },
+        { type: 'p', text: "Only a gig that came from a quote has **Revert to quote**. A gig you created from scratch, a rehearsal and a personal gig never were quotes, so there is nothing to go back to. A past gig has none either." },
         { type: 'note', tone: 'tip', text: "A member who opens a link to the gig meanwhile sees \"Not confirmed yet\": it comes back to their calendar as soon as you confirm it again." },
       ],
     },
@@ -902,7 +902,7 @@ const business: AreaModule = {
             ['**Played {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
         },
-        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists what clients paid, what you sent the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap **Booked {year}** on Home, then **Open Money flow**; on a phone, open **More tools** and tap **Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
+        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists what clients paid, what you sent the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap **Booked {year}** on Home, then **Money flow**, under **More tools**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
         { type: "list", title: "What Money in and Money out count", items: [
           "What is on the gigs is already in: client payments, and what you sent to musicians. You don’t type it again.",
           "Everything goes by the day the money moved, not by the gig’s date.",
@@ -927,7 +927,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On Home, tap **Booked {year}**, then **Open Money flow**. On a phone, tap **Money flow** under **More tools**.',
+            'On Home, tap **Booked {year}**, then **Money flow**, under **More tools**.',
             'Tap **+** (**Add transaction**) at the top right.',
             'Pick **Income** or **Expense**.',
             'Type a **Description** (for example "Jazz Night @ Blue Note"), the **Amount** and the **Date**.',
@@ -992,7 +992,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'A new band starts with the currency picked when it was created. Every money label in the app follows the band currency. Each quote keeps the currency it was created with.' },
-        { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: **Band › App settings › Units**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
+        { type: 'note', tone: 'tip', text: 'Kilometers or miles is a personal setting, not a band one: **Band › You & settings › App settings › Units**. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.' },
       ],
     },
     {
@@ -1039,7 +1039,7 @@ const business: AreaModule = {
           title: 'Open it',
           items: [
             'On Home, members tap **Coming up** or **Played {year}**.',
-            'Or, on the **Band** page, tap **My money** under **Only you**: that is the way for admins too.',
+            'Or, on the **Band** page, tap **My money** under **You & settings**: that is the way for admins too.',
             "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },
@@ -1109,8 +1109,8 @@ const business: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['phone'], text: 'On a phone the first lists are open; the year and what sits under **More tools** are closed, one line each: tap a line to open it.' },
-            { devices: ['tablet'], text: 'On a tablet the page is in two columns: what needs you and the year on the left, the rest on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the parts from **Money in and out** down move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet on its side and on a computer the parts are a list on the left, each with its total, and the one you tap opens beside it. It opens on what needs you first. Held upright, the page is one column, like on a phone.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the list is on the first screen and the part you tap on the second.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the year’s numbers sit on the top half.' },
           ],
         },
@@ -1179,8 +1179,8 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On a tablet the page is in two columns: clients who owe you, the musicians you owe and the year on the left; money in and out, profit per gig, the kinds of event, the musicians and the exports on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, money in and out, profit per gig, the musicians’ totals and the exports move to the second screen, titled **Where it comes from**.' },
+            { devices: ['tablet'], text: 'On a tablet on its side and on a computer, tap **This year** in the list on the left: the six numbers open beside it. **Profit per gig**, **Musicians** and the other parts are rows of the same list.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the list is on the first screen and the part you tap on the second.' },
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.' },
@@ -1462,7 +1462,7 @@ const business: AreaModule = {
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
-    { q: 'Why can\'t I revert a rehearsal to a quote?', a: 'Rehearsals and personal gigs never were quotes, so they have no Revert to quote.', roles: ['admin'] },
+    { q: 'Why does this gig have no Revert to quote?', a: 'Only a gig that came from a quote has it. Gigs created from scratch, rehearsals and personal gigs never were quotes.', roles: ['admin'] },
     { q: 'Can clients pay the deposit online?', a: "Through your own Stripe payment link, set on the Band page, in Prices & quotes, Branding & payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Mark received on the accepted quote.", roles: ['admin'] },
     { q: 'Members don\'t see Contracts. Is something wrong?', a: 'No. Contracts hold the client and the gig price, so only admins can open them.', roles: ['admin', 'member'] },
   ],

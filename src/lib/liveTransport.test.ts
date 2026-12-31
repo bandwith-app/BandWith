@@ -17,6 +17,15 @@ describe('live v2 transport: the state button (plan part D)', () => {
     expect(transportState({ ...lead, finished: true, counting: true })).toEqual({ kind: 'going', counting: true });
   });
 
+  it('a song over by its own line is over: Play again, not "Playing"', () => {
+    const lead = { ...base, isLeader: true, canPlay: true, playing: true, ended: true };
+    expect(transportState({ ...lead, over: true })).toEqual({ kind: 'play' });
+    expect(transportState({ ...lead, over: true, canPause: true })).toEqual({ kind: 'play' });
+    // A count already on its way wins, and ended with something still sounding stays as it is.
+    expect(transportState({ ...lead, over: true, counting: true })).toEqual({ kind: 'going', counting: true });
+    expect(transportState(lead)).toEqual({ kind: 'going', counting: false });
+  });
+
   it('member: Following, Back now while peeking, Follow when on their own', () => {
     expect(transportState(base)).toEqual({ kind: 'following' });
     expect(transportState({ ...base, followMode: 'peeking', peekUntil: 9_000, following: false })).toEqual({ kind: 'back', until: 9_000 });

@@ -95,6 +95,37 @@ describe('backStack', () => {
     expect(app).not.toHaveBeenCalled();
   });
 
+  it('Escape in a field: words in it, it only leaves the field, and the next one closes; empty in a sheet, it closes at once', () => {
+    const app = vi.fn(() => true);
+    unregister = setAppBack(app);
+    // Heard once: the window has the listener too.
+    const press = (el: Element) => el.dispatchEvent(escape({ bubbles: true }));
+    const sheet = document.createElement('div');
+    sheet.className = 'bw-sheet';
+    sheet.innerHTML = '<input><input type="checkbox"><textarea></textarea>';
+    const page = document.createElement('input');
+    document.body.append(sheet, page);
+    const [field, box, words] = sheet.children as unknown as HTMLInputElement[];
+    words.value = 'Bring the spare snare';
+    words.focus();
+    press(words);
+    expect(app).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+    press(document.body);
+    expect(app).toHaveBeenCalledTimes(1);
+    field.focus();
+    press(field);
+    expect(app).toHaveBeenCalledTimes(2);
+    press(box);
+    expect(app).toHaveBeenCalledTimes(3);
+    // On a page (a search, the chat's box) an empty field is only left.
+    page.focus();
+    press(page);
+    expect(app).toHaveBeenCalledTimes(3);
+    sheet.remove();
+    page.remove();
+  });
+
   it('Escape with nothing to close keeps the key unclaimed', () => {
     unregister = setAppBack(() => false);
     const e = escape();

@@ -3,7 +3,7 @@ import { lastTabName } from '../support/tabs';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, leaveForm, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
-import { hubRow, openHub, openHubPage } from '../support/hub';
+import { halfOf, hubRow, openHub, openHubPage } from '../support/hub';
 import { itemForm } from '../support/gear';
 import { serveTrack } from '../support/practice';
 import { openSongMenus, playersOnScreen, playOnPage, transport } from '../support/songs';
@@ -55,10 +55,11 @@ test.describe('navigation model', () => {
   test('3: Settings stays lit on its pages, the plan included, and one tap goes back to it @duo-book', async ({ app }) => {
     await app.tab('Chat').catch(() => tapItem(app, 'Chat'));
     await openHub(app);
-    await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
+    // The Band page (2.0): the plan is the "Plan" row of "The band".
+    await hubRow(app, 'Plan').click();
     await app.settle();
     // The Settings item (on the iPhone Duo's rail, the profile that opens it).
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}|${app.t('Close Band')}|${app.t('Open Band')}`));
     expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
   });
 
@@ -87,7 +88,7 @@ test.describe('navigation model', () => {
   test('9: every Settings page closes back to Settings', async ({ app }) => {
     test.skip(await isWide(app), 'the hub stays beside its pages on wide screens');
     for (const row of ['Settings & account', 'Gear & inventory']) {
-      await openHub(app);
+      await openHub(app, halfOf(row));
       await hubRow(app, row).click();
       await app.settle();
       await systemBack(app);
@@ -267,11 +268,10 @@ test.describe('navigation model', () => {
   test('30: a gig that can’t open leaves me where I was @duo-book', async ({ app }) => {
     await tapItem(app, 'Chat');
     await push(app.page, { screen: 'event', eventId: 'ffffffff-0000-4000-8000-000000000001' });
-    await app.settle();
-    const ok = app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true });
-    await expect(ok).toHaveCount(1);
-    await ok.click();
-    await app.settle();
+    // Said over the page on screen (a notification's gig that is gone): no page of its own to close.
+    const words = app.t("{name} isn't on your calendar now. Ask an admin if you expected it.", { name: app.t('This gig') });
+    await expect(app.page.getByText(words, { exact: true }).filter({ visible: true })).toHaveCount(1);
+    await expect(app.page.locator('.bw-fold-message')).toHaveCount(0);
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Chat')));
     await expect(app.page.getByRole('heading', { name: app.t('Calendar'), exact: true })).toBeHidden();
   });

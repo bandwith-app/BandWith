@@ -4,6 +4,7 @@ import { AlertTriangle, WifiOff } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
+import { noteTrouble } from '@/lib/reviewMemory';
 import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
 
 export interface ErrorStateProps {
@@ -86,6 +87,8 @@ const ErrorStateView: React.FC<ErrorStateProps> = ({
   className,
 }) => (
   <motion.div
+    // An error in front of them: no review card today (lib/reviewAsk).
+    ref={(el) => { if (el) noteTrouble(); }}
     role="alert"
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}

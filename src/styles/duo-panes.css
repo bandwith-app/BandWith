@@ -333,10 +333,6 @@
   right: 0;
   padding-right: var(--bw-rail-w);
 }
-/* The primary beside the search keeps its own width (a/19 a/23). */
-.bw-hub-book-primary.shrink-0 > button {
-  width: auto;
-}
 /* The hub owns the trailing page: Settings' profile editor (opened beside
    "Who you are") waits under the hub and comes back with Settings. */
 [data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-hub-shell) .bw-identity-detail {

@@ -301,3 +301,11 @@ describe('screens that show one band', () => {
     expect(notificationTargetLabel({ screen: 'plan' })).toBe('See your plan');
   });
 });
+
+describe('368: the one gathered notice for a crowd at the band’s link', () => {
+  const data = { kind: 'join_requests_many', band_id: 'b-1', band_name: 'Velvet Static' };
+  it('opens Members, in its band, and is the admins’ only', () => {
+    expect(notificationTarget('system', data)).toEqual({ screen: 'bandMembers' });
+    expect(isAdminOnlyNotice('system', data)).toBe(true);
+  });
+});

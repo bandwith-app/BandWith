@@ -4,6 +4,7 @@ import { formatHoursMinutes } from '@/lib/songGenres';
 import { getLocale, t } from '@/lib/i18n';
 import { drawnKey } from '@/lib/accidentalShapes';
 import { semitoneLabel } from '@/lib/transpose';
+import { groupSets, headShown, inPlay, setLabel } from '@/lib/setMarks';
 
 /**
  * Setlist → printable PDF (A4, one or more pages): set by set, with the
@@ -20,6 +21,8 @@ export interface SetlistPdfSong {
   bpm?: number | null;
   durationSeconds?: number | null;
   setNumber: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 const W = 1654; // A4 at 200 DPI
@@ -57,9 +60,12 @@ export function generateSetlistPdf(opts: {
   const pages: string[] = [];
   // The text of each page, for screen readers (the pages are pictures).
   const pageText: PdfTextRun[][] = [];
-  const total = songs.reduce((a, s) => a + (s.durationSeconds || 0), 0);
-  const sets = [...new Set(songs.map((s) => s.setNumber || 1))].sort((a, b) => a - b);
-  const multiSet = sets.length > 1;
+  // Spares are listed, at the end, and counted nowhere (366).
+  const played = inPlay(songs);
+  const total = played.reduce((a, s) => a + (s.durationSeconds || 0), 0);
+  const sets = groupSets(songs, (s) => ({ n: s.setNumber || 1, name: s.setName, spare: s.spare }));
+  const playedSets = sets.filter((s) => !s.spare).length;
+  const multiSet = playedSets > 1;
 
   let canvas: HTMLCanvasElement | null = null;
   let ctx: CanvasRenderingContext2D | null = null;
@@ -104,8 +110,8 @@ export function generateSetlistPdf(opts: {
       ctx.fillStyle = MUTED;
       ctx.font = `400 30px ${SANS}`;
       const meta = [
-        songs.length === 1 ? t('{count} song', { count: songs.length }) : t('{count} songs', { count: songs.length }),
-        multiSet ? t('{count} sets', { count: sets.length }) : null,
+        played.length === 1 ? t('{count} song', { count: played.length }) : t('{count} songs', { count: played.length }),
+        multiSet ? t('{count} sets', { count: playedSets }) : null,
         total > 0 ? t('Total {time}', { time: formatHoursMinutes(total) }) : null,
       ].filter(Boolean).join(' · ');
       let below = 175;
@@ -137,28 +143,28 @@ export function generateSetlistPdf(opts: {
 
   newPage(true);
   let n = 0;
-  for (const set of sets) {
-    const inSet = songs.filter((s) => (s.setNumber || 1) === set);
-    if (multiSet) {
+  for (const [at, set] of sets.entries()) {
+    const inSet = set.items;
+    if (headShown(sets)) {
       ensure(80 + ROW);
       const setTime = inSet.reduce((a, s) => a + (s.durationSeconds || 0), 0);
       ctx!.fillStyle = INK;
       ctx!.font = `700 30px ${MONO}`;
-      ctx!.fillText(t('SET {number}', { number: set }), M, y + 44);
+      ctx!.fillText(fit(ctx!, set.spare || set.name ? setLabel(sets, at, t).toUpperCase() : t('SET {number}', { number: at + 1 }), W - 2 * M - 520), M, y + 44);
       ctx!.fillStyle = MUTED;
       ctx!.font = `400 26px ${MONO}`;
       ctx!.textAlign = 'right';
-      ctx!.fillText([inSet.length === 1 ? t('1 song') : t('{count} songs', { count: inSet.length }), setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
+      ctx!.fillText([inSet.length === 1 ? t('1 song') : t('{count} songs', { count: inSet.length }), set.spare ? t('Not in the total') : setTime ? formatHoursMinutes(setTime) : ''].filter(Boolean).join(' · '), W - M, y + 44);
       ctx!.textAlign = 'left';
       y += 70;
     }
     for (const s of inSet) {
       ensure(ROW);
-      n += 1;
+      if (!set.spare) n += 1;
       const c = ctx!;
       c.fillStyle = MUTED;
       c.font = `500 28px ${MONO}`;
-      c.fillText(String(n).padStart(2, '0'), M, y + 44);
+      c.fillText(set.spare ? '+' : String(n).padStart(2, '0'), M, y + 44);
       const key = s.key && drawnKey(s.key);
       const right = [key && s.moved ? `${key} ${semitoneLabel(s.moved)}` : key, s.bpm ? `${s.bpm} BPM` : null, clock(s.durationSeconds)].filter(Boolean).join('  ·  ');
       c.font = `400 26px ${MONO}`;

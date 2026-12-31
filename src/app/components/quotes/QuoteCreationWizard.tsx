@@ -108,9 +108,10 @@ import { useToastClear } from '@/app/hooks/useToastClear';
 import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
-import { personName } from '@/lib/personName';
+import { personInitials, personName } from '@/lib/personName';
 import { durationLabel } from '@/lib/gigDuration';
 import { t, useT, intlLocale, getLocale, translate, dateName, useLocaleReady, type Locale } from '@/lib/i18n';
+import { contactsLeft, newClientNeedsNewLink } from '@/lib/newClientLink';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -132,6 +133,7 @@ import { quoteBandSize } from '@/lib/quoteFacts';
 import { windowMinutes } from '@/lib/gigDuration';
 import { getUsualSets, SET_MINUTES, setsFit, shorterSets, startingSets, type Sets } from '@/lib/usualSets';
 import { withThisTry } from '@/lib/quoteSaveAgain';
+import { tickWords } from '@/lib/tickWords';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
 const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
@@ -849,7 +851,7 @@ const QuoteWizardForm: React.FC<
       q.vatRate !== undefined && `${q.vatRate}%`,
       q.depositPercentage !== undefined && `${q.depositPercentage}%`,
       money(q.travelFee), money(q.soundFee), money(q.accommodationFee), money(q.mealsFee),
-      q.eventName, eventTypeLabel(q.eventType), q.guestCount && t('{count} guests', { count: q.guestCount }),
+      q.eventName, eventTypeLabel(q.eventType), q.guestCount && (Number(q.guestCount) === 1 ? t('1 guest') : t('{count} guests', { count: q.guestCount })),
       ...(q.quoteOptions ?? []).map((o) => o.name || o.label),
       q.clientNotes, q.internalNotes, q.specialRequests, q.quoteDescription,
     ].filter(Boolean).join(' · ');
@@ -2071,9 +2073,8 @@ const QuoteWizardForm: React.FC<
   };
 
   // Select a Preset Formation (when pricing_mode === 'per_musician')
-  const selectPresetLineup = (type: PerformanceType) => {
-    if (!pricingLoaded) return;
-    setPerformanceType(type);
+  /** How many play in it, of who is in the band. */
+  const presetSize = (type: PerformanceType) => {
     const fullCount = usualLineupSize(pricingSettings, availableMusicians.length);
     const countMap: Record<PerformanceType, number> = {
       solo: 1,
@@ -2084,7 +2085,12 @@ const QuoteWizardForm: React.FC<
       acoustic: 2,
     };
     const desired = countMap[type] || 1;
-    const count = Math.min(desired, availableMusicians.length);
+    return Math.min(desired, availableMusicians.length);
+  };
+  const selectPresetLineup = (type: PerformanceType) => {
+    if (!pricingLoaded) return;
+    setPerformanceType(type);
+    const count = presetSize(type);
     const target = availableMusicians.slice(0, count);
     const targetIds = target.map(m => m.id);
     const updated = target.map((m, idx) => {
@@ -2251,7 +2257,7 @@ const QuoteWizardForm: React.FC<
           id,
           pkg.name,
           pkg.musiciansCount,
-          pkg.description || t('{count} Musicians', { count: pkg.musiciansCount }),
+          pkg.description || (pkg.musiciansCount === 1 ? t('1 musician') : t('{count} Musicians', { count: pkg.musiciansCount })),
           pkg.flatPrice + setsAndExtrasAmount + travelAndProductionAmount,
           optionDiscount
         ),
@@ -3077,7 +3083,9 @@ const QuoteWizardForm: React.FC<
                 { label: t('Trio'), type: 'trio' as PerformanceType },
                 { label: t('Full band'), type: 'full_band' as PerformanceType },
               ].map(preset => (
-                <Chip key={preset.label} selected={performanceType === preset.type} onClick={() => selectPresetLineup(preset.type)}>
+                <Chip key={preset.label} // Somebody left out by hand: it is no longer that one, as in the gig's form.
+                  selected={performanceType === preset.type && (lineupCount === presetSize(preset.type) || (preset.type === 'full_band' && lineupCount === availableMusicians.length))}
+                  onClick={() => selectPresetLineup(preset.type)}>
                   {preset.label}
                 </Chip>
               ))}
@@ -3108,14 +3116,14 @@ const QuoteWizardForm: React.FC<
         </div>
 
         {lineupCount > 0 && (
-          <div className="flex items-center -space-x-1.5">
+          <div data-faces className="flex items-center -space-x-1.5">
             {selectedMusicians.slice(0, 6).map(m => (
               <span
                 key={m.id}
                 title={m.name}
                 className="w-11 h-11 rounded-full border-[1.5px] border-foreground bg-field text-foreground bw-label-md flex items-center justify-center shrink-0"
               >
-                {m.name.slice(0, 2).toUpperCase()}
+                {personInitials({ full_name: m.name })}
               </span>
             ))}
             {lineupCount > 6 && (
@@ -3149,8 +3157,8 @@ const QuoteWizardForm: React.FC<
                       className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
                     >
                       <DotCheckbox checked={isSelected} activeColor="var(--surface-inverse)" inactiveColor="var(--border)" />
-                      <span className="min-w-0 flex flex-col">
-                        <span className={cn('bw-body-md font-medium truncate', !isSelected && 'text-muted-foreground')}>{musician.name}</span>
+                      <span className={cn('min-w-0 flex flex-col', tickWords(isSelected))}>
+                        <span className="bw-body-md font-medium truncate">{musician.name}</span>
                         <span className="bw-label-xs text-muted-foreground truncate">{instrumentText(musician.instrument) || t('Musician')}</span>
                       </span>
                     </button>
@@ -4156,7 +4164,7 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
   const proposalSummary = [
-    includeProposalSummary ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
+    includeProposalSummary && quoteOptions.length > 1 ? t('{count} option tiers', { count: quoteOptions.length }) : t('Single option'),
     paymentMethods.length > 0
       ? paymentMethods
           .map(p => (p === 'bank_transfer' ? t('bank transfer') : p === 'credit_card' ? t('credit card') : p === 'cash' ? t('cash') : p.replace(/_/g, ' ')))
@@ -4218,6 +4226,16 @@ const QuoteWizardForm: React.FC<
         <FormRow label={t('Client')} htmlFor="quote-client-name" cue="type">
           <RowInput id="quote-client-name" value={clientName} onChange={e => setClientName(e.target.value)} placeholder={t('Client full name')} />
         </FormRow>
+        {isEditing && newClientNeedsNewLink(asSaved, clientName) && (() => {
+          const left = contactsLeft(asSaved, clientEmail, clientPhone);
+          return (
+            <div role="status" className="flex flex-col gap-1 px-4 pb-3 bw-body-sm [overflow-wrap:anywhere]" data-testid="quote-new-link-note">
+              <p className="text-muted-foreground">{t('The client gets a new link. The old one stops working.')}</p>
+              {left.email && <p className="font-medium">{t('The email is still {email}. Check it’s the new client’s.', { email: left.email })}</p>}
+              {left.phone && <p className="font-medium">{t('The phone number is still {phone}. Check it’s the new client’s.', { phone: left.phone })}</p>}
+            </div>
+          );
+        })()}
         <FormRow label={t('Client email')} htmlFor="quote-client-email" cue="type">
           <RowInput
             id="quote-client-email"

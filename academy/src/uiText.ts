@@ -9,10 +9,10 @@ import type { Lang } from './langs';
 export type Dict = Record<string, string>;
 
 /** Under the title of the Academy's home and of every article, on the web only: a phone may still have an older app. */
-export const GUIDE_VERSION = 'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.';
+export const GUIDE_VERSION = 'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.';
 
 const IT: Dict = {
-  'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.': 'Questa guida mostra BandWith 2.1. Sul telefono o sul tablet qualcosa è diverso? Aggiorna l’app.',
+  'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.': 'Questa guida mostra BandWith 2.2. Sul telefono o sul tablet qualcosa è diverso? Aggiorna l’app.',
   'You play': 'Suoni',
   'The app': 'L’app',
   Pricing: 'Prezzi',
@@ -97,7 +97,7 @@ const IT: Dict = {
 };
 
 const ES: Dict = {
-  'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.': 'Esta guía muestra BandWith 2.1. ¿Ves algo distinto en tu teléfono o tablet? Actualiza la app.',
+  'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.': 'Esta guía muestra BandWith 2.2. ¿Ves algo distinto en tu teléfono o tablet? Actualiza la app.',
   'You play': 'Tocas',
   'The app': 'La app',
   Pricing: 'Precios',
@@ -182,7 +182,7 @@ const ES: Dict = {
 };
 
 const FR: Dict = {
-  'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.': 'Ce guide montre BandWith 2.1. Quelque chose est différent sur ton téléphone ou ta tablette ? Mets l’app à jour.',
+  'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.': 'Ce guide montre BandWith 2.2. Quelque chose est différent sur ton téléphone ou ta tablette ? Mets l’app à jour.',
   'You play': 'Tu joues',
   'The app': 'L’app',
   Pricing: 'Tarifs',
@@ -267,7 +267,7 @@ const FR: Dict = {
 };
 
 const DE: Dict = {
-  'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.': 'Diese Anleitung zeigt BandWith 2.1. Sieht auf deinem Smartphone oder Tablet etwas anders aus? Aktualisiere die App.',
+  'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.': 'Diese Anleitung zeigt BandWith 2.2. Sieht auf deinem Smartphone oder Tablet etwas anders aus? Aktualisiere die App.',
   'You play': 'Du spielst',
   'The app': 'Die App',
   Pricing: 'Preise',
@@ -352,7 +352,7 @@ const DE: Dict = {
 };
 
 const PT: Dict = {
-  'This guide shows BandWith 2.1. Something looks different on your phone or tablet? Update the app.': 'Este guia mostra o BandWith 2.1. Algo está diferente no seu celular ou tablet? Atualize o app.',
+  'This guide shows BandWith 2.2. Something looks different on your phone or tablet? Update the app.': 'Este guia mostra o BandWith 2.2. Algo está diferente no seu celular ou tablet? Atualize o app.',
   'You play': 'Você toca',
   'The app': 'O app',
   Pricing: 'Preços',

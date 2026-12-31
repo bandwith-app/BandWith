@@ -57,7 +57,7 @@ describe('Suggest a change: every tab goes, nothing is lost', () => {
     const kinds = m.send.mock.calls.map((c) => c[0].kind).sort();
     expect(kinds).toEqual(['lyrics', 'note']);
     expect(m.send.mock.calls.find((c) => c[0].kind === 'note')![0]).toMatchObject({ note: 'We end on the chorus twice' });
-    expect(await screen.findByText('Sent to the admin')).toBeTruthy();
+    expect(await screen.findByText('Sent to the admins')).toBeTruthy();
     // The form is back to the song as it is: shown, my words would look lost.
     expect(screen.queryByRole('textbox')).toBeNull();
   });

@@ -244,7 +244,7 @@
   <p>Gli admin ricevono una notifica push e in app quando il cliente apre il preventivo per la prima volta, accetta, rifiuta o scrive. Un'accettazione ha anche una scheda tutta sua alla successiva apertura dell'app da parte di un admin, con l'importo e <b class="ui">Open the quote</b> (vedi <a data-ref="notifications-inbox">L'inbox delle notifiche</a>).</p>
   <p>Se una notifica dice che il cliente vuole accettare, ci ha provato, ma la data o l'ora del gig non è più quella del preventivo. Apre il preventivo: toccare <b class="ui">Use</b>, sotto <b class="ui">The gig’s date</b> (o <b class="ui">The gig’s time</b>), poi <b class="ui">Send</b>, e il cliente può accettare.</p>
   <aside class="note warning"><b class="ui">New link</b> e <b class="ui">Turn off link</b> chiedono conferma, perché il link attuale del cliente smette subito di funzionare.</aside>
-  <p>Su un preventivo mai inviato, al posto di questa sezione compare <b class="ui">Send</b>.</p>
+  <p>Su un preventivo mai inviato, al posto di questa sezione compare <b class="ui">Send</b>. Lo stesso vale per un preventivo inviato che passi a un altro cliente (un altro nome del cliente, oppure email o telefono sostituiti o tolti): il vecchio link smette di funzionare e, dopo l’invio, il nuovo cliente vede solo la propria conversazione. Se nel nome cambiano solo spazi o maiuscole, il link resta. I contratti creati dal preventivo tengono il nome che c’è scritto. Se l’email o il telefono sono ancora quelli di prima, il modulo lo dice prima di salvare. All’invio si vede dove va, con <b class="ui">Change</b> accanto. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: si possono ancora correggere i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non si chiede il saldo), ma per mandarlo a qualcun altro si usa <b class="ui">Options</b> › <b class="ui">Make a copy</b>.</p>
   <p>Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale (per esempio “Accepted: $6,000. Your quote says $6,200.”). Quando tutto può tornare com'era (un prezzo no), <b class="ui">Keep what the client accepted</b> (<b class="ui">Keep it</b> quando è il pulsante in basso) riporta il preventivo a quella versione. <b class="ui">Ask the client about the change</b> apre una risposta con la domanda già scritta: leggerla, poi inviarla. Lo dice anche il gig (<b class="ui">The client accepted an earlier version</b>, con <b class="ui">Open the quote</b>), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato; un prezzo diverso resta quello del preventivo, e viene detto prima dell'invio.</p>
 
   <h3 id="art-record-client-answer" data-roles="admin">Registrare una risposta data a voce o per telefono</h3>
@@ -335,7 +335,7 @@
   </ol>
   <p>L'avviso spiega: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> Se il sì è stato registrato nell'app, il preventivo collegato torna allo stato precedente: <b class="ui">Viewed</b> o <b class="ui">Sent</b> se il cliente lo aveva ricevuto, <b class="ui">Draft</b> se non era mai stato condiviso. Se il cliente ha detto sì sulla sua pagina, il suo sì resta e la data torna in sospeso.</p>
   <p>Quando non si può tornare indietro, l'app dice perché, <b class="ui">Can’t go back: the deposit is already paid</b>, il cliente ha già pagato tutto o il gig è già stato suonato.</p>
-  <p>Prove e gig personali non hanno <b class="ui">Revert to quote</b>: non sono mai stati preventivi.</p>
+  <p>Solo un gig nato da un preventivo ha <b class="ui">Revert to quote</b>: i gig creati da zero, le prove e i gig personali non sono mai stati preventivi.</p>
   <aside class="note tip">Un membro che nel frattempo apre un link al gig vede <b class="ui">Not confirmed yet</b>; il gig torna nel suo calendario appena viene riconfermato.</aside>
 
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Modifica, copia o elimina un preventivo</h3>
@@ -504,7 +504,7 @@
       <tr><td><b class="ui">Played {year}</b> (membri)</td><td>I propri compensi per i gig della band suonati quest’anno, pagati o no. Toccandola si apre <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca, per giorno, quanto hanno pagato i clienti, quanto è stato mandato ai musicisti e le voci scritte a mano. Toccare la riga di un gig per aprirlo. Per aprirlo, su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>; su un telefono, aprire <b class="ui">More tools</b> e toccare <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
+  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca, per giorno, quanto hanno pagato i clienti, quanto è stato mandato ai musicisti e le voci scritte a mano. Toccare la riga di un gig per aprirlo. Per aprire Money flow, su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Money flow</b>, in <b class="ui">More tools</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
   <ul>
     <li>Quello che è sui gig c'è già: i pagamenti dei clienti e quanto è stato inviato ai musicisti. Conta il giorno in cui i soldi si sono mossi, non la data del gig.</li>
     <li>I soldi inviati a un musicista che non ha ancora confermato sono in <b class="ui">Money out</b>, e una riga dice quanti sono. Se il pagamento viene annullato, escono subito dal conto.</li>
@@ -516,7 +516,7 @@
 
   <h3 id="art-add-a-transaction" data-roles="admin">Registrare un'entrata o una spesa</h3>
   <ol class="steps">
-    <li>Su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>. Su un telefono, toccare <b class="ui">Money flow</b> in <b class="ui">More tools</b>.</li>
+    <li>Su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Money flow</b>, in <b class="ui">More tools</b>.</li>
     <li>Toccare <b class="ui">+</b> (<b class="ui">Add transaction</b>) in alto a destra.</li>
     <li>Scegliere <b class="ui">Income</b> o <b class="ui">Expense</b>.</li>
     <li>Inserire <b class="ui">Description</b> (ad esempio <b class="ui">Jazz Night @ Blue Note</b>), <b class="ui">Amount</b> e <b class="ui">Date</b>.</li>
@@ -551,7 +551,7 @@
     <li>Toccare <b class="ui">Save</b>.</li>
   </ol>
   <p>Una nuova band parte con la valuta scelta alla creazione. Tutte le etichette monetarie dell'app seguono la valuta della band; ogni preventivo mantiene la valuta con cui è stato creato.</p>
-  <aside class="note tip">Chilometri o miglia è un'impostazione personale, non della band: <b class="ui">Band › App settings › Units</b>. Cambia solo come distanze e tariffe sono mostrate sul proprio dispositivo; preventivi salvati e prezzi restano invariati.</aside>
+  <aside class="note tip">Chilometri o miglia è un'impostazione personale, non della band: <b class="ui">Band › You &amp; settings › App settings › Units</b>. Cambia solo come distanze e tariffe sono mostrate sul proprio dispositivo; preventivi salvati e prezzi restano invariati.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">Cosa vedono i membri del denaro</h3>
   <aside class="note privacy">Membri e sostituti vedono solo il proprio compenso e la logistica. Non vedono mai i compensi altrui, i totali dei preventivi, il prezzo del gig, il cliente o le finanze della band. La regola è applicata dal database, non solo nascosta nell'app.</aside>
@@ -574,9 +574,10 @@
 
   <h3 id="art-my-money" data-roles="member,admin">I miei compensi: i propri gig, i compensi e l'estratto</h3>
   <p><b class="ui">My money</b> è il conto di ogni membro con la band: ogni gig con il proprio compenso, e se è stato pagato. Ce l'ha ogni membro, admin compresi.</p>
+  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>I miei compensi per l'anno: pagato, da ricevere, in arrivo e ogni gig con il proprio compenso.</figcaption></figure>
   <ol class="steps">
     <li>Su Home, i membri toccano <b class="ui">Coming up</b> o <b class="ui">Played {year}</b>.</li>
-    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">My money</b> sotto <b class="ui">Only you</b>: è la strada anche per gli admin.</li>
+    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">My money</b> sotto <b class="ui">You &amp; settings</b>: è la strada anche per gli admin.</li>
     <li>Oppure, in <b class="ui">Your turn</b>, toccare <b class="ui">Open</b> su <b class="ui">You're owed {amount}</b>: My money si apre su quel gig.</li>
   </ol>
   <ul>
@@ -594,11 +595,9 @@
     <div data-role="admin">Ha anche lui <b class="ui">My money</b>, nella propria pagina e nella propria riga delle statistiche dei membri in Analytics. Per un altro musicista, un admin scarica l'estratto dal gig (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>).</div>
   </div>
   <aside class="note privacy">Il pannello dice <b class="ui">Only you and the band’s admins see this.</b> I compensi degli altri musicisti, il prezzo del gig e la cassa della band qui non compaiono mai.</aside>
-  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>I miei compensi per l'anno: pagato, da ricevere, in arrivo e ogni gig con il proprio compenso.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Money (Analytics)</h3>
   <p>Nella Home, in <b class="ui">Band tools</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Money</b>, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso. Prima viene ciò che c’è da fare, poi i numeri.</p>
-  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: i clienti che devono soldi, i musicisti da pagare e l’anno.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Parte della pagina</th><th>Cosa mostra</th></tr></thead>
     <tbody>
@@ -614,10 +613,11 @@
       <tr><td><b class="ui">Exports &amp; year-end</b></td><td>File CSV per data di pagamento e i totali dell’anno per musicista, vedere <a data-ref="exports-and-year-end">esportazioni e pacchetto di fine anno</a>.</td></tr>
     </tbody>
   </table>
+  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: i clienti che devono soldi, i musicisti da pagare e l’anno.</figcaption></figure>
   <aside class="note privacy">Le statistiche si aprono da un pulsante riservato agli admin. Gli importi, i pagamenti e le esportazioni arrivano da dati che solo gli admin possono leggere.</aside>
   <div class="devnote" data-devices="phone">Sul telefono le prime liste sono aperte; l’anno e quello che sta sotto <b class="ui">More tools</b> sono chiusi, una riga per ciascuno: un tocco sulla riga la apre.</div>
-  <div class="devnote" data-devices="tablet">Su un tablet la pagina ha due colonne: ciò che c’è da fare e l’anno a sinistra, il resto a destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Con un telefono a doppio schermo aperto, le parti da <b class="ui">Money in and out</b> in giù passano sul secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="tablet,web">Su un tablet in orizzontale e su un computer le parti sono un elenco a sinistra, ognuna con il suo totale, e quella toccata si apre accanto, anche <b class="ui">Money flow</b>. Si apre su ciò che c’è da fare per primo. In verticale la pagina è una sola colonna, come sul telefono.</div>
+  <div class="devnote" data-devices="duoBook">Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte toccata sul secondo.</div>
   <div class="devnote" data-devices="duoLaptop">In posizione laptop i numeri dell’anno stanno sulla metà superiore.</div>
 
   <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: confermato, incassato e utile previsto</h3>
@@ -646,7 +646,8 @@
     <div data-role="member">Non vede nulla di tutto questo. I gig e i compensi di un membro sono in <a data-ref="my-money">I miei compensi</a>.</div>
   </div>
   <aside class="note privacy">La panoramica dei soldi è riservata agli admin. Per un membro l'app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band.</aside>
-  <div class="devnote" data-devices="tablet">Su un tablet la pagina ha due colonne: i clienti che devono soldi, i musicisti da pagare e l’anno a sinistra; entrate e uscite, profitto per gig, tipi di evento, musicisti ed esportazioni a destra.</div>
+  <div class="devnote" data-devices="tablet,web">Su un tablet in orizzontale e su un computer, toccare <b class="ui">This year</b> nell’elenco a sinistra: i sei numeri si aprono accanto. <b class="ui">Profit per gig</b>, <b class="ui">Musicians</b> e le altre parti sono righe dello stesso elenco.</div>
+  <div class="devnote" data-devices="duoBook">Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte toccata sul secondo.</div>
   <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>Le prime due liste di Money: i clienti che devono soldi, prima quelli in ritardo, e i musicisti da pagare.</figcaption></figure>
 
   <h3 id="art-exports-and-year-end" data-roles="admin">Esportazioni e pacchetto di fine anno</h3>
@@ -796,8 +797,8 @@
     <dd>Il pagamento avviene fuori dall'app; poi lo si segna come pagato nel pannello <b class="ui">Money</b> del gig o con <b class="ui">Mark all as sent</b>.</dd>
     <dt>Un membro può cambiare il proprio compenso?</dt>
     <dd>No. Solo gli admin cambiano compensi e pagamenti.</dd>
-    <dt>Perché una prova non si può riportare a preventivo?</dt>
-    <dd>Prove e gig personali non sono mai stati preventivi, quindi non hanno <b class="ui">Revert to quote</b>.</dd>
+    <dt>Perché questo gig non ha Revert to quote?</dt>
+    <dd>Ce l'ha solo un gig nato da un preventivo. I gig creati da zero, le prove e i gig personali non sono mai stati preventivi.</dd>
     <dt>I clienti possono pagare l'acconto online?</dt>
     <dd>Sì, con il link di pagamento Stripe della band, da impostare nella pagina Band, in Prices &amp; quotes, Branding &amp; payment: la pagina del cliente e il PDF lo mostrano e i soldi arrivano direttamente alla band. Quando arrivano, si tocca Mark received sul preventivo accettato.</dd>
     <dt>I membri non vedono Contracts: è un problema?</dt>

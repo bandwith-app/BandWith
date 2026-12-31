@@ -31,7 +31,6 @@ const ANOTHER_WAY: Record<string, string> = {
   '/src/app/components/songs/editor/SongAddPage.tsx': 'bw-song-page',
   '/src/app/components/ui/LayerBoundary.tsx': 'bw-fold-message: a page that did not draw, all on the Deck',
   '/src/app/components/ui/LyricsViewer.tsx': 'bw-fold-reader: reading only, its controls on the Deck',
-  '/src/app/views/AnalyticsView.tsx': 'second page of the open Duo, never as a laptop',
   '/src/app/views/ContractsView.tsx': 'second page of tablet and open Duo, never as a laptop',
   '/src/app/views/InventoryView.tsx': 'second page of tablet and open Duo, never as a laptop',
 };

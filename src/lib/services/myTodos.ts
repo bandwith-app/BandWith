@@ -172,6 +172,12 @@ export async function findTodoOn(userId: string, eventId: string): Promise<boole
   return haveTodoOn(userId, eventId);
 }
 
+/** The same, or null when it could be neither read nor found kept on this device: not a "no". */
+export async function knowsTodoOn(userId: string, eventId: string): Promise<boolean | null> {
+  if (await findTodoOn(userId, eventId)) return true;
+  return owner === userId && saved ? false : null;
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => {

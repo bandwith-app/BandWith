@@ -20,7 +20,7 @@ export const SuggestDetails: React.FC<{ edit: SongEdit; suggest: SuggestNotes }>
     // In two parts like the band's own Details: on the Duo half folded each has its half, nothing on the fold.
     <div data-suggest-details data-editor-columns className="flex flex-col gap-7 max-w-3xl pb-6">
       <div data-editor-left className="flex flex-col gap-7 min-w-0">
-        <p className="bw-body-md text-muted-foreground max-w-[52ch]">{t('The band’s song stays the same for everyone until the admin accepts your suggestion.')}</p>
+        <p className="bw-body-md text-muted-foreground max-w-[52ch]">{t('The band’s song stays the same for everyone until the admins accept your suggestion.')}</p>
         <Group title={t('Key, tempo or length')}>
           <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
             <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
@@ -50,7 +50,7 @@ export const SuggestDetails: React.FC<{ edit: SongEdit; suggest: SuggestNotes }>
         </Group>
         <div data-editor-step="message">
           <PillField
-            label={t('Message for the admin (optional)')}
+            label={t('Message for the admins (optional)')}
             value={suggest.message}
             onChange={(e) => suggest.setMessage(e.target.value)}
             maxLength={500}

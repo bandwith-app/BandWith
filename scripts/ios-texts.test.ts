@@ -31,6 +31,7 @@ const NOT_ON_IOS: Record<string, string> = {
 };
 /** The store's name alone, put into a text: only in these files, only for the Google store. */
 const STORE_NAME_IN: Record<string, string> = {
+  'src/app/components/band/hub/useLeaveReview.tsx': 'Leave a review: the iPhone app offers the App Store only (IdentityHub.review.test.tsx)',
   'src/app/components/plans/PlanSection.tsx': 'the Restore purchases answer: iOS says App Store (PlanSection.ahead.test.tsx)',
 };
 /** Texts outside t(), with where they are. */

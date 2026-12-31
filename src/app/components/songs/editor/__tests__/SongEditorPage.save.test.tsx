@@ -1072,3 +1072,50 @@ describe('the song’s colors and its chord shapes, on a big screen (block 15)',
     expect(w.band_marks).toBeUndefined();
   });
 });
+
+describe('"Edit song" opens on the part used last on this device', () => {
+  const shown = () => screen.getByTestId('song-editor').dataset.editor;
+
+  it('the first time ever: Details; then where it was left', () => {
+    const first = open();
+    expect(shown()).toBe('details');
+    tab('Chart');
+    first.unmount();
+    open();
+    expect(shown()).toBe('chart');
+  });
+
+  it('asked from a precise place: there, and that is the part used last', () => {
+    localStorage.setItem('bw-editor-tab', 'chart');
+    const asked = open({}, 'lyrics');
+    expect(shown()).toBe('words');
+    asked.unmount();
+    open();
+    expect(shown()).toBe('words');
+  });
+
+  /** A draft kept on the device, made by writing and closing the app. */
+  const keep = (write: () => void, step: SongStep) => {
+    open({}, step);
+    write();
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+  };
+  const band = () => fireEvent.change(screen.getByRole('textbox', { name: 'Band note' }), { target: { value: 'Slow the bridge' } });
+
+  it('a kept draft is back: where it is, not on a part used since that has none of it', () => {
+    keep(band, 'notes');
+    localStorage.setItem('bw-editor-tab', 'chart');
+    open();
+    expect(shown()).toBe('details');
+    expect(screen.getByText('Your unsaved changes are back.')).toBeTruthy();
+    // Landed there for the draft, not gone there: the part used last is as it was.
+    expect(localStorage.getItem('bw-editor-tab')).toBe('chart');
+  });
+
+  it('something unreadable kept on the device: Details', () => {
+    localStorage.setItem('bw-editor-tab', 'voices');
+    open();
+    expect(shown()).toBe('details');
+  });
+});

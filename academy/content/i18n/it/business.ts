@@ -425,7 +425,7 @@ const business: AreaText = {
         { type: "p", text: "Gli admin ricevono una push e una notifica nell’app quando il cliente apre il preventivo per la prima volta, lo accetta, lo rifiuta o scrive. Quando il cliente accetta compare anche una scheda dedicata alla prossima apertura dell’app da parte di un admin, con l’importo e **Apri il preventivo** ([[notifications-inbox]])." },
         { type: "p", text: "Una notifica dice che il cliente vuole accettare? Ci ha provato, ma la data o l’ora del gig non è più quella del preventivo. Apre il preventivo: tocca **Usa**, sotto **La data del gig** (o **L’ora del gig**), poi **Invia**, e può accettare." },
         { type: "note", tone: "warning", text: "**Nuovo link** e **Disattiva link** chiedono conferma, perché il link attuale del cliente smette subito di funzionare." },
-        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Opzioni** › **Fai una copia**." },
+        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (un altro nome del cliente, oppure email o telefono sostituiti o tolti): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Se nel nome cambi solo spazi o maiuscole, il link resta. I contratti creati dal preventivo tengono il nome che c’è scritto. Se l’email o il telefono sono ancora quelli di prima, il modulo lo dice prima di salvare. Quando invii, vedi dove va, con **Cambia** accanto. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Opzioni** › **Fai una copia**." },
         { type: "p", text: "Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale, per esempio “Accettato: $6,000. Il tuo preventivo dice $6,200.” Quando tutto può tornare com’era (un prezzo no), **Tieni quello che il cliente ha accettato** (**Tienilo** quando è il pulsante in basso) riporta il preventivo a quella versione. **Chiedi al cliente della modifica** apre una risposta con la domanda già scritta: leggila, poi inviala. Lo dice anche il gig (**Il cliente ha accettato una versione precedente**, con **Apri il preventivo**), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato; un prezzo diverso resta quello del tuo preventivo, e te lo dicono prima dell’invio." },
       ],
     },
@@ -599,7 +599,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "“Torna a preventivo: il gig sparisce dai calendari dei musicisti finché non lo confermi di nuovo. Le loro risposte restano.” Se il sì l’hai registrato tu, il preventivo collegato torna allo stato di prima: **Visualizzato** o **Inviato** se il cliente lo aveva, **Bozza** se non era mai stato condiviso. Se il cliente ha detto sì sulla sua pagina, il suo sì resta e la data torna in sospeso. Quando non si può tornare indietro, l’app dice perché: “Non si può tornare indietro: l’acconto è già pagato”, il cliente ha già pagato tutto, o il gig è già stato suonato." },
-        { type: "p", text: "Prove e gig personali non hanno **Torna a preventivo**: non sono mai stati preventivi, quindi non c’è niente a cui tornare. Nemmeno un gig passato ce l’ha." },
+        { type: "p", text: "Solo un gig nato da un preventivo ha **Torna a preventivo**. Un gig creato da zero, una prova e un gig personale non sono mai stati preventivi, quindi non c’è niente a cui tornare. Nemmeno un gig passato ce l’ha." },
         { type: "note", tone: "tip", text: "Un membro che nel frattempo apre un link al gig vede “Non ancora confermato”: il gig torna nel suo calendario appena lo confermi di nuovo." },
       ],
     },
@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Suonato {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
         },
-        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca, per giorno, quanto hanno pagato i clienti, quanto hai mandato ai musicisti e le voci scritte a mano. Tocca la riga di un gig per aprirlo. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Apri Flusso di cassa**; su un telefono, apri **Altri strumenti** e tocca **Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
+        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca, per giorno, quanto hanno pagato i clienti, quanto hai mandato ai musicisti e le voci scritte a mano. Tocca la riga di un gig per aprirlo. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Flusso di cassa**, in **Altri strumenti**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
         { type: "list", title: "Cosa contano Entrate e Uscite", items: [
           "Quello che è sui gig c’è già: i pagamenti dei clienti e quanto hai inviato ai musicisti. Non lo scrivi di nuovo.",
           "Conta il giorno in cui i soldi si sono mossi, non la data del gig.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella Home, tocca **Confermato {year}**, poi **Apri Flusso di cassa**. Su un telefono, tocca **Flusso di cassa** in **Altri strumenti**.",
+            "Nella Home, tocca **Confermato {year}**, poi **Flusso di cassa**, in **Altri strumenti**.",
             "Tocca **+** (**Aggiungi movimento**) in alto a destra.",
             "Scegli **Entrata** o **Spesa**.",
             "Scrivi una **Descrizione** (per esempio “Jazz Night @ Blue Note”), l’**Importo** e la **Data**.",
@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una nuova band parte con la valuta scelta quando è stata creata. Ogni importo nell’app segue la valuta della band. Ogni preventivo mantiene la valuta con cui è stato creato." },
-        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: **Band › Impostazioni › Unità di misura**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
+        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: **Band › Tu e impostazioni › Impostazioni › Unità di misura**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "Aprirlo",
           items: [
             "Nella Home, i membri toccano **In arrivo** o **Suonato {year}**.",
-            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Solo tu**: è la strada anche per gli admin.",
+            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Tu e impostazioni**: è la strada anche per gli admin.",
             "Oppure, sotto **Tocca a te**, tocca **Apri** su **Ti spettano {amount}**: I miei compensi si apre su quel gig.",
           ],
         },
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Sul telefono le prime liste sono aperte; l’anno e quello che sta sotto **Altri strumenti** sono chiusi, una riga per ciascuno: tocca una riga per aprirla." },
-            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: ciò che aspetta te e l’anno a sinistra, il resto a destra." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, le parti da **Entrate e uscite** in giù passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer le parti sono un elenco a sinistra, ognuna con il suo totale, e quella che tocchi si apre accanto. Si apre su ciò che aspetta te. In verticale la pagina è una sola colonna, come sul telefono." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte che tocchi sul secondo." },
             { devices: ["duoLaptop"], text: "In posizione laptop i numeri dell’anno stanno sulla metà superiore." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: i clienti che ti devono soldi, i musicisti da pagare e l’anno a sinistra; entrate e uscite, profitto per gig, tipi di evento, musicisti ed esportazioni a destra." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, entrate e uscite, profitto per gig, totali dei musicisti ed esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet in orizzontale e su un computer, tocca **Quest’anno** nell’elenco a sinistra: i sei numeri si aprono accanto. **Utile per gig**, **Musicisti** e le altre parti sono righe dello stesso elenco." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’elenco è sul primo schermo e la parte che tocchi sul secondo." },
           ],
         },
         { type: "note", tone: "privacy", text: "La panoramica dei soldi è riservata agli admin. Per un membro l’app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band." },
@@ -1454,7 +1454,7 @@ const business: AreaText = {
     { q: "La richiesta di saldo numerata è una fattura?", a: "No. È una richiesta di pagamento numerata per il tuo cliente e per i tuoi conti, e una ricevuta una volta pagata. Dove la legge chiede una fattura, emettila come fai oggi.", roles: ["admin"] },
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },
-    { q: "Perché non posso riportare una prova a preventivo?", a: "Prove e gig personali non sono mai stati preventivi, quindi non hanno Torna a preventivo.", roles: ["admin"] },
+    { q: "Perché questo gig non ha Torna a preventivo?", a: "Ce l’ha solo un gig nato da un preventivo. I gig creati da zero, le prove e i gig personali non sono mai stati preventivi.", roles: ["admin"] },
     { q: "I clienti possono pagare l’acconto online?", a: "Sì, con il tuo link di pagamento Stripe: lo imposti nella pagina Band, in Prezzi e preventivi, Branding e pagamento. La pagina del cliente e il PDF lo mostrano, e i soldi arrivano direttamente a te. Quando arrivano, segna l’acconto come ricevuto sul preventivo accettato.", roles: ["admin"] },
     { q: "I membri non vedono i Contratti. C’è qualcosa che non va?", a: "No. I contratti contengono il cliente e il prezzo del gig, quindi solo gli admin possono aprirli.", roles: ["admin", "member"] },
   ],

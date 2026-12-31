@@ -163,3 +163,11 @@
     flex-basis: 100%;
   }
 }
+
+/* The follow alone moves the song. The browser's own scroll anchoring moved it too when the lit
+   chord changed (largest text: the line being sung went off the top). On everything in Live and on
+   the song page: the box that scrolls differs from screen to screen, and none of them wants it. */
+:is([data-bw-stage], [data-regia-full], .bw-song-only, .bw-fold-split, [data-testid='song-page']),
+:is([data-bw-stage], [data-regia-full], .bw-song-only, .bw-fold-split, [data-testid='song-page']) * {
+  overflow-anchor: none;
+}

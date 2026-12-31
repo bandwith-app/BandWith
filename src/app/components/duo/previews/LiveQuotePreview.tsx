@@ -78,7 +78,7 @@ export const LiveQuotePreview: React.FC<LiveQuotePreviewProps> = ({
         <h2 className="bw-display [overflow-wrap:anywhere]">{title}</h2>
         <div className="flex flex-col gap-3 bw-body-md">
           <p className="[overflow-wrap:anywhere]">
-            {t('Client: {name}', { name: client?.trim() || t('Client TBD') })}
+            {client?.trim() ? t('Client: {name}', { name: client.trim() }) : t('Client TBD')}
             {clientEmail ? ` · ${clientEmail}` : ''}
           </p>
           <p className="[overflow-wrap:anywhere]">

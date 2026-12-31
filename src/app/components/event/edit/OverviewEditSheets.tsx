@@ -57,6 +57,7 @@ import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { windowMinutes } from '@/lib/gigDuration';
 import { forBandRow, forBandValues } from '@/lib/forBand';
 import { AREA, ForBandFields, PICKER_FIELD } from '@/app/components/event/ForBand';
+import { tickWords } from '@/lib/tickWords';
 
 /**
  * The editors behind the overview's EDIT actions (one sheet per card), so a
@@ -218,7 +219,8 @@ const EditSheet: React.FC<{
     </BwSheet>
     <UnsavedChangesSheet
       open={open && !!leaveFor}
-      title={leaveTitle ?? t('Save your changes?')}
+      // With Save off (a reason still to write) nothing here saves: the same words as every other form.
+      title={!canSave ? t('Leave without saving?') : leaveTitle ?? t('Save your changes?')}
       saving={saving}
       error={error}
       onSave={
@@ -525,7 +527,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[]; venueTim
                   value={v.seriesEnd}
                   onChange={(end) => set({ seriesEnd: end })}
                   cadenceLabel={rehearsalCadence(true, cadence, v.date)}
-                  countLabel={(count) => t('{count} rehearsals', { count })}
+                  countLabel={(count) => (count === 1 ? t('1 rehearsal') : t('{count} rehearsals', { count }))}
                   accentColor={accent}
                 />
               </div>
@@ -1068,8 +1070,8 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                   inactiveColor="var(--dot-mid)"
                 />
                 <Avatar initials={p.initials} />
-                <span className="min-w-0 flex flex-col">
-                  <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
+                <span className={cn('min-w-0 flex flex-col', tickWords(on))}>
+                  <span className={cn(PERSON_NAME, 'text-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
                     {cant ? (member && hasLeft(member) ? leftWord(t) : answerWord(answer)) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
@@ -1091,7 +1093,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
       {(onInvite || onAddSub) && !dirty && (
         <div className="flex flex-wrap gap-2">
           {onInvite && (
-            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite member')}</PillButton>
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={onInvite}>{t('Invite the band')}</PillButton>
           )}
           {onAddSub && (
             <PillButton variant="outline" size="sm" fullWidth={false} onClick={onAddSub}>{t('Add a sub')}</PillButton>

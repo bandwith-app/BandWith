@@ -23,6 +23,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { moveSongBy, moveSongTo, playNumber, projectedOrder } from '@/lib/setlistOrder';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * A set's songs in play order (01, 02, …). For the band admin each row can
@@ -51,6 +52,8 @@ interface SortableSongListProps<S extends SortableSong> {
   songs: S[];
   /** Play number of the first song (numbers run across sets). */
   startNumber?: number;
+  /** In place of the play number on every row (the Spares: "+"). */
+  numberAs?: string;
   canReorder: boolean;
   onReorder?: (songs: S[]) => void;
   onRemove?: (uid: string) => void;
@@ -193,6 +196,7 @@ function SortableRow({
           size="sm"
           icon={<X />}
           className="w-8 h-8 -my-1 shrink-0"
+          data-row-tool=""
           onMouseDown={stop}
           onTouchStart={stop}
           onClick={onRemove}
@@ -204,6 +208,7 @@ function SortableRow({
           type="button"
           aria-label={t('Reorder {title}', { title })}
           aria-describedby={describedBy}
+          data-row-tool=""
           onKeyDown={(e) => {
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault();
@@ -211,7 +216,8 @@ function SortableRow({
             }
           }}
           className={cn(
-            'w-8 h-11 -mr-1 flex items-center justify-center shrink-0 rounded-full cursor-grab focus-visible:outline-2',
+            // 32 px wide, a 44 px touch: the hit area reaches into the gap beside it (walk A10).
+            "relative w-8 h-11 -mr-1 flex items-center justify-center shrink-0 rounded-full cursor-grab focus-visible:outline-2 after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-['']",
             stage ? 'text-white/50 focus-visible:outline-white' : 'text-muted-foreground focus-visible:outline-foreground'
           )}
         >
@@ -230,6 +236,7 @@ function SortableRow({
 export function SortableSongList<S extends SortableSong>({
   songs,
   startNumber = 1,
+  numberAs,
   canReorder,
   onReorder,
   onRemove,
@@ -248,6 +255,7 @@ export function SortableSongList<S extends SortableSong>({
   tone = 'default',
   instructions,
 }: SortableSongListProps<S>) {
+  const lockOk = useLockOk();
   const t = useT();
   const howTo = instructions ?? t('Long-press a song and drag it to change the order. With a keyboard, focus the grip and use the up and down arrow keys.');
   const stage = tone === 'stage';
@@ -276,7 +284,7 @@ export function SortableSongList<S extends SortableSong>({
 
   const uids = useMemo(() => songs.map((s) => s.uid), [songs]);
   const order = useMemo(() => projectedOrder(uids, activeId, overId), [uids, activeId, overId]);
-  const numberOf = (uid: string) => playNumber(startNumber + Math.max(0, order.indexOf(uid)));
+  const numberOf = (uid: string) => numberAs ?? playNumber(startNumber + Math.max(0, order.indexOf(uid)));
   const titleOf = useCallback(
     (uid: string | number | null | undefined) => {
       const s = songs.find((x) => x.uid === uid);
@@ -390,7 +398,7 @@ export function SortableSongList<S extends SortableSong>({
           <React.Fragment key={song.uid}>
           {rowHead?.(i)}
           <li data-sort-row={tone === 'stage' ? undefined : ''} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
-            <RowContent view={viewOf(song, i, playNumber(startNumber + i))} />
+            <RowContent view={viewOf(song, i, numberAs ?? playNumber(startNumber + i))} />
             {rowAction && <span className="shrink-0 flex">{rowAction(song, i)}</span>}
             {onRemove && (
               <IconButton
@@ -399,6 +407,7 @@ export function SortableSongList<S extends SortableSong>({
                 size="sm"
                 icon={<X />}
                 className="w-8 h-8 -my-1 shrink-0"
+                data-row-tool=""
                 onClick={() => onRemove(song.uid)}
               />
             )}
@@ -460,7 +469,7 @@ export function SortableSongList<S extends SortableSong>({
         createPortal(
           <DragOverlay zIndex={OVERLAY_Z} modifiers={[verticalOnly]}>
             {activeSong ? (
-              <div
+              <div {...lockOk}
                 onContextMenu={(e) => e.preventDefault()}
                 className={cn(
                   ROW,

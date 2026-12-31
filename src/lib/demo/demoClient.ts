@@ -10,6 +10,7 @@ import { Capacitor } from '@capacitor/core';
 import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
+import { demoBandLinkRpc, demoLinkDecide, type DemoLinkCtx } from './demoBandLink';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
@@ -34,7 +35,7 @@ import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
-import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
+import { demoNewClientName, demoQuoteAnswersRpc } from './demoQuoteAnswers';
 import { previousOtherReceived } from '@/lib/otherReceived';
 import { demoBalanceDay, demoGigDayMoved, demoOtherOn, demoPageOut, demoQuoteChangeRpc, demoQuoteHasMoney } from './demoQuoteChange';
 
@@ -434,6 +435,9 @@ const guardNote = (row: Row, before?: Row) => {
     row.created_by = row.created_by ?? demoUid();
     row.ok_by = null;
     row.ok_at = null;
+    // 371: whose idea an ask was.
+    const by = table('song_suggestions').filter((g) => (row.ideas ?? []).includes(g.id) && g.kind === 'practice' && ['pending', 'accepted'].includes(g.status)).map((g) => g.created_by);
+    row.idea_by = by.length ? by : null;
     return;
   }
   if (row.status === 'ok' && before.status !== 'ok') {
@@ -443,6 +447,13 @@ const guardNote = (row: Row, before?: Row) => {
     row.ok_by = null;
     row.ok_at = null;
   }
+};
+
+/** 371: somebody is asked, so the ideas the ask came from are accepted. */
+const takeIdeas = (noteId: unknown) => {
+  const note = table('rehearsal_notes').find((n) => n.id === noteId);
+  for (const g of table('song_suggestions'))
+    if (g.kind === 'practice' && g.status === 'pending' && (note?.ideas ?? []).includes(g.id)) Object.assign(g, { status: 'accepted', reviewed_by: demoUid(), reviewed_at: new Date().toISOString() });
 };
 
 // ----------------------------------------------------------- query builder --
@@ -759,6 +770,7 @@ class DemoQuery implements PromiseLike<Result> {
             const row = this.withDefaults(r);
             if (this.name === 'rehearsal_notes') guardNote(row);
             t.push(row);
+            if (this.name === 'rehearsal_note_assignees') takeIdeas(row.note_id);
             emitChange({ table: this.name, eventType: 'INSERT', new: clone(row), old: null });
             out.push(row);
           }
@@ -794,6 +806,7 @@ class DemoQuery implements PromiseLike<Result> {
           // 300: the stage's trigger (revision, venue agreed reset) on a direct write.
           if (this.name === 'event_stage') Object.assign(r, demoStageVersion(before, { ...this.payload, updated_by: demoUid() }));
           if (this.name === 'rehearsal_notes') guardNote(r, before);
+          if (this.name === 'quotes') demoNewClientName({ table, uuid, uid: demoUid() }, before, r);
           emitChange({ table: this.name, eventType: 'UPDATE', new: clone(r), old: before });
           // 258's trigger: a new day or start time asks the lineup again (290: a gig that was off, once it is back).
           if (this.name === 'events') {
@@ -971,6 +984,7 @@ const makeSession = () => ({
 });
 
 const isSignedIn = () => readLS(SESSION_KEY) === '1';
+const linkCtx = (): DemoLinkCtx => ({ table, persist, uuid, me: isSignedIn() ? DEMO_USER.id : null, email: DEMO_USER.email });
 // e2e only: a person who never gave a name (a new account made from an invite, 220).
 if (import.meta.env.DEV && readLS('bw-e2e-no-name') === '1') DEMO_USER.user_metadata.full_name = '';
 // e2e only: an account made with Sign in with Apple (its deletion, guideline 5.1.1(v)).
@@ -1352,6 +1366,11 @@ function demoReadable(name: string, r: Row): boolean {
     // 108: a member reads their own suggestions, an admin the band's.
     case 'song_suggestions':
       return r.created_by === demoUid() || isDemoAdmin(r.band_id);
+    // 371: what somebody keeps to practice is theirs alone.
+    case 'rehearsal_notes':
+      return !r.only_me || r.created_by === demoUid();
+    case 'rehearsal_note_assignees':
+      return !table('rehearsal_notes').some((n) => n.id === r.note_id && n.only_me && n.created_by !== demoUid());
     // 314: nothing from who I blocked.
     case 'messages':
       return !isDemoBlocked(table, demoUid(), r.sender_id);
@@ -1442,8 +1461,12 @@ function fillSuggestion(row: Row) {
   row.applied = null;
   row.reviewed_by = null;
   row.reviewed_at = null;
+  // 371: one idea waiting a song for each member.
+  if (row.kind === 'practice')
+    for (const g of table('song_suggestions'))
+      if (g.kind === 'practice' && g.status === 'pending' && g.song_id === row.song_id && g.created_by === row.created_by) Object.assign(g, { status: 'withdrawn', reviewed_at: new Date().toISOString() });
   row.original =
-    row.kind === 'note' ? { notes: song?.notes ?? null } : row.kind === 'new_song' ? {} : { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null };
+    row.kind === 'note' ? { notes: song?.notes ?? null } : row.kind === 'new_song' || row.kind === 'practice' ? {} : { lyrics: song?.lyrics ?? null, chord_chart: song?.chord_chart ?? null };
 }
 
 function suggestedSongRow(song: Row) {
@@ -1458,6 +1481,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   const g = table('song_suggestions').find((r) => r.id === args.p_id);
   if (!g || !isDemoAdmin(g.band_id)) return { data: null, error: { message: 'Only band admins can review suggestions', code: '42501' } };
   if (g.status !== 'pending') return { data: null, error: { message: 'This suggestion was already reviewed', code: '55000' } };
+  if (g.kind === 'practice' && args.p_decision !== 'reject') return { data: null, error: { message: 'Update BandWith to review this', code: '55000', hint: 'app_update' } };
   const song = table('songs').find((s) => s.id === g.song_id);
   const now = new Date().toISOString();
   let files: string[] = [];
@@ -1497,7 +1521,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   if (g.created_by !== g.reviewed_by) {
     table('notifications').push({
       id: uuid(), user_id: g.created_by, band_id: g.band_id, type: 'song_suggestion_reviewed',
-      title: `${g.status === 'rejected' ? 'Suggestion not accepted' : g.status === 'accepted_edited' ? 'Accepted with changes' : 'Suggestion accepted'} · ${g.song_title}`,
+      title: `${g.kind === 'practice' ? 'Not now' : g.status === 'rejected' ? 'Suggestion not accepted' : g.status === 'accepted_edited' ? 'Accepted with changes' : 'Suggestion accepted'} · ${g.song_title}`,
       body: [g.reason, g.status === 'rejected' && g.from_my_songs && 'It’s still in My songs: change it and suggest it again when you like.'].filter(Boolean).join(' '), data: { suggestion_id: g.id, song_id: g.song_id, status: g.status, reason: g.reason }, read: false,
       reference_id: g.id, reference_type: 'song_suggestion', created_at: now,
     });
@@ -2350,6 +2374,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { message: 'join_request_not_found', code: 'P0002' };
         break;
       }
+      if (req.link_id) {
+        ({ data, error } = demoLinkDecide(req, !!args.p_approve, linkCtx()));
+        break;
+      }
       if (req.status !== 'pending') {
         data = { status: req.status };
         break;
@@ -2482,7 +2510,19 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     case 'bw_undecline_invitation':
     case 'bw_request_join_with_invite':
     case 'bw_invite_details': {
-      ({ data, error } = demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
+      ({ data, error } =
+        demoInvitationRpc(fn, args, { table, persist, uuid, me: DEMO_USER.id, email: DEMO_USER.email }));
+      break;
+    }
+    // The band's one link (demoBandLink.ts, 349).
+    case 'bw_band_link':
+    case 'bw_band_link_new':
+    case 'bw_band_link_off':
+    case 'bw_band_link_look':
+    case 'bw_band_link_ask':
+    case 'bw_join_request_people':
+    case 'bw_my_join_requests': {
+      ({ data, error } = demoBandLinkRpc(fn, args, linkCtx()));
       break;
     }
     case 'bw_search_invitable_users': {
@@ -4048,7 +4088,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const exp = args.p_expected as { name?: string; songs?: Row[] } | null | undefined;
       if (exp && typeof exp === 'object') {
         const sl = table('setlists').find((r) => r.id === id);
-        const now = before.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1, vocal_parts: r.vocal_parts ?? null }));
+        const now = before.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1, vocal_parts: r.vocal_parts ?? null, ...(r.set_name ? { set_name: r.set_name } : {}), ...(r.spare ? { spare: true } : {}) }));
         const want = Array.isArray(exp.songs) ? exp.songs : [];
         // Per place: song and set; the row when named; who sings it when sent (188, voicesKey).
         const differs =
@@ -4057,6 +4097,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             w.song_id !== now[i].song_id ||
             (w.set_number ?? 1) !== now[i].set_number ||
             (w.id && w.id !== now[i].id) ||
+            ('set_name' in w && (w.set_name || null) !== (now[i].set_name ?? null)) ||
+            ('spare' in w && !!w.spare !== !!now[i].spare) ||
             ('vocal_parts' in w && voicesKey(w.vocal_parts) !== voicesKey(now[i].vocal_parts)));
         if (('name' in exp && exp.name !== sl?.name) || ('songs' in exp && differs)) {
           data = { saved: false, conflict: true, current: { name: sl?.name ?? '', songs: now } };
@@ -4067,9 +4109,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const list: Row[] = Array.isArray(args.p_songs) ? args.p_songs : [];
       const now = new Date().toISOString();
       const next: Row[] = list.map((e, i) => {
-        // An entry naming its row keeps it (188), else the first of that song.
+        // An entry naming its row keeps it (188), else that song's in its own set (366), else the first of that song.
         const byId = e.id ? left.findIndex((r) => r.id === e.id && r.song_id === e.song_id) : -1;
-        const k = byId >= 0 ? byId : left.findIndex((r) => r.song_id === e.song_id);
+        const inSet = byId >= 0 ? byId : left.findIndex((r) => r.song_id === e.song_id && (r.set_number ?? 1) === (e.set_number ?? 1));
+        const k = inSet >= 0 ? inSet : left.findIndex((r) => r.song_id === e.song_id);
         const old = k >= 0 ? left.splice(k, 1)[0] : null;
         return {
           ...(old ?? { id: uuid(), created_at: now, vocal_parts: null }),
@@ -4079,6 +4122,8 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           set_number: typeof e.set_number === 'number' && e.set_number >= 1 ? Math.floor(e.set_number) : 1,
           notes: 'notes' in e ? (e.notes ?? null) : (old?.notes ?? null),
           key: 'key' in e ? e.key || null : (old?.key ?? null),
+          // 366: as sent; a list that says nothing keeps what the row had.
+          ...('set_name' in e || 'spare' in e ? { set_name: String(e.set_name ?? '').trim().slice(0, 40) || null, spare: e.spare === true ? true : null } : {}),
         };
       });
       const keysSent = list.some((e) => 'key' in e);

@@ -6,6 +6,8 @@
  * rest is "+ N more songs", which opens the whole setlist.
  */
 
+import { groupSets, headShown } from './setMarks';
+
 export interface PreviewRow<S> {
   song: S;
   /** Play number across every set (1, 2, …), as Stage and the gig show it. */
@@ -14,6 +16,9 @@ export interface PreviewRow<S> {
 
 export interface PreviewSet<S> {
   setNumber: number;
+  /** Its name, and whether it is the Spares (366). */
+  name?: string;
+  spare?: boolean;
   /** All the set's songs. */
   count: number;
   /** Its first songs shown in the overview. */
@@ -31,14 +36,9 @@ export interface SetlistPreview<S> {
 
 export const SETLIST_PREVIEW_LIMIT = 5;
 
-export function setlistPreview<S extends { setNumber?: number | null }>(songs: S[], limit = SETLIST_PREVIEW_LIMIT): SetlistPreview<S> {
-  const bySet = new Map<number, S[]>();
-  for (const s of songs) {
-    const n = typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1;
-    if (!bySet.has(n)) bySet.set(n, []);
-    bySet.get(n)!.push(s);
-  }
-  const groups = [...bySet.entries()].sort(([a], [b]) => a - b);
+export function setlistPreview<S extends { setNumber?: number | null; setName?: string | null; spare?: boolean | null }>(songs: S[], limit = SETLIST_PREVIEW_LIMIT): SetlistPreview<S> {
+  const marked = groupSets(songs, (s) => ({ n: typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1, name: s.setName, spare: s.spare }));
+  const groups = marked.map((g) => [g.n, g.items] as const);
 
   // Share the room one song at a time; each set gets its first song anyway.
   const take: number[] = groups.map(([, list]) => (list.length > 0 ? 1 : 0));
@@ -59,9 +59,10 @@ export function setlistPreview<S extends { setNumber?: number | null }>(songs: S
   const sets = groups.map(([setNumber, list], i) => {
     const shown = list.slice(0, take[i]).map((song, j) => ({ song, number: start + j }));
     start += list.length;
-    return { setNumber, count: list.length, shown };
+    const { name, spare } = marked[i];
+    return { setNumber, count: list.length, shown, ...(name ? { name } : {}), ...(spare ? { spare: true } : {}) };
   });
   const total = songs.length;
   const shownCount = sets.reduce((n, s) => n + s.shown.length, 0);
-  return { sets, total, hidden: total - shownCount, many: sets.length > 1 };
+  return { sets, total, hidden: total - shownCount, many: headShown(marked) };
 }

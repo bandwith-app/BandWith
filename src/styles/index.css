@@ -2,6 +2,7 @@
 @import './tailwind.css';
 @import './theme.css';
 @import './paper.css';
+@import './unticked.css';
 
 /* Reduced motion: keep state changes, drop the movement. Motion-driven
    animations are handled by <MotionConfig reducedMotion="user"> in main.tsx. */
@@ -237,6 +238,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-rail-host] .bw-rail-sheet,
 [data-bw-rail-host] .bw-rail-clear {
   right: var(--bw-rail-w) !important;
+}
+/* Live has no rail: under a sheet of its own, all of it waits. */
+:root[data-bw-rail-host]:not([data-bw-posture="tabletop"]) .bw-rail-sheet.bw-scrim-live.inset-0 {
+  left: 0 !important;
+  right: 0 !important;
 }
 /* The rail's column is also the system's safe area: a layer that already
    stops at the rail must not pad that safe area again (expanded dashboard
@@ -1148,6 +1154,12 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-fold-display > .bw-fold-hero > .bw-fold-pad {
   padding-top: calc(var(--bw-display-top, var(--safe-top, 0px)) + 16px);
 }
+/* A line the fold would cut from its words isn't drawn until the page moves (src/lib/songPage/wholeLines.ts).
+   A mask: nothing changes place, and a finger there still scrolls and swipes. */
+[data-half-line] {
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - var(--half-line, 0px)) no-repeat;
+}
 /* The band at the fold stays empty and swallows taps. */
 .bw-fold-band {
   position: absolute;
@@ -1491,7 +1503,7 @@ html[data-keyboard-covers] .bw-poll-cta {
 @media (orientation: landscape) and (max-height: 500px) {
   .bw-rep-find {
     display: flex !important;
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     gap: 8px;
   }
@@ -1506,13 +1518,19 @@ html[data-keyboard-covers] .bw-poll-cta {
   .bw-rep-kind > * {
     flex: none;
   }
-  /* The chips scroll sideways in what is left; the search stays wide enough to write in. */
+  /* The chips are as wide as their words: "My songs" was cut, or gone in larger text. Of many bands they take half the
+     row and scroll; where the row is too short for the three (larger text) the last goes on the next line. */
   .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    max-width: max(50%, 330px);
     margin-inline: 0;
     padding-inline: 0;
   }
-  .bw-rep-find > :last-child {
+  .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+    max-width: 100%;
+  }
+  .bw-rep-find > :last-child:not([role="tablist"]) {
+    flex: 1 1 130px;
     min-width: 130px;
   }
 }
@@ -1699,3 +1717,37 @@ span.bw-voice-bv[data-voice-cont='true'] {
 /* Words typed in a form's row are as big as the ones picked beside them: index.html's
    16 px for every input (iOS zooms under it) made "Maya Chen" smaller than "Sat, Dec 12". */
 input.bw-row-title { font-size: 19px; }
+/* A name cut after a line or two has room under it for its "g" and "p": its line is as tall as its capitals. */
+:is(.bw-row-title, .bw-h1.normal-case, .bw-h2.normal-case, .bw-h3.normal-case):is(.truncate, [class*="line-clamp-"]):not([class*="mb-"]) {
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+/* A setlist being edited (walk A7). As a laptop its name, totals and Save stand in the header on the upright half. */
+:root[data-bw-posture="tabletop"] .bw-fold-form > .bw-deck-edit:first-child {
+  max-height: var(--bw-deck-top);
+  overflow-y: auto;
+}
+/* On a short screen held sideways the list has the room: the big name is in its field already, the line on
+   dragging goes, and Save is a thinner bar. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  :root:not([data-bw-posture="tabletop"]) [data-setlist-editing] .bw-head-titles,
+  :root:not([data-bw-posture="tabletop"]) [data-setlist-editing] section > div > p.bw-label-xs {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :root:not([data-bw-posture="tabletop"]) [data-setlist-editing] .bw-pane-col {
+    padding-top: 8px;
+  }
+  :root:not([data-bw-posture="tabletop"]) [data-setlist-editing] .bw-setlist-bar {
+    padding-bottom: calc(var(--safe-bottom) + 8px) !important;
+  }
+  :root:not([data-bw-posture="tabletop"]) [data-setlist-editing] .bw-setlist-bar button {
+    min-height: 44px;
+    height: 44px;
+  }
+}

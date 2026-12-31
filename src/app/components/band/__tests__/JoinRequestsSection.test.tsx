@@ -9,7 +9,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 const load = vi.fn();
 const decide = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-vi.mock('@/app/components/notifications/JoinRequestsPrompt', () => ({
+vi.mock('@/app/components/notifications/JoinRequestsPrompt', async (orig) => ({
+  ...(await orig<object>()),
   loadJoinRequestCards: (...a: unknown[]) => load(...a),
 }));
 vi.mock('@/lib/services/invitations', async (orig) => ({

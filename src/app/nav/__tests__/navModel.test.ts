@@ -341,3 +341,32 @@ describe('restore (Resume, after the music stopped)', () => {
     expect(navReducer(s, { type: 'restore', to: s })).toBe(s);
   });
 });
+
+describe('swapHub (the tablet turned: Money flow is a page of Money, or a page over it)', () => {
+  const gig: NavAction = { type: 'openDetail', id: 'event', arg: 'g1' };
+  const flow: NavAction = { type: 'openHub', id: 'card', arg: 'finance' };
+  const toMoney: NavAction = { type: 'swapHub', from: 'card', to: { id: 'analytics' } };
+  const toFlow: NavAction = { type: 'swapHub', from: 'analytics', to: { id: 'card', arg: 'finance' }, over: true };
+  const names = (s: NavState) => s.stack.map((p) => [p.hub?.id, p.detail?.id].filter(Boolean).join('+') || p.tab);
+
+  it('opened in front of a gig: Money takes its place, and Back is the gig', () => {
+    const s = run(initialNav(), gig, flow, toMoney);
+    expect(names(s)).toEqual(['Home', 'event', 'analytics']);
+  });
+  it('sideways: Money flow over Money is one page, with the gig open on it', () => {
+    expect(names(run(initialNav(), { type: 'openHub', id: 'analytics' }, flow, toMoney))).toEqual(['Home', 'analytics']);
+    expect(names(run(initialNav(), { type: 'openHub', id: 'analytics' }, flow, gig, toMoney))).toEqual(['Home', 'analytics', 'analytics+event']);
+  });
+  it('upright: Money flow stands over Money, with the gig open on it', () => {
+    const money = run(initialNav(), { type: 'openHub', id: 'analytics' });
+    expect(names(run(money, toFlow))).toEqual(['Home', 'analytics', 'card']);
+    const s = run(money, gig, toFlow);
+    expect(names(s)).toEqual(['Home', 'analytics', 'card', 'card+event']);
+    expect(names(run(s, toMoney))).toEqual(['Home', 'analytics', 'analytics+event']);
+    expect(topOf(s).hub!.key).toBeGreaterThan(topOf(money).hub!.key);
+  });
+  it('another page in front: nothing changes', () => {
+    const s = run(initialNav(), flow, { type: 'openHub', id: 'members' });
+    expect(run(s, toMoney)).toBe(s);
+  });
+});

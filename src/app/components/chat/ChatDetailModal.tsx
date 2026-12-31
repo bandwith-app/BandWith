@@ -41,7 +41,7 @@ import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
 import { onAppResume } from '@/lib/appResume';
 import { chatsGone, onChatsGone } from '@/lib/chatsGone';
-import { getMessages, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
+import { getMessages, getQuotedNow, sendMessage, markChatAsRead, subscribeToChat, subscribeToReceipts, getChatParticipants, removeChatFromList, deleteMessageForEveryone, getChat, receiptFor, readersOf, setChatMuted, chatErrorMessage, isOffTheGig, ACTIVE_MEMBER, ChatSenderChangedError, wordsNotAllowed } from '@/lib/services/chats';
 import type { Message, ChatParticipant, ReceiptStatus } from '@/lib/services/chats';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
@@ -63,7 +63,7 @@ import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
-import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, beginChatFileSend, chatWaitsAhead, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
@@ -76,6 +76,13 @@ import { hasBlockedWord } from '@/lib/chatWords';
 import { BLOCKS_CHANGED, blockedIdsHere, useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
+
+type SendOutcome = 'sent' | 'queued' | 'failed';
+/** The last send of each chat, while it goes: also with the chat closed, or opened again meanwhile. */
+const chatSends = new Map<string, Promise<SendOutcome>>();
+/** How many are going out in a chat, from this screen or from the one closed a moment ago. */
+const chatSending = new Map<string, number>();
+const sendingIn = (chatId: string) => chatSending.get(chatId) ?? 0;
 
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
@@ -93,6 +100,7 @@ import { personInitials, personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 import { pickerAccept } from '@/lib/filePick';
+import { enterSends } from '@/lib/keyboardInsets';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
@@ -148,10 +156,6 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
 /** A small button beside a message (Try again, Delete): 44 px, seen and tapped. */
 const SMALL_ACTION =
   "inline-flex items-center justify-center min-h-11 px-4 rounded-full border-[1.5px] border-foreground text-foreground bw-label-xs uppercase font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer";
-
-/** UX audit B-7: Enter sends with a mouse and keyboard; on touch, Return adds a line. */
-const enterSends = () =>
-  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
 
 /** Feedback 12-20 #223: a link in a message is a link. */
 const withLinks = (text: string, isMe: boolean) => <LinkedText text={text} linkClassName={isMe ? 'decoration-current' : 'text-accent-ink'} />;
@@ -489,6 +493,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     }
     if (returnedRef.current?.replyToId === id) returnedRef.current = { ...returnedRef.current, replyGone: true };
   };
+  /** The reply in the composer, asked of the server: deleted further back than a page, no refresh says so. */
+  const checkReply = async (chatId: string, id: string) => {
+    const now = await getQuotedNow(chatId, id);
+    if (!now || chatIdRef.current !== chatId) return;
+    if (now === 'gone') dropGoneReply(id);
+    else setReplyingTo((r) => (r && r.id === id ? { ...r, content: now.content } : r));
+  };
   // Deleted while the connection was down: the refresh brings its tombstone,
   // and the reply in the composer goes with it (final re-audit 12-18 #5).
   const replyingToId = replyingTo?.id;
@@ -597,7 +608,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setLoadError(false);
     setNewMessage(restored);
     if (!restored) clearFormDraft(replyKeyOf(id));
-    setReplyingTo(readFormDraft<Message>(replyKeyOf(id))?.value ?? null);
+    // Its words wait for the server: the message may be deleted for everyone by now.
+    const keptReply = readFormDraft<Message>(replyKeyOf(id))?.value;
+    setReplyingTo(keptReply ? { ...keptReply, content: '' } : null);
+    if (keptReply) {
+      replyingToRef.current = { ...keptReply, content: '' };
+      void checkReply(id, keptReply.id);
+    }
     setShowMentionSuggestions(false);
     setMentionQuery('');
     setSendError('');
@@ -905,6 +922,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       // The server answered: bubbles that waited for the network go now
       // (the 'online' event alone misses a connection that came back quietly).
       if (data) void flushRef.current();
+      if (data && replyingToRef.current) void checkReply(id, replyingToRef.current.id);
     };
     const sync = createChatSync(refreshLatest);
     let joinedOnce = false;
@@ -1072,6 +1090,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const loadMessages = async () => {
     const id = chat.id;
     setLoading(true);
+    const known = new Set(messagesRef.current.map((m) => m.id));
     const { data, error } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
     const outbox = await listChatOutbox(user?.id);
     const kept = !data && freshChatRef.current !== id && readUnanswered(error) ? await readCopy<Message[]>(`chat:${id}`, null) : null;
@@ -1079,7 +1098,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (chatIdRef.current !== id) return;
     if (data) freshChatRef.current = id;
     setSavedAt(kept?.savedAt ?? null);
-    if (data ?? kept) setMessages(withOutbox(data ?? kept!.value, outbox, id));
+    // What was written, or came in, while the page was on its way stays: a message
+    // sent as soon as the chat opened was saved, and gone from the screen.
+    if (data ?? kept) setMessages(prev => withOutbox(restartFromLatest(prev, data ?? kept!.value, known), outbox, id));
     else setMessages(prev => withOutbox(prev, outbox, id));
     // Opened online: what waited goes now.
     if (data) void flushRef.current();
@@ -1182,12 +1203,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setRestrictionReason(t(p.reason));
   };
 
-  const deliver = async (pending: Message, opts: { fromQueue?: boolean } = {}): Promise<'sent' | 'queued' | 'failed'> => {
+  const deliver = async (pending: Message, opts: { fromQueue?: boolean } = {}): Promise<SendOutcome> => {
     const sentFrom = pending.chat_id;
     const author = pending.sender_id;
-    // A send from the screen: an outbox flush waits for it (Claude #291 r5).
-    const release = beginChatSend();
-    setSending(true);
     setSendError('');
     // Kept on this device (the outbox) before the first try, until saved
     // (Claude #291 CR6 M4): a send that hangs, then the app closed, loses
@@ -1208,7 +1226,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const notSaved = t('Couldn’t save this message offline: it hasn’t been sent.');
     const unsaved = () => {
       setSendError(notSaved);
-      if (!opts.fromQueue && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+      if (!opts.fromQueue && sendingIn(sentFrom) <= 1 && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
         // The text goes back into the composer, nothing is lost.
         setMessages(prev => prev.filter(m => m.id !== pending.id));
         setNewMessage(pending.content);
@@ -1250,7 +1268,24 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         }
         return 'queued';
       }
-      const { data, error } = await sendMessage(sentFrom, pending.content, 'text', pending.reply_to_id, pending.client_id ?? undefined, author);
+      // Its bubble says "sent" as soon as the server has it: telling the others takes a moment more.
+      const settle = (data: Message) => {
+        if (chatIdRef.current !== sentFrom) return;
+        setMessages(prev => {
+          if (!prev.some(m => m.id === pending.id)) return prev;
+          // Realtime may have brought it first (a database without client_id:
+          // nothing matched the bubble): one row, never two.
+          if (prev.some(m => m.id === data.id)) return prev.filter(m => m.id !== pending.id);
+          // Keep the quote on screen if the saved row came back without it:
+          // the bubble's quote as it is now, never the words as they were
+          // when it was sent (deleted meanwhile, final re-audit 12-18 #5).
+          const quote = prev.find(m => m.id === pending.id)?.reply_to ?? pending.reply_to;
+          const saved = data.reply_to_id && !data.reply_to?.content && quote ? { ...data, reply_to: quote } : data;
+          const settled = prev.map(m => m.id === pending.id ? saved : m);
+          return saved.reply_to_id && replyGone(saved.reply_to_id, prev) ? markMessageErased(settled, saved.reply_to_id) : settled;
+        });
+      };
+      const { data, error } = await sendMessage(sentFrom, pending.content, 'text', pending.reply_to_id, pending.client_id ?? undefined, author, { onSaved: settle });
       // Someone else signed in between the check above and the send: it was
       // not sent; it waits in its writer's outbox.
       if (error instanceof ChatSenderChangedError) {
@@ -1280,7 +1315,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         return error ? 'failed' : 'sent';
       }
 
-      let outcome: 'sent' | 'queued' | 'failed' = 'sent';
+      let outcome: SendOutcome = 'sent';
       if (error) {
         const offline = (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineError(error) || isNoAnswer(error);
         const refused = chatErrorMessage(error, '');
@@ -1293,6 +1328,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // when the network is back, with the same client id (main, #291 r4).
           outcome = 'queued';
           setSendError(t('No connection. It’s sent when you’re back online.'));
+          setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
+        } else if (kept && sendingIn(sentFrom) > 1 && !isRefusal(error)) {
+          // A hiccup with others written after it: it waits, and so do they, for the outbox to send them in order.
+          outcome = 'queued';
           setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
         } else if (opts.fromQueue) {
           // A bubble already on screen (Try again) and the server said no, or
@@ -1309,7 +1348,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // r7 B7). A hiccup with the composer on screen and empty: back there.
         // Never once the chat was closed (Codex 11-22): there is no composer,
         // so it is kept as "Not sent" below, not dropped.
-        if (mountedRef.current && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+        if (mountedRef.current && sendingIn(sentFrom) <= 1 && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
@@ -1329,26 +1368,66 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         }
         }
       } else if (data) {
-        setMessages(prev => {
-          // Realtime may have brought it first (a database without client_id:
-          // nothing matched the bubble): one row, never two.
-          if (prev.some(m => m.id === data.id)) return prev.filter(m => m.id !== pending.id);
-          // Keep the quote on screen if the saved row came back without it:
-          // the bubble's quote as it is now, never the words as they were
-          // when it was sent (deleted meanwhile, final re-audit 12-18 #5).
-          const quote = prev.find(m => m.id === pending.id)?.reply_to ?? pending.reply_to;
-          const saved = data.reply_to_id && !data.reply_to?.content && quote ? { ...data, reply_to: quote } : data;
-          const settled = prev.map(m => m.id === pending.id ? saved : m);
-          return saved.reply_to_id && replyGone(saved.reply_to_id, prev) ? markMessageErased(settled, saved.reply_to_id) : settled;
-        });
+        settle(data);
       }
 
-      if (!opts.fromQueue) inputRef.current?.focus();
       return outcome;
-    } finally {
-      release();
-      setSending(false);
+    } catch (e) {
+      // Nothing else is expected to end here: the bubble says so, with Try again, never "sending" for good.
+      console.warn('[chat] send', e);
+      const reason = t('Message not sent. Try again.');
+      if (chatIdRef.current === sentFrom) setMessages(prev => markSendFailed(prev, pending.id, { reason }));
+      return 'failed';
     }
+  };
+
+  // One at a time, in the order they were written: the composer is free at once, and a message
+  // written while the one before is still going waits its turn (kept on this device meanwhile).
+  const sendsWaiting = useRef(0);
+  const send = (pending: Message, opts: { fromQueue?: boolean } = {}) => {
+    // A send from the screen: an outbox flush waits for it (Claude #291 r5).
+    const release = beginChatSend();
+    sendsWaiting.current += 1;
+    chatSending.set(pending.chat_id, sendingIn(pending.chat_id) + 1);
+    setSending(true);
+    const { chat_id: chatId, client_id: clientId, sender_id: author } = pending;
+    const before = chatSends.get(chatId);
+    const keep = () => putChatOutbox(author, { chatId, clientId: clientId ?? '', body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null });
+    const inTurn = !opts.fromQueue && !!clientId && !!author;
+    const kept = before && inTurn ? keep() : null;
+    let behind = !!before;
+    const turn = async (): Promise<SendOutcome> => {
+      const last = await before;
+      const onDevice = !!(await kept);
+      if (onDevice) {
+        const mine = (await listChatOutbox(author)).find((x) => x.clientId === clientId);
+        // Deleted while it waited (the chat was closed and opened again), or gone out with the outbox.
+        if (!mine || mine.refused !== undefined) return last ?? 'sent';
+      }
+      // One written before it still waits for the network: this one after it, never ahead.
+      if (inTurn && (last === 'queued' || (await chatWaitsAhead(author, { chatId, clientId: clientId!, createdAt: pending.created_at }))) && (onDevice || (await keep()))) {
+        behind = true;
+        if (chatIdRef.current === chatId) setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
+        return 'queued';
+      }
+      return deliver(pending, opts);
+    };
+    const done = turn().finally(() => {
+      release();
+      sendsWaiting.current -= 1;
+      if (sendingIn(chatId) > 1) chatSending.set(chatId, sendingIn(chatId) - 1);
+      else chatSending.delete(chatId);
+      if (sendsWaiting.current === 0) setSending(false);
+    });
+    const mine = done.catch((): SendOutcome => 'failed');
+    chatSends.set(chatId, mine);
+    void mine.then((outcome) => {
+      if (chatSends.get(chatId) !== mine) return;
+      chatSends.delete(chatId);
+      // Several wait, with the network there: the outbox sends them, in order.
+      if (behind && outcome === 'queued' && author && navigator.onLine) void flushChatOutbox(author);
+    });
+    return done;
   };
 
   // Back online (or the chat opened): what waits in this account's outbox
@@ -1363,7 +1442,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const flushRef = useRef(flushQueued);
   flushRef.current = flushQueued;
   useEffect(() => {
-    const onOnline = () => void flushRef.current();
+    const onOnline = () => {
+      void flushRef.current();
+      if (replyingToRef.current) void checkReply(chatIdRef.current, replyingToRef.current.id);
+    };
     const onResult = (e: Event) => {
       const r = (e as CustomEvent<ChatOutboxResult>).detail;
       if (!r || r.userId !== user?.id) return;
@@ -1404,7 +1486,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
   const handleSend = async () => {
     if (!canText) return;
-    if (!newMessage.trim() || sending) return;
+    if (!newMessage.trim()) return;
     if (!chat.id || chat.id === 'undefined' || chat.id === 'null') return;
 
     const messageText = newMessage.trim();
@@ -1447,7 +1529,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       sender: { id: user?.id || '', full_name: t('You') }
     };
     setMessages(prev => [...prev, optimisticMessage]);
-    await deliver(optimisticMessage);
+    inputRef.current?.focus();
+    await send(optimisticMessage);
   };
 
   const retrySend = (message: Message) => {
@@ -1461,7 +1544,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     }
     const again = { ...message, failed: false, queued: false, fail_reason: undefined };
     setMessages(prev => prev.map(m => m.id === message.id ? again : m));
-    void deliver(again, { fromQueue: true });
+    void send(again, { fromQueue: true });
   };
 
   const discardFailed = (message: Message) => {
@@ -1609,6 +1692,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           reused = !!up.error;
           uploaded = true;
         }
+        // The words written before it go first.
+        if (kept && ((await chatSends.get(chatId)) === 'queued' || (await chatWaitsAhead(uid, { chatId, clientId, createdAt: pending.created_at })))) {
+          queueMicrotask(() => void flushChatOutbox(uid));
+          return waits();
+        }
         const { data, error } = await sendMessage(chatId, content, 'file', undefined, clientId, uid, {
           file: { path, name, size: file.size, mime: check.mime },
         });
@@ -1737,7 +1825,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
   // A message that arrives live has no profile on it: the name comes from who is in the chat.
-  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
+  // Mine, just sent, has none either: my own name, as it reads once the chat is opened again.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || (id && id === user?.id && user.user_metadata?.full_name) || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
@@ -2236,7 +2325,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       <span className="text-[13px] leading-[1.3] font-semibold text-foreground truncate">
                         {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
-                      <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
+                      {replyingTo.content && <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>}
                     </div>
                     <IconButton label={t('Cancel reply')} variant="ghost" size="sm" icon={<X />} onClick={() => setReplyingTo(null)} className="-mr-2 text-muted-foreground" />
                   </div>
@@ -2358,8 +2447,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 </AnimatePresence>
                 
                 {/* UX audit B-7: a textarea that grows (up to 6 lines), so a pasted
-                    address or set list keeps its lines. A hardware keyboard sends
-                    with Enter (Shift+Enter: new line); on touch, Return is a new line. */}
+                    address or set list keeps its lines. A keyboard of its own (a
+                    computer's, an iPad's) sends with Enter (Shift+Enter: new line); on the
+                    keys of the screen, Return is a new line. */}
                 <textarea
                   ref={inputRef}
                   rows={1}
@@ -2371,7 +2461,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       if (showMentionSuggestions) e.preventDefault();
                       setShowMentionSuggestions(false);
                     }
-                    else if (e.key === 'Enter' && !showMentionSuggestions && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) {
+                    else if (e.key === 'Enter' && !showMentionSuggestions && !e.shiftKey && !e.nativeEvent.isComposing && enterSends(e)) {
                       e.preventDefault();
                       void handleSend();
                     }
@@ -2406,8 +2496,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     void handleSend();
                   }
                 }}
-                disabled={!newMessage.trim() || sending}
-                icon={sending ? <Loader2 className="animate-spin" /> : <Send />}
+                disabled={!newMessage.trim()}
+                icon={<Send />}
               />
             </div>
           </>

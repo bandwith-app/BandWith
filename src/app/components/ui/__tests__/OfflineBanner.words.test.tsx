@@ -333,3 +333,83 @@ describe('on every page, the bar waits for the next one', () => {
     expect(room()).toBe('');
   });
 });
+
+// The list of small defects (12-30): the green bar stayed until the next page, loud, for as long as the page did.
+describe('back online, the bar is calm and goes by itself', () => {
+  afterEach(() => { vi.useRealTimers(); });
+  const bar = (online: boolean, more: Partial<React.ComponentProps<typeof OfflineBanner>> = {}) => <OfflineBanner isOnline={online} wasOffline={online} page="home" {...more} />;
+  const el = () => document.querySelector<HTMLElement>('.bw-offline-bar')!;
+  const room = () => document.documentElement.style.getPropertyValue('--offline-h');
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  /** A loss just after the app came back is believed only if it lasts (onlineToSay.ts). */
+  const lasts = () => wait(11_000);
+
+  it('everything sent: a few seconds, then it is gone, and nothing on the page moves', () => {
+    vi.useFakeTimers();
+    // Lost on the page before: this one has the bar.
+    const { rerender } = render(bar(true, { wasOffline: false, page: 'before' }));
+    rerender(bar(false, { page: 'before', pendingCount: 1 }));
+    lasts();
+    rerender(bar(false, { pendingCount: 1 }));
+    const before = room();
+    rerender(bar(true, { pendingCount: 1 }));
+    wait(1000);
+    // Still sending: still said.
+    expect(el().dataset.gone).toBeUndefined();
+    rerender(bar(true));
+    wait(2000);
+    expect(el().dataset.gone).toBeUndefined();
+    wait(3000);
+    expect(el().dataset.gone).toBe('true');
+    expect(el().className).toContain('invisible');
+    expect(room()).toBe(before);
+    // Calm while it is there: the page's own color, not a solid green block.
+    expect(el().className).not.toMatch(/(^| )bg-success( |$)/);
+    // Lost again on the same page: there again.
+    rerender(bar(false));
+    lasts();
+    expect(el().dataset.gone).toBeUndefined();
+  });
+
+  it('rested, then something is sent: the bar is back to say it', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(true, { wasOffline: false, page: 'before' }));
+    rerender(bar(false, { page: 'before' }));
+    lasts();
+    rerender(bar(false));
+    rerender(bar(true));
+    wait(5000);
+    expect(el().dataset.gone).toBe('true');
+    rerender(bar(true, { sent: { words: 'Back online · 1 change sent', at: 1 } }));
+    expect(el().dataset.gone).toBeUndefined();
+    expect(el()).toHaveTextContent('1 change sent');
+    wait(5000);
+    expect(el().dataset.gone).toBe('true');
+  });
+
+  it('rested, then work that isn’t leaving: the bar is back and stays', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(true, { wasOffline: false, page: 'before' }));
+    rerender(bar(false, { page: 'before' }));
+    lasts();
+    rerender(bar(false));
+    rerender(bar(true));
+    wait(5000);
+    rerender(bar(true, { pendingCount: 1, retryLaterCount: 1 }));
+    wait(31_000);
+    expect(el().dataset.gone).toBeUndefined();
+    expect(el()).toHaveTextContent('Not sent yet: 1 change');
+  });
+
+  it('in Live, over a song: the signal back shows nothing', () => {
+    vi.useFakeTimers();
+    const Song = () => (useShowsStageSong('song 1'), null);
+    const page = (online: boolean, live = true) => <><OfflineBanner isOnline={online} wasOffline={online} />{live && <Song />}</>;
+    const { rerender } = render(page(true, false));
+    rerender(page(false, false));
+    lasts();
+    rerender(page(false));
+    rerender(page(true));
+    expect(el().dataset.gone).toBe('true');
+  });
+});

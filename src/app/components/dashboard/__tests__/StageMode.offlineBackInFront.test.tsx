@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 // Walk 12-R: a phone cuts an app's network while it is behind others. The app's bar waits to be sure before it
-// says so (onlineToSay.ts), Live's top line said "Offline · not following" at once and took it back a moment after.
+// says so (onlineToSay.ts), Live's top line said "Offline · alone" at once and took it back a moment after.
 describe('Live, back from another app', () => {
   it('says there is no signal only once it lasts', () => {
     vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => seen);
@@ -44,10 +44,10 @@ describe('Live, back from another app', () => {
     turn('hidden');
     act(() => reportNetworkStatus(false));
     turn('visible');
-    expect(screen.queryAllByText(/^Offline · not following/)).toHaveLength(0);
+    expect(screen.queryAllByText(/^Offline · alone/)).toHaveLength(0);
     expect(screen.queryAllByText('No signal')).toHaveLength(0);
     act(() => void vi.advanceTimersByTime(7_000));
-    expect(screen.getAllByText(/^Offline · not following/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Offline · alone/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('No signal').length).toBeGreaterThan(0);
   });
 });

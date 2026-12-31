@@ -19,7 +19,9 @@ const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display:not([dat
 const ON_A_LINE = '.truncate, .whitespace-nowrap, [class*="line-clamp-"]';
 const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], [class*="bw-value"], .font-bold, .font-semibold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
 /** Sizes of their own, or not words; tabs that make their own room (SegmentedTabs `fit`: closer, without counts, on two lines). */
-const NOT_OURS = '[data-fits-itself] *, [data-preview], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])';
+/** A person's or a band's initials in their circle: a face, not a word (large-text.css holds its size). */
+const FACE = '.rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a)';
+const NOT_OURS = '[data-fits-itself] *, [data-preview="true"], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])' + `, ${FACE}`;
 /** Never smaller than this, as seen (px): a word that still doesn't fit wraps. */
 const SMALLEST = 15;
 /** A page's name in the bar at the top, large in the page already: down to its size at the normal text before the bar gets a second row. */
@@ -39,8 +41,8 @@ function brokenWidth(el: Element): number {
   // Long texts are read, not looked at: they wrap between words, and a whole message would be measured word by word.
   if ((el.textContent?.length ?? 0) > LONG) return 0;
   const edge = el.getBoundingClientRect().right + 1.5;
-  // What is only read aloud has a box of 1 px: every word of it would be broken.
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.parentElement?.closest('.sr-only') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+  // What is only read aloud has a box of 1 px: every word of it would be broken. What is meant to be cut never makes what is around it smaller.
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.parentElement?.closest('.sr-only, [data-preview="true"]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
   const range = document.createRange();
   let widest = 0;
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {

@@ -425,7 +425,7 @@ const business: AreaText = {
         { type: "p", text: "Os admins recebem um push e uma notificação no app quando o cliente abre o orçamento pela primeira vez, aceita, recusa ou escreve. Um aceite também ganha um cartão próprio na próxima vez que um admin abre o app, com o valor e **Abrir o orçamento** ([[notifications-inbox]])." },
         { type: "p", text: "Uma notificação diz que o cliente quer aceitar? Ele tentou, mas a data ou a hora do show não é mais a do orçamento. Ela abre o orçamento: toque em **Usar**, abaixo de **A data do show** (ou **O horário do show**), depois em **Enviar**, e ele pode aceitar." },
         { type: "note", tone: "warning", text: "**Novo link** e **Desativar link** pedem confirmação antes, porque o link atual do cliente para de funcionar na hora." },
-        { type: "p", text: "Um orçamento que nunca foi enviado mostra **Enviar** aqui. O mesmo vale para um orçamento enviado que você passa a outro cliente (email ou telefone trocado ou removido, ou um novo nome com um novo contato): o link antigo deixa de funcionar e, quando você envia, o novo cliente vê só a própria conversa. Um orçamento aceito fica com o seu cliente, porque a aceitação, o sinal e o saldo são dele: você ainda pode corrigir os dados (um erro de digitação no nome, o telefone escrito com o código do país, um erro no email até pedir o saldo), mas para enviá-lo a outra pessoa use **Opções** › **Fazer uma cópia**." },
+        { type: "p", text: "Um orçamento que nunca foi enviado mostra **Enviar** aqui. O mesmo vale para um orçamento enviado que você passa a outro cliente (outro nome de cliente, ou email ou telefone trocado ou removido): o link antigo deixa de funcionar e, quando você envia, o novo cliente vê só a própria conversa. Se no nome você mudar só espaços ou maiúsculas, o link continua o mesmo. Os contratos criados a partir do orçamento mantêm o nome que está escrito neles. Se o e-mail ou o telefone ainda forem os antigos, o formulário avisa antes de salvar. Ao enviar, você vê para onde vai, com **Trocar** ao lado. Um orçamento aceito fica com o seu cliente, porque a aceitação, o sinal e o saldo são dele: você ainda pode corrigir os dados (um erro de digitação no nome, o telefone escrito com o código do país, um erro no email até pedir o saldo), mas para enviá-lo a outra pessoa use **Opções** › **Fazer uma cópia**." },
         { type: "p", text: "Se o cliente aceitou uma versão anterior, o orçamento diz o que não é igual, por exemplo “Aceito: $6,000. Seu orçamento diz $6,200.” Quando tudo pode voltar (um preço, não), **Manter o que o cliente aceitou** (**Manter** quando é o botão de baixo) volta o orçamento para essa versão. **Perguntar ao cliente sobre a mudança** abre uma resposta com a pergunta já escrita: leia e envie. O show também diz isso (**O cliente aceitou uma versão anterior**, com **Abrir o orçamento**), e a notificação cita as partes que não são iguais. O PDF e o contrato trazem o que o cliente aceitou; um preço diferente fica como no seu orçamento, e eles avisam antes de você enviar." },
       ],
     },
@@ -599,7 +599,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "“Volta a ser orçamento: o show sai do calendário dos músicos até você confirmar de novo. As respostas deles são mantidas.” Se o sim foi registrado por você, o orçamento vinculado volta para onde estava antes: **Visualizado** ou **Enviado** se o cliente o tinha, **Rascunho** se nunca foi compartilhado. Se o cliente disse sim na página dele, o sim continua e a data volta a ficar em espera. Quando não dá para voltar, o app diz por quê: “Não dá para voltar: o sinal já foi pago”, o cliente já pagou tudo, ou o show já foi tocado." },
-        { type: "p", text: "Ensaios e shows pessoais não têm **Voltar a orçamento**: eles nunca foram orçamentos, então não há para onde voltar. Um show passado também não tem." },
+        { type: "p", text: "Só um show que nasceu de um orçamento tem **Voltar a orçamento**. Um show criado do zero, um ensaio e um show pessoal nunca foram orçamentos, então não há para onde voltar. Um show passado também não tem." },
         { type: "note", tone: "tip", text: "Um membro que abrir um link do show nesse meio-tempo vê “Ainda não confirmado”: o show volta ao calendário dele assim que você o confirmar de novo." },
       ],
     },
@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Tocado {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
         },
-        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista, por dia, o que os clientes pagaram, o que você enviou aos músicos e os lançamentos digitados à mão. Toque na linha de um show para abri-lo. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**; em um celular, abra **Mais ferramentas** e toque em **Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
+        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista, por dia, o que os clientes pagaram, o que você enviou aos músicos e os lançamentos digitados à mão. Toque na linha de um show para abri-lo. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Fluxo de caixa**, em **Mais ferramentas**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
         { type: "list", title: "O que Entradas e Saídas contam", items: [
           "O que está nos shows já entra: os pagamentos dos clientes e o que você enviou aos músicos. Você não digita de novo.",
           "Vale o dia em que o dinheiro se moveu, não a data do show.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela Início, toque em **Fechado {year}** e depois em **Abrir Fluxo de caixa**. Em um celular, toque em **Fluxo de caixa** em **Mais ferramentas**.",
+            "Na tela Início, toque em **Fechado {year}** e depois em **Fluxo de caixa**, em **Mais ferramentas**.",
             "Toque em **+** (**Adicionar transação**) no canto superior direito.",
             "Escolha **Receita** ou **Despesa**.",
             "Digite uma **Descrição** (por exemplo “Jazz Night @ Blue Note”), o **Valor** e a **Data**.",
@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Uma banda nova começa com a moeda escolhida na criação. Todos os valores em dinheiro no app seguem a moeda da banda. Cada orçamento mantém a moeda com que foi criado." },
-        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: **Banda › Configurações › Unidades**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
+        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: **Banda › Você e ajustes › Configurações › Unidades**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "Abrir",
           items: [
             "Na tela Início, os membros tocam em **Em breve** ou **Tocado {year}**.",
-            "Ou, na página **Banda**, toque em **Meu dinheiro** em **Só você**: é o caminho também para os admins.",
+            "Ou, na página **Banda**, toque em **Meu dinheiro** em **Você e ajustes**: é o caminho também para os admins.",
             "Ou, em **Sua vez**, toque em **Abrir** em **Você tem {amount} a receber**: Meu dinheiro abre nesse show.",
           ],
         },
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "No celular, as primeiras listas ficam abertas; o ano e o que está em **Mais ferramentas** ficam fechados, uma linha para cada parte: toque em uma linha para abrir." },
-            { devices: ["tablet"], text: "Em um tablet a página tem duas colunas: o que espera por você e o ano à esquerda, o resto à direita." },
-            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, as partes a partir de **Entradas e saídas** passam para a segunda tela, chamada **De onde vem**." },
+            { devices: ["tablet"], text: "Em um tablet na horizontal e em um computador, as partes são uma lista à esquerda, cada uma com o seu total, e a que você toca abre ao lado. Ela abre no que espera por você. Na vertical, a página tem uma só coluna, como no celular." },
+            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, a lista fica na primeira tela e a parte que você toca, na segunda." },
             { devices: ["duoLaptop"], text: "Na posição de laptop, os números do ano ficam na metade de cima." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em um tablet a página tem duas colunas: os clientes que devem a você, os músicos a quem você deve e o ano à esquerda; entradas e saídas, lucro por show, tipos de evento, músicos e exportações à direita." },
-            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, entradas e saídas, lucro por show, totais dos músicos e exportações passam para a segunda tela, chamada **De onde vem**." },
+            { devices: ["tablet"], text: "Em um tablet na horizontal e em um computador, toque em **Este ano** na lista à esquerda: os seis números abrem ao lado. **Lucro por show**, **Músicos** e as outras partes são linhas da mesma lista." },
+            { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, a lista fica na primeira tela e a parte que você toca, na segunda." },
           ],
         },
         { type: "note", tone: "privacy", text: "O resumo do dinheiro é só para admins. Para um membro, o app nem pede esses números, e o servidor recusa quem não é admin da banda." },
@@ -1454,7 +1454,7 @@ const business: AreaText = {
     { q: "O pedido de saldo numerado é uma fatura fiscal?", a: "Não. É um pedido de pagamento numerado para o seu cliente e para os seus registros, e um recibo depois de pago. Onde a lei pede uma nota ou fatura fiscal, emita como você faz hoje.", roles: ["admin"] },
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },
-    { q: "Por que não consigo voltar um ensaio para orçamento?", a: "Ensaios e shows pessoais nunca foram orçamentos, então não têm Voltar a orçamento.", roles: ["admin"] },
+    { q: "Por que este show não tem Voltar a orçamento?", a: "Só um show que nasceu de um orçamento tem. Shows criados do zero, ensaios e shows pessoais nunca foram orçamentos.", roles: ["admin"] },
     { q: "Os clientes podem pagar o sinal online?", a: "Sim, com o seu próprio link de pagamento do Stripe: você o coloca na página Banda, em Preços e orçamentos, Marca e pagamento. A página do cliente e o PDF o mostram, e o dinheiro vai direto para você. Quando chegar, marque o sinal como recebido no orçamento aceito.", roles: ["admin"] },
     { q: "Os membros não veem Contratos. Tem algo errado?", a: "Não. Os contratos têm o cliente e o preço do show, então só os admins podem abri-los.", roles: ["admin", "member"] },
   ],

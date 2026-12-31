@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { drawnCell } from '@/lib/songPage/drawnCell';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * The song while the band is counted in: back at its top, its first line (or
@@ -198,33 +199,59 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || !mine || !now) return;
-    const el = root.querySelector(`${LIT}, [data-count-first]`) ?? first(root);
+    const lit = root.querySelector(LIT);
+    const el = lit ?? root.querySelector('[data-count-first]') ?? first(root);
     // A score: its first page.
     if (!el) return void (resumed || column(root)?.scrollTo?.({ top: 0 }));
     const box = column(el);
     if (!box) return;
-    const r = el.getBoundingClientRect();
-    const boxTop = box.getBoundingClientRect().top;
-    const top = boxTop + countInCover(box);
-    const before = (els: Iterable<Element>) => Array.from(els).filter((e) => e.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && e.textContent?.trim());
-    // The chord row looping under these lines pins at the box's top (StageFollow): the line goes under it.
-    const row = before(el.closest('section')?.querySelectorAll('[data-chord-row]') ?? []).pop();
-    const pinned = row ? Math.max(0, boxTop + row.getBoundingClientRect().height + 4 - top) : 0;
-    const bottom = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
-    // Read with the lines after it: on a phone sideways the rows above the song left the first one alone.
-    const lines = el.matches('[data-line]') ? Array.from(root.querySelectorAll('[data-line]')).filter((l) => l.textContent?.trim()) : [el];
-    const last = lines[Math.min(lines.length - 1, lines.indexOf(el) + AHEAD)] ?? el;
-    const ends = Math.max(r.bottom, last.getBoundingClientRect().bottom);
-    if (r.top >= top + pinned && ends <= bottom) return;
-    // A third of the way down what can be read, as the follow scroll puts it, if the lines after it fit there.
-    const room = Math.max(0, bottom - top - (ends - r.top));
-    let gap = Math.max(GAP, pinned, room / 3);
-    // The section's name (or a line before) across the edge: whole if there is room for it, else out of sight.
-    const across = before(root.querySelectorAll('h3, [data-line]')).filter((e) => e !== row).map((e) => e.getBoundingClientRect()).find((e) => r.top - e.top > gap && r.top - e.bottom < gap);
-    if (across) gap = r.top - across.top <= Math.max(gap, room) ? r.top - across.top : Math.max(pinned, r.top - across.bottom);
-    box.scrollTop = Math.max(0, box.scrollTop + r.top - top - gap);
+    place(root, el, box, now);
+    // The rows around the song settle a moment later (large text wraps them): its first line is still whole. Lit by
+    // Follow, Follow looks (FollowArea).
+    if (lit) return;
+    let tall = box.clientHeight;
+    let hand = false;
+    const byHand = () => void (hand = true);
+    const stop = watchSize(box, () => {
+      if (hand || box.clientHeight === tall) return;
+      tall = box.clientHeight;
+      if (el.isConnected) place(root, el, box, now);
+    });
+    box.addEventListener('wheel', byHand, { passive: true });
+    box.addEventListener('touchmove', byHand, { passive: true });
+    return () => {
+      stop();
+      box.removeEventListener('wheel', byHand);
+      box.removeEventListener('touchmove', byHand);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` reads this render's first line
   }, [ref, mine, now, songId, startsAt]);
+}
+
+/** The first line put clear of the strip, with the lines after it. */
+function place(root: HTMLElement, el: Element, box: HTMLElement, now: CountInStrip) {
+  const r = el.getBoundingClientRect();
+  const boxTop = box.getBoundingClientRect().top;
+  const top = boxTop + countInCover(box);
+  const before = (els: Iterable<Element>) => Array.from(els).filter((e) => e.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && e.textContent?.trim());
+  // The chord row looping under these lines pins at the box's top (StageFollow): the line goes under it.
+  const row = before(el.closest('section')?.querySelectorAll('[data-chord-row]') ?? []).pop();
+  const pinned = row ? Math.max(0, boxTop + row.getBoundingClientRect().height + 4 - top) : 0;
+  const bottom = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
+  // Read with the lines after it: on a phone sideways the rows above the song left the first one alone.
+  const lines = el.matches('[data-line]') ? Array.from(root.querySelectorAll('[data-line]')).filter((l) => l.textContent?.trim()) : [el];
+  const last = lines[Math.min(lines.length - 1, lines.indexOf(el) + AHEAD)] ?? el;
+  const ends = Math.max(r.bottom, last.getBoundingClientRect().bottom);
+  if (r.top >= top + pinned && ends <= bottom) return;
+  // No strip over the song and it is at its top, its first line whole: Play moves no word.
+  if (!now.bottom && box.scrollTop <= 0 && r.top >= boxTop && r.bottom <= bottom) return;
+  // A third of the way down what can be read, as the follow scroll puts it, if the lines after it fit there.
+  const room = Math.max(0, bottom - top - (ends - r.top));
+  let gap = Math.max(GAP, pinned, room / 3);
+  // The section's name (or a line before) across the edge: whole if there is room for it, else out of sight.
+  const across = before(root.querySelectorAll('h3, [data-line]')).filter((e) => e !== row).map((e) => e.getBoundingClientRect()).find((e) => r.top - e.top > gap && r.top - e.bottom < gap);
+  if (across) gap = r.top - across.top <= Math.max(gap, room) ? r.top - across.top : Math.max(pinned, r.top - across.bottom);
+  box.scrollTop = Math.max(0, box.scrollTop + r.top - top - gap);
 }
 
 /** The same, around a song that isn't in a FollowArea (the floor wedge). */

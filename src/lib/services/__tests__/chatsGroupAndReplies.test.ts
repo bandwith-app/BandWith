@@ -148,7 +148,7 @@ describe('sending to a gig chat restores the lineup', () => {
       }
       if (table === 'event_members' && !has('maybeSingle')) return { data: [{ user_id: 'line-1' }, { user_id: 'ex-1' }], error: null };
       if (table === 'band_members') {
-        return has('in') ? { data: [{ user_id: 'line-1' }], error: null } : { data: { role: 'admin' }, error: null };
+        return has('in') ? { data: [{ user_id: 'line-1' }], error: null } : { data: [{ user_id: 'me', role: 'admin' }], error: null };
       }
       if (table === 'messages' && has('single')) return { data: { id: 'm9', chat_id: 'ev-chat', sender_id: 'me', content: 'hi' }, error: null };
       return { data: null, error: null };
@@ -173,7 +173,7 @@ describe('sending to a gig chat restores the lineup', () => {
         return { data: { band_id: 'band-1', type: 'event', event_id: 'gig-1', name: 'Rooftop Session', created_by: 'me' }, error: null };
       }
       if (table === 'event_members' && !has('maybeSingle')) return { data: lineup, error: null };
-      if (table === 'band_members') return has('in') ? members() : { data: { role: 'admin' }, error: null };
+      if (table === 'band_members') return has('in') ? members() : { data: [{ user_id: 'me', role: 'admin' }], error: null };
       if (table === 'messages' && has('single')) return { data: { id: 'm9', chat_id: 'ev-chat', sender_id: 'me', content: 'hi' }, error: null };
       return { data: null, error: null };
     };
@@ -318,6 +318,22 @@ describe('reply quotes (07 #11)', () => {
     expect(m.reply_to?.sender?.full_name).toBe('Leo Line');
   });
 
+  // Whoever left closed their profile to the band: their old messages said "Member" (Privacy words, Dec 31).
+  it('a former member keeps their name on what they wrote, and on what is quoted from it', async () => {
+    const base = db(null);
+    h.resolve = (table, calls) => (table === 'profiles' ? { data: [{ id: 'me', full_name: 'Me' }], error: null } : base(table, calls));
+    h.rpc.mockImplementation(async (name: string, args: { p_user_ids: string[] }) =>
+      name === 'bw_lineup_names' ? { data: args.p_user_ids.map((id) => ({ user_id: id, full_name: `Name of ${id}` })), error: null } : { data: null, error: null });
+    const { data } = await getMessages('c1', { limit: 50 });
+    const m = (data || []).find((x) => x.id === 'm2') as Message;
+    expect(m.reply_to?.sender?.full_name).toBe('Name of u1');
+    expect(m.reply_to?.sender?.email).toBeUndefined();
+    // Nobody is asked about twice, nor those whose name was read already.
+    expect(h.rpc.mock.calls.every(([, a]) => !(a as { p_user_ids: string[] }).p_user_ids.includes('me'))).toBe(true);
+    h.rpc.mockRejectedValue(new Error('offline'));
+    expect((await getMessages('c1', { limit: 50 })).data?.length).toBeGreaterThan(0);
+  });
+
   it('a quote from before the reader deleted the chat stays hidden', async () => {
     h.resolve = db(at(2));
     const { data } = await getMessages('c1', { limit: 50, before: at(10) });
@@ -377,7 +393,7 @@ describe('a membership check that could not run is not a refusal', () => {
       if (table === 'chats' && has('single')) {
         return { data: { band_id: 'band-1', type: 'band', event_id: null, name: 'Velvet Static', created_by: 'me' }, error: null };
       }
-      if (table === 'band_members' && has('maybeSingle')) return { data: null, error: new Error('Failed to fetch') };
+      if (table === 'band_members') return { data: null, error: new Error('Failed to fetch') };
       return { data: null, error: null };
     };
     const { data, error } = await sendMessage('band-chat', 'hi');
@@ -392,8 +408,8 @@ describe('a membership check that could not run is not a refusal', () => {
       if (table === 'chats' && has('single')) {
         return { data: { band_id: 'band-1', type: 'event', event_id: 'gig-1', name: 'Rooftop Session', created_by: 'me' }, error: null };
       }
-      if (table === 'band_members' && has('maybeSingle')) return { data: { role: 'member' }, error: null };
-      if (table === 'event_members' && has('maybeSingle')) return { data: null, error: new Error('Failed to fetch') };
+      if (table === 'band_members') return { data: [{ user_id: 'me', role: 'member' }], error: null };
+      if (table === 'event_members') return { data: null, error: new Error('Failed to fetch') };
       return { data: null, error: null };
     };
     const { error } = await sendMessage('ev-chat', 'hi');
@@ -464,5 +480,41 @@ describe('the chat list and createChat: memberships', () => {
     expect(error).toBeTruthy();
     expect(error).not.toBeInstanceOf(ChatRuleError);
     expect(h.rpc).not.toHaveBeenCalled();
+  });
+});
+
+// Owner 12-30: the send button turned for a second and a half after every message.
+describe('how long a message takes to leave', () => {
+  it('the server is asked in three goes, and the bubble says sent before the others are told', async () => {
+    let going = 0;
+    let goes = 0;
+    const order: string[] = [];
+    h.resolve = ((table: string, calls: Call[]) => {
+      const has = (m: string) => calls.some(([c]) => c === m);
+      const answer = () => {
+        if (table === 'chats' && has('single')) return { data: { band_id: 'band-1', type: 'band', event_id: null, name: 'Velvet Static', created_by: 'me' }, error: null };
+        if (table === 'band_members') return { data: [{ user_id: 'me', role: 'member' }, { user_id: 'two' }], error: null };
+        if (table === 'chat_participants') return { data: [{ user_id: 'me' }, { user_id: 'two' }], error: null };
+        if (table === 'messages') return { data: has('upsert') ? [{ id: 'm1', chat_id: 'c', sender_id: 'me', content: 'hi' }] : [], error: null };
+        return { data: [], error: null };
+      };
+      if (going === 0) goes += 1;
+      going += 1;
+      return new Promise((done) => setTimeout(() => {
+        going -= 1;
+        done(answer());
+      }, 5));
+    }) as never;
+    let goesWhenSaved = 0;
+    const { error } = await sendMessage('c', 'hi', 'text', undefined, 'client-1', undefined, {
+      onSaved: () => {
+        goesWhenSaved = goes;
+        order.push('saved');
+      },
+    });
+    order.push('told');
+    expect(error).toBeNull();
+    expect(order).toEqual(['saved', 'told']);
+    expect(goesWhenSaved).toBe(3);
   });
 });

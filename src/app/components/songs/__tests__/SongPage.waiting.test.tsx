@@ -48,7 +48,7 @@ it('sent: the line comes by itself, opens that one, and goes with the admin’s 
   srv.list.mockResolvedValue({ data: [{ id: 'g1' }], error: null });
   act(() => notifySuggestionsChanged());
   const row = (await screen.findByText('Your suggestion is waiting')).closest('button')!;
-  expect(row.textContent).toContain('The admin hasn’t answered yet');
+  expect(row.textContent).toContain('The admins haven’t answered yet');
   fireEvent.click(row);
   expect(asked).toEqual({ bandId: 'band-1', suggestionId: 'g1' });
   srv.list.mockResolvedValue({ data: [], error: null });

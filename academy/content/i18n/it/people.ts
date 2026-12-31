@@ -35,7 +35,7 @@ const people: AreaText = {
             "Una riga sotto il titolo con la dimensione della band, per esempio “5 membri · 1 admin”. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: **Totale**, **Admin** e **Membri**.",
             "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**).",
             "Tocca una riga per aprire la pagina di quella persona: **Scrivi**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**. Vedi [[member-detail]].",
-            "Gli admin vedono anche il pulsante **Invita membro** in fondo e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
+            "Gli admin vedono anche il pulsante **Invita la band** in fondo e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
           ],
         },
         {
@@ -45,17 +45,17 @@ const people: AreaText = {
             { role: "member", text: "Vede tutti e i loro contatti, e può scrivere loro un’email. Niente pulsante per invitare, niente cambi di ruolo, niente elenco dei sostituti." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Membri visti da un admin: la dimensione della band, la formazione e il pulsante Invita membro." },
+        { type: "shot", id: "people-band-members", caption: "Membri visti da un admin: la dimensione della band, la formazione e il pulsante Invita la band." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "I tre contatori stanno nella metà superiore; l’elenco delle persone nella metà inferiore." },
-            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin), l’elenco e **Invita membro** in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
-            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita membro** accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall’inizio; tocca una riga per cambiarla." },
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin), l’elenco e **Invita la band** in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
+            { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita la band** accanto e le stesse schede. La pagina di una persona è aperta a destra fin dall’inizio; tocca una riga per cambiarla." },
             { devices: ["android"], text: "Il gesto Indietro chiude prima la pagina della persona, poi Membri." },
           ],
         },
-        { type: "note", tone: "tip", text: "Una band vuota mostra **Ancora nessun membro** e, per gli admin, **Invita membro**." },
+        { type: "note", tone: "tip", text: "Una band vuota mostra **Ancora nessun membro** e, per gli admin, **Invita la band**." },
       ],
     },
     {
@@ -67,11 +67,34 @@ const people: AreaText = {
       keywords: ["invitare", "aggiungere membro", "codice invito", "link d’invito", "entrare"],
       related: ["accept-an-invite", "member-roles", "band-members"],
       body: [
-        { type: "p", text: "Nessuno viene aggiunto a una band senza dire sì. Tu mandi un invito; la persona lo accetta." },
+        { type: "p", text: "Nessuno entra in una band senza dire di sì. Un solo link fa entrare tutti: chiedono di entrare e un admin li fa entrare. Oppure inviti una persona via email." },
         {
           type: "steps",
+          title: "Un link per tutti",
           items: [
-            "In **Membri**, tocca **Invita membro** in fondo.",
+            "In **Membri**, tocca **Invita la band** in fondo. Il link della band è pronto.",
+            "Tocca **Condividi** e scegli la chat della band. Dove il dispositivo non può condividere, il pulsante è **Copia**.",
+            "Ognuno apre il link nel browser, si registra con qualsiasi email, scrive il suo nome e cosa suona, e chiede di entrare. Chi ha già BandWith tocca **Accedi** e usa la stessa email: la band compare anche nella sua app appena un admin dice sì. L’app può arrivare dopo.",
+            "Ricevi una notifica e una scheda **Richiesta di ingresso**. Tocca **Approva** ed è dentro, come membro. Le richieste aspettano anche in **Membri**, sotto **Chiedono di entrare**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Da sapere sul link",
+          items: [
+            "Funziona per 30 giorni, e il foglio dice fino a quando. Prima del sì di un admin si vedono solo il nome della band, il logo e chi ha condiviso il link.",
+            "Con un link possono chiedere 20 persone al giorno. Quando è al completo il foglio lo dice e ricevi una notifica: **Crea un nuovo link** e si riparte.",
+            "**Crea un nuovo link** e **Disattiva il link** fermano quello che hai condiviso. Chi lo apre legge che non funziona più; chi ha già chiesto resta nell’elenco.",
+            "Chi rifiuti non può chiedere di nuovo per 30 giorni. Chi è già stato nella band è segnalato nella richiesta.",
+            "Con il link nessuno diventa admin: per quello usa **Una persona via email**.",
+            "I membri vedono **Manca qualcuno?** alla fine dell’elenco, con l’admin a cui chiedere.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Una persona via email",
+          items: [
+            "In **Membri**, tocca **Invita la band**, poi **Una persona via email**.",
             "Per prima cosa scegli l’accesso sotto **Accesso**: **Membro** (“Vede gig, prove e brani, e solo il proprio compenso”) o **Admin** (“Modifica tutto, vede clienti e soldi”). Di default è selezionato Membro.",
             "Scrivi almeno 3 caratteri di un nome o di un indirizzo email nel campo di ricerca.",
             "Se la persona è già su BandWith, compare sotto **Trovati su BandWith**. Se i nomi sono più di uno tocca il suo, poi **Invita {name}** in basso.",
@@ -101,7 +124,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "I risultati della ricerca mostrano le email in parte nascoste (per esempio gi•••@…), a meno che tu non scriva l’indirizzo esatto. Chi è già nella band non compare." },
-        { type: "shot", id: "people-invite", caption: "Il foglio Invita membro con ricerca, risultati e scelta del ruolo." },
+        { type: "shot", id: "people-invite", caption: "Il foglio Una persona via email con ricerca, risultati e scelta del ruolo." },
         { type: "note", tone: "tip", text: "L’invito è legato all’indirizzo email. Chi lo apre con un altro indirizzo può solo chiedere di entrare: ogni admin della band riceve una scheda **Richiesta di ingresso** con quell’indirizzo e tocca **Approva** o **Rifiuta**. Se viene rifiutata, l’invito resta aperto per l’indirizzo invitato. Finché nessuno risponde, la richiesta aspetta in **Membri** sotto **Chiedono di entrare**." },
       ],
     },
@@ -242,7 +265,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure nella tua Home se non ne hai. Una riga dice che cosa è rimasto: i tuoi brani sono ancora tuoi, i brani, i gig, le registrazioni e gli spartiti della band non ci sono più. Puoi rientrare solo con un nuovo invito. I tuoi posti nei gig ancora da fare diventano rifiutati, e gli admin sanno quali gig hanno bisogno di qualcuno." },
-        { type: "note", tone: "warning", text: "Eliminare il tuo account (**Band › Privacy e account › Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
+        { type: "note", tone: "warning", text: "Eliminare il tuo account (**Band › Tu e impostazioni › Privacy e account › Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
       ],
     },
     {
@@ -303,7 +326,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membro che apre la propria riga vede “Il tuo compenso abituale in questa band: {fee}” quando ne ha uno." },
-        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: nella pagina **Band**, tocca il tuo nome sotto **Solo tu**, poi sceglilo in **Strumenti / ruoli**. La pagina lo mostra accanto al tuo nome." },
+        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: nella pagina **Band**, tocca il tuo nome sotto **Tu e impostazioni**, poi sceglilo in **Strumenti / ruoli**. La pagina lo mostra accanto al tuo nome." },
         { type: "p", text: "Lo strumento accanto a ogni nome in **Membri** è quello salvato per quella persona in questa band. La scheda **Chi copre cosa** dei sostituti raggruppa la band secondo questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in **Trova un sostituto**." },
         { type: "note", tone: "privacy", text: "I compensi abituali seguono la regola dei soldi: gli admin vedono quelli di tutti, un membro vede solo il proprio." },
       ],
@@ -538,7 +561,7 @@ const people: AreaText = {
           items: [
             "Senza una band, e ancora senza brani o date tue: **Gig da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
             "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**. Anche il tuo **Calendario** li mostra, con il nome della band e il tuo compenso: un gig o una prova a cui hai detto sì, e una richiesta a cui non hai ancora risposto, con **Rispondi**. Un giorno a cui hai detto sì conta come occupato quando guardi altre date; lo vedi solo tu.",
-            "Con una band: nella pagina **Band**, **Gig da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
+            "Con una band: nella pagina **Band**, **Gig da sostituto** è sotto **Tu e impostazioni**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],
         },

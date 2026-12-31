@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -185,7 +186,7 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   // On a private song nobody else sings: nothing to hand out.
   const isAdmin = !!band?.isAdmin && !band.mine;
   const value = React.useMemo(
-    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live, forGig: gig && !!stored.setlist }),
+    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? function assign() { if (!lockGate(assign)) setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }); } : undefined, live, forGig: gig && !!stored.setlist }),
     [stored.song, stored.setlist, isAdmin, enabled, live, gig, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],
   );
   return (
@@ -218,6 +219,8 @@ const AssignSheet: React.FC<AssignTarget & { onClose: () => void }> = ({ songId,
       onRetry={stored.retry}
       onClose={onClose}
       onSave={async (next, scope) => {
+        // Open when the lock came: nothing is saved until the unlock.
+        if (lockGate()) return new Error('locked');
         if (scope === 'gig' && setlistSongId) {
           const { error } = await saveSetlistVocalParts(setlistSongId, next);
           if (!error) putInOrder(`r:${setlistSongId}`, next);

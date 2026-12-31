@@ -57,6 +57,9 @@ beforeEach(() => {
   results.event_night_answers = { data: [], error: null };
   results.band_plug_ins = { data: [], error: null };
   results.band_plug_asks = { data: [], error: null };
+  results.rehearsal_note_assignees = { data: [], error: null };
+  results.song_band_pencil_marks = { data: [], error: null };
+  delete results['rpc:bw_my_past_bands'];
 });
 
 describe('buildMyDataExport', () => {
@@ -86,6 +89,17 @@ describe('buildMyDataExport', () => {
     // Never set: null, not left out.
     results.member_payout_prefs = { data: null, error: null };
     expect((await buildMyDataExport()).payoutPreference).toBeNull();
+  });
+
+  it('the bands they asked to join (349) are in the export; before 349 there are none', async () => {
+    results['rpc:bw_my_join_requests'] = {
+      data: [{ request_id: 'r1', band_id: 'b2', band_name: 'Hudson Street Band', band_logo_url: null, by_link: true, status: 'pending', created_at: '2026-12-28T10:00:00Z' }],
+      error: null,
+    };
+    expect((await buildMyDataExport()).joinRequests).toEqual([{ band_id: 'b2', band_name: 'Hudson Street Band', status: 'pending', asked_at: '2026-12-28T10:00:00Z' }]);
+    results['rpc:bw_my_join_requests'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
+    expect((await buildMyDataExport()).joinRequests).toEqual([]);
+    delete results['rpc:bw_my_join_requests'];
   });
 
   it('a database before 221 has no preferences: the export still works', async () => {
@@ -209,6 +223,51 @@ describe('buildMyDataExport', () => {
     results.band_plug_ins = missing('band_plug_ins');
     results.band_plug_asks = missing('band_plug_asks');
     expect(await buildMyDataExport()).toMatchObject({ plugIns: [], plugInAsks: [] });
+  });
+
+  it('songs to practice: mine and what I was asked, without anybody else\'s words or name', async () => {
+    const note = { band_id: 'b1', song_id: 's1', song_title: 'Harbor Lights', event_id: null, only_me: false, body: 'Watch the bridge', created_by: 'u2', created_at: '2027-01-02T10:00:00Z' };
+    results.rehearsal_note_assignees = {
+      data: [
+        { note_id: 'n1', practised_at: '2027-01-03T18:00:00Z', rehearsal_notes: note },
+        { note_id: 'n2', practised_at: null, rehearsal_notes: { ...note, song_id: 's2', song_title: 'Night Ferry', only_me: true, body: 'Slower intro', created_by: 'u1' } },
+        { note_id: 'n3', practised_at: null, rehearsal_notes: { ...note, event_id: 'e9', body: null } },
+        // A note they can't read any more: nothing of it.
+        { note_id: 'n4', practised_at: null, rehearsal_notes: null },
+      ],
+      error: null,
+    };
+    const out = await buildMyDataExport();
+    expect(out.songsToPractice).toEqual([
+      { band_id: 'b1', song_id: 's1', song: 'Harbor Lights', event_id: null, only_me: false, asked_at: '2027-01-02T10:00:00Z', practiced_at: '2027-01-03T18:00:00Z' },
+      { band_id: 'b1', song_id: 's2', song: 'Night Ferry', event_id: null, only_me: true, asked_at: '2027-01-02T10:00:00Z', practiced_at: null, note: 'Slower intro' },
+      { band_id: 'b1', song_id: 's1', song: 'Harbor Lights', event_id: 'e9', only_me: false, asked_at: '2027-01-02T10:00:00Z', practiced_at: null },
+    ]);
+    expect(JSON.stringify(out.songsToPractice)).not.toMatch(/u2|bridge/);
+    // An admin reads everybody's rows: only their own are asked for.
+    expect(calls.rehearsal_note_assignees).toContainEqual(['eq', 'user_id', 'u1']);
+    results.rehearsal_note_assignees = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/your songs to practice: boom/);
+  });
+
+  it('the marks they made for the band, and nobody else\'s', async () => {
+    results.song_band_pencil_marks = { data: [{ id: 'm1', song_id: 's1', mark: { text: 'Hold' }, created_at: '2027-01-02T10:00:00Z' }], error: null };
+    expect((await buildMyDataExport()).bandMarks).toEqual([{ song_id: 's1', mark: { text: 'Hold' }, created_at: '2027-01-02T10:00:00Z' }]);
+    expect(calls.song_band_pencil_marks).toContainEqual(['eq', 'written_by', 'u1']);
+    results.song_band_pencil_marks = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.song_band_pencil_marks' in the schema cache" } };
+    expect((await buildMyDataExport()).bandMarks).toEqual([]);
+    results.song_band_pencil_marks = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/your marks for the band: boom/);
+  });
+
+  it('the bands they left (372); before 372 the export still works', async () => {
+    const past = [{ band_id: 'b7', band_name: 'Night Owls', removed: false, left_at: '2026-11-02T10:00:00Z' }];
+    results['rpc:bw_my_past_bands'] = { data: past, error: null };
+    expect((await buildMyDataExport()).pastBands).toEqual(past);
+    results['rpc:bw_my_past_bands'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_my_past_bands without parameters in the schema cache' } };
+    expect((await buildMyDataExport()).pastBands).toEqual([]);
+    results['rpc:bw_my_past_bands'] = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/the bands you left: boom/);
   });
 
   it('requires a signed-in user', async () => {

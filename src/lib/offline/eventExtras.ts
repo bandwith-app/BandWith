@@ -35,7 +35,7 @@ export interface QueuedSetlist {
   bandId: string;
   name: string;
   /** `key`: the one it is played in here, null for the song's own; missing: its row's stays. */
-  songs: { song_id: string; position: number; set_number: number; key?: string | null }[];
+  songs: { song_id: string; position: number; set_number: number; key?: string | null; set_name?: string | null; spare?: boolean | null }[];
   /** Editing: every song was removed from the gig's setlist. */
   cleared?: boolean;
   /** Editing: the setlist as the wizard loaded it (never overwrite a newer one). */
@@ -303,14 +303,17 @@ const completeEarlierSetlist = async (setlist: QueuedSetlist): Promise<boolean> 
   const { data: songs, error: songsErr } = await supabase.from('setlist_songs').select('song_id').eq('setlist_id', id).limit(1);
   if (songsErr) throw songsErr;
   if ((songs || []).length === 0) {
-    const { error: insErr } = await supabase.from('setlist_songs').insert(setlist.songs.map(({ key, ...s }) => ({ ...s, ...(key ? { key } : {}), setlist_id: id })));
+    const { error: insErr } = await supabase.from('setlist_songs').insert(setlist.songs.map(({ key, set_name, spare, ...s }) => ({ ...s, ...(key ? { key } : {}), ...(set_name ? { set_name } : {}), ...(spare ? { spare } : {}), setlist_id: id })));
     if (insErr) throw insErr;
   }
   return true;
 };
 
+/** A queued row as it is saved: without its place in the list. */
+const sent = ({ position: _position, key, ...s }: QueuedSetlist['songs'][number]) => ({ ...s, ...(key !== undefined ? { key } : {}) });
+
 /** Its own setlist, put there by an earlier try: written over whichever version of it is there (final audit H4), every key said again. */
-const saveOverOwn = async (id: string, songs: { song_id: string; set_number: number; key?: string | null }[], versions: QueuedSetlist['songs'][]) => {
+const saveOverOwn = async (id: string, songs: { song_id: string; set_number: number; key?: string | null; set_name?: string | null; spare?: boolean | null }[], versions: QueuedSetlist['songs'][]) => {
   for (let i = versions.length - 1; i >= 0; i--) {
     try {
       return await saveExistingGigSetlist(id, songs, { id, songs: versions[i].map(({ key: _key, ...s }) => s) });
@@ -332,7 +335,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const { data: ev, error: readErr } = await supabase.from('events').select('setlist_id').eq('id', eventId).maybeSingle();
   if (readErr) throw readErr;
   const existingId = (ev as { setlist_id?: string | null } | null)?.setlist_id;
-  const songs = setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) }));
+  const songs = setlist.songs.map(sent);
   const refuse = async (): Promise<void> => {
     const me = owner ?? (await sessionUserId());
     const kept = !!me && keepRefused(me, { kind: 'gigSetlist', eventId, setlistId: (setlist.loaded?.id ?? target)!, songs, reason: 'changed' });
@@ -397,7 +400,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const setlistId = madeBefore ? setlist.clientId : sl?.id;
   if (!setlistId) return;
   if (madeBefore && setlist.earlier) {
-    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) })), setlist.earlier);
+    await saveOverOwn(setlistId, setlist.songs.map(sent), setlist.earlier);
   }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;

@@ -96,7 +96,10 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
 
   const mine = ticks.map((t, i) => ({ t, i })).filter(({ i }) => i > kept && onTime[i] && !(before(i) != null && before(i)! <= now));
   const at: Said['at'] = [];
-  for (let i = 0; i <= kept; i++) at[i] = before(i);
+  // Also what was heard already: forgotten here, the next one made would say it again.
+  ticks.forEach((_, i) => {
+    if (i <= kept || (before(i) != null && before(i)! <= now)) at[i] = before(i);
+  });
   let el: HTMLAudioElement | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let told: Counted | null = null;
@@ -156,23 +159,45 @@ export function sayTicks(ticks: Tick[], left: boolean, otherwise: () => void, wa
   return said;
 }
 
-/** Heard on the right, where the click goes. `inMs`: from now. The returned function stops this count. */
-export function countRight(beats: { inMs: number; one: boolean }[], level: number): () => void {
-  if (beats.length) playThroughSilentSwitch();
-  const due = beats.filter((b) => b.inMs >= 0);
-  if (!due.length) return () => {};
-  if (!startsLate()) return onContext(due, level);
+/** Stops this count. `said`: its file, on Android. */
+export type RightCount = (() => void) & { said?: Said };
+
+/**
+ * Heard on the right, where the click goes. `inMs`: from now. `hushed`: not ours to say (the recording's drums are
+ * there); it keeps its place, so every beat does. `was`: this count as laid before: on Android a beat too close for a
+ * new file stays with the one playing (as `sayTicks`).
+ */
+export function countRight(beats: { inMs: number; one: boolean; hushed?: boolean }[], level: number, was?: RightCount): RightCount {
+  const due = () => beats.filter((b) => !b.hushed && b.inMs >= 0);
+  if (due().length) playThroughSilentSwitch();
+  if (!was?.said) {
+    was?.();
+    was = undefined;
+    if (!due().length) return () => {};
+    if (!startsLate()) return onContext(due(), level);
+  }
   const from = performance.now();
   let instead: (() => void) | undefined;
-  const ticks = due.map(({ inMs, one }) => {
+  const ticks = beats.map(({ inMs, one, hushed }) => {
     const its = one ? CLICK.one : CLICK.other;
-    return { inMs, hz: its.hz, level: its.level * level };
+    return { inMs, hz: its.hz, level: hushed ? 0 : its.level * level };
   });
-  const said = sayTicks(ticks, false, () => (instead = onContext(due.map((b) => ({ ...b, inMs: b.inMs - (performance.now() - from) })), level)));
-  return () => {
+  const said: Said = sayTicks(
+    ticks,
+    false,
+    () => {
+      stop.said = undefined; // on the page's own clock from here: nothing for the next one to leave to a file
+      said.stop();
+      instead = onContext(due().map((b) => ({ ...b, inMs: b.inMs - (performance.now() - from) })), level);
+    },
+    was?.said,
+  );
+  const stop: RightCount = () => {
     said.stop();
     instead?.();
   };
+  stop.said = said;
+  return stop;
 }
 function onContext(beats: { inMs: number; one: boolean }[], level: number): () => void {
   readyCount();

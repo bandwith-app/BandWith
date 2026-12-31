@@ -377,10 +377,26 @@ describe('a rehearsal: pause, and go on from there', () => {
     expect(last()).toMatchObject({ on: false, paused: true, bar: 0, hold: [0, 3] });
   });
 
-  it('over: at the end of the song no Pause, Stop is there as today', () => {
+  it('over: at the end of the song no Pause, it says so, Play from the top, and Stop is a plain tap', () => {
     show({ start: playing(30_000) });
-    expect(big()).toHaveAttribute('data-state', 'going');
-    expect(screen.getByRole('button', { name: 'Stop · Hold to stop' })).toBeEnabled();
+    expect(big()).toHaveAttribute('data-state', 'play');
+    expect(big()).toHaveTextContent('From the top');
+    // Once on the screen: beside the song here (a phone says it under From the top).
+    expect(screen.getAllByText('End of the song')).toHaveLength(1);
+    expect(big()).not.toHaveTextContent('Playing');
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(last()).toMatchObject({ on: false });
+  });
+
+  it('over: whoever follows reads that it has ended', () => {
+    show({ start: playing(30_000), leader: false });
+    expect(screen.getAllByText('End of the song')).toHaveLength(1);
+  });
+
+  it('over: after it, one press of a pedal goes on', () => {
+    show({ start: playing(30_000), list: [songs[0], songs[1]] });
+    fireEvent.keyDown(window, { key: 'PageDown' });
+    expect(selected).toHaveBeenCalled();
   });
 
   it('a member reads one word, and has nothing to tap for it', () => {
@@ -504,6 +520,11 @@ describe('a song with a tempo and nothing to read', () => {
     const before = sent.length;
     show({ start: playing(IN_CHORUS_2), list });
     fireEvent.keyDown(window, { key: 'PageDown' });
+    fireEvent.keyUp(window, { key: 'PageDown' });
+    wait(1000);
+    expect(selected).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'PageDown' });
+    wait(700);
     expect(sent.length).toBe(before);
     expect(selected).toHaveBeenCalled();
   });

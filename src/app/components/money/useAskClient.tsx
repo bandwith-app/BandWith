@@ -94,6 +94,12 @@ export function useAskClient({ bandId, bandName, wayBack, onChanged, onOpenEvent
 }): { ask: (c: OwingClient) => void; layer: React.ReactNode } {
   // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
   const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
+  // Another band: the client asked about is the other one's.
+  const [askedIn, setAskedIn] = useState(bandId);
+  if (askedIn !== bandId) {
+    setAskedIn(bandId);
+    setBalance(null);
+  }
   const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
   const reopen = useWayBack<OwingClient>(`balance:${wayBack}:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
   const layer = !balance ? null : !balance.client.quoteId || balance.client.rest ? (

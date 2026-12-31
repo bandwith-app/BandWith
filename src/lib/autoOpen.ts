@@ -5,6 +5,8 @@
  * - nothing new while something the person opened or was sent to is on the screen (a page, a sheet,
  *   Live), while a message at the bottom says what they just did, while they type, while a song
  *   sounds, or while the app is behind (a call, a payment in the browser);
+ * - the store's review card (lib/reviewAsk) is last, only in a session where nothing of ours came up,
+ *   and it takes nobody else's turn (the store may well show nothing);
  * - at most one thing that isn't a question to answer in a session, but for what they do after it.
  *
  * What is up keeps its turn until it no longer wants it: each card still hides itself by its own rule.
@@ -14,9 +16,9 @@ import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { isTextEntry } from '@/lib/focusTrap';
 import { onQuietChange, quietNow } from '@/lib/liveMode';
 
-export type AutoKind = 'invite' | 'join' | 'question' | 'tour' | 'whatsnew' | 'permission' | 'notice';
+export type AutoKind = 'invite' | 'join' | 'question' | 'tour' | 'whatsnew' | 'permission' | 'notice' | 'review';
 
-const RANK: Record<AutoKind, number> = { invite: 0, join: 1, question: 2, tour: 3, whatsnew: 4, permission: 5, notice: 6 };
+const RANK: Record<AutoKind, number> = { invite: 0, join: 1, question: 2, tour: 3, whatsnew: 4, permission: 5, notice: 6, review: 7 };
 const QUESTIONS: ReadonlySet<AutoKind> = new Set<AutoKind>(['invite', 'join', 'question']);
 
 /** Quiet for this long before something comes up: what is still being read gets its say first. */
@@ -45,6 +47,8 @@ let holder: string | null = null;
 let spent = false;
 let step = 0;
 let spentAt = 0;
+/** Something of ours was put up in this session, a question included. */
+let cameUp = false;
 let timer: ReturnType<typeof setTimeout> | null = null;
 const settleMs = (): number => (globalThis as { __bwAutoSettle?: number }).__bwAutoSettle ?? SETTLE_MS;
 let settle = settleMs();
@@ -75,6 +79,7 @@ function next(): string | null {
   const now = Date.now();
   const inLine = [...candidates].sort((a, b) => RANK[a[1].kind] - RANK[b[1].kind]);
   for (const [id, c] of inLine) {
+    if (c.kind === 'review' && cameUp) continue;
     if (spent && !(c.free && c.asked > spentAt) && !QUESTIONS.has(c.kind)) continue;
     if (c.reading) {
       if (now - c.since < READING_MS) return null;
@@ -101,7 +106,11 @@ function grant() {
     return;
   }
   holder = id;
-  if (!QUESTIONS.has(candidates.get(id)!.kind)) spendAutoTurn();
+  const { kind } = candidates.get(id)!;
+  if (kind !== 'review') {
+    cameUp = true;
+    if (!QUESTIONS.has(kind)) spendAutoTurn();
+  }
   watch();
   told();
 }
@@ -199,6 +208,11 @@ export function useAutoBlock(reason: string, on: boolean): void {
   }, [reason, on]);
 }
 
+/** A card of ours that opens outside this line (the offer of an update). */
+export function noteOwnCard(): void {
+  cameUp = true;
+}
+
 /** The person asked for it themselves (the tour from Settings): nothing else of its sort follows. */
 export function spendAutoTurn(): void {
   spent = true;
@@ -208,6 +222,7 @@ export function spendAutoTurn(): void {
 function reset() {
   holder = null;
   spent = false;
+  cameUp = false;
   clear();
   told();
   watch();

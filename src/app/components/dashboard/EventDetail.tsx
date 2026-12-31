@@ -1,4 +1,6 @@
 import { LinkedText } from '@/app/components/ui/LinkedText';
+import { inPlay, withSetMarks } from '@/lib/setMarks';
+import { inSetCount } from '@/lib/stageLive';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { linkParts } from '@/lib/chatFiles';
 import { TravelLine } from '@/app/components/travel/Travel';
@@ -87,6 +89,8 @@ import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
+import { enterLive, bandForRepertoire, placeMoved } from '@/lib/liveLock';
+import { LiveLayerContext } from '@/lib/liveLockLayer';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
 import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
@@ -362,6 +366,8 @@ interface EventDetailProps {
   memberFee?: number;
   /** Opened with "Go live": start in Stage mode. */
   startInStage?: boolean;
+  /** The person left Live. */
+  onLiveClosed?: () => void;
   /** Opened from Home's "Review payouts": start on the Fee & payouts sheet. */
   startOnFee?: boolean;
   /** Opened from the live_pack_ready push: show the offline consent sheet. */
@@ -580,6 +586,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onToast,
   memberFee,
   startInStage,
+  onLiveClosed,
   startOnFee,
   subNews,
   startOnLivePack,
@@ -877,12 +884,31 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setLeaveAction(() => proceed);
   });
   const onClose = () => guardUnsaved(onCloseProp);
+  const closeLive = () => {
+    setIsStageOpen(false);
+    onLiveClosed?.();
+  };
   // Live plays the saved setlist: with changes waiting it asks, from every door (E3).
   const [liveAsks, setLiveAsks] = useState(false);
   const openLive = () => {
     if (setlistDraft.dirty) setLiveAsks(true);
     else setIsStageOpen(true);
   };
+  // The lock in Live (lib/liveLock.ts) holds while Live is on screen.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    return enterLive({
+      userId: currentUserId,
+      eventId: event.eventId,
+      date: occurrenceDate(event.date) ?? undefined,
+      start: gigTimes.start,
+      end: gigTimes.end,
+      gigBandId: event.band_id,
+      bandId: bandForRepertoire(event.band_id, bands),
+      bandName: event.band_name || bands.find((b) => b.id === event.band_id)?.name,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the same Live for as long as it is open
+  }, [isStageOpen, event.eventId]);
   /** Just saved: Live opens on the rows as the setlist has them now (a new song's comes with the next read), or without waiting any longer. */
   const [liveAfterSave, setLiveAfterSave] = useState(false);
   const rowsRead = setlistSongs.every((s) => !!s.id);
@@ -1252,7 +1278,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         setSongsFromPack(null);
         // An empty or failed query clears the list instead of keeping the
         // songs of the setlist shown before.
-        const songs = await waiting(rows.map((r: any) => songFromRow(r, t('Unknown Song'))));
+        const songs = await waiting(withSetMarks(rows.map((r: any) => songFromRow(r, t('Unknown Song')))));
         if (cancelled) return;
         setSetlistSongs(songs);
         if (currentUserId && event.band_id && event.eventId) {
@@ -1290,6 +1316,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => ({ date: event.date, start: event.timeSet === false ? undefined : event.time, end: event.endTime, band: event.band_id }),
     [event.date, event.timeSet, event.time, event.endTime, event.band_id],
   );
+  // Another date of it, or new times, while Live is open.
+  useEffect(() => {
+    if (!isStageOpen || !event.eventId) return;
+    placeMoved({ eventId: event.eventId, date: occurrenceDate(event.date) ?? undefined, start: gigTimes.start, end: gigTimes.end });
+  }, [isStageOpen, event.eventId, event.date, gigTimes.start, gigTimes.end]);
   // Past once its day is over, or once a show that runs past midnight ends, here and on the band's clock.
   const isPast = isGigOver(gigTimes);
   // First review L2: the delete question says who is told, and the server decides
@@ -1865,7 +1896,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
-    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={scoredSongs} isAdmin={isAdmin} onOpen={
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={inPlay(scoredSongs)} isAdmin={isAdmin} onOpen={
           onOpenSong
             ? (s, key) => {
                 // Setlist changes not saved: asked first, like Back.
@@ -1906,7 +1937,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     open: isStageOpen,
     isLeader: isAdmin,
     currentSong: liveSong?.songId ? { id: liveSong.songId, title: liveSong.title } : null,
-    total: stageLive.songs.length,
+    total: inSetCount(stageLive.songs),
     connected: stageLive.connected,
     send: stageLive.sendSession,
     bridge: sessionBridge,
@@ -1969,6 +2000,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const memberGig =
     !isAdmin && eventType === 'gig' && !isPersonalGig && !gigCancelled && !isPast && !!event.eventId && !event.subOf &&
     (residencyAnswer ?? userResponse) === 'accepted' && canRespond !== false;
+  // An admin who is in the lineup travels like anybody who plays: the same way there, only their own.
+  // Their page stays the one that runs the gig. `canRespond`: they have their own row in the lineup.
+  const adminPlays =
+    isAdmin && eventType === 'gig' && !isPersonalGig && !gigCancelled && !isPast && !!event.eventId && !event.subOf &&
+    (residencyAnswer ?? userResponse) === 'accepted' && canRespond === true;
+  const goes = memberGig || adminPlays;
   const gigSteps = useMemo(
     () => daySteps(occurrenceDate(event.date) ?? undefined, { loadIn: event.loadInTime, soundcheck: event.soundcheckTime, show: gigTimes.start, end: gigTimes.end }),
     [event.date, event.loadInTime, event.soundcheckTime, gigTimes],
@@ -1978,10 +2015,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const rehearsalTrip = isRehearsal && !isPersonalGig && !gigCancelled && !isPast && userResponse !== 'declined' && !nightOut;
   // Another gig of mine earlier that day: this one isn't left for from home.
   const otherFirst = !isRehearsal && playsEarlier(allEvents ?? [], event.eventId, event.date, gigSteps.find((s) => s.key !== 'end')?.at, new Date());
-  const trip = useTrip(memberGig || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, memberGig ? riderStage.stage?.showInfo?.doors : undefined);
+  const trip = useTrip(goes || rehearsalTrip ? placeAsked : '', gigSteps, isRehearsal, otherFirst, goes ? riderStage.stage?.showInfo?.doors : undefined);
   const [tripOpen, setTripOpen] = useState(false);
   // Its day goes by with the page open: what comes next is looked at every half minute.
-  const dayNow = gigNow(gigTimes, useNowUntil((at) => new Date(at.getTime() + ((memberGig || isRehearsal) && isGigDay ? 30_000 : 3_600_000))));
+  const dayNow = gigNow(gigTimes, useNowUntil((at) => new Date(at.getTime() + ((goes || isRehearsal) && isGigDay ? 30_000 : 3_600_000))));
   const hour = (v?: string | null) => (v ? v.slice(0, 5) : '');
   const { changes: gigChanged, gotIt: gigChangesRead } = useGigChanges(
     event.eventId,
@@ -2041,8 +2078,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !cancelledDate && !gigCancelled && !isQuote && !isPast && !!event.eventId && /^[0-9a-f-]{36}$/i.test(event.eventId) && (isPersonalGig || userResponse !== 'declined')
       ? occurrenceDate(event.date)
       : null;
-  // Back to a quote: band gigs only (a rehearsal or a personal gig never was one).
-  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig;
+  // Back to a quote: only a gig that came from one (one written from scratch has nothing to go back to).
+  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig && !!linkedQuote;
   // Who runs the event: its admins, or the owner of a personal gig (past: admins).
   const canManage = isPast ? isAdmin : isAdmin || isPersonalGig;
   // Members drop out of what they said yes to (a pending gig invite is
@@ -2595,7 +2632,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const venueTimes = eventType === 'gig' && !isPersonalGig ? { doors: showInfo?.doors, curfew: showInfo?.curfew } : {};
   const showTimeShown = showTime === 'TBD' ? t('TBD') : showTime;
 
-  const numSongs = setlistSongs.length;
+  // The Spares aren't in the song count, nor in the total (366).
+  const numSongs = inPlay(setlistSongs).length;
 
   // Sub-type label (e.g., WEDDING, CORPORATE, FESTIVAL) if distinct from generic 'gig'/'other'
   const subTypeEyebrow = (() => {
@@ -2920,8 +2958,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     timeSet: gigTimes.start != null,
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
-    setlistSongs: setlistSongs.length,
-    lyricsCovered: scoredSongs.filter(hasSomethingToRead).length,
+    setlistSongs: numSongs,
+    lyricsCovered: inPlay(scoredSongs).filter(hasSomethingToRead).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
@@ -2949,8 +2987,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
   const songSeconds = (
     setlistDraft.dirty
-      ? setlistDraft.sets.flatMap((s) => s.songs.map((sg) => (sg.source?.duration as string | undefined) ?? sg.picked?.duration))
-      : setlistSongs.map((s) => s.duration)
+      ? setlistDraft.sets.filter((s) => !s.spare).flatMap((s) => s.songs.map((sg) => (sg.source?.duration as string | undefined) ?? sg.picked?.duration))
+      : inPlay(setlistSongs).map((s) => s.duration)
   ).map((d) => parseDurationSeconds(d));
   const totalSongSeconds = songSeconds.reduce((a, b) => a + b, 0);
   // The total is only of the lengths that are known, and says how many are not.
@@ -2965,7 +3003,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Every row must name its song, or saving would drop it.
     setlistSongs.every((s) => !!s.songId);
   // Song counts in the titles follow the edits while they wait for Save.
-  const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
+  const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + (s.spare ? 0 : s.songs.length), 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
   const songReads = new Map(scoredSongs.map((s) => [
@@ -2976,12 +3014,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
-          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
+          set.songs.map((sg) => ({ ...((sg.source ?? sg.picked ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, songId: sg.songId, setNumber: i + 1, setName: set.name, spare: set.spare })),
         )
     : setlistSongs
   ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
   // The same songs as drawn: their length, as saved.
-  const displaySongs = previewSongs.map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber }));
+  const displaySongs = inPlay(previewSongs).map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber, setName: s.setName }));
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
   const openSetlistSheet = (mode: 'edit' | 'view') => {
     setSetlistViewOnly(mode === 'view');
@@ -3264,7 +3302,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // A fact, not a button: words, no pill (2.0). They take the hero's own text color.
   const chip = (label: React.ReactNode, key?: React.Key, extra?: string) => (
-    <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap', extra)}>
+    <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap [.bw-large-text_&]:whitespace-normal [.bw-large-text_&]:max-w-full', extra)}>
       {label}
     </span>
   );
@@ -3414,6 +3452,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // There, on its day: the night's setlist goes right under the times, the trip is over.
   const there = memberGig && dayView && atTheVenue(gigSteps, dayNow);
   const onTheWay = memberGig && dayView && !there;
+  // The admin's way there: on the same days as a member's tile, and gone once at the venue.
+  const adminThere = adminPlays && dayView && atTheVenue(gigSteps, dayNow);
   const plays = setsWords(event.setCount, event.performanceMinutes, t).split(' · ');
   const meal = mealWords(event.mealIncluded, event.mealTime, event.mealPlace, t).split(' · ');
   const dress = dressWords(event.dressCode, t);
@@ -3442,7 +3482,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeTile = myFeeNotRead ? t('Not loaded') : feeShownValue;
   const memberTiles = memberGig ? (
     <>
-      {plays[0] && <DetailTile testId="tile-play" label={t('You play')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
+      {plays[0] && <DetailTile testId="tile-play" label={t('On stage')} value={plays[0]} sub={plays[1]} onOpen={previewSongs.length > 0 ? () => (tab ? setGigTab('setlist') : openSetlistSheet('view')) : undefined} />}
       {!dayView && <DetailTile testId="tile-money" label={t('Your fee')} value={feeTile} warn={myFeeNotRead} spot={payoutToConfirm ? undefined : spot('fee')} onOpen={() => setActiveSheet('fee')} />}
       {!dayView && <GettingThereTile trip={trip} onOpen={() => setTripOpen(true)} />}
       {dress && <DetailTile testId="tile-dress" label={t('Dress code')} value={dress} />}
@@ -3569,6 +3609,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             )}
             <DetailTile testId="tile-money" label={isAdmin ? t('Money') : t('Your fee')} value={myFeeNotRead ? t('Not loaded') : feeShownValue} warn={myFeeNotRead} onOpen={() => setActiveSheet('fee')} />
           </DetailTiles>
+        )}
+        {/* Under the tiles that run the gig, which stay as they are (the tabs of a wide screen too). */}
+        {adminPlays && !adminThere && inOverview && (
+          <div className={cn('grid empty:hidden', detailTiles && '-mt-4')}>
+            <GettingThereTile wide={dayView ? !(trip.otherFirst && trip.start) : undefined} trip={trip} onOpen={() => setTripOpen(true)} />
+          </div>
         )}
         {detailTiles && isRehearsal && (
           <DetailTiles three>
@@ -4056,9 +4102,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             />
             {setlistLoading ? (
               <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
-            ) : numSongs > 0 ? (
+            ) : previewSongs.length > 0 ? (
               <RehearsalSongs
-                songs={setlistSongs}
+                // The draft, as the gig's page: a song removed in the sheet is gone here too, before Save (walk A2).
+                songs={previewSongs as typeof setlistSongs}
                 earlier={earlierNotes}
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}
@@ -4866,6 +4913,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {/* ═══ HERO (event colour, full-bleed) ═══ */}
           <header
             ref={heroRef}
+            // Half folded, the page doesn't scroll as one: each half does, and keeps its own place.
+            {...(tabletop ? leftScroll('event', `gig top ${gigTab}`) : undefined)}
             className="bw-ed-hero @container w-full shrink-0"
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
@@ -4975,7 +5024,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <AboveButtonHome>
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
-          <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
+          <div {...(tabletop ? leftScroll('event', `gig deck ${gigTab}`) : undefined)} className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
             {/* With large text the question (or what the next step is about) is the first thing under the date, its buttons alone at the bottom. */}
             {(showAnswerBar || (primary && primaryText)) && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
@@ -5003,7 +5052,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   onDirections={handleOpenMaps}
                   onEditTimes={editTimes ?? (isPersonalGig ? onEdit : undefined)}
                   onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
-                  leave={memberGig && !there && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
+                  leave={goes && !there && !adminThere && trip.leave ? { at: trip.leave.at, step: trip.leave.step, how: tripHow(trip, t), onOpen: () => setTripOpen(true) } : null}
                   noDirections={primary?.kind === 'directions'}
                   clock={(at) => gigNow(gigTimes, at)}
                 />
@@ -5756,7 +5805,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           zIndex={120}
         />
 
-        {memberGig && <GettingThereSheet trip={trip} today={dayView} open={tripOpen} onClose={() => setTripOpen(false)} />}
+        {goes && <GettingThereSheet trip={trip} today={dayView} open={tripOpen} onClose={() => setTripOpen(false)} />}
 
         {/* Delete: a repeating rehearsal asks which dates (audit 05 #4). */}
         {repeatingRehearsal && deleteCheck === 'idle' ? (
@@ -6009,7 +6058,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
       <AnimatePresence>
         {isStageOpen && (
-          <LiveBoundary key="live" runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
+          <LiveBoundary key="live" runs={liveRuns} onLeave={closeLive}>
           <StageMode
             kind={stageKind ?? 'gig'}
             title={event.title}
@@ -6046,7 +6095,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onSummaryOpenChange={setStageSummaryUp}
             summaryRequest={stageSummaryAsk}
             exitRef={stageExitRef}
-            onClose={() => setIsStageOpen(false)}
+            onClose={closeLive}
           />
           </LiveBoundary>
         )}
@@ -6055,8 +6104,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       {/* Laptop pose (Figma "Duo · 11"): Stage mode as a floor wedge. Mounted
           only with Stage mode and only in the pose, since it keeps the screen
           awake and takes the arrow / page-turner keys while mounted. */}
+      {/* The wedge and its sheet are Live: usable while BandWith is locked. */}
+      <LiveLayerContext.Provider value={true}>
       {isStageOpen && laptopPose && !stageLive.v2 && !stageSummaryUp && (
-        <LiveBoundary runs={liveRuns} onLeave={() => setIsStageOpen(false)}>
+        <LiveBoundary runs={liveRuns} onLeave={closeLive}>
         <FloorWedgeMode
           songs={stageLive.songs}
           rehearsal={isRehearsalLive}
@@ -6092,7 +6143,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             removed: stageLive.removed,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
-          onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
+          onClose={() => (stageExitRef.current ? stageExitRef.current() : closeLive())}
           exitLabel={isRehearsalLive ? t('Exit rehearsal') : undefined}
           session={isRehearsalLive ? rehearsalSession : undefined}
           onShowSummary={() => setStageSummaryAsk((n) => n + 1)}
@@ -6114,6 +6165,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }
         />
       )}
+      </LiveLayerContext.Provider>
 
       {canAddExpense && (
         <GigExpenseSheet

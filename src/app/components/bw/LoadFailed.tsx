@@ -8,6 +8,7 @@ import { updatedWhen } from '@/lib/lastSynced';
 import { useOnline } from '@/lib/offline/useOnline';
 import type { LoadState } from '@/lib/loadState';
 import { withoutRetryWords } from '@/lib/userError';
+import { noteTrouble } from '@/lib/reviewMemory';
 
 const ROOM_FOR_WORDS = 'grow shrink basis-[180px]';
 
@@ -44,6 +45,8 @@ export const LoadFailed: React.FC<{
   }
   return (
     <div
+      // No review card on a day something didn't load (lib/reviewAsk).
+      ref={(el) => { if (el) noteTrouble(); }}
       role="alert"
       data-bw-load-failed=""
       className={cn(

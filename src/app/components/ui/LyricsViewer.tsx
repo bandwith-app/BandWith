@@ -417,7 +417,7 @@ export const LyricsViewer: React.FC = () => {
   });
   // A notification or a menu item opens its page in front, never behind the reader.
   useCloseOnNavigate(!!doc, closeLyrics);
-  useLeavesWithList(!!doc, closeLyrics);
+  useLeavesWithList(!!doc, closeLyrics, { back: () => doc && openLyrics(doc) });
   // Opened with no page that plays under it (from Home), the song is the reader's own.
   useMusicPage(doc?.songId ? `reader:${doc.songId}` : null);
 
@@ -569,7 +569,7 @@ export const LyricsViewer: React.FC = () => {
                   {!collapsed && (
                     <span className="bw-label-sm text-muted-foreground truncate">
                       {queue
-                        ? tr('{n} of {total} · {name}', { n: queue.index + 1, total: queue.total, name: queue.name })
+                        ? queue.spare ? `${tr('Spares')} · ${queue.name}` : tr('{n} of {total} · {name}', { n: queue.index + 1, total: queue.total, name: queue.name })
                         : doc.artist
                           ? `${kind} · ${doc.artist}`
                           : kind}

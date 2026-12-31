@@ -83,8 +83,23 @@ export const setAppBack = (fn: AppBack) => {
   };
 };
 
+/**
+ * While BandWith is locked in Live (lib/liveLock.ts) Back is asked here first, and never reaches the app's own chain
+ * (which could switch tab, or leave). Returns the unregister function.
+ */
+let lockBack: (() => boolean) | null = null;
+export const setLockBack = (fn: () => boolean) => {
+  lockBack = fn;
+  return () => {
+    if (lockBack === fn) lockBack = null;
+  };
+};
+
+/** True: the lock took this Back. Asked before any chain (lib/useBackWiring.ts too). */
+export const runLockBack = (): boolean => !!lockBack?.();
+
 /** One back request: the app chain when the app is mounted, else the stack. */
-export const runBack = (mode: BackMode): boolean => (appBack ? appBack(mode) : handleBackFromStack());
+export const runBack = (mode: BackMode): boolean => runLockBack() || (appBack ? appBack(mode) : handleBackFromStack());
 
 /** Escape typed in a field belongs to the field (clearing it, closing a picker). */
 export function isEditableTarget(target: EventTarget | null): boolean {
@@ -99,11 +114,20 @@ export function isEditableTarget(target: EventTarget | null): boolean {
  * (iPad with a hardware keyboard, desktop web). Fields and menus that use
  * Escape themselves call preventDefault and are left alone. One listener for
  * the whole app, so two stacked sheets never both close on one press.
+ *
+ * In a field with words in it, or on a page, the first press only leaves the field: a draft is never closed by it,
+ * and the next one closes. In a sheet that opened with the cursor in an empty field there is nothing to keep: it
+ * closes at once ("Add to-do" could not be closed from the keyboard at all, walk 12).
  */
+/** Boxes, switches and sliders: nothing is typed there. */
+const NOT_TYPED = ['checkbox', 'radio', 'button', 'submit', 'range', 'file', 'color'];
 export const onEscapeKey = (e: KeyboardEvent) => {
   if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
-  // Escape typed in a field is the field's (a draft is never closed by it).
-  if (isEditableTarget(e.target)) return;
+  const field = e.target as HTMLInputElement;
+  if (isEditableTarget(field) && !NOT_TYPED.includes(field.type)) {
+    const empty = field.isContentEditable ? !field.textContent?.trim() : field.value === '';
+    if (!empty || !field.closest('.bw-sheet, [role="dialog"]')) return field.blur();
+  }
   if (runBack('key')) e.preventDefault();
 };
 

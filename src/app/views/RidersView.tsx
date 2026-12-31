@@ -14,13 +14,14 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { StagePlotView, plotRatio } from '@/app/components/event/rider/StagePlotView';
 import { BottomAction } from '@/app/components/bw/BottomAction';
-import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, NoSignal, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { InputListScreen } from '@/app/components/event/rider/InputListScreen';
+import { useBandRider } from '@/app/components/event/rider/useBandRider';
 import { useBandPlugs } from '@/app/components/event/rider/usePlugIns';
 import { partsOf } from '@/lib/plugIn';
 import { withPlugs } from '@/lib/services/plugIns';
@@ -108,14 +109,16 @@ const PlotPreview: React.FC<{ state: ReturnType<typeof useEventStage>; reading: 
   const t = useT();
   const plot = reading ? undefined : state.stage?.plots?.[0];
   if (!plot?.items.length) {
-    if (!bare || reading) return null;
-    // Not read isn't the same as none.
-    const why = !state.error ? t('No stage plot yet.') : getIsNetworkOnline() ? state.error : t('You’re offline. The stage plot loads when you’re back online.');
-    return (
-      <p className="bw-body-md text-muted-foreground" data-testid="stage-preview">
-        {why}
-      </p>
-    );
+    if (reading) return null;
+    // Not read isn't the same as none, in a card or beside the list.
+    if (state.error) {
+      return (
+        <div data-testid="stage-preview">
+          {getIsNetworkOnline() ? <LoadFailed compact message={state.error} onRetry={state.reload} /> : <NoSignal>{t('You’re offline. The stage plot loads when you’re back online.')}</NoSignal>}
+        </div>
+      );
+    }
+    return bare ? <p className="bw-body-md text-muted-foreground" data-testid="stage-preview">{t('No stage plot yet.')}</p> : null;
   }
   return (
     <section className="flex flex-col gap-3" aria-label={t('Stage plot')} data-testid="stage-preview">
@@ -189,6 +192,25 @@ const RiderPane: React.FC<{ title: string; facts?: string; line: string; button:
       {children}
       {button(foot)}
     </BesidePane>
+  );
+};
+
+/** The band rider beside the list: its stage plot, or that it is still to be checked and saved. */
+const BandPane: React.FC<{ bandId: string; bandName: string; lineup: LineupPlayer[]; units: StageUnits; button: React.ComponentProps<typeof RiderPane>['button']; drawn: number }> = ({ bandId, bandName, lineup, units, button, drawn }) => {
+  const t = useT();
+  const { state, loading, failed, reload } = useBandRider({ bandId, bandName, lineup, units });
+  useBackOnline(reload, failed);
+  // Edited on its own page: read again.
+  const was = useRef(drawn);
+  useEffect(() => {
+    if (was.current === drawn) return;
+    was.current = drawn;
+    reload();
+  }, [drawn, reload]);
+  return (
+    <RiderPane title={t('Band rider')} facts={bandName} line={state.isSuggestion ? t('Not saved yet. We start from who plays: check it and save it.') : t('The one new gigs start from')} button={button}>
+      {failed ? <LoadFailed message={t('Couldn’t load the band rider')} onRetry={reload} compact /> : <PlotPreview state={state} reading={loading} units={units} bare />}
+    </RiderPane>
   );
 };
 
@@ -388,7 +410,7 @@ export const RidersView: React.FC<{
         <BottomAction words={words} spoken={spoken} icon={icon} onClick={on} />
       </InPageAction>
     );
-    if (litId === 'band') return <RiderPane key={litId} title={t('Band rider')} facts={band.name} line={t('The one new gigs start from')} button={open(t('Open', { context: 'verb' }), () => setBandOpen(true), undefined, <ScrollText />)} />;
+    if (litId === 'band') return <BandPane key={litId} bandId={bandId} bandName={band.name} lineup={plugs.data?.available ? withPlugs(lineup, plugs.data.plugs) : lineup} units={units} drawn={drawn} button={open(t('Open', { context: 'verb' }), () => setBandOpen(true), undefined, <ScrollText />)} />;
     if (litId === 'input') return <RiderPane key={litId} title={t('Input list')} facts={band.name} line={toChoose ? t('Say how you plug in') : mine.map((p) => p.options.filter((o) => p.picks.includes(o.id)).map((o) => t(o.label)).join(', ')).join(' · ')} button={open(t('Open', { context: 'verb' }), () => setListOpen(true), undefined, <Mic2 />)} />;
     const row = rows.find((r) => r.g.id === litId);
     if (!row) return null;
@@ -491,6 +513,7 @@ export const RidersView: React.FC<{
           )}
           {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} userId={userId} toSend={toSend} onClose={() => {
             setBandOpen(false);
+            setDrawn((n) => n + 1);
             void load();
           }} />}
         </AnimatePresence>,

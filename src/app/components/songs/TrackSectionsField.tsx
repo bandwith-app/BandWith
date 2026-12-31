@@ -67,7 +67,7 @@ export const TrackSectionsField: React.FC<{
     : !stored
       ? '…'
       : order
-        ? arrangementWords(order, written)
+        ? arrangementWords(order, written, t)
         : stored.value && !own
           ? t('Marked on another track')
           : t('As written');

@@ -60,7 +60,7 @@ test('the first line of the song is in the first 160 px, the menus come with a t
   await wayIn(app).click();
   await expect(menu(app, 'top')).toBeVisible();
   await expect(menu(app, 'top').getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
-  await expect(menu(app, 'top').getByRole('button', { name: app.t('Edit song'), exact: true })).toBeVisible();
+  await expect(menu(app, 'top').getByRole('button', { name: app.t('My pencil'), exact: true })).toBeVisible();
   await expect(play(app)).toBeVisible();
   // The menu has its own Play: one at a time.
   await expect(readPlay(app)).toHaveCount(0);
@@ -140,7 +140,7 @@ test.describe('a member', () => {
     await expect(suggest).toBeVisible();
     await suggest.click();
     // The song's own editor, with Send where the band's has Save.
-    await expect(songPage(app).getByTestId('song-editor').getByRole('button', { name: app.t('Send to the admin'), exact: true })).toBeVisible();
+    await expect(songPage(app).getByTestId('song-editor').getByRole('button', { name: app.t('Send to the admins'), exact: true })).toBeVisible();
   });
 });
 

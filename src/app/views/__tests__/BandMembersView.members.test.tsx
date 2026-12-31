@@ -32,6 +32,8 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from: () => chain, rpc: vi.fn() } };
 });
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
+/** A server without the band's link (349): the email sheet by itself; the link has InviteBandSheet.test.tsx. */
+vi.mock('@/lib/services/bandLink', async (orig) => ({ ...(await orig<object>()), getBandLink: async () => null }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
@@ -122,7 +124,7 @@ describe('members list that did not load (212)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Couldn’t load your band');
     expect(screen.queryByText('No members yet')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Invite first member/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Invite the band/ })).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByRole('button', { name: 'Open Marta Diaz' })).toBeTruthy();
   });
@@ -258,7 +260,7 @@ describe('inviting someone already in the band (207)', () => {
   it('says who, with See Marta, never the library text', async () => {
     invite.mockRejectedValue(new AlreadyInBandError());
     render(<BandMembersView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /invite the band/i }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.change(screen.getByPlaceholderText('Name or email address…'), { target: { value: 'marta@example.com' } });
     await act(async () => {
@@ -266,7 +268,7 @@ describe('inviting someone already in the band (207)', () => {
     });
     vi.useRealTimers();
     fireEvent.click(await screen.findByRole('button', { name: 'Invite marta@example.com' }));
-    const sheet = screen.getByRole('dialog', { name: 'Invite member' });
+    const sheet = screen.getByRole('dialog', { name: 'One person by email' });
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Marta Diaz is already in this band');
     // Not "Not on BandWith yet" and an Invite button under it as well.

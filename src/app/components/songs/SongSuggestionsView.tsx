@@ -16,6 +16,7 @@ import { detailsMoved, detailsPatch, detailsWay, readDetailsNow, type DetailsWay
 import { saveSongEdit } from '@/lib/songEdit';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
+import { useKeptReason } from '@/lib/keptReason';
 import { useLeavesWithList } from '@/app/nav/useLeavesWithList';
 import { useSystemBack } from '@/lib/backStack';
 import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
@@ -66,11 +67,14 @@ import { phrasesSigned } from '@/lib/transpose';
 import type { SongChart } from '@/lib/ireal';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
+import { useAnsweredHere } from '@/app/hooks/useAnsweredHere';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useMusicPage } from '@/lib/musicPlace';
 import { Facts } from '@/app/components/strong/Facts';
 import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
 import { DiffView } from './DiffView';
+import { listWords } from '@/lib/listWords';
+import { AskToPractiseSheet, type Asked } from './AskToPractise';
 import { SongDiff } from './SongDiff';
 import { canDraw, ChartPair } from './ChartPair';
 import { SongReviewPage } from './editor/SongReviewPage';
@@ -285,6 +289,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     setMore({ pending: false, reviewed: false });
     setTotals({ pending: null, reviewed: null });
     setExtra(null);
+    setAsking(null);
     setLoadedFor(null);
     setListFailed(false);
     setFocusError(null);
@@ -318,7 +323,9 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     void loadSongs(page);
   };
 
-  const items = React.useMemo(() => {
+  // Said yes on this device (371), sent or still to go: not waiting any more.
+  const kept = useAnsweredHere(me, bandId);
+  const all = React.useMemo(() => {
     if (!loadedFor) return null;
     // One row per suggestion: a page loaded later can hold one already shown
     // in the other tab (reviewed meanwhile). Its latest status wins: a
@@ -330,10 +337,13 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
     }
     return [...byId.values()];
   }, [pages, extra, loadedFor]);
+  const items = React.useMemo(() => all && all.filter((s) => s.status !== 'pending' || !kept.has(s.id)), [all, kept]);
+  const answeredCount = all && items ? all.length - items.length : 0;
 
   React.useEffect(() => {
     if (!open) return;
     setSelectedId(screen?.suggestionId ?? null);
+    setAsking(null);
     setTab('pending');
   }, [open, screen]); // eslint-disable-line react-hooks/exhaustive-deps
   // Opening (also again, from a notification), another band: (re)load.
@@ -357,19 +367,25 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   }, [open, bandId, load]);
 
   const selected = items?.find((s) => s.id === selectedId) ?? null;
+  /** To practice (371): the sheet stays on its song while its ideas are replaced, taken back or answered by another admin. */
+  const [asking, setAsking] = React.useState<{ id: string; song: Asked } | null>(null);
+  if (isAdmin && selected?.kind === 'practice' && selected.status === 'pending' && selected.song_id && asking?.id !== selected.id)
+    setAsking({ id: selected.id, song: { id: selected.song_id, band_id: selected.band_id, title: selected.song_title } });
+  const ask = isAdmin && asking && asking.id === selectedId ? asking.song : null;
   // Opened from a notification on a suggestion that is no longer listed (once
   // the items were loaded for it: before that it is still being fetched).
   React.useEffect(() => {
     if (!items || !selectedId || loadedFor?.focus !== focusId || focusError === selectedId) return;
-    if (!items.some((s) => s.id === selectedId)) setSelectedId(null);
-  }, [items, selectedId, loadedFor, focusId, focusError]);
+    if (!ask && !items.some((s) => s.id === selectedId)) setSelectedId(null);
+  }, [items, selectedId, loadedFor, focusId, focusError, ask]);
 
   // The open suggestion's own Back first: edits made in "Accept with changes" are asked about (case 61).
   const detailLeave = React.useRef<(() => boolean) | null>(null);
   const back = () => {
     const leave = screen?.leave;
     // Opened from a notification: back to where it was tapped, not through a list nobody opened.
-    if (selected && !(leave && selected.id === focusId)) return setSelectedId(null);
+    setAsking(null);
+    if ((selected || ask) && !(leave && selectedId === focusId)) return setSelectedId(null);
     closeSongSuggestions();
     leave?.();
   };
@@ -385,7 +401,12 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
 
   const pending = (items || []).filter((s) => s.status === 'pending');
   const reviewed = (items || []).filter((s) => s.status !== 'pending');
-  const shown = tab === 'pending' ? pending : reviewed;
+  // To practice (371): the same song from two members is one row, with both names.
+  const together = (s: SongSuggestion) => (isAdmin && s.kind === 'practice' && s.status === 'pending' ? pending.filter((x) => x.kind === 'practice' && x.song_id === s.song_id) : [s]);
+  const rows = pending.filter((s) => together(s)[0] === s);
+  const shown = tab === 'pending' ? rows : reviewed;
+  /** Answered on the same sheet that asks the band, over the list. */
+  const ideas = ask && pending.filter((x) => x.kind === 'practice' && x.song_id === ask.id);
   // The list as read from the server (not while loading, nor after a failed first read).
   const ready = !!items && !listFailed;
   const songStatus = (s: SongSuggestion): SongStatus =>
@@ -411,6 +432,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           {selected?.kind === 'version' && isAdmin && selected.status === 'pending' && selected.song_id && songs[selected.song_id] ? (
             <VersionReview
               key={selected.id}
+              userId={me}
               s={selected}
               song={songs[selected.song_id]}
               onBack={back}
@@ -419,9 +441,10 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 void load();
               }}
             />
-          ) : selected ? (
+          ) : selected && !ideas ? (
             <SuggestionDetail
               key={selected.id}
+              userId={me}
               s={selected}
               song={selected.song_id ? songs[selected.song_id] : undefined}
               songStatus={songStatus(selected)}
@@ -444,7 +467,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 title={isAdmin ? t('Suggestions') : t('My suggestions')}
               >
                 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
-                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending ?? pending.length : undefined}>
+                  <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending != null ? Math.max(0, totals.pending - answeredCount) : pending.length : undefined}>
                     {t('Waiting')}
                   </Selector>
                   <Selector size="md" selected={tab === 'reviewed'} onClick={() => setTab('reviewed')} count={ready ? totals.reviewed ?? reviewed.length : undefined}>
@@ -485,7 +508,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                             <SongFactsRow artist={songs[s.song_id ?? '']?.artist} songKey={songs[s.song_id ?? '']?.key} state={kindLabel(s, t)} />
                             <Facts className="bw-label-xs text-muted-foreground">
                               {s.status !== 'pending' && <span className="text-foreground">{statusLabel(s.status, t)}</span>}
-                              {isAdmin && <span className="[overflow-wrap:anywhere]">{authorName(s.created_by, s.author, t('Member'), t('Former member'))}</span>}
+                              {isAdmin && <span className="[overflow-wrap:anywhere]">{listWords([...new Set(together(s).map((x) => authorName(x.created_by, x.author, t('Member'), t('Former member'))))])}</span>}
                               <span className="whitespace-nowrap">{shortDate(s.created_at)}</span>
                             </Facts>
                           </span>
@@ -505,7 +528,19 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           )}
           {/* The last suggestion rests above the mini player (12-20 case 26). */}
           {/* (One to answer: its bar does.) */}
-          {!(selected && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
+          {!(selected && !ideas && isAdmin && selected.status === 'pending') && <MiniPlayerEndSpacer />}
+          {ideas && (
+            <AskToPractiseSheet
+              key={ask!.id}
+              open
+              song={ask!}
+              ideas={ideas}
+              onClose={() => {
+                back();
+                void load();
+              }}
+            />
+          )}
           <span ref={raiseAboveOpenPanes} hidden aria-hidden />
         </motion.div>
       )}
@@ -528,7 +563,7 @@ const olderThan = (a: Pick<SongSuggestion, 'created_at' | 'id'>, b: Pick<SongSug
   a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
 
 const kindLabel = ({ kind: k, message }: Pick<SongSuggestion, 'kind' | 'message'>, t: (s: string) => string) =>
-  k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : k === 'version' ? t('Their own version') : t('Note for the band');
+  k === 'practice' ? t('To practice') : k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : k === 'version' ? t('Their own version') : t('Note for the band');
 
 const shortDate = (iso?: string | null) => {
   if (!iso) return '';
@@ -601,7 +636,9 @@ export const SuggestionDetail: React.FC<{
   onDone: () => void;
   /** The screen's system Back asks here first: true when it was held (edits to keep or discard). */
   leaveRef?: React.MutableRefObject<(() => boolean) | null>;
-}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
+  /** Who answers: a reason being written is kept under them. */
+  userId?: string;
+}> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef, userId }) => {
   const t = useT();
   /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
   const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts & Partial<Pick<SongRow, 'key' | 'bpm' | 'duration_seconds'>> } | null>(null);
@@ -622,7 +659,7 @@ export const SuggestionDetail: React.FC<{
     }
   };
   const [view, setView] = React.useState<View>('changes');
-  const [reason, setReason] = React.useState('');
+  const [reason, setReason, dropReason] = useKeptReason('suggestion-reason', userId, s.id);
   const [editing, setEditing] = React.useState(false);
   const [edited, setEdited] = React.useState('');
   /** The suggestion open in the song's editor, to accept it with changes, and as it was opened. */
@@ -778,6 +815,7 @@ export const SuggestionDetail: React.FC<{
     }
     setConflict(null);
     if (e) return setError(userMessage(e, t('Could not save the review.')));
+    dropReason();
     setEditing(false);
     setAnswered(true);
     // Said where it takes you back to, as for a member's version of a song.
@@ -1001,7 +1039,7 @@ export const SuggestionDetail: React.FC<{
           <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p>
         )}
 
-        {details ? null : s.kind === 'new_song' ? (
+        {details || s.kind === 'practice' ? null : s.kind === 'new_song' ? (
           <NewSongSummary song={song} gone={songState === 'gone'} />
         ) : editing && !work ? (
           <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">

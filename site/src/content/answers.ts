@@ -181,7 +181,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can I add PDF sheet music to a song?',
-      a: 'Yes, since version 2.0. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. You can write on them, and only you see what you wrote. If the song’s words or chart are in BandWith too, show once where each part starts and the pages follow when you tap Play. A PDF on its own stays still, and you scroll it.',
+      a: 'Yes, since version 2.0. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. You can write on them, and only you see your marks; since version 2.2 an admin can also write for the whole band. If the song’s words or chart are in BandWith too, show once where each part starts and the pages follow when you tap Play. A PDF on its own stays still, and you scroll it.',
     },
     ...(SCORES_LIVE ? [{
       q: 'Can each player have their own part of a score?',
@@ -219,7 +219,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Is there a metronome?',
-      a: 'It has one you see and one you hear. The beat light in BandWith is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. On Pro and Bandleader, a song with a backing track plays with a click: the track on the left, the click on the right. The count-in can add a click sound in headphones too.',
+      a: 'It has one you see and one you hear. The beat light in BandWith is a glow around the edge of every phone on the beat, brighter on one. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals; a member also has it in the bar. On Pro and Bandleader, a backing track plays with a click: the track on the left, the click on the right. The count-in can add a click in headphones too.',
     },
     {
       q: 'How does the band count in a song?',
@@ -265,7 +265,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I invite musicians to the band?',
-      a: 'In BandWith, open Members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days and renewed once for seven more. Nobody joins without saying yes.',
+      a: 'From version 2.2, open Members in BandWith, tap Invite the band and share the link in the band’s chat. It works for 30 days, and you can turn it off. Each person signs up with any email and asks to join, and an admin lets them in. You can also invite one person by email. Nobody joins without saying yes.',
     },
     {
       q: 'Can BandWith track the band’s gear?',
@@ -287,7 +287,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does BandWith send crash reports?',
-      a: 'Yes, unless you switch it off. When something breaks, BandWith sends the error message, its trace, the screen, the app version and the platform, with no name, email or account id, and deletes it after 14 days. Turn it off on each device in Band › Privacy & account › Send crash reports. Crash details from the phone apps go to Firebase Crashlytics only if you accepted Anonymous usage statistics.',
+      a: 'Yes, unless you switch it off. When something breaks, BandWith sends the error message, its trace, the screen, the app version and the platform, with no name, email or account id, and deletes it after 14 days. Turn it off on each device in Band › You & settings › Privacy & account › Send crash reports. Crash details from the phone apps go to Firebase Crashlytics only if you accepted Anonymous usage statistics.',
     },
   ],
   devices: [
@@ -302,7 +302,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What can the phone apps do that the web can’t?',
-      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, setlists downloaded by themselves for gigs with no signal, and Bluetooth sync between phones. The web app has the same data and roles, without those: it keeps a gig you opened readable offline.',
+      a: 'The BandWith phone apps add push notifications, Face ID or fingerprint, app lock, a lock for Live left on a stand, setlists downloaded by themselves for gigs with no signal, and Bluetooth sync between phones. The web app has the same data and roles, without those: it keeps a gig you opened readable offline.',
     },
   ],
 };

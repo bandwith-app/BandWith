@@ -7,7 +7,7 @@ import { WEEKLY, openWithFocusSongs } from '../support/live';
 /**
  * Dec 20 feedback, block 2 "Couldn't load": a read that fails says so, with
  * Try again, and never shows the empty state ("Nothing scheduled", "No files
- * yet", "Invite first member") as if the data were empty.
+ * yet", "Invite the band") as if the data were empty.
  */
 
 const tryAgain = (app: Parameters<typeof loadFailed>[0], box: ReturnType<typeof loadFailed>) =>
@@ -99,7 +99,7 @@ test.describe('a read fails when the page opens', () => {
     await expect(box).toBeVisible();
     await tryAgain(app, box);
     await expect(app.page.getByText(app.t('No members yet'))).toHaveCount(0);
-    await expect(app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Invite first member'))) })).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: app.t('Invite the band'), exact: true })).toHaveCount(0);
     await shot(app, '212-members-load-failed');
   });
 

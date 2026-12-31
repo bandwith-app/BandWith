@@ -14,6 +14,7 @@
  *
  * So only Android ever says that this device is quiet, and only when the system confirms it.
  */
+import { lockGate } from '@/lib/liveLock';
 import { useSyncExternalStore } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
@@ -123,6 +124,8 @@ export const useQuietKnown = (): QuietKnown => useSyncExternalStore(subscribe, q
 
 /** Android: the page of the settings where the access is given (BandWith's own rule once it is). */
 export async function openQuietSettings(): Promise<void> {
+  // The system's settings are outside Live: locked, they wait for the unlock.
+  if (lockGate(() => void openQuietSettings())) return;
   if (!hasPlugin()) return;
   try {
     await BwQuietLive.openSettings();

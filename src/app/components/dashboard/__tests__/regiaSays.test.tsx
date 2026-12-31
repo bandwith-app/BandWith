@@ -130,7 +130,8 @@ describe('a warning of the stage manager is whole', () => {
     const says = within(screen.getByTestId('regia-messages')).getAllByRole('alert');
     expect(says).toHaveLength(1);
     // What was just asked for comes first.
-    expect(says[0]).toHaveTextContent('“Harbor Lights” can’t be played.');
+    // Slow, not broken: it may still come (walk 16).
+    expect(says[0]).toHaveTextContent('“Harbor Lights” isn’t loading.');
     expect(says[0]).not.toHaveTextContent('may be too weak');
     fireEvent.click(within(says[0]).getByRole('button'));
     const sheet = screen.getByRole('dialog', { name: 'Playback' });

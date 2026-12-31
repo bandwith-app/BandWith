@@ -34,15 +34,15 @@ async function sendNote() {
 describe('"Note for the band" with no signal', () => {
   it('says it was sent when it reached the admin', async () => {
     await sendNote();
-    expect(screen.getByRole('status')).toHaveTextContent('Sent to the admin');
+    expect(screen.getByRole('status')).toHaveTextContent('Sent to the admins');
   });
 
   it('says it is kept on this phone, not sent, when there is no signal', async () => {
     m.result = { data: null, error: null, queued: true };
     await sendNote();
     const s = screen.getByRole('status');
-    expect(s).toHaveTextContent('Saved on this device. It goes to the admin when you’re back online.');
-    expect(s.textContent).not.toMatch(/Sent to the admin|sync/i);
+    expect(s).toHaveTextContent('Saved on this device. It goes to the admins when you’re back online.');
+    expect(s.textContent).not.toMatch(/Sent to the admins|sync/i);
   });
 
   // Final audit M7: no signal and the device full.

@@ -23,7 +23,7 @@ import { finalizePage } from '../tools/i18n';
 import { llmsFullTxt } from '../tools/seo';
 import { TABS } from '../src/ui/demos/songs';
 import { MUSICIANS } from '../src/ui/demos/money';
-import { memberButton, memberStatus, leaderStatus, initialState, memberStep, memberOwn, setOnline } from '../src/ui/stageModel';
+import { LIGHT_SAYS, memberButton, memberStatus, leaderStatus, initialState, memberStep, memberOwn, setOnline } from '../src/ui/stageModel';
 import REGIONS from '../src/content/regions.json';
 
 const SITE = path.resolve(__dirname, '..');
@@ -45,7 +45,9 @@ const home = read('index.html') + read('src/content/homeData.ts') + read('partia
 
 describe('finding 1: the Live page and its demo are the new Live (live_v2, on in production)', () => {
   // What the demo's phones write, as StageV2.tsx writes it.
-  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · band via Bluetooth'];
+  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · Bluetooth',
+    // 2.2: Prev and Next are held while a song plays, its end, and the members' beat light.
+    'Hold to change song', 'While a song plays, hold to change song, or pick it in the setlist.', 'End of the song', 'From the top', 'End of the setlist', 'Light', 'Hidden'];
 
   it('every label of the demo is a label of the app', () => {
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
@@ -64,7 +66,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect([memberStatus(look, look.members[0]).label, memberButton(look.members[0])]).toEqual(['Looking', 'Back now']);
     const own = memberOwn(look, 'sara');
     expect([memberStatus(own, own.members[0]).label, memberButton(own.members[0])]).toEqual(['On your own', 'Follow']);
-    expect(leaderStatus(setOnline(s0, false)).label).toBe('Offline · band via Bluetooth');
+    expect(leaderStatus(setOnline(s0, false)).label).toBe('Offline · Bluetooth');
   });
 
   for (const lang of ['it', 'es'] as const) {
@@ -72,10 +74,15 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
       // "Play" is Play in every language of the app (key "Play|live"): the demo leaves it alone.
       expect(APP[lang]['Play|live']).toBe('Play');
       expect(stageDemo).toContain('<b data-i18n-skip>Play</b>');
-      for (const l of ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Last song', 'Offline · band via Bluetooth']) {
+      for (const l of ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Last song', 'Offline · Bluetooth']) {
         expect(DICT[lang][l], l).toBe(APP[lang][l]);
       }
       expect(DICT[lang]['Auto in {n} s']).toBe(APP[lang]['Auto in {n} s']);
+      for (const l of ['Hold to change song', 'While a song plays, hold to change song, or pick it in the setlist.', 'End of the song', 'From the top', 'End of the setlist', 'Hidden']) {
+        expect(DICT[lang][l], l).toBe(APP[lang][l]);
+      }
+      expect(DICT[lang].Light).toBe(APP[lang]['Light|beat']);
+      for (const l of Object.values(LIGHT_SAYS)) expect(DICT[lang][`${l} · {n} BPM`], l).toBe(`${APP[lang][l]} · {n} BPM`);
       expect(DICT[lang]['Count-in · {n} BPM']).toBe(APP[lang]['Count-in · {bpm} BPM'].replace('{bpm}', '{n}'));
     });
   }
@@ -296,7 +303,6 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     const people = JSON.stringify(PAGES.people) + answers;
     expect(people).not.toMatch(/One reminder when 2 days are left|valid for seven days\. /);
     expect(people).toMatch(/renews itself once, with a reminder, for 7 more/);
-    expect(people).toMatch(/valid for seven days and renewed once for seven more/);
   });
 
   it('the member an admin names can run Playback', () => {

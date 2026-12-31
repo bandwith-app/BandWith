@@ -624,6 +624,8 @@ marker(m, f, txt) AS (VALUES
   ('325', 'bw_my_space', 'INSERT INTO bands (name, personal_owner) VALUES (''My songs'', v_uid)'),
   ('325', 'bw_guard_personal_bands', 'CONTINUE WHEN r.now_mode IS NOT DISTINCT FROM r.mode || ''\000'';'),
   ('334', 'bw_trg_personal_mark', 'RAISE EXCEPTION ''too_many_marks'' USING ERRCODE = ''check_violation'';'),
+  ('365', 'bw_trg_band_pencil_mark', 'IF current_user = ''authenticated'' THEN NEW.written_by := auth.uid(); END IF;'),
+  ('365', 'bw_trg_band_pencil_mark', 'ELSIF EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.written_by) THEN'),
   ('336', 'bw_trg_song_pages_left', 'UPDATE song_pages SET chart_ref = NEW.chart_url'),
   ('326', 'bw_bring_songs', 'INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, recording)'),
   ('327', 'bw_tidy_voice_lines', 'IF length(v_line) > 2000 OR public.bw_is_lyric_heading(v_line) THEN'),
@@ -740,6 +742,37 @@ marker(m, f, txt) AS (VALUES
   ('357', 'bw_357_lines', 'AND moved_from = p_date; -- 357'),
   ('357', 'bw_357_lines', 'IF v_shift <> 0 OR v_monthly THEN -- 357'),
   ('357', 'bw_trg_event_moved_from_kept', 'THEN OLD.moved_from END'),
+  -- 369: a club or pub gig is a gig in the invite; who runs playback is told when a draft is confirmed
+  ('369', 'bw_369_lines', '''public.bw_trg_stage_manager_notify()'''),
+  -- 370: a song asked for from its own page
+  ('370', 'bw_trg_practice_asked', 'WHERE w.song_id = n.song_id AND w.user_id = NEW.user_id AND w.kind = ''new'''),
+  ('370', 'bw_trg_note_kind_stays', 'NEW.created_at := NEW.created_at - make_interval(secs => coalesce(NEW.asked_ago, 0));'),
+  -- 371: a member keeps a song to practice, or suggests it to the band
+  ('371', 'bw_practice_name_gone', 'coalesce(CASE WHEN r.created_by IS DISTINCT FROM p_uid'),
+  ('371', 'bw_report_content', 'AND (NOT n.only_me OR n.created_by = v_me);'),
+  ('371', 'bw_account_deletion_notifications', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
+  ('371', 'bw_trg_practice_asked', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
+  ('371', 'bw_trg_note_kind_stays', 'NEW.idea_by := '),
+  ('371', 'bw_trg_song_suggestion_fill', 'PERFORM public.bw_practice_ideas_off(NEW.song_id, NEW.created_by, NEW.id);'),
+  ('371', 'bw_trg_song_suggestion_close', 'PERFORM public.bw_practice_ideas_off(OLD.id); -- 371'),
+  ('371', 'bw_trg_song_suggestion_notify', '''{"skip_push": true}'''),
+  ('371', 'bw_notify_song_suggestion_outcome', '''practice_no'''),
+  ('371', 'bw_review_song_suggestion', 'g.kind = ''practice'' AND p_decision = ''accept'''),
+  -- 372: a deleted account leaves no name in a join request; my past bands
+  ('372', 'bw_account_deletion_notifications', 'PERFORM public.bw_join_request_name_gone(p_uid); -- 372'),
+  ('372', 'bw_join_request_names_out', '- ''invited_email'' - ''instrument'' - ''request_id'')'),
+  ('372', 'bw_my_past_bands', 'WHERE p.user_id = auth.uid()'),
+  -- 368: one link for the whole band
+  ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
+  ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
+  ('368', 'bw_band_link_look', '''band_id'', CASE WHEN v_me = ''member'' THEN l.band_id END'),
+  ('368', 'bw_band_link_ask', 'AND n.data ->> ''full_link'' = l.id::text'),
+  ('368', 'bw_band_link_decide', 'RETURN jsonb_build_object(''status'', r.status, ''band_id'', r.band_id, ''by_itself'', r.decided_by IS NULL);'),
+  ('368', 'bw_join_request_people', 'AND public.bw_is_band_admin(r.band_id, auth.uid());'),
+  ('368', 'bw_trg_band_link_members', 'VALUES (v_band, v_user, coalesce(auth.uid() <> v_user, false))'),
+  ('368', 'bw_my_join_requests', 'WHERE r.user_id = auth.uid()'),
+  ('368', 'bw_368_lines', 'RETURN public.bw_band_link_decide(p_request_id, p_approve); END IF; -- 368'),
+  ('367', 'bw_trg_quote_recipient_changed', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   -- 358: the playback notice says so, in the six languages
   ('358', 'bw_358_lines', 'ELSE ''You run playback for '' || v_title END;'),
   ('358', 'bw_358_lines', '''You play the audio and move everyone''''s screen.'''),
@@ -767,7 +800,9 @@ marker(m, f, txt) AS (VALUES
   -- and an admin couldn't put on the list the channels of who had chosen their own
   ('361', 'bw_set_plug_in', 'IF v_theirs IS NOT NULL THEN RETURN ''ok''; END IF; -- 361: their answer stays theirs'),
   -- 362 (2.1): one rule for a band's stage units; its line in the venue's two pages.
-  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text')
+  ('362', 'bw_362_lines', '''public.bw_stage_units_of(b.id) /* 362 */''::text'),
+  -- 366: set names and Spares. The helper (the lines in the live bodies are read in redefined_functions.sql).
+  ('366', 'bw_setlist_set_marks', 'The same block: every other one')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -927,7 +962,15 @@ source(m, pr) AS (VALUES
   ('361', '#825'),
   ('362', '#825'),
   ('363', '#825'),
-  ('364', '#825')
+  ('364', '#825'),
+  ('365', '#833'),
+  ('366', '#833'),
+  ('367', '#833'),
+  ('368', '#833'),
+  ('369', '#833'),
+  ('370', '#833'),
+  ('371', '#833'),
+  ('372', '#833')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2009,6 +2052,54 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'authenticated' AND g.privilege_type = 'UPDATE')
           AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'bands' AND g.column_name = 'gig_not_needed' AND g.grantee = 'anon'),
           'bands.gig_not_needed, read and written by signed-in users (the admins, by RLS)'),
+  -- 365: what a band's admins write on a song with the pencil, for everyone who reads it.
+  ('365', EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.song_band_pencil_marks') AND c.relrowsecurity)
+          AND coalesce(has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'SELECT') AND has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'INSERT') AND has_table_privilege('authenticated', to_regclass('public.song_band_pencil_marks'), 'DELETE'), false)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.song_band_pencil_marks'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND (SELECT count(*) = 3 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'song_band_pencil_marks' AND p.cmd <> 'SELECT' AND strpos(coalesce(p.qual, p.with_check), 'bw_is_band_admin(') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'song_band_pencil_marks_keep' AND tg.tgrelid = to_regclass('public.song_band_pencil_marks') AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_bring_songs' AND strpos(src, 'FROM song_band_pencil_marks b WHERE b.song_id = v_id') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_copy_song_to_band' AND strpos(src, 'INSERT INTO public.song_band_pencil_marks') > 0),
+          'table song_band_pencil_marks, read with the song, written by admins; the copies carry it'),
+  -- 366: a set's own name, and the Spares.
+  ('366', (SELECT count(*) FROM information_schema.column_privileges g WHERE g.table_schema = 'public' AND g.table_name = 'setlist_songs' AND g.column_name IN ('set_name', 'spare') AND g.grantee = 'authenticated' AND g.privilege_type IN ('SELECT', 'INSERT', 'UPDATE')) = 6,
+          'setlist_songs.set_name and spare, read and written by signed-in users (the admins, by RLS); the save writes and keeps them'),
+  -- 367: another client name on a sent quote makes a new link.
+  ('367', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_quote_recipient_changed' AND strpos(src, 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);') > 0),
+          'bw_trg_quote_recipient_changed: a new client name on a quote already sent, a new link'),
+  -- 368: the band's link, closed to every app but through its functions; one line in one live body (above).
+  ('368', (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.band_invite_links'))
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND to_regclass('public.band_link_asks') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_zz_link' AND tg.tgrelid = to_regclass('public.band_members') AND tg.tgenabled <> 'D')
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.band_invite_links'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'band_join_requests_one_door')
+          AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_look(uuid)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_band_link_ask(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_band_link_decide(uuid, boolean)'), 'EXECUTE'), true),
+          'band_invite_links, closed; a request comes from an invitation or a link; the link''s page opens before signing in, asking does not'),
+  -- 369: the two lines (their helper is in the markers) and the second trigger.
+  ('369', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_app_notification_text' AND strpos(src, 'IF v_type IN (''club'', ''pub'') THEN v_type := ''gig''; END IF;') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_stage_manager_notify' AND strpos(src, '<> ''draft'') THEN RETURN NEW; END IF; -- 369') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_stage_manager_notify_confirmed' AND tg.tgrelid = to_regclass('public.events')),
+          'bw_trg_app_notification_text: club and pub read as a gig; bw_trg_stage_manager_notify: a draft confirmed tells who runs playback'),
+  -- 370: a note with no rehearsal, by an admin only, and who is asked is told.
+  ('370', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.rehearsal_notes') AND a.attname = 'event_id' AND NOT a.attnotnull)
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'rehearsal_notes_ask_to_people')
+          AND (SELECT count(*) = 2 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'rehearsal_notes' AND p.policyname IN ('rehearsal_notes_insert', 'rehearsal_notes_update') AND strpos(p.with_check, 'event_id IS NULL') > 0)
+          AND (SELECT count(*) = 3 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_asked', 'rehearsal_notes_kind_stays', 'rehearsal_notes_song_gone')),
+          'rehearsal_notes.event_id can be empty, only for people and only by an admin; who is asked is told; a rehearsal''s note keeps its rehearsal'),
+  -- 371: what a member keeps for themselves is theirs alone; an idea for the band is a kind of suggestion.
+  ('371', (SELECT count(*) = 2 FROM pg_policies p WHERE p.schemaname = 'public' AND p.permissive = 'RESTRICTIVE' AND p.cmd = 'ALL' AND p.policyname IN ('rehearsal_notes_only_mine', 'rehearsal_note_assignees_only_mine'))
+          AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'song_suggestions_kind_check' AND strpos(pg_get_constraintdef(k.oid), 'practice') > 0)
+          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_idea_taken', 'rehearsal_note_assignees_mine_gone')),
+          'a note only_me is read by its author only; song_suggestions takes practice; the ask answers the ideas it says'),
+  -- 372: who practiced a song asked for is for the admins and the person; a rehearsal's note stays as it was.
+  ('372', EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.policyname = 'rehearsal_note_assignees_select' AND strpos(p.qual, 'bw_is_band_admin') > 0 AND strpos(p.qual, 'event_id IS NOT NULL') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname = 'bw_join_request_name_gone' AND tg.tgrelid = to_regclass('public.band_join_requests'))
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_past_bands()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_past_bands()'), 'EXECUTE'), true),
+          'an ask''s people are read by the admins and by each for themselves; a deleted account leaves no name in its request''s notice; bw_my_past_bands, signed in only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -134,7 +134,7 @@ export const JoinerInviteLanding: React.FC<JoinerInviteLandingProps> = ({
                 .join(' · ')}
             </p>
             {inviteData?.band?.description && (
-              <p className="bw-body-sm text-muted-foreground line-clamp-2">{inviteData.band.description}</p>
+              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere] whitespace-pre-line">{inviteData.band.description}</p>
             )}
           </div>
         </div>

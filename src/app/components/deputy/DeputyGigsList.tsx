@@ -51,6 +51,8 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { knownSubPolls, readSubPolls, subDatesSent, useOpenPolls, useSubPolls, type OpenPolls } from './useOpenPolls';
 import { useDeputyMemory, withGone, type DeputyMemory } from './deputyMemory';
 import { answerSubPoll, getRehearsalExtras, type SubPoll } from '@/lib/services/rehearsalSubs';
+import { subOver } from '@/lib/subOver';
+import { instrumentText } from '@/lib/instruments';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 
@@ -143,10 +145,14 @@ export function deputyStatus(gig: DeputyGig, waiting: DeputyAnswer | null | unde
                 : { label: t('Waiting for your answer'), tone: 'wait' };
 }
 
+/** Lit from Home, the frame is on the box's edge: room inside it, the words staying where they were. */
+const LIT_ROOM = '-m-3 p-3 rounded-[24px]';
+
 /** What a request is called. */
 export const deputyGigTitle = (gig: DeputyGig, t: ReturnType<typeof useT>): string =>
+  // Waiting for the first answer it is "Rehearsal", as on Home; answered or closed, by its own title.
   gig.event_type === 'rehearsal'
-    ? (gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable' || gig.closed ? gig.event_title || t('Rehearsal') : t('New rehearsal'))
+    ? (gig.status === 'available' || gig.status === 'maybe' || gig.status === 'unavailable' || gig.closed ? gig.event_title : null) || t('Rehearsal')
     : gig.event_title || t('Gig');
 
 export const DeputyGigCard: React.FC<{
@@ -237,6 +243,8 @@ export const DeputyGigCard: React.FC<{
 
   const reply = async (a: DeputyAnswer, keepNote = true) => {
     if (busy) return;
+    // Left open until after the gig: it turns past, and nothing is sent.
+    if (subOver(gig)) return onChanged({ ...gig, closed: true });
     setBusy(a);
     setError(null);
     const written = keepNote ? note : gig.reply_note;
@@ -339,7 +347,7 @@ export const DeputyGigCard: React.FC<{
         venue: gig.venue_name,
         city: gig.venue_city,
         address,
-        role: gig.role,
+        role: instrumentText(gig.role) || gig.role,
       }
     : null;
   const oneOff = feedUrl(gig.gig_calendar_token, 'gig');
@@ -468,7 +476,7 @@ export const DeputyGigCard: React.FC<{
           {calendarGig && !gig.repeats && (
             <PillButton
               size="sm"
-              variant="ghost"
+              variant="outline"
               fullWidth={false}
               onClick={() => void openExternal(googleCalendarUrl(calendarGig, GIG_LABELS[getLocale()] ?? GIG_LABELS.en))}
             >
@@ -476,7 +484,7 @@ export const DeputyGigCard: React.FC<{
             </PillButton>
           )}
           {subscription && (
-            <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void openExternal(opensWebcal() ? webcalUrl(subscription) : googleSubscribeUrl(subscription))}>
               {t('Subscribe to my gigs')}
             </PillButton>
           )}
@@ -485,14 +493,14 @@ export const DeputyGigCard: React.FC<{
     </>
   );
   const cancel = editing && (
-    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start" onClick={dropNote}>
+    <button type="button" className="bw-label-sm underline underline-offset-2 min-h-11 self-start" onClick={dropNote}>
       {t('Cancel')}
     </button>
   );
   const change = !gig.closed && (
     <button
       type="button"
-      className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start"
+      className="bw-label-sm underline underline-offset-2 min-h-11 self-start"
       onClick={() => {
         setNote(gig.reply_note ?? '');
         setEditing(true);
@@ -558,7 +566,7 @@ export const DeputyGigCard: React.FC<{
   );
   return (
     // A notification about its poll: the card isn't lit in the poll's place while that is read.
-    <article {...(pollAsked > pollRead ? {} : spot('request', gig.id))} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className="flex flex-col gap-6 min-w-0">
+    <article {...(pollAsked > pollRead ? {} : spot('request', gig.id))} aria-label={`${gig.event_title || t('Gig')} · ${gig.band_name}`} className={cn('flex flex-col gap-6 min-w-0', LIT_ROOM)}>
       {headed && (
         <div className="flex flex-wrap items-start gap-3 min-w-0">
           {gig.event_date && <div className="shrink-0"><BigDate date={gig.event_date} size={56} plain /></div>}
@@ -595,7 +603,7 @@ export const DeputyGigCard: React.FC<{
               trailing={!rehearsal && showAnswers && <TravelLine to={toReach} className="!self-center px-4 rounded-full border-[1.5px] border-foreground [&_span]:no-underline" />}
             />
           )}
-          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={gig.role} />}
+          {gig.role && <FactRow icon={<Mic2 />} label={t('You play')} value={instrumentText(gig.role)} />}
           {gig.fee != null && !rehearsal && <FactRow icon={<Wallet />} label={t('Fee offered')} value={money(gig.fee, gig.currency)} />}
         </FactRows>
       )}
@@ -725,7 +733,7 @@ export const DeputyGigPage: React.FC<{
   return (
     <BesidePane
       label={title}
-      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} />}
+      head={<PaneHead title={title} facts={deputyGigFacts(gig)} leading={gig.event_date ? <BigDate date={gig.event_date} size={56} plain /> : undefined} stacks={!!gig.event_date} collapses />}
       foot={setFoot}
       testId="deputy-pane"
       onClose={onClose}
@@ -820,16 +828,20 @@ export const DeputyGigsList: React.FC<{
 function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: string }) {
   const t = useT();
   const many = new Set(songs.map((x) => x.set ?? 1)).size > 1;
+  /** A set's number, the Spares aside. */
+  const nth = (n: number) => 1 + new Set(songs.filter((x) => !x.spare && (x.set ?? 1) < n).map((x) => x.set ?? 1)).size;
   return (
     <section className="flex flex-col gap-2">
       <h3 className="bw-label-md">{title ?? t('Setlist')}</h3>
       <ol className="flex flex-col gap-3" aria-label={title ?? t('Setlist')}>
         {songs.map((song, i) => {
           const n = song.set ?? 1;
-          const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
+          // One set has a head only when it has a name; the Spares are always said (366).
+          const said = song.spare ? t('Spares') : song.set_name || (many ? t('Set {n}', { n: nth(n) }) : '');
+          const head = !!said && (i === 0 || (songs[i - 1].set ?? 1) !== n);
           return (
             <React.Fragment key={`${i}-${song.title}`}>
-              {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
+              {head && <li className="bw-label-sm text-muted-foreground pt-1">{said}</li>}
               <li className="flex min-w-0">
                 <SongWords title={song.title} artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
               </li>
@@ -918,7 +930,7 @@ function SubPollCard({ token, poll, t, quiet, spotId }: { token: string; poll: S
     setBusy(false);
   };
   return (
-    <section {...spot('request', spotId, `poll:${poll.poll_id}`)} role="group" aria-label={t('When can you rehearse?')} className="flex flex-col gap-2">
+    <section {...spot('request', spotId, `poll:${poll.poll_id}`)} role="group" aria-label={t('When can you rehearse?')} className={cn('flex flex-col gap-2', LIT_ROOM)}>
       <h3 className="bw-label-md">{t('When can you rehearse?')}</h3>
       <div className="flex flex-col gap-2">
         {poll.options.map((o) => {

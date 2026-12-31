@@ -51,6 +51,7 @@ import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { patchedFormTodo } from '@/lib/todos';
 import { UserError } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
 import { newUuid } from '@/lib/uuid';
@@ -267,7 +268,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
     busy: saving,
     onSave: canSaveForm ? () => persist.run() : undefined,
     saveError: persist.error,
-    title: editingId ? t('Save your changes?') : t('Save this list?'),
+    // With no Save to offer (no name yet, nothing in it) the shared title says so ("Leave without saving?").
+    title: !canSaveForm ? undefined : editingId ? t('Save your changes?') : t('Save this list?'),
     onLeave: closeFormNow,
     onDiscard: () => draft.clear(),
     zIndex: 120,
@@ -277,6 +279,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
     guard.leave(closeFormNow);
   };
   // Back closes only the form (after asking), never the whole To-do lists page.
+  useLeavesForNotice(showCreateModal, closeFormNow);
   useSystemBack(showCreateModal, () => {
     closeForm();
     return true;

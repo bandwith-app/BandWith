@@ -29,6 +29,8 @@ describe('sourceFromLanding', () => {
     expect(sourceFromLanding('?utm_source=print&utm_medium=poster', '', OWN)).toBe('print:poster');
     expect(sourceFromLanding('?utm_source=Facebook', '', OWN)).toBe('facebook');
     expect(sourceFromLanding('?invite=abc123', '', OWN)).toBe('invite');
+    // The band's one link is an invite too.
+    expect(sourceFromLanding('?band=abc123', '', OWN)).toBe('invite');
     expect(sourceFromLanding('?deputy=tok', '', OWN)).toBe('deputy');
   });
 

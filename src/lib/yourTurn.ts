@@ -99,7 +99,7 @@ export type TurnItem =
   | { kind: 'owing'; id: string; client: OwingClient; /** The rest of them, each with what is due. */ others: OwingClient[]; /** Prices to settle without a row of their own. */ unsettled?: number; sortKey: string }
   // "How do you plug in?" (361): the same question as in the inbox.
   | { kind: 'plugIn'; id: string; noticeId: string; bandName: string; words: string; sortKey: string }
-  | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
+  | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string; asked?: { by: string; words: string | null } };
 
 /** A sub asked for a place, with no yes or no yet (`maybe`: they said they will confirm). */
 export interface AskedSub {
@@ -194,7 +194,7 @@ export interface YourTurnInput {
   suggestions?: number;
   /** Unread "How do you plug in?" notices, newest first. */
   plugAsks?: Array<{ id: string; bandId: string; words: string; bandName: string }>;
-  practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
+  practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string; asked?: { by: string; words: string | null } }>;
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; eventId?: string | null; client?: string | null; title?: string | null; date?: string | null }>;
   confirmed?: Array<{ quoteId: string; date: string; place?: string; time?: string; bandName?: string; eventId?: string | null }>;
@@ -704,6 +704,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       title: g.title || '',
       notes: g.notes.length,
       lastDate: g.lastDate,
+      ...(g.asked ? { asked: g.asked } : {}),
       sortKey: `~${g.lastDate}`,
     });
   }

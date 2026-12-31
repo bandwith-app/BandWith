@@ -335,7 +335,7 @@ const together: AreaModule = {
             'Type a **Topic**, for example "Practice new setlist transitions". It is required.',
             'Optionally tap the **Preferred days (optional)** that suit you.',
             'Optionally add **Notes or songs (optional)**.',
-            'Tap **Send**, under **To the band’s admins**.',
+            'Tap **Send**, under **To the admins**.',
           ],
         },
         {
@@ -714,7 +714,7 @@ const together: AreaModule = {
           title: 'Send',
           items: [
             'Open a chat and tap **Write a message…** at the bottom.',
-            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a touch screen, Return starts a new line.',
+            'Type your message and tap **Send message**. The box grows as you write and keeps line breaks, so a pasted address or set list stays as it is. On a keyboard, Enter sends and Shift+Enter starts a new line; on a phone or a tablet it is the same with an external keyboard, while the keyboard on the screen starts a new line.',
           ],
         },
         {
@@ -750,7 +750,7 @@ const together: AreaModule = {
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
             'There are no reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
-            'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Band › **Privacy & account** › **Blocked people**.',
+            'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Band › You & settings › **Privacy & account** › **Blocked people**.',
             'Without a connection, messages, photos and files stay in the chat marked **Waiting for connection** and are sent by themselves when you are back online, also if you close the chat or the app. Something that could not be sent says **Not sent**: tap **Try again** or **Delete**. The latest messages of a chat you have opened can be read again with no signal. A message you open from the search or a notification may not be kept on this device: the chat then says **Couldn’t open that message**, and it opens when the signal is back.',
             'The person you mention gets a "{name} mentioned you" notification.',
           ],
@@ -957,7 +957,7 @@ const together: AreaModule = {
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). Only the chats? Turn off **Chat messages** there. The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
+            'Turn all pushes off in **Band › You & settings › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). Only the chats? Turn off **Chat messages** there. The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],

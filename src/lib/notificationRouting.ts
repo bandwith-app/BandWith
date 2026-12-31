@@ -79,7 +79,7 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
     // Without its id (a row from before, a song not saved yet) the list opens as it always did.
     if (kind === 'setlist_updated') return str(d.setlist_id) ? spotOf('setlist', d.setlist_id, Number(d.added) > 0 ? { added: Number(d.added) } : {}) : undefined;
     const parts = list(d.fields);
-    return str(d.song_id) ? spotOf('song', d.song_id, parts ? { parts } : {}) : undefined;
+    return str(d.song_id) ? spotOf('song', d.song_id, { ...(parts ? { parts } : {}), ...(String(d.practise) === 'true' ? { practise: true as const } : {}) }) : undefined;
   }
   if (target.screen === 'quotes' && target.quoteId) {
     if (kind === 'quote_accepted' || kind === 'quote_declined') return spotOf('quote', 'answer');
@@ -216,6 +216,10 @@ function notificationScreen(
     // Someone removed from a band, or who left it (353), can no longer open its member list.
     return d.removed || d.left_self ? null : { screen: 'bandMembers' };
   }
+  // "You're in {band}" (256, 349): that band's Home.
+  if (d.kind === 'join_request_approved') return { screen: 'home' };
+  // 368: many asked at once: they wait in Members.
+  if (d.kind === 'join_requests_many') return { screen: 'bandMembers' };
   return null;
 }
 
@@ -257,7 +261,7 @@ export function notificationTargetLabel(target: NotificationTarget): string {
     case 'deputyGigs':
       return t('Open sub gigs');
     case 'home':
-      return target.todos ? t('Go to Home') : t('Answer on Home');
+      return target.holdEventId ? t('Answer on Home') : t('Go to Home');
     case 'bandFiles':
       return t('Open band files');
     case 'plan':
@@ -289,7 +293,7 @@ export function isAdminOnlyNotice(type: string | undefined | null, data?: Record
   if (kind.startsWith('quote_') || kind.startsWith('finance')) return true;
   // 256's "Sam wants to join" card (type system) names an applicant's email:
   // the band's admins decide it (Codex rev 2 #5).
-  if (data?.kind === 'join_request') return true;
+  if (data?.kind === 'join_request' || data?.kind === 'join_requests_many') return true;
   // 293's "Ana declined" (Dec 20 feedback 202) names who was invited: admins too.
   if (data?.kind === 'invite_declined') return true;
   // 292's "We couldn't email Sam" carries a sub's email and phone: admins too.

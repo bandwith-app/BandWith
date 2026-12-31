@@ -27,7 +27,12 @@ BEGIN
     ('361 bw_ask_plug_in, bw_set_plug_in', (SELECT count(DISTINCT proname) = 2 FROM pg_proc WHERE proname IN ('bw_ask_plug_in', 'bw_set_plug_in'))),
     ('362 bw_my_stage_units', EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'bw_my_stage_units')),
     ('363 bands.count_in_by', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'count_in_by')),
-    ('364 bands.gig_not_needed', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'gig_not_needed'))
+    ('364 bands.gig_not_needed', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'gig_not_needed')),
+    ('365 song_band_pencil_marks', to_regclass('public.song_band_pencil_marks') IS NOT NULL),
+    ('366 setlist_songs.set_name', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'setlist_songs' AND column_name = 'set_name')),
+    ('369 bw_stage_manager_notify_confirmed', EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bw_stage_manager_notify_confirmed')),
+    ('370 rehearsal_note_assignees_asked', EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'rehearsal_note_assignees_asked')),
+    ('371 rehearsal_notes.only_me', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'rehearsal_notes' AND column_name = 'only_me'))
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;

@@ -61,21 +61,67 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
   }, [ref, enabled]);
 }
 
+/** How long a pedal stays down to count as held: as long as a finger on Next (HoldButton). */
+export const PEDAL_HOLD_MS = 700;
+
+/** What a press does: done at once, or, given back as a function, only if the pedal is held. */
+export type PedalPress = (step: Step) => void | (() => void);
+
+/**
+ * One press against its own hold: `down` for every keydown, `up` for its keyup. A held press is the pedal's key repeat or
+ * 700 ms down. Once it acted, or while it waits, the same key's repeats do nothing more.
+ */
+export function pedalHolds() {
+  let wait: { key: string; timer: number; act: () => void } | null = null;
+  let spent: string | null = null;
+  const fire = () => {
+    if (!wait) return;
+    const { key, timer, act } = wait;
+    window.clearTimeout(timer);
+    wait = null;
+    spent = key;
+    act();
+  };
+  const up = (key?: string) => {
+    if (wait && (key === undefined || wait.key === key)) {
+      window.clearTimeout(wait.timer);
+      wait = null;
+    }
+    if (key === undefined || spent === key) spent = null;
+  };
+  const down = (e: KeyboardEvent, press: () => void | (() => void)) => {
+    if (e.repeat && wait?.key === e.key) return fire();
+    if (e.repeat && spent === e.key) return;
+    up();
+    const later = press();
+    // A repeat of a press that did something else (a section back) never goes on to change the song by itself.
+    if (later && !e.repeat) wait = { key: e.key, timer: window.setTimeout(fire, PEDAL_HOLD_MS), act: later };
+  };
+  return { down, up };
+}
+
 /** ← → and Page Up / Down step the song (not while typing, nor in a sheet on top). */
-export function usePedals(enabled: boolean, onStep: (step: Step) => void) {
+export function usePedals(enabled: boolean, onStep: PedalPress) {
   const step = useRef(onStep);
   step.current = onStep;
   useEffect(() => {
     if (!enabled) return;
+    const holds = pedalHolds();
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !pedalTargetFree(e.target)) return;
       const s = pedalStep(e);
       if (!s || sheetOverLive()) return;
       e.preventDefault();
-      step.current(s);
+      holds.down(e, () => step.current(s));
     };
+    const onUp = (e: KeyboardEvent) => holds.up(e.key);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      holds.up();
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onUp);
+    };
   }, [enabled]);
 }
 

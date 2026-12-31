@@ -34,7 +34,7 @@ const people: AreaText = {
             "Una línea bajo el título con el tamaño de la banda, por ejemplo «5 miembros · 1 admin». Un móvil de doble pantalla plegado como un portátil muestra en su lugar tres contadores: **Total**, **Admins** y **Miembros**.",
             "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**).",
             "Toca una fila para abrir la página de esa persona: **Escribir**, su email y, en la tuya, **Salir de la banda**. Los admins tienen además **⋯** (**Acciones para {name}**) en cada fila, que abre **Opciones**: **Email**; en su propia fila, **Salir de la banda**; en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**. Consulta [[member-detail]].",
-            "Los admins también ven el botón **Invitar miembro** abajo y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
+            "Los admins también ven el botón **Invita a la banda** abajo y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
           ],
         },
         {
@@ -44,17 +44,17 @@ const people: AreaText = {
             { role: "member", text: "Ve a todos y sus datos de contacto, y puede escribirles un email. Sin botón de invitar, sin cambios de rol y sin lista de sustitutos." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Miembros como admin: el tamaño de la banda, la formación y el botón Invitar miembro." },
+        { type: "shot", id: "people-band-members", caption: "Miembros como admin: el tamaño de la banda, la formación y el botón Invita a la banda." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Los tres contadores quedan en la mitad de arriba; la lista de personas está en la mitad de abajo." },
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins), la lista e **Invitar miembro** al pie. Al lado siempre está abierta la página de una persona. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
-            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona está abierta a la derecha desde el principio; toca una fila para cambiarla." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins), la lista e **Invita a la banda** al pie. Al lado siempre está abierta la página de una persona. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
+            { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invita a la banda** al lado y las mismas pestañas. La página de una persona está abierta a la derecha desde el principio; toca una fila para cambiarla." },
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros." },
           ],
         },
-        { type: "note", tone: "tip", text: "Una banda vacía muestra **Aún no hay miembros** y, para los admins, **Invitar miembro**." },
+        { type: "note", tone: "tip", text: "Una banda vacía muestra **Aún no hay miembros** y, para los admins, **Invita a la banda**." },
       ],
     },
     {
@@ -66,11 +66,34 @@ const people: AreaText = {
       keywords: ["invitar", "añadir miembro", "código de invitación", "enlace de invitación", "unirse"],
       related: ["accept-an-invite", "member-roles", "band-members"],
       body: [
-        { type: "p", text: "Nadie entra en una banda sin decir que sí. Tú envías una invitación; la persona la acepta." },
+        { type: "p", text: "Nadie entra en una banda sin decir que sí. Un solo enlace trae a todos: piden unirse y un admin los deja entrar. O invitas a una persona por correo." },
         {
           type: "steps",
+          title: "Un enlace para todos",
           items: [
-            "En **Miembros**, toca **Invitar miembro** abajo.",
+            "En **Miembros**, toca **Invita a la banda** abajo. El enlace de la banda está listo.",
+            "Toca **Compartir** y elige el chat de la banda. Donde el dispositivo no puede compartir, el botón es **Copiar**.",
+            "Cada persona abre el enlace en el navegador, se registra con cualquier correo, dice su nombre y qué toca, y pide unirse. Quien ya usa BandWith toca **Entrar** y usa el mismo correo: la banda aparece también en su app en cuanto un admin diga que sí. La app puede venir después.",
+            "Recibes una notificación y una tarjeta **Solicitud para unirse**. Toca **Aprobar** y ya está dentro, como miembro. Las solicitudes también esperan en **Miembros**, en **Piden unirse**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Lo que conviene saber del enlace",
+          items: [
+            "Funciona durante 30 días y la hoja dice hasta cuándo. Antes de que un admin diga que sí, solo se ven el nombre de la banda, su logo y quién compartió el enlace.",
+            "Con un enlace pueden pedir unirse 20 personas al día. Cuando está completo, la hoja lo dice y recibes una notificación: **Crear un enlace nuevo** y se empieza de nuevo.",
+            "**Crear un enlace nuevo** y **Desactivar el enlace** paran el que compartiste. Quien lo abra leerá que ya no funciona; quien ya pidió unirse sigue en la lista.",
+            "Quien rechaces no puede volver a pedirlo durante 30 días. Quien ya estuvo en la banda aparece marcado en la solicitud.",
+            "Con el enlace nadie se convierte en admin: para eso usa **Una persona por correo**.",
+            "Los miembros ven **¿Falta alguien?** al final de la lista, con el admin al que pedírselo.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Una persona por correo",
+          items: [
+            "En **Miembros**, toca **Invita a la banda** y luego **Una persona por correo**.",
             "Primero elige su acceso en **Acceso**: **Miembro** («Ve conciertos, ensayos y canciones, y solo su propio caché») o **Admin** («Edita todo, ve clientes y dinero»). Miembro está seleccionado por defecto.",
             "Escribe al menos 3 caracteres de un nombre o de un email en el campo de búsqueda.",
             "Si la persona ya está en BandWith, aparece en **Encontrados en BandWith**. Si hay más de un nombre, toca el suyo y luego **Invitar a {name}** abajo.",
@@ -100,7 +123,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Los resultados de búsqueda muestran los emails parcialmente ocultos (por ejemplo gi•••@…) salvo que escribas la dirección exacta. Las personas que ya están en la banda no aparecen." },
-        { type: "shot", id: "people-invite", caption: "La hoja Invitar miembro con la búsqueda, los resultados y la elección de rol." },
+        { type: "shot", id: "people-invite", caption: "La hoja Una persona por correo con la búsqueda, los resultados y la elección de rol." },
         { type: "note", tone: "tip", text: "La invitación va ligada a la dirección de email. Quien la abre con otra dirección solo puede pedir unirse: cada admin de la banda recibe una tarjeta de **Solicitud para unirse** con esa dirección y toca **Aprobar** o **Rechazar**. Si la rechazan, la invitación sigue abierta para la dirección invitada. Mientras nadie responde, la solicitud espera en **Miembros** bajo **Piden unirse**." },
       ],
     },
@@ -241,7 +264,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a tu propio Inicio si no tienes ninguna. Una línea dice ahí lo que quedó: tus canciones siguen siendo tuyas; las canciones, los conciertos, las grabaciones y las partituras de la banda ya no están. Solo puedes volver a unirte con una nueva invitación. Tus puestos en los conciertos que quedan pasan a rechazados, y los admins reciben la lista de los que necesitan a alguien." },
-        { type: "note", tone: "warning", text: "Eliminar tu cuenta (**Banda › Privacidad y cuenta › Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
+        { type: "note", tone: "warning", text: "Eliminar tu cuenta (**Banda › Tú y ajustes › Privacidad y cuenta › Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
       ],
     },
     {
@@ -302,7 +325,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un miembro que abre su propia fila ve «Tu caché habitual en esta banda: …» cuando tiene uno." },
-        { type: "p", text: "Tu instrumento principal está en tu perfil: en la página **Banda**, toca tu nombre en **Solo tú** y elígelo en **Instrumentos / roles**. La página lo muestra junto a tu nombre." },
+        { type: "p", text: "Tu instrumento principal está en tu perfil: en la página **Banda**, toca tu nombre en **Tú y ajustes** y elígelo en **Instrumentos / roles**. La página lo muestra junto a tu nombre." },
         { type: "p", text: "El instrumento junto a cada nombre en **Miembros** es el que está guardado para esa persona en esta banda. La tarjeta **Quién cubre qué** de los sustitutos agrupa a la banda según estos instrumentos. Un pequeño icono muestra cada instrumento (guitarra, bajo, batería, voz, teclados, saxo, trompeta, violín, violonchelo, percusión y una nota para todo lo demás) en las filas de miembros, en la página de cada miembro, en las listas de sustitutos y en **Buscar sustituto**." },
         { type: "note", tone: "privacy", text: "Los cachés habituales siguen la regla del dinero: los admins ven los de todos, un miembro solo ve el suyo." },
       ],
@@ -535,7 +558,7 @@ const people: AreaText = {
           items: [
             "Sin banda, y aún sin canciones ni fechas tuyas: **Conciertos como sustituto** es tu pantalla de inicio. **¿También tocas en una banda?** ofrece **Crea tu banda** y **Cerrar sesión**.",
             "En tu propio Inicio, una solicitud es la primera línea de **Te toca**: **Responder** la abre aquí. Un concierto al que dijiste que sí está en **Siguiente** y en **Próximamente**. Tu **Calendario** también los muestra, con el nombre de la banda y tu caché: un concierto o ensayo al que dijiste que sí, y una solicitud que aún no has respondido, con **Responder**. Un día al que dijiste que sí cuenta como ocupado cuando miras otras fechas; solo lo ves tú.",
-            "Con una banda: en la página **Banda**, **Conciertos como sustituto** está en **Solo tú**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
+            "Con una banda: en la página **Banda**, **Conciertos como sustituto** está en **Tú y ajustes**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
             "Al tocar una notificación de sustitución se abre en esa solicitud.",
           ],
         },

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { AnimatePresence, motion } from 'motion/react';
 import { NavProvider, useNavStore, type Nav } from '../useNav';
 import { layerIn } from '../navModel';
 import { hasLeftOpen, leftScroll, useLeftOpen, useLeftScroll } from '../leftOpen';
@@ -152,6 +153,29 @@ for (const two of [false, true])
     });
   });
 
+it('a page that comes back shorter than it was: the place is written once, not over every scroll after it', async () => {
+  const real = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;
+  let tall = 3000;
+  Object.defineProperty(Element.prototype, 'scrollHeight', { get: () => tall, configurable: true });
+  try {
+    render(<App />);
+    go(() => nav.openHub('members'));
+    screen.getByTestId('members').scrollTop = 740;
+    go(() => nav.openHub('deputy'));
+    tall = 2000;
+    go(() => nav.back());
+    const page = screen.getByTestId('members');
+    await waitFor(() => expect(page.scrollTop).toBe(740));
+    await new Promise((r) => setTimeout(r, 600));
+    // Scrolled by something that says nothing (a row brought into view): left there.
+    page.scrollTop = 120;
+    await new Promise((r) => setTimeout(r, 150));
+    expect(page.scrollTop).toBe(120);
+  } finally {
+    Object.defineProperty(Element.prototype, 'scrollHeight', real);
+  }
+});
+
 it('two columns: a list scrolled while a page over the place stood beside it stays where it is', async () => {
   document.documentElement.setAttribute('data-bw-two-pane', '');
   const tall = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight')!;
@@ -184,4 +208,28 @@ it('two columns: under a gig opened since, the person waits for it to go', () =>
   expect(shown()).toBe('list band');
   go(() => nav.back());
   expect(shown()).toBe('Nina band');
+});
+
+/** Quotes is drawn anew at each opening, the one before still fading out: it hands nothing to the new one. */
+it('a page fading out writes nothing under the opening that takes its place: asked for again, the list', () => {
+  const List: React.FC = () => {
+    const [open, setOpen] = useState<string | null>(null);
+    useLeftOpen('members', 'person', open, setOpen);
+    pick = setOpen;
+    return <motion.div exit={{ opacity: 0 }} data-testid="page">{open ?? 'list'}</motion.div>;
+  };
+  const Fading: React.FC = () => {
+    nav = useNavStore('Home');
+    return (
+      <NavProvider value={nav}>
+        <AnimatePresence>{layerIn(nav.top, 'members') && <List key={nav.top.hub!.key} />}</AnimatePresence>
+      </NavProvider>
+    );
+  };
+  render(<Fading />);
+  go(() => nav.openHub('members'));
+  go(() => pick('Nina'));
+  go(() => nav.openHub('members', undefined, { step: true }));
+  const pages = screen.getAllByTestId('page');
+  expect(pages[pages.length - 1].textContent).toBe('list');
 });

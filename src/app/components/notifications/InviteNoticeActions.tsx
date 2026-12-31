@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
-import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
+import { onLeaveCancelled } from '@/lib/unsavedGuard';
+import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand, joinRequestStatus, type JoinRequestStatus } from '@/lib/services/invitations';
+import { joinRequestPeople, type JoinRequestPerson } from '@/lib/services/bandLink';
+import { joinRequestPast } from './JoinRequestsPrompt';
 
 /** The inbox notices this answers (Dec 20 feedback 202, 206, 291). */
 export const inviteNoticeKind = (n: { type: string; data?: Record<string, unknown> }): 'join_request' | 'invite_declined' | null => {
@@ -38,13 +41,10 @@ export const INVITE_SHEET_EVENT = OPEN_INVITE_KEY;
 
 const OPEN_DELETE_KEY = 'bw:members-open-delete-band';
 
-/** A request older than this was not followed to Band members (re-review N2). */
-const DELETE_REQUEST_MS = 30_000;
-
 /** Band members opens with its Delete band sheet (Settings, alone in the band: 216). */
 export function requestDeleteBandSheet(bandId: string) {
   try {
-    sessionStorage.setItem(OPEN_DELETE_KEY, JSON.stringify({ bandId, at: Date.now() }));
+    sessionStorage.setItem(OPEN_DELETE_KEY, bandId);
   } catch {
     /* storage blocked: Members just opens */
   }
@@ -54,16 +54,49 @@ export function requestDeleteBandSheet(bandId: string) {
 /** Band members: asked to open this band's Delete sheet? Asks once: any request is used up. */
 export function takeDeleteBandSheetRequest(bandId: string): boolean {
   try {
-    const raw = sessionStorage.getItem(OPEN_DELETE_KEY);
-    if (!raw) return false;
+    const asked = sessionStorage.getItem(OPEN_DELETE_KEY);
+    if (!asked) return false;
     sessionStorage.removeItem(OPEN_DELETE_KEY);
-    const asked = JSON.parse(raw) as { bandId?: string; at?: number } | null;
-    return asked?.bandId === bandId && Date.now() - (asked.at ?? 0) < DELETE_REQUEST_MS;
+    return asked === bandId;
   } catch {
     return false;
   }
 }
 export const DELETE_BAND_SHEET_EVENT = OPEN_DELETE_KEY;
+
+/*
+ * A request waits for Members however long that takes (a slow load, "Save changes?" left up). It ends with
+ * what makes it moot, never by the clock: "Keep editing", another page or tab opened, Members closed.
+ */
+const dropSheetRequests = () => {
+  try {
+    sessionStorage.removeItem(OPEN_INVITE_KEY);
+    sessionStorage.removeItem(OPEN_DELETE_KEY);
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+};
+onLeaveCancelled(dropSheetRequests);
+
+type Shown = { id: string; key: number } | null;
+/** The place on screen, as far as a request cares (nav/navModel.Place). */
+interface Front { tab: string; hub: Shown; detail: Shown; over?: Shown }
+
+/** Run where the app's navigation is: ends the requests as the person goes elsewhere. */
+export function useSheetRequestsEnd(front: Front) {
+  const before = useRef<Front | null>(null);
+  useEffect(() => {
+    const prev = before.current;
+    before.current = front;
+    const layers = (p: Front) => [p.hub, p.detail, p.over ?? null].filter((l): l is NonNullable<Shown> => !!l);
+    const members = (p: Front) => layers(p).some((l) => l.id === 'members');
+    // Left over from before a reload.
+    if (!prev) return dropSheetRequests();
+    if (members(front)) return;
+    const opened = layers(front).some((l) => !layers(prev).some((was) => was.key === l.key));
+    if (members(prev) || opened || front.tab !== prev.tab) dropSheetRequests();
+  }, [front]);
+}
 
 /**
  * The buttons of an invite notice's page:
@@ -88,6 +121,46 @@ export const InviteNoticeActions: React.FC<{
   const [busy, setBusy] = React.useState<'approve' | 'decline' | 'again' | null>(null);
   const [done, setDone] = React.useState<{ text: string; warn?: boolean } | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  // Nobody comes back unseen (349): said here too, where it can be approved with one tap.
+  const [person, setPerson] = React.useState<JoinRequestPerson | undefined>();
+  // Answered already, on Home's card or by another admin: what became of it, and no buttons.
+  const [answer, setAnswer] = React.useState<JoinRequestStatus | null>(null);
+  const requestId = kind === 'join_request' ? String(d.request_id) : null;
+  React.useEffect(() => {
+    let alive = true;
+    setPerson(undefined);
+    setAnswer(null);
+    if (!requestId) return;
+    const read = () =>
+      void Promise.all([joinRequestPeople([requestId]), joinRequestStatus(requestId).catch(() => null)]).then(([people, status]) => {
+        if (!alive) return;
+        setPerson(people.get(requestId));
+        setAnswer(status);
+      });
+    read();
+    // Answered elsewhere while this is open (the card on Home).
+    window.addEventListener('bw:refresh-invites', read);
+    return () => {
+      alive = false;
+      window.removeEventListener('bw:refresh-invites', read);
+    };
+  }, [requestId]);
+  const past = joinRequestPast({ person }, t);
+  const closedWords = t('This request closed by itself. Nothing was changed.');
+  const outcome = (status: JoinRequestStatus | null) =>
+    status === 'closed'
+      ? closedWords
+      : status === 'approved' || status === 'member'
+        ? t('{name} joined {band}', { name, band })
+        : status === 'declined'
+          ? t('Request from {name} declined', { name })
+          : status === 'expired'
+            ? t('This request expired with its invite.')
+            : status === 'cancelled'
+              ? t('Request withdrawn')
+              : null;
+  const answered = outcome(person?.closed ? 'closed' : answer);
+  const over = done ?? (answered ? { text: answered, warn: false } : null);
 
   const decide = async (approve: boolean) => {
     if (busy) return;
@@ -97,13 +170,9 @@ export const InviteNoticeActions: React.FC<{
       const status = await decideJoinRequest(String(d.request_id), approve);
       setDone({
         text:
-          status === (approve ? 'approved' : 'declined')
-            ? approve
-              ? t('{name} joined {band}', { name, band })
-              : t('Request from {name} declined', { name })
-            : status === 'expired'
-              ? t('This request expired with its invite.')
-              : t('Another admin already answered this request.'),
+          status === (approve ? 'approved' : 'declined') || status === 'closed' || status === 'expired'
+            ? outcome(status)!
+            : t('Another admin already answered this request.'),
       });
       window.dispatchEvent(new Event('bw:refresh-invites'));
     } catch (e) {
@@ -154,14 +223,15 @@ export const InviteNoticeActions: React.FC<{
   if (!kind) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="invite-notice-actions">
-      {done && (
-        <p role={done.warn ? 'alert' : 'status'} className="bw-body-sm">{done.text}</p>
+      {over && (
+        <p role={over.warn ? 'alert' : 'status'} className="bw-body-sm">{over.text}</p>
       )}
       {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-      {done ? (
+      {over ? (
         <PillButton variant="dark" onClick={onLater}>{laterLabel}</PillButton>
       ) : kind === 'join_request' ? (
         <>
+          {past && <p className="bw-body-sm font-medium">{past}</p>}
           <div className="flex items-center gap-3">
             <PillButton variant="outline" className="flex-[0_0_40%]" disabled={!!busy} onClick={() => void decide(false)}>
               {busy === 'decline' ? t('Declining…') : t('Decline')}

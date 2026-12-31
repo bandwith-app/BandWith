@@ -2,7 +2,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { halfLineAtFoot, useWholeLines } from '../wholeLines';
+import { chordsAloneAtFoot, halfLineAtFoot, useWholeLines } from '../wholeLines';
 import { PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 
@@ -123,5 +123,58 @@ describe('a row of chords alone, on the song page itself', () => {
   });
   it('the last of a part waits for nothing of the next part', () => {
     expect(footWith([380, 400], [404, 424], [452, 478])).toBe(0);
+  });
+});
+
+/** Live and the rehearsal's screen, half folded: less goes than on the song page, and never what the band is playing. */
+describe('on stage', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  /** The fold at 450, the title pinned down to 180. A line's chord is 18 px, its word 35. */
+  const stage = (html: string) => {
+    const box = document.createElement('div');
+    box.innerHTML = `<div data-v2-title-row data-at="100,180"></div>${html}`;
+    document.body.append(box);
+    drawAt(box, [100, 450]);
+    box.querySelectorAll('[data-at]').forEach((x) => drawAt(x, x.getAttribute('data-at')!.split(',').map(Number) as At, box));
+    return box;
+  };
+  const line = (top: number, more = '') =>
+    `<p data-line="0:${top}" ${more} data-at="${top},${top + 53}"><span data-chord="0" data-at="${top},${top + 53}"><span class="bw-chord" data-at="${top},${top + 18}">F</span><span class="bw-chord-word" data-at="${top + 18},${top + 53}">Hold</span></span></p>`;
+
+  it('chords whose words are under the fold wait for the page to move', () => {
+    expect(chordsAloneAtFoot(stage(line(360) + line(425)))).toBe(25);
+  });
+  it('a line whose letters can all be read stays', () => {
+    expect(chordsAloneAtFoot(stage(line(340) + line(402)))).toBe(0);
+  });
+  it('the line the band is on stays, and so does what is over it', () => {
+    expect(chordsAloneAtFoot(stage(line(360) + line(425, 'data-follow-now')))).toBe(0);
+    expect(chordsAloneAtFoot(stage('<section><p data-line="0:0" data-chord-row data-at="420,438"><span data-at="420,438">Am</span></p><p data-line="0:1" data-follow-now data-at="442,477"><span data-at="442,477">Hold</span></p></section>'))).toBe(0);
+  });
+  it('bars, and words with no chords, stay as they are', () => {
+    expect(chordsAloneAtFoot(stage('<div data-cell="0:0" data-at="420,480">F</div><p data-line="0:0" data-at="430,465"><span data-at="430,465">Hold</span></p>'))).toBe(0);
+  });
+  it('a row that is most of what can be read stays', () => {
+    expect(chordsAloneAtFoot(stage('<p data-line="0:0" data-at="300,520"><span data-chord="0" data-at="300,520"><span class="bw-chord-word" data-at="380,520">Hold</span></span></p>'))).toBe(0);
+  });
+
+  it('comes back as soon as the band is on it, and follows what grows over the song', async () => {
+    const watched: Element[] = [];
+    vi.stubGlobal('ResizeObserver', class { observe(el: Element) { watched.push(el); } disconnect() {} unobserve() {} });
+    const box = stage(`<div data-v2-laptop-song>${line(360)}${line(425)}</div>`);
+    const Live = () => {
+      useWholeLines({ current: box }, true, '', true);
+      return null;
+    };
+    const { unmount } = render(<Live />);
+    expect(ends(box)).toBe(425);
+    // The box and all that is in it, the pinned title too: large text made it taller and the song went down.
+    expect(watched).toEqual([box, box.firstElementChild]);
+    box.querySelector('[data-line="0:425"]')!.setAttribute('data-follow-now', '');
+    await Promise.resolve();
+    expect(ends(box)).toBe(450);
+    unmount();
+    vi.unstubAllGlobals();
   });
 });

@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { moneyCard, openMoneyPage } from '../support/money';
+import { openMoneyFlow, openMoneyPage } from '../support/money';
 
 /**
  * Case 184 (Dec 20 feedback): Money flow (from Analytics). A movement typed
@@ -30,7 +30,7 @@ const row = async (app: App) => (await app.readDb()).transactions.find((t) => t.
 async function openMoney(app: App) {
   await app.tab('Home');
   await openMoneyPage(app);
-  await (await moneyCard(app, 'money-cash-chart')).getByRole('button', { name: app.t('Open Money flow') }).click();
+  await openMoneyFlow(app);
   await expect(app.page.getByRole('heading', { name: app.t('Money flow') }).first()).toBeVisible();
 }
 const editSheet = (app: App) => app.page.getByRole('dialog', { name: app.t('Edit transaction') });

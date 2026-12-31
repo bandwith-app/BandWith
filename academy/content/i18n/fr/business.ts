@@ -425,7 +425,7 @@ const business: AreaText = {
         { type: "p", text: "Les admins reçoivent un push et une notification dans l’app quand le client ouvre le devis pour la première fois, l’accepte, le refuse ou écrit. Une acceptation a aussi sa propre carte à la prochaine ouverture de l’app par un admin, avec le montant et **Ouvrir le devis** ([[notifications-inbox]])." },
         { type: "p", text: "Une notification dit que le client veut accepter ? Il a essayé, mais la date ou l’heure du concert n’est plus celle du devis. Elle ouvre le devis : touche **Utiliser**, sous **La date du concert** (ou **L’heure du concert**), puis **Envoyer**, et il peut accepter." },
         { type: "note", tone: "warning", text: "**Nouveau lien** et **Désactiver le lien** demandent confirmation, car le lien actuel du client cesse de fonctionner aussitôt." },
-        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Options** › **Faire une copie**." },
+        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer** à la place. De même pour un devis envoyé que tu passes à un autre client (un autre nom de client, ou un e-mail ou un téléphone remplacé ou retiré) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Si tu ne changes que des espaces ou des majuscules dans le nom, le lien reste. Les contrats créés à partir du devis gardent le nom qui y est écrit. Si l’e-mail ou le téléphone sont encore les anciens, le formulaire le dit avant d’enregistrer. À l’envoi, tu vois où ça part, avec **Changer** à côté. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Options** › **Faire une copie**." },
         { type: "p", text: "Si le client a accepté une version précédente, le devis dit ce qui n’est pas pareil, par exemple « Accepté : $6,000. Ton devis dit $6,200. » Quand tout peut revenir en arrière (un prix, non), **Garder ce que le client a accepté** (**La garder** quand c’est le bouton du bas) remet le devis à cette version. **Demander au client pour le changement** ouvre une réponse avec la question déjà écrite : lis-la, puis envoie-la. Le concert le dit aussi (**Le client a accepté une version précédente**, avec **Ouvrir le devis**), et la notification nomme les parties qui ne sont pas pareilles. Le PDF et le contrat reprennent ce que le client a accepté ; un prix différent reste celui de ton devis, et ils te le disent avant l’envoi." },
       ],
     },
@@ -599,7 +599,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "« Retour en devis : le concert quitte le calendrier des musiciens jusqu’à ce que tu le confirmes à nouveau. Leurs réponses sont gardées. » Si c’est toi qui as enregistré le oui, le devis lié revient là où il en était avant : **Vu** ou **Envoyé** si le client l’avait, **Brouillon** s’il n’a jamais été partagé. Si le client a dit oui sur sa page, son oui reste et la date est de nouveau en attente. Quand le retour est impossible, l’app dit pourquoi : « Impossible de revenir en arrière : l’acompte est déjà payé », le client a déjà tout payé, ou le concert a déjà été joué." },
-        { type: "p", text: "Les répétitions et les concerts perso n’ont pas **Repasser en devis** : ils n’ont jamais été des devis, il n’y a donc rien vers quoi revenir. Un concert passé ne l’a pas non plus." },
+        { type: "p", text: "Seul un concert né d’un devis a **Repasser en devis**. Un concert créé de zéro, une répétition et un concert perso n’ont jamais été des devis, il n’y a donc rien vers quoi revenir. Un concert passé ne l’a pas non plus." },
         { type: "note", tone: "tip", text: "Un membre qui ouvre entre-temps un lien vers le concert voit « Pas encore confirmé » : le concert revient dans son calendrier dès que tu le confirmes à nouveau." },
       ],
     },
@@ -894,7 +894,7 @@ const business: AreaText = {
             ["**Joué {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
-        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste, par jour, ce que les clients ont payé, ce que tu as envoyé aux musiciens et les lignes saisies à la main. Touche la ligne d’un concert pour l’ouvrir. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie** ; sur un téléphone, ouvre **Plus d’outils** et touche **Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
+        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste, par jour, ce que les clients ont payé, ce que tu as envoyé aux musiciens et les lignes saisies à la main. Touche la ligne d’un concert pour l’ouvrir. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Trésorerie**, sous **Plus d’outils**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
         { type: "list", title: "Ce que comptent Entrées et Sorties", items: [
           "Ce qui est sur les concerts y est déjà : les paiements des clients et ce que tu as envoyé aux musiciens. Tu ne le saisis pas une deuxième fois.",
           "Tout suit le jour où l’argent a bougé, pas la date du concert.",
@@ -919,7 +919,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’accueil, touche **Confirmé {year}**, puis **Ouvrir la Trésorerie**. Sur un téléphone, touche **Trésorerie** sous **Plus d’outils**.",
+            "Sur l’accueil, touche **Confirmé {year}**, puis **Trésorerie**, sous **Plus d’outils**.",
             "Touche **+** (**Ajouter une opération**) en haut à droite.",
             "Choisis **Recette** ou **Dépense**.",
             "Saisis une **Description** (par exemple « Jazz Night @ Blue Note »), le **Montant** et la **Date**.",
@@ -984,7 +984,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Un nouveau groupe commence avec la devise choisie à sa création. Chaque montant de l’app suit la devise du groupe. Chaque devis garde la devise avec laquelle il a été créé." },
-        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : **Groupe › Réglages › Unités**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
+        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : **Groupe › Toi et réglages › Réglages › Unités**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
       ],
     },
     {
@@ -1031,7 +1031,7 @@ const business: AreaText = {
           title: "L’ouvrir",
           items: [
             "Sur l’accueil, les membres touchent **À venir** ou **Joué {year}**.",
-            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi seulement** : c’est aussi le chemin pour les admins.",
+            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi et réglages** : c’est aussi le chemin pour les admins.",
             "Ou, sous **À toi**, touche **Ouvrir** sur **On te doit {amount}** : Mon argent s’ouvre sur ce concert.",
           ],
         },
@@ -1101,8 +1101,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "Sur un téléphone, les premières listes sont ouvertes ; l’année et ce qui se trouve sous **Plus d’outils** sont repliés, une ligne chacun : touche une ligne pour l’ouvrir." },
-            { devices: ["tablet"], text: "Sur une tablette, la page a deux colonnes : ce qui t’attend et l’année à gauche, le reste à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, les parties à partir de **Entrées et sorties** passent sur le second écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette en paysage et sur un ordinateur, les parties forment une liste à gauche, chacune avec son total, et celle que tu touches s’ouvre à côté. La page s’ouvre sur ce qui t’attend. En portrait, elle a une seule colonne, comme sur un téléphone." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, la liste est sur le premier écran et la partie que tu touches sur le second." },
             { devices: ["duoLaptop"], text: "En posture ordinateur portable, les chiffres de l’année sont sur la moitié supérieure." },
           ],
         },
@@ -1171,8 +1171,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur une tablette, la page a deux colonnes : les clients qui te doivent, les musiciens à payer et l’année à gauche ; entrées et sorties, bénéfice par concert, types d’événement, musiciens et exports à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, entrées et sorties, bénéfice par concert, totaux des musiciens et exports passent sur le second écran, intitulé **D’où ça vient**." },
+            { devices: ["tablet"], text: "Sur une tablette en paysage et sur un ordinateur, touche **Cette année** dans la liste de gauche : les six chiffres s’ouvrent à côté. **Bénéfice par concert**, **Musiciens** et les autres parties sont des lignes de la même liste." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, la liste est sur le premier écran et la partie que tu touches sur le second." },
           ],
         },
         { type: "note", tone: "privacy", text: "La vue d’ensemble de l’argent est réservée aux admins. Pour un membre, l’app ne demande même pas ces chiffres, et le serveur refuse quiconque n’est pas admin du groupe." },
@@ -1454,7 +1454,7 @@ const business: AreaText = {
     { q: "La demande de solde numérotée est-elle une facture fiscale ?", a: "Non. C’est une demande de paiement numérotée pour ton client et tes archives, et un reçu une fois payée. Là où la loi demande une facture fiscale, émets-la comme tu le fais aujourd’hui.", roles: ["admin"] },
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },
-    { q: "Pourquoi je ne peux pas repasser une répétition en devis ?", a: "Les répétitions et les concerts perso n’ont jamais été des devis : ils n’ont donc pas Repasser en devis.", roles: ["admin"] },
+    { q: "Pourquoi ce concert n’a pas Repasser en devis ?", a: "Seul un concert né d’un devis l’a. Les concerts créés de zéro, les répétitions et les concerts perso n’ont jamais été des devis.", roles: ["admin"] },
     { q: "Les clients peuvent-ils payer l’acompte en ligne ?", a: "Oui, avec ton propre lien de paiement Stripe : tu le règles dans la page Groupe, sous Tarifs et devis, Image et paiement. La page du client et le PDF le montrent, et l’argent va directement chez toi. Quand il arrive, marque l’acompte comme reçu sur le devis accepté.", roles: ["admin"] },
     { q: "Les membres ne voient pas les contrats. Y a-t-il un problème ?", a: "Non. Les contrats contiennent le client et le prix du concert : seuls les admins peuvent les ouvrir.", roles: ["admin", "member"] },
   ],

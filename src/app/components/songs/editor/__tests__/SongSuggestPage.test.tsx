@@ -55,7 +55,7 @@ const onDone = vi.fn();
 const at = (over: Row, step: SongStep | null) => <SongSuggestPage song={{ ...SONG, ...over } as unknown as Song} pane={false} step={step} onDone={onDone} />;
 const open = (over: Row = {}, step: SongStep | null = null) => render(at(over, step));
 const root = () => screen.getByTestId('song-editor');
-const send = () => screen.getByRole('button', { name: 'Send to the admin' });
+const send = () => screen.getByRole('button', { name: 'Send to the admins' });
 const press = async (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const words = () => root().querySelector<HTMLTextAreaElement>('[data-editor-step="words"] textarea')!;
 const write = (from: string, to: string) => {
@@ -91,7 +91,7 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(db.sent[0].proposed).toEqual({ lyrics: '# Verse 1\n[Bb]Lights on the [F]river\n{bv}Every window glows{/bv}' });
     expect(db.wrote.filter((x) => x !== 'bw_band_features')).toEqual([]);
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenLastCalledWith('Sent. The band’s song changes when an admin accepts it.', 'success');
+    expect(toast).toHaveBeenLastCalledWith('Sent. The band’s song changes when the admins accept it.', 'success');
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     fireEvent.change(screen.getByLabelText('BPM'), { target: { value: '92' } });
     expect(root().querySelector('[data-details-change]')!.textContent).toContain('92');
     fireEvent.change(note(), { target: { value: 'We end on the chorus twice' } });
-    fireEvent.change(screen.getByLabelText('Message for the admin (optional)'), { target: { value: 'It breathes more' } });
+    fireEvent.change(screen.getByLabelText('Message for the admins (optional)'), { target: { value: 'It breathes more' } });
     await press(send());
     expect(db.sent.map((r) => [r.kind, r.proposed.note])).toEqual([['note', 'BPM: 96 to 92'], ['note', 'We end on the chorus twice']]);
     expect(parseDetailsMessage(db.sent[0].message)).toEqual({ proposed: { bpm: 92 }, message: 'It breathes more' });
@@ -150,9 +150,9 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(root().querySelector('[data-voice-legend]')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Who sings what|Name the styles/ })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Styles' })).toBeNull();
-    expect(screen.getByText('To change who sings a line, write it in the message for the admin.')).toBeTruthy();
+    expect(screen.getByText('To change who sings a line, write it in the message for the admins.')).toBeTruthy();
     await press(screen.getByRole('button', { name: 'Message' }));
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Message for the admin (optional)')));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Message for the admins (optional)')));
   });
 
   it('a chart written for a song that has none leaves the band’s signs on its words', async () => {
@@ -165,6 +165,25 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
 });
 
 describe('nothing written is lost', () => {
+  it.each([
+    ['the words only, another part used since: the words', false, 'chart', 'words'],
+    ['the words and a note, the note’s part used last: there', true, 'details', 'details'],
+    ['the words and a note, a part with neither used last: the words', true, 'chart', 'words'],
+  ])('a draft is back where it is (%s)', (_, noted, last, lands) => {
+    open({}, 'lyrics');
+    write('bridge', 'river');
+    if (noted) {
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+      fireEvent.change(note(), { target: { value: 'Twice' } });
+    }
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    localStorage.setItem('bw-editor-tab', last);
+    open();
+    expect(root().dataset.editor).toBe(lands);
+    expect(screen.getByText('Your draft is back. Not sent yet.')).toBeTruthy();
+  });
+
   it('closed before it is sent: kept, said, and back when it is opened again', async () => {
     const { unmount } = open({}, 'lyrics');
     write('bridge', 'river');
@@ -186,6 +205,8 @@ describe('nothing written is lost', () => {
     write('bridge', 'river');
     unmount();
     open({ bpm: 100, updated_at: 't2' });
+    // It opens on the part used last (the words): the tempo is in Details.
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
     expect((screen.getByLabelText('BPM') as HTMLInputElement).value).toBe('100');
     expect(root().querySelector('[data-details-change]')).toBeNull();
     expect(screen.getByText('Your draft is back. Not sent yet.')).toBeTruthy();
@@ -238,7 +259,7 @@ describe('nothing written is lost', () => {
     write('bridge', 'river');
     db.fail = () => ({ message: 'TypeError: Failed to fetch', code: '' });
     await press(send());
-    expect(toast).toHaveBeenLastCalledWith('Saved on this device. It goes to the admin when you’re back online.', 'info');
+    expect(toast).toHaveBeenLastCalledWith('Saved on this device. It goes to the admins when you’re back online.', 'info');
     expect(onDone).toHaveBeenCalledTimes(1);
     const kept = Array.from({ length: localStorage.length }, (_, i) => localStorage.getItem(localStorage.key(i)!)).join();
     expect(kept).toContain('river');

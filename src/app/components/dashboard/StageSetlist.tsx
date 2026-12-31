@@ -3,7 +3,7 @@
  * card in the last section (or the last 8 bars) with the next song's key, BPM and start
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { SongPlace } from '@/app/components/strong/SongRows';
 import { AccText } from '@/app/components/ui/Accidentals';
@@ -37,6 +37,8 @@ interface LineSong {
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
 }
 
 const howText = (how: CueHow, t: T): string =>
@@ -84,7 +86,16 @@ export function useStartCue(song: LineSong | null | undefined, me: CrewMember | 
   return cueWords(song ? playedCue(song, myKey) : null, me, crew, t, myKey !== 0);
 }
 
-/** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
+/** "Last of set 2", or by the set's own name. */
+export const lastOf = (t: ReturnType<typeof useT>, n: number, song: unknown): string => {
+  const name = (song as { setName?: string } | undefined)?.setName;
+  return name ? t('Last of {name}', { name }) : t('Last of set {n}', { n });
+};
+
+/**
+ * In the last section (or 8 bars): the next song, its key, BPM and how it starts. Its room is there from the song's
+ * start (empty until then), so the words never move when it comes.
+ */
 export const StageUpNext: React.FC<{
   follow: FollowTempo;
   songs: LineSong[];
@@ -100,22 +111,21 @@ export const StageUpNext: React.FC<{
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
   const cue = useStartCue(next, me, crew);
-  if (!follow.v2 || !frame?.upNext || !next) return null;
+  if (!follow.v2 || !follow.available || !follow.on || !follow.ctx || !next) return null;
   const inKey = keyText(next.key) && t('Key {key}', { key: '|' }).split('|');
   const bpm = next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null;
   // One compact row (the strip already names the next song): its key, BPM and how it starts.
   // When the cue is mine it is the lime card, hard to miss on a dark stage.
   if (!inKey && !bpm && !cue?.text) return null;
+  const now = !!frame?.upNext;
   return (
     <div
-      data-up-next
-      role="status"
-      aria-label={t('Up next: {title}', { title: next.title })}
-      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', className)}
+      {...(now ? { 'data-up-next': '', role: 'status', 'aria-label': t('Up next: {title}', { title: next.title }) } : { 'data-up-next-room': '', 'aria-hidden': true })}
+      className={cn('rounded-[16px] px-4 py-2', cue?.mine ? 'text-black' : 'border border-white/15', !now && 'invisible', className)}
       style={cue?.mine ? { backgroundColor: accent } : undefined}
     >
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
-        {line?.ends ? `${t('Last of set {n}', { n: line.ends })} · ` : ''}
+        {line?.ends ? `${lastOf(t, line.ends, songs[index])} · ` : ''}
         {t('Up next')}
         {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
         {inKey && <span className="normal-case"> · {inKey[0]}<KeyTag own={next.ownKey ?? next.key!} inSet={next.key} />{inKey[1]}</span>}
@@ -153,18 +163,22 @@ export const StageSetEnd: React.FC<{
   onExit: () => void;
   accent: string;
   sounding?: boolean;
+  /** Over the song, in no room of its own: no word moves for it, and it lies clear of the lit line. */
+  over?: boolean;
   className?: string;
-}> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, className }) => {
+}> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, over, className }) => {
   const t = useT();
   const atRehearsal = useAtRehearsal();
   const frame = useFollowFrame(follow);
-  if (!follow.v2 || frame?.status.kind !== 'end') return null;
-  const line = setlistLine(songs, index, skipped);
-  if (!line || line.next) return null;
+  const line = follow.v2 && frame?.status.kind === 'end' ? setlistLine(songs, index, skipped) : null;
+  const shown = !!line && !line.next;
+  const card = useClearOfLit(!!over && shown);
+  if (!shown) return null;
   const seen = (s: LineSong) => !!s.id && !!playedOut?.has(s.id);
-  const played = songs.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? songs.filter(seen).length : 0;
-  return (
-    <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
+  const set = songs.filter((s) => !s.spare);
+  const played = set.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? set.filter(seen).length : 0;
+  const body = (
+    <div ref={card} data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', over ? 'absolute inset-x-0 top-0' : className)}>
       <div className="flex-1 min-w-[180px]">
         <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
         {played > 0 && <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>}
@@ -174,4 +188,71 @@ export const StageSetEnd: React.FC<{
       </button>
     </div>
   );
+  return over ? <div className={cn('relative h-0 shrink-0', className)}>{body}</div> : body;
 };
+
+/** The air between the card and what is beside it. */
+const CARD_AIR = 8;
+
+/** Where the card lies, from the top of its room: at the foot, or at the top when the lit line is at the foot; whole in both. */
+export function cardTop(room: number, card: number, lit?: { top: number; bottom: number }): number {
+  const foot = Math.max(0, room - card - CARD_AIR);
+  if (!lit) return foot;
+  const over = (top: number) => Math.max(0, Math.min(top + card + CARD_AIR, lit.bottom) - Math.max(top - CARD_AIR, lit.top));
+  // The song is over: where both cover some of the line (the largest text), the one that covers less.
+  return over(foot) <= over(0) ? foot : 0;
+}
+
+/**
+ * A card laid over the song: at the foot of its room, over the buttons, and the song can be scrolled that much
+ * further, so every word can be read. At the top while the lit line stands at the foot, until the song is scrolled by hand.
+ */
+function useClearOfLit(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = ref.current;
+    const room = card?.parentElement;
+    const column = room?.parentElement;
+    if (!on || !card || !room || !column) return;
+    const song = column.querySelector<HTMLElement>('[data-stage-song-body]');
+    let byHand = false;
+    const place = () => {
+      const at = room.getBoundingClientRect().top;
+      // At the largest text the page around it scrolls too: the foot is what is seen of it, over the buttons.
+      let end = window.innerHeight;
+      for (let box: HTMLElement | null = column; box; box = box.parentElement) {
+        if (box === column || getComputedStyle(box).overflowY !== 'visible') end = Math.min(end, box.getBoundingClientRect().bottom);
+      }
+      const lit = byHand
+        ? undefined
+        : Array.from(column.querySelectorAll('[data-follow-now][data-line], [data-follow-now][data-cell], [data-follow-now][data-structure-section]'))
+            .map((e) => e.getBoundingClientRect())
+            .find((r) => r.height > 0);
+      // The largest text on a narrow page: the card would take most of the song's room, so its words are held smaller.
+      if (card.offsetHeight > (end - at) / 2) card.setAttribute('data-tight', '');
+      card.style.top = `${Math.round(cardTop(end - at, card.offsetHeight, lit && { top: lit.top - at, bottom: lit.bottom - at }))}px`;
+      // Only then: with more room under it the song would move by itself.
+      if (song && byHand) song.style.paddingBottom = `${card.offsetHeight + 3 * CARD_AIR}px`;
+    };
+    place();
+    // The line settles a moment after the last bar; from then on the card stays where it is.
+    const settling = window.setInterval(place, 300);
+    const settled = window.setTimeout(() => window.clearInterval(settling), 2000);
+    const scrolled = () => {
+      byHand = true;
+      place();
+    };
+    column.addEventListener('wheel', scrolled, { passive: true });
+    column.addEventListener('touchmove', scrolled, { passive: true });
+    window.addEventListener('resize', place);
+    return () => {
+      window.clearInterval(settling);
+      window.clearTimeout(settled);
+      column.removeEventListener('wheel', scrolled);
+      column.removeEventListener('touchmove', scrolled);
+      window.removeEventListener('resize', place);
+      if (song) song.style.paddingBottom = '';
+    };
+  }, [on]);
+  return ref;
+}

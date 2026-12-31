@@ -207,6 +207,12 @@ export type NavAction =
   | { type: 'openDetail'; id: DetailId; arg?: unknown; from?: 'list' | 'detail'; again?: boolean; own?: boolean }
   /** Closes the layer on screen with this id: back to where it was opened from. No-op when not on screen. */
   | { type: 'close'; id: LayerId }
+  /**
+   * The page in the list column is shown as another one from now on (the tablet turned: Money flow is a page of Money's
+   * list, or a page over Money), with what is open on it and its way back. `over`: `to` stands over the page it was in,
+   * and Back shows that one; without it a bare copy of `to` right beneath is the same page, no step of its own.
+   */
+  | { type: 'swapHub'; from: HubId; to: { id: HubId; arg?: unknown }; over?: boolean }
   /** One step back (Android Back, Escape, the ← button). */
   | { type: 'back' }
   /** Back to a place left (Resume, after the music stopped): on screen again as it was, with its own Back. */
@@ -279,6 +285,19 @@ export function navReducer(s: NavState, a: NavAction): NavState {
       while (i > 0 && hasKey(s.stack[i - 1], layer.key)) i--;
       if (i > 0) return { ...s, stack: s.stack.slice(0, i) };
       return { ...s, stack: [withoutKey(s.stack[0], layer.key)] };
+    }
+    case 'swapHub': {
+      const was = top.hub;
+      if (!was || was.id !== a.from) return s;
+      let i = s.stack.length - 1;
+      while (i > 0 && s.stack[i - 1].hub?.key === was.key) i--;
+      const seq = a.over ? s.seq + 1 : s.seq;
+      const hub: Layer<HubId> = { ...a.to, key: a.over ? seq : was.key };
+      const beneath = s.stack.slice(0, i);
+      const under = beneath[beneath.length - 1];
+      if (a.over) beneath.push({ ...emptyPlace(top.tab), hub: was });
+      else if (under?.hub?.id === hub.id && !under.detail && !under.over) beneath.pop();
+      return { seq, stack: [...beneath, ...s.stack.slice(i).map((x) => ({ ...x, hub }))] };
     }
     case 'back': {
       const next = backOf(s);

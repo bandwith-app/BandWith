@@ -222,28 +222,34 @@ describe('the song opens on the music', () => {
       tap(words);
       expect(away()).toBe(false);
       expect(within(page()).getByRole('button', { name: 'Play' })).toBeTruthy();
-      expect(within(page()).getByRole('button', { name: 'Edit song' })).toBeTruthy();
+      expect(within(page()).getByRole('button', { name: 'My pencil' })).toBeTruthy();
       tap(within(music()).getByRole('tabpanel'));
       expect(away()).toBe(true);
     }
     expect(within(page()).getByRole('button', { name: 'Show the menu' }).textContent).toBe('');
   });
 
-  it('the pencil opens the editor on what is being read; closed with changes, the page says a draft waits and goes back to it', async () => {
+  it('the pencil opens the editor on the part used last, Details the first time; closed with changes, the page says a draft waits and goes back to it', async () => {
     known();
     const chart = { v: 1, title: 'Harbor Lights', sections: [{ label: 'A', bars: [{ chords: ['Eb-7'] }, { chords: ['Ab7'] }] }] };
     const both = { ...song, chord_chart: chart } as unknown as Song;
     render(<SongPage {...props({ song: both })} />);
     const editor = () => screen.getByTestId('song-editor');
-    const open = () => fireEvent.click(within(page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    // Edit song is in Options, under the pencil (365).
+    const open = () => {
+      tap(within(page()).getByRole('button', { name: 'Options', hidden: true }));
+      fireEvent.click(screen.getByRole('button', { name: /^Edit song/, hidden: true }));
+    };
     const shut = () => fireEvent.click(within(editor()).getByRole('button', { name: 'Close the editor' }));
+    // Whatever is being read, the first time ever is Details.
     open();
-    expect(editor().dataset.editor).toBe('words');
+    expect(editor().dataset.editor).toBe('details');
+    fireEvent.click(within(editor()).getByRole('tab', { name: 'Lyrics & chords' }));
     shut();
     expect(within(page()).queryByText('Draft kept')).toBeNull();
     fireEvent.click(within(page()).getByRole('tab', { name: 'Chart', hidden: true }));
     open();
-    expect(editor().dataset.editor).toBe('chart');
+    expect(editor().dataset.editor).toBe('words');
     fireEvent.click(within(editor()).getByRole('tab', { name: 'Details' }));
     fireEvent.change(within(editor()).getByLabelText('Artist'), { target: { value: 'June Calloway' } });
     shut();
@@ -402,7 +408,7 @@ describe('Options', () => {
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
     for (const c of ['E♭m', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
-    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');
     const rest = more(sheet);
     expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
@@ -434,12 +440,12 @@ describe('Options', () => {
     localStorage.setItem('bw-live-v2', 'on');
     render(<SongPage {...props({ song: { ...song, bpm: undefined } as Song })} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^Ready to play/ }).textContent).toMatch(/things? to fix/);
     cleanup();
     render(<SongPage {...props({ song: { ...song, audio_url: undefined, lyrics: '## Verse\n♪ [C] [F]\nHarbor lights are\nburning low' } as Song })} />);
     const fine = await options();
-    expect(rows(fine)).toEqual(['pencil', 'edit', 'notes', 'files', 'more']);
+    expect(rows(fine)).toEqual(['pencil', 'edit', 'ask-practise', 'notes', 'files', 'more']);
     expect(within(more(fine)).getByRole('button', { name: /^Ready to play/ }).textContent).toContain('Ready');
   });
 
@@ -489,7 +495,7 @@ describe('Options', () => {
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['pencil', 'suggest', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'suggest', 'ask-practise', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
@@ -570,6 +576,6 @@ describe('a song with nothing in it yet', () => {
     render(<SongPage {...p} />);
     fireEvent.click(within(page()).getByRole('button', { name: 'Suggest the lyrics' }));
     expect(screen.getByTestId('song-editor').querySelector('[data-editor-step="words"]')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Send to the admin' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send to the admins' })).toBeTruthy();
   });
 });

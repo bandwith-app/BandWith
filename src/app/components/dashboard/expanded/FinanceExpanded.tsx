@@ -12,6 +12,8 @@ import { BwSheet, IconButton, ListRow } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, SectionHeader, Metric } from '@/app/components/bw';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
+import { BesidePane } from '@/app/components/bw/BesidePane';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
 import { FIRST_EXPENSE_CATEGORY, onceWords, type MoneyFlow } from '@/lib/moneyFlow';
@@ -45,6 +47,8 @@ interface FinanceExpandedProps {
   onTransactionAdded?: () => void;
   /** A client's payment or the musicians' pay opens its gig. */
   onOpenGig?: (eventId: string) => void;
+  /** Two columns: it is the page beside Money's list, not a page of its own. */
+  beside?: boolean;
 }
 
 /** Cents only when there are some, as Money prints it; in the band's currency unless given another. */
@@ -73,6 +77,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   onRefetch,
   onTransactionAdded,
   onOpenGig,
+  beside,
 }) => {
   useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
@@ -454,7 +459,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
   const signed = (type: string, amount: number, currency?: string | null) => `${type === 'income' ? '+' : '-'}${exactMoney(type === 'income' ? amount : Math.abs(amount), currency, cents)}`;
   const shortDate = (ymd: string) => dateName(parseLocalDate(ymd), { month: 'short', day: 'numeric' });
   const displayTransactions = [
-    ...shown.map((tr) => ({ key: tr.id, row: tr as Transaction | null, eventId: null as string | null, day: tr.date, title: tr.title, type: tr.type as 'income' | 'expense', about: `${categoryLabel[tr.category || 'OTHER'] ?? tr.category} · ${shortDate(tr.date)}`, amount: signed(tr.type, Number(tr.amount), tr.currency) })),
+    ...shown.map((tr) => ({ key: tr.id, row: tr as Transaction | null, eventId: null as string | null, day: tr.date, title: tr.title, type: tr.type as 'income' | 'expense', about: `${categoryLabel[tr.category || 'OTHER'] ?? categoryLabel[(tr.category || 'OTHER').toUpperCase()] ?? tr.category} · ${shortDate(tr.date)}`, amount: signed(tr.type, Number(tr.amount), tr.currency) })),
     ...gigLines.map((m) => ({ key: m.id, row: null, eventId: m.eventId, day: m.date, title: m.gig, type: m.type, about: `${m.type === 'income' ? t('Client payment') : t('Musicians’ pay')} · ${shortDate(m.date)}`, amount: signed(m.type, m.amount, m.currency) })),
   ].sort((a, b) => b.day.localeCompare(a.day));
 
@@ -480,24 +485,9 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     { id: 'left', label: t('Left', { context: 'money' }), value: flow?.left, fill: flow && flow.in > 0 ? Math.max(0, flow.left) / flow.in : 0 },
   ];
 
-  return (
-    <ExpandedCardWrapper
-      backgroundColor="var(--bg)"
-      onClose={onClose}
-      origin={{ top: '12%', left: '3%', right: '42%', bottom: '62%' }}
-    >
-      <ExpandedTopBar
-        title={t('Money flow')}
-        onBack={onClose}
-        actions={
-          <IconButton label={t('Add transaction')} variant="filled" icon={<Plus />} onClick={openAdd} />
-        }
-      />
-
-      <div
-        className="bw-clear-deck-bar flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
-        style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-mini-player-clear, 0px))' }}
-      >
+  const add = <IconButton label={t('Add transaction')} variant="filled" icon={<Plus />} onClick={openAdd} />;
+  const page = (
+    <>
         {loadFailedNothing && <LoadFailed message={t('Couldn’t load your numbers')} onRetry={onRefetch} />}
         {staleCopy && <StaleCopyNote savedAt={savedAt ?? null} onRetry={onRefetch} />}
         {!loadFailedNothing && (<>
@@ -608,8 +598,10 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           )}
         </section>
         </>)}
-      </div>
-
+    </>
+  );
+  const sheet = (
+    <>
       {/* Add transaction (Figma Sheet, Style=Dark); 184: the same sheet edits a row. */}
       <BwSheet
         portal
@@ -717,6 +709,33 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         </div>
       </BwSheet>
       {confirmNode}
+    </>
+  );
+
+  if (beside)
+    return (
+      <>
+        <BesidePane label={t('Money flow')} head={<PaneHead title={t('Money flow')} facts={year} actions={add} />} testId="money-flow">
+          <div className="flex flex-col gap-8">{page}</div>
+        </BesidePane>
+        {sheet}
+      </>
+    );
+  return (
+    <ExpandedCardWrapper
+      backgroundColor="var(--bg)"
+      onClose={onClose}
+      origin={{ top: '12%', left: '3%', right: '42%', bottom: '62%' }}
+    >
+      <ExpandedTopBar title={t('Money flow')} onBack={onClose} actions={add} />
+
+      <div
+        className="bw-clear-deck-bar flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
+        style={{ paddingBottom: 'max(calc(var(--safe-bottom) + 40px), var(--bw-mini-player-clear, 0px))' }}
+      >
+        {page}
+      </div>
+      {sheet}
     </ExpandedCardWrapper>
   );
 };

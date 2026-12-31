@@ -1409,12 +1409,13 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
       ok((await q(`SELECT has_table_privilege('authenticated', 'public.event_off_dates', 'SELECT') OR has_table_privilege('anon', 'public.event_off_dates', 'SELECT') AS x`))[0]?.x === false, '760-M1 the old dates are private');
     }
 
-    // Deleted at 1 AM, a show until 2 AM is still on: 298's day alone called it past.
+    // Deleted at 1 AM, a show until 3 AM is still on: 298's day alone called it past.
+    // (Not until 2 AM: with the clock at 1:59 the show was over before the DELETE, and the check failed.)
     const h = new Date().getUTCHours();
     const ahead = h <= 13 ? 1 - h : 25 - h;
     await db.query('UPDATE bands SET time_zone = $2 WHERE id = $1', [BAND, ahead === 0 ? 'UTC' : `Etc/GMT${ahead > 0 ? '-' : '+'}${Math.abs(ahead)}`]);
     const late = await gig();
-    await db.query(`UPDATE events SET start_time = '22:00', end_time = '02:00',
+    await db.query(`UPDATE events SET start_time = '22:00', end_time = '03:00',
       event_date = (now() AT TIME ZONE public.bw_band_time_zone(band_id))::date - 1 WHERE id = $1`, [late]);
     const lateSam = await req(late, SAM_D);
     const lateNina = await req(late, NINA_D);
@@ -1422,7 +1423,7 @@ ok((await q(`SELECT to_regprocedure('public.bw_b8_event_past(uuid, date, boolean
     await db.query('DELETE FROM notifications WHERE reference_id IN ($1, $2)', [late, lateNina]);
     await as(JONAH, 'DELETE FROM events WHERE id = $1', [late]);
     // By push only: 292's gate sends no email about a date that is gone.
-    ok((await queue(lateSam)).length === 0, `a show until 2 AM deleted at 1 AM: no email about yesterday (${kinds(await queue(lateSam))})`);
+    ok((await queue(lateSam)).length === 0, `a show until 3 AM deleted at 1 AM: no email about yesterday (${kinds(await queue(lateSam))})`);
     ok((await notices(NINA_U, lateNina)).length === 1 && (await notices(LEO, late, 'event_cancelled')).length === 1, '… Nina (sub, account) and Leo hear it once');
     await db.query('UPDATE bands SET time_zone = NULL WHERE id = $1', [BAND]);
   }

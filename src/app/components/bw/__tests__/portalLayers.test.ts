@@ -38,6 +38,9 @@ const PORTALS: Record<string, Kind> = {
   // APK → Google Play: the farewell screen of the last sideloaded APK (role="alertdialog").
   '/src/app/components/layout/ApkFarewell.tsx': 'dialog',
   '/src/app/components/layout/SwitchBandPopup.tsx': 'dialog',
+  // The lock in Live (role="alertdialog") and the repertoire that stays open under it.
+  '/src/app/components/livelock/LockScreen.tsx': 'dialog',
+  '/src/app/components/livelock/LockedRepertoire.tsx': 'dialog',
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
   // A band invite asked for now: over whatever is open.
   '/src/app/components/notifications/InviteCard.tsx': 'dialog',
@@ -107,7 +110,6 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
-  '/src/app/views/AnalyticsView.tsx': { not: 'Duo trailing page of Analytics' },
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
   '/src/app/components/layout/IdentityHub.tsx': { not: 'Edit band details: a form page, opened from the Band page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
@@ -197,6 +199,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
   '/src/app/components/chat/ChatDetailModal.tsx': 'chat page, opened from the chat list page',
   '/src/app/components/calendar/CalendarLinkNotice.tsx': 'inline card (role="region") in the event and in Settings › Calendar sync (#285), not a floating layer',
+  '/src/app/components/notifications/BandLinkNotice.tsx': 'the words and buttons inside InviteLinkNotice, which is the dialog',
   '/src/app/components/quotes/QuoteDetailModal.tsx': 'quote page, opened from the Quotes hub',
   '/src/app/components/profile/EditProfileModal.tsx': 'profile page, opened from the identity hub',
   '/src/app/components/band/BandRequired.tsx': 'Band members / Repertoire hub page when there is no band, opened from the identity hub',

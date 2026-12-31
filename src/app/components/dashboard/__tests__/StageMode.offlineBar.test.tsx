@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 // Audit 12-15 C-13: at a venue with no signal, Live showed the app's yellow bar
-// and its own "Offline · content from" tag under it. One quiet message now.
+// and its own "Offline ·" tag under it. One quiet message now.
 const songs: StageSong[] = [{ id: 'r1', songId: 's1', title: 'Canal Street', key: 'C' }];
 const live: StageLiveControls = {
   index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(),
@@ -34,15 +34,15 @@ describe('Live under the app offline bar (C-13)', () => {
   it("the app's bar is up: Live doesn't repeat Offline under it", () => {
     reportNetworkStatus(false);
     stage();
-    expect(screen.queryByText(/Offline · content from/)).toBeNull();
+    expect(screen.queryByText(/^Offline · Nov 27$/)).toBeNull();
   });
 
   it('online, songs from the saved pack: Live still says where they come from', () => {
     stage();
-    expect(screen.getByText(/Offline · content from/)).toBeTruthy();
+    expect(screen.getByText(/^Offline · Nov 27$/)).toBeTruthy();
     // Signal lost in the song: the tag stays where it is, nothing moves.
     act(() => reportNetworkStatus(false));
-    expect(screen.getByText(/Offline · content from/)).toBeTruthy();
+    expect(screen.getByText(/^Offline · Nov 27$/)).toBeTruthy();
   });
 
   it('signal lost in a song: the top line says Offline in its place, nothing is added above the song', () => {
@@ -77,9 +77,9 @@ describe('Live under the app offline bar (C-13)', () => {
     expect(screen.getByText('Offline').closest('[data-room]')?.getAttribute('data-room')).toBe(words);
   });
 
-  it('on stage the black bar goes quieter', async () => {
+  it('on stage every bar is black and quiet', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/stage.css`, 'utf8');
-    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-black \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
+    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
   });
 });

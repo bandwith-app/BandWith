@@ -76,6 +76,33 @@ function useLowScreen(): boolean {
 
 export type EditorTab = 'details' | 'words' | 'chart';
 
+/** The part used last on this device: "Edit song" opens on it. Never used: Details. */
+const LAST_TAB = 'bw-editor-tab';
+function lastTab(): EditorTab {
+  try {
+    const v = localStorage.getItem(LAST_TAB);
+    return v === 'words' || v === 'chart' ? v : 'details';
+  } catch {
+    return 'details';
+  }
+}
+function keepTab(tab: EditorTab): void {
+  try {
+    localStorage.setItem(LAST_TAB, tab);
+  } catch {
+    /* private mode */
+  }
+}
+
+/** A draft that is back: the part used last if something of it is there, else the first part that has some. */
+function draftTab(edit: SongEdit, note: string, last: EditorTab): EditorTab {
+  if (!edit.keptBack) return last;
+  const has = new Set<EditorTab>(edit.changed.map((f) => (f === 'lyrics' || f === 'marks' ? 'words' : f === 'chart' ? 'chart' : 'details')));
+  // (A file to choose again is asked for in Details.)
+  if (note || edit.keptBack.fileLost) has.add('details');
+  return has.has(last) ? last : ((['words', 'chart', 'details'] as const).find((t) => has.has(t)) ?? last);
+}
+
 /** The phone's other tools, once opened, stay open for the visit. */
 let toolsOpen = false;
 /** Tests: a new visit. */
@@ -157,7 +184,21 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const { draft, loaded, dirty, persist } = edit;
   // A phrase can be written here also when the signal goes meanwhile.
   React.useEffect(() => void keepEngraver(), []);
-  const [tab, setTab] = React.useState<EditorTab>(() => placeOf(step).tab);
+  // A member's suggestion may have no Details: what can't be had falls back to the first there is.
+  const tabs: EditorTab[] = suggest && !suggest.details ? ['words', 'chart'] : ['details', 'words', 'chart'];
+  // Asked for a place (Add lyrics, Track…): there. "Edit song": where the person was last, or where their kept draft
+  // is. A new song: its title.
+  const [tab, setTab] = React.useState<EditorTab>(() => {
+    const at = step ? placeOf(step).tab : isNew ? 'details' : draftTab(edit, (suggest?.details?.note || suggest?.details?.message || '').trim(), lastTab());
+    return tabs.includes(at) ? at : tabs[0];
+  });
+  // Kept once it is a part that was asked for or gone to, never the one fallen back on.
+  const untouched = React.useRef<EditorTab | null>(step ? null : tab);
+  React.useEffect(() => {
+    if (isNew || tab === untouched.current) return;
+    untouched.current = null;
+    keepTab(tab);
+  }, [tab, isNew]);
   const [opened, setOpened] = React.useState(() => toolsOpen || !!placeOf(step).more);
   const [asksTitle, setAsksTitle] = React.useState(false);
   const [importing, setImporting] = React.useState<'all' | 'chords' | null>(null);
@@ -407,7 +448,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   const analyze = chordAnalyzerOn() && !suggest ? () => setAnalyzeOpen(true) : undefined;
   const label: Record<EditorTab, string> = { details: t('Details'), words: t('Lyrics & chords'), chart: t('Chart', { context: 'song' }) };
-  const tabs: EditorTab[] = suggest && !suggest.details ? ['words', 'chart'] : ['details', 'words', 'chart'];
   const tablist = (
     <div
       role="tablist"
@@ -543,6 +583,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 label={t('Undo')}
                 icon={<RotateCcw />}
                 aria-disabled={!steps.canUndo || undefined}
+                data-undo={tab === 'details' || peeking ? 'away' : ''}
                 className={cn('aria-disabled:opacity-40', (tab === 'details' || peeking) && 'invisible')}
                 // The words keep the caret and the keyboard (iOS moves the focus on the mouse event; lib/keyboardDismiss).
                 data-keep-keyboard=""

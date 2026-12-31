@@ -79,7 +79,7 @@ const together: AreaText = {
           title: "Morceaux",
           items: [
             "Ouvre **À travailler**, touche **Ajouter des morceaux** et choisis-les dans ton répertoire.",
-            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Nouveau morceau** ouvre la même fiche que **Ajouter le morceau** : **Titre du morceau \\***, **Artiste original**, tonalité, BPM et durée), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
+            "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Nouveau morceau** ouvre la même fiche que **Ajouter un morceau** : **Titre du morceau \\***, **Artiste original**, tonalité, BPM et durée), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
             "Pour retirer un morceau, touche le X à côté sous **Morceaux choisis**.",
           ],
         },
@@ -328,7 +328,7 @@ const together: AreaText = {
             "Saisis un **Thème**, par exemple « Travailler les enchaînements de la nouvelle setlist ». Il est obligatoire.",
             "Touche si tu veux les **Jours préférés (facultatif)** qui t’arrangent.",
             "Ajoute si tu veux des **Notes ou morceaux (facultatif)**.",
-            "Touche **Envoyer**, sous **Aux admins du groupe**.",
+            "Touche **Envoyer**, sous **Aux admins**.",
           ],
         },
         {
@@ -707,7 +707,7 @@ const together: AreaText = {
           title: "Envoyer",
           items: [
             "Ouvre une discussion et touche **Écris un message…** en bas.",
-            "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un écran tactile, Entrée passe à la ligne.",
+            "Écris ton message et touche **Envoyer le message**. Le champ s’agrandit pendant que tu écris et garde les retours à la ligne : une adresse ou une setlist collée reste telle quelle. Sur un clavier, Entrée envoie et Maj+Entrée passe à la ligne ; sur un téléphone ou une tablette, c’est pareil avec un clavier externe, alors que celui de l’écran passe à la ligne.",
           ],
         },
         {
@@ -743,7 +743,7 @@ const together: AreaText = {
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
             "Pas encore de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
-            "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Groupe › **Confidentialité et compte** › **Personnes bloquées**.",
+            "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Groupe › Toi et réglages › **Confidentialité et compte** › **Personnes bloquées**.",
             "Sans connexion, les messages, photos et fichiers restent dans la discussion avec la mention **En attente de connexion** et partent tout seuls quand tu es de nouveau en ligne, même si tu fermes la discussion ou l’app. Ce qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**. Les derniers messages d’une discussion déjà ouverte se relisent sans réseau. Un message que tu ouvres depuis la recherche ou une notification n’est pas forcément gardé sur cet appareil : la discussion dit alors **Impossible d’ouvrir ce message**, et il s’ouvre quand le réseau revient.",
             "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],
@@ -950,7 +950,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). Seulement les discussions ? Coupe **Messages des discussions** au même endroit. La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
+            "Coupe tous les push dans **Groupe › Toi et réglages › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). Seulement les discussions ? Coupe **Messages des discussions** au même endroit. La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seul **Supprimer** sur l’une, ou **Supprimer** à côté de la liste, la retire.",
           ],
         },
       ],

@@ -311,6 +311,13 @@ export function beginChatFileSend(clientId: string): () => void {
 }
 const fileGoing = (clientId: string): boolean => Date.now() - (filesGoing.get(clientId) ?? -FILE_SEND_MAX_MS) < FILE_SEND_MAX_MS;
 
+/** Messages of this chat written before `item` still wait to go out: it goes after them, never ahead. A file going up now holds nobody. */
+export async function chatWaitsAhead(userId: string, item: Pick<ChatOutboxItem, 'chatId' | 'clientId' | 'createdAt'>): Promise<boolean> {
+  return (await listChatOutbox(userId)).some(
+    (x) => x.chatId === item.chatId && x.clientId !== item.clientId && x.refused === undefined && x.createdAt <= item.createdAt && !fileGoing(x.clientId),
+  );
+}
+
 /** Tries per message in one flush before it waits for the next one (CR6 M4). */
 export const CHAT_FLUSH_TRIES = 3;
 /** Waits between those tries. */

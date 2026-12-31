@@ -145,7 +145,7 @@ describe('after my version is saved', () => {
     show([NIGHT]);
     expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Suggest it to the band too?' })).toBeTruthy();
-    expect(screen.getByText('The admin decides')).toBeTruthy();
+    expect(screen.getByText('The admins decide')).toBeTruthy();
     expect(button('Suggest to Night Owls').disabled).toBe(false);
   });
 

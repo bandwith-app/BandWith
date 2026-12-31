@@ -223,7 +223,7 @@ export const said = (fact: QuoteFact, v: string | null, t: T, tag: string = intl
     const [a, b] = v.split('-');
     return clockRange(a || null, b || null);
   }
-  if (fact === 'guests') return t('{count} guests', { count: v });
+  if (fact === 'guests') return Number(v) === 1 ? t('1 guest') : t('{count} guests', { count: v });
   if (fact === 'deposit') return t('{amount} deposit', { amount: v });
   return v;
 };

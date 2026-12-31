@@ -35,7 +35,7 @@ const people: AreaText = {
             "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
             "Touche une ligne pour ouvrir la page de la personne : **Écrire**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour {name}**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**. Voir [[member-detail]].",
-            "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
+            "Les admins voient aussi le bouton **Invite le groupe** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
         {
@@ -45,17 +45,17 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le monde et leurs coordonnées, et peut leur écrire un e-mail. Pas de bouton d’invitation, pas de changement de rôle, pas de liste de remplaçants." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Membres vu par un admin : la taille du groupe, la formation et le bouton Inviter un membre." },
+        { type: "shot", id: "people-band-members", caption: "Membres vu par un admin : la taille du groupe, la formation et le bouton Inviter le groupe." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Les trois compteurs sont sur la moitié haute ; la liste des personnes est sur la moitié basse." },
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement), la liste et **Inviter un membre** en bas. La page d’une personne est toujours ouverte à côté. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne est ouverte à droite dès le départ ; touche une ligne pour en changer." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement), la liste et **Invite le groupe** en bas. La page d’une personne est toujours ouverte à côté. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Invite le groupe** à côté et les mêmes onglets. La page d’une personne est ouverte à droite dès le départ ; touche une ligne pour en changer." },
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
         },
-        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un membre**." },
+        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Invite le groupe**." },
       ],
     },
     {
@@ -67,11 +67,34 @@ const people: AreaText = {
       keywords: ["inviter", "ajouter un membre", "code d’invitation", "lien d’invitation", "rejoindre"],
       related: ["accept-an-invite", "member-roles", "band-members"],
       body: [
-        { type: "p", text: "Personne n’est ajouté à un groupe sans dire oui. Tu envoies une invitation ; la personne l’accepte." },
+        { type: "p", text: "Personne n’entre dans un groupe sans dire oui. Un seul lien fait venir tout le monde : chacun demande à rejoindre et un admin le laisse entrer. Ou tu invites une personne par e-mail." },
         {
           type: "steps",
+          title: "Un lien pour tout le monde",
           items: [
-            "Sur **Membres**, touche **Inviter un membre** en bas.",
+            "Sur **Membres**, touche **Invite le groupe** en bas. Le lien du groupe est prêt.",
+            "Touche **Partager** et choisis la discussion du groupe. Si l’appareil ne peut pas partager, le bouton est **Copier**.",
+            "Chacun ouvre le lien dans le navigateur, s’inscrit avec n’importe quelle adresse e-mail, dit son nom et ce qu’il joue, et demande à rejoindre. Qui est déjà sur BandWith touche **Se connecter** avec le même e-mail : le groupe apparaît aussi dans son app dès qu’un admin dit oui. L’app peut venir après.",
+            "Tu reçois une notification et une carte **Demande pour rejoindre**. Touche **Accepter** et la personne est là, comme membre. Les demandes attendent aussi sur **Membres**, sous **Demandent à rejoindre**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Bon à savoir sur le lien",
+          items: [
+            "Il marche pendant 30 jours, et la feuille dit jusqu’à quand. Avant le oui d’un admin, on ne voit que le nom du groupe, son logo et qui a partagé le lien.",
+            "Avec un lien, 20 personnes peuvent demander par jour. Quand il est complet, la feuille le dit et tu reçois une notification : **Créer un nouveau lien** et ça repart.",
+            "**Créer un nouveau lien** et **Désactiver le lien** arrêtent celui que tu as partagé. Ceux qui l’ouvrent lisent qu’il ne marche plus ; ceux qui ont déjà demandé restent sur la liste.",
+            "Quelqu’un que tu refuses ne peut pas redemander pendant 30 jours. Quelqu’un qui a déjà fait partie du groupe est signalé dans la demande.",
+            "Personne ne devient admin avec le lien : pour ça, utilise **Une personne par e-mail**.",
+            "Les membres voient **Il manque quelqu’un ?** à la fin de la liste, avec l’admin à qui demander.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Une personne par e-mail",
+          items: [
+            "Sur **Membres**, touche **Invite le groupe**, puis **Une personne par e-mail**.",
             "Choisis d’abord son accès sous **Accès** : **Membre** (« Voit les concerts, les répétitions et les morceaux, et seulement son propre cachet ») ou **Admin** (« Modifie tout, voit les clients et l’argent »). Membre est choisi par défaut.",
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. S’il y a plusieurs noms, touche le sien, puis **Inviter {name}** en bas.",
@@ -101,7 +124,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Les résultats de recherche masquent en partie les e-mails (par exemple gi•••@…), sauf si tu saisis l’adresse exacte. Les personnes déjà dans le groupe n’apparaissent pas." },
-        { type: "shot", id: "people-invite", caption: "La feuille Inviter un membre avec la recherche, les résultats et le choix du rôle." },
+        { type: "shot", id: "people-invite", caption: "La feuille Une personne par e-mail avec la recherche, les résultats et le choix du rôle." },
         { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée. Tant que personne n’a répondu, la demande attend dans **Membres** sous **Demandent à rejoindre**." },
       ],
     },
@@ -242,7 +265,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur ton propre accueil si tu n’en as pas. Une ligne y dit ce qui est resté : tes morceaux sont toujours à toi ; les morceaux, concerts, enregistrements et partitions du groupe n’y sont plus. Tu ne peux revenir qu’avec une nouvelle invitation. Tes places sur les concerts à venir passent en refusées, et les admins sont prévenus des concerts où il manque quelqu’un." },
-        { type: "note", tone: "warning", text: "Supprimer ton compte (**Groupe › Confidentialité et compte › Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
+        { type: "note", tone: "warning", text: "Supprimer ton compte (**Groupe › Toi et réglages › Confidentialité et compte › Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
       ],
     },
     {
@@ -303,7 +326,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membre qui ouvre sa propre ligne voit « Ton cachet habituel dans ce groupe : {fee} » s’il en a un." },
-        { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi seulement**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
+        { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi et réglages**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
         { type: "p", text: "L’instrument à côté de chaque nom sur **Membres** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
         { type: "note", tone: "privacy", text: "Les cachets habituels suivent la règle de l’argent : les admins voient ceux de tout le monde, un membre ne voit que le sien." },
       ],
@@ -538,7 +561,7 @@ const people: AreaText = {
           items: [
             "Sans groupe, et encore sans morceaux ni dates à toi : **Remplacements** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
             "Sur ton propre accueil, une demande est la première ligne de **À toi** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**. Ton **Calendrier** les montre aussi, avec le nom du groupe et ton cachet : un concert ou une répétition auxquels tu as dit oui, et une demande à laquelle tu n’as pas encore répondu, avec **Répondre**. Un jour auquel tu as dit oui compte comme pris quand tu regardes d’autres dates ; toi seul le vois.",
-            "Avec un groupe : dans la page **Groupe**, **Remplacements** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
+            "Avec un groupe : dans la page **Groupe**, **Remplacements** se trouve sous **Toi et réglages**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],
         },

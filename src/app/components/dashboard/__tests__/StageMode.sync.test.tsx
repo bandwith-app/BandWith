@@ -174,10 +174,10 @@ describe('live v2: Sync here (the leader)', () => {
     expect(sent).toHaveLength(0);
   });
 
-  it('says how, while bar 1 is coming', () => {
+  it('no row over the words while bar 1 is coming: they stay where they are', () => {
     render(<Leader initial={playing(-3_000)} onSet={vi.fn()} />);
     openSong();
-    expect(screen.getByText('Long-press a bar, line or section: Sync here moves everyone there, on the beat.')).toBeInTheDocument();
+    expect(document.querySelector('[data-follow-strip]')).toBeNull();
   });
 
   it('members never sync anyone', () => {

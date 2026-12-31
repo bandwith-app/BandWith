@@ -27,6 +27,8 @@ tags: [ios, android, keyboard]
 - scrollUntilVisible:
     element: "No contract yet.*"
     centerElement: true
+    # Small steps: a long one took the row past the tabs, and the tap opened a tab (12-31).
+    speed: 15
     timeout: 40000
 - tapOn: "No contract yet.*"
 - assertVisible: "(?i)read it, then send it"

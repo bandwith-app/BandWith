@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { stepOver } from '@/lib/stageLive';
+import { BandPlays } from '@/app/components/songs/pencil/MyMarks';
+import { inSetCount, stepOver } from '@/lib/stageLive';
 import { ChevronLeft, ChevronRight, LayoutTemplate, Minimize, Minus, Plus, ScrollText, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -49,6 +50,8 @@ import { useAtRehearsal } from '@/lib/atRehearsal';
  */
 
 export interface WedgeSong extends WithScore {
+  setName?: string;
+  spare?: boolean;
   /** setlist_songs row id (the click belongs to a song). */
   id?: string;
   /** songs.id: transpose and My notes are kept per song. */
@@ -226,8 +229,9 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
 
   const go = useCallback(
     (delta: number) => {
-      const next = skipped?.size
-        ? stepOver(songs as { id?: string }[], index, delta, skipped)
+      // The setlist stops before its Spares too (366).
+      const next = skipped?.size || songs.some((s) => s.spare)
+        ? stepOver(songs as { id?: string }[], index, delta, skipped ?? new Set())
         : Math.min(Math.max(0, index + delta), Math.max(0, count - 1));
       if (next === index) return;
       haptic.tap();
@@ -301,7 +305,11 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   useEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
   }, [index, showLyrics, shownView, songOnly]);
-  const next = index + 1 < count ? songs[index + 1] : null;
+  const next = index + 1 < count && !songs[index + 1]?.spare ? songs[index + 1] : null;
+  const spare = !!song?.spare;
+  const inSet = inSetCount(songs);
+  // Before the Spares Next is off; from a spare it goes back to the set.
+  const canNext = spare ? inSet > 0 : !!next;
   const clickUi = useStageClickUi(click, song);
   // Follow the tempo (StageFollow): read from the floor, the countdown takes the lyrics' place.
   const tempoSong = useMemo(() => (song ? { ...song, lyrics: content.lyrics } : null), [song, content.lyrics]);
@@ -336,7 +344,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
         <>
           <p className="bw-fold-clear flex items-baseline gap-2 min-w-0" aria-live="polite">
             <span className="bw-num text-[13px] font-medium shrink-0 text-white/50">
-              {String(index + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}
+              {spare ? t('Spares') : `${String(index + 1).padStart(2, '0')}/${String(inSet).padStart(2, '0')}`}
             </span>
             <span className="bw-label-md normal-case truncate min-w-0 text-accent">{song.title}</span>
           </p>
@@ -351,9 +359,9 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
         >
           {/* Which song this is, in one small line (as StageSongOnly): the song takes the rest. */}
           <p className="flex items-baseline gap-2 min-w-0 pb-2" aria-live="polite">
-            <span className="sr-only">{t('Song {index} of {count}', { index: index + 1, count })} · </span>
+            <span className="sr-only">{spare ? t('Spares') : t('Song {index} of {count}', { index: index + 1, count: inSet })} · </span>
             <span aria-hidden className="bw-num text-[13px] font-medium shrink-0 text-white/50">
-              {String(index + 1).padStart(2, '0')}/{String(count).padStart(2, '0')}
+              {spare ? t('Spares') : `${String(index + 1).padStart(2, '0')}/${String(inSet).padStart(2, '0')}`}
             </span>
             <span className="bw-label-md normal-case truncate min-w-0 text-accent">{song.title}</span>
           </p>
@@ -380,8 +388,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
         <>
           <div className="bw-fold-clear flex items-center gap-3 min-w-0">
             <p className="bw-value-lg tabular-nums shrink-0" aria-live="polite">
-              {index + 1}
-              <span className="text-white/40"> / {count}</span>
+              {spare ? t('Spares') : index + 1}
+              {!spare && <span className="text-white/40"> / {inSet}</span>}
             </p>
             <h1 className="flex-1 min-w-0 bw-h2 truncate text-accent">{song.title}</h1>
           </div>
@@ -413,8 +421,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       ) : (
         <>
           <p className="bw-fold-clear bw-value-lg tabular-nums" aria-live="polite">
-            {index + 1}
-            <span className="text-white/40"> / {count}</span>
+            {spare ? t('Spares') : index + 1}
+            {!spare && <span className="text-white/40"> / {inSet}</span>}
           </p>
           <h1 className="bw-display-xl line-clamp-2 [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(44px, 9vw, 88px)' }}>
             {song.title}
@@ -490,7 +498,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           size="pad"
           tone="accent"
           className="h-full"
-          disabled={index >= count - 1}
+          disabled={!canNext}
           onClick={() => go(1)}
           aria-label={t('Next song')}
         >
@@ -720,7 +728,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           size="pad"
           tone="accent"
           className="h-full"
-          disabled={!song || index >= count - 1}
+          disabled={!song || !canNext}
           onClick={() => go(1)}
           aria-label={t('Next song')}
         >
@@ -728,7 +736,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
         </DeckButton>
       </div>
       {count > 0 && (
-        <div className="flex flex-col gap-1.5" aria-label={t('Song {index} of {count}', { index: index + 1, count })}>
+        <div className="flex flex-col gap-1.5" aria-label={spare ? t('Spares') : t('Song {index} of {count}', { index: index + 1, count: inSet })}>
           <div className="flex gap-1" aria-hidden>
             {songs.map((song, i) => (
               <span
@@ -741,7 +749,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             ))}
           </div>
           <p className="bw-label-md uppercase text-white/60 flex justify-between">
-            <span>{t('Song {index} of {count}', { index: index + 1, count })}</span>
+            <span>{spare ? t('Spares') : t('Song {index} of {count}', { index: index + 1, count: inSet })}</span>
             {left !== null && <span className="tabular-nums">{t('{time} left', { time: clock(left) })}</span>}
           </p>
         </div>
@@ -754,7 +762,9 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       {/* Both halves read the song's transpose and My notes (as in Stage mode). */}
       <PersonalLayerScope song={showLyrics && !songOnly ? mine : null} stage>
         <TransposeProvider semitones={semitones} songKey={songKey}>
-          <FoldSplit zIndex={zIndex} variant="stage" displayLabel={t('Now playing')} deckLabel={t('Song controls')} display={display} deck={deck} />
+          <BandPlays.Provider value={tempo.running}>
+            <FoldSplit zIndex={zIndex} variant="stage" displayLabel={t('Now playing')} deckLabel={t('Song controls')} display={display} deck={deck} />
+          </BandPlays.Provider>
         </TransposeProvider>
       </PersonalLayerScope>
       <ConfirmSheet

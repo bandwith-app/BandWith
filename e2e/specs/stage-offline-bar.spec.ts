@@ -141,7 +141,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
       await stageWithoutSignal(app, context);
       await expectBarAbove(app, app.t('You’re offline · showing saved info'), 'before any change');
       // No signal and no Bluetooth link: the leader's songs don't arrive, and Live says so.
-      await expect(app.page.locator('[data-v2-offline]').filter({ visible: true }).first()).toHaveText(app.t('Offline · not following'));
+      await expect(app.page.locator('[data-v2-offline]').filter({ visible: true }).first()).toHaveText(app.t('Offline · alone'));
 
       const writeNote = async (body: string) => {
         // My notes are in Live's Options: Add note, then where.

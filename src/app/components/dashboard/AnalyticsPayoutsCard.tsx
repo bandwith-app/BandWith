@@ -18,6 +18,14 @@ import type { PayoutDetails } from '@/lib/payouts';
 const gigMoney = (n: number, currency?: string | null): string =>
   currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto');
 
+/** What is owed to the musicians: one total per currency (180), dollars and euros are never added up. */
+export const payoutsTotal = (gigs: GigPayouts[]): string => {
+  const sums = new Map<string, number>();
+  for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
+  // The band's own currency first, as in what clients owe.
+  return [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+};
+
 const ACT =
   'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 const ACT_FIRST = 'bg-accent text-accent-foreground';
@@ -29,37 +37,9 @@ export interface PayoutPerson {
   instrument?: string | null;
 }
 
-/**
- * Analytics "Payouts due" (Figma "Phone · Next / Analytics", "Duo · Next /
- * Analytics – revenue by type & payouts"): one dark card per gig that is over
- * and still owes its musicians, with who is owed what and "Mark all as paid".
- *
- * Admins only: the parent renders it for admins, and the fee rows behind
- * `gigs` (usePayoutsDue → bw_event_member_money) are every musician's only
- * for admins anyway.
- *
- * M1 (221): "Mark all as paid" goes through the function that keeps the
- * shares locked until the client has paid in full; a locked gig (`locked`,
- * admins only) says so instead of offering the button.
- *
- * 12-20 #175: the button never pays in one tap. It opens the gig's payout
- * sheet (who gets what, how and when, "Confirm and tell them"); the toast
- * after it has Undo, which takes back every payout that tap sent, the way
- * the gig's own undo does (bw_set_member_payout, paid = false).
- */
-export const AnalyticsPayoutsCard: React.FC<{
-  gigs: GigPayouts[];
-  /** Sent, and the musician says it hasn't arrived: first, each with its gig to open. */
-  notArrived?: AwaitingPayout[];
-  onOpenPayouts?: (eventId: string) => void;
-  people: Record<string, PayoutPerson>;
-  /** Nothing above it asks for something: its first button is the lime one. */
-  first?: boolean;
-  /** No client owes: what is owed to musicians is the first thing on the page. */
-  leads?: boolean;
-}> = ({ gigs, notArrived = [], onOpenPayouts, people, first, leads }) => {
+/** "Mark as sent" for a whole gig: which one is asked about, its sheet (`layer`, drawn by whoever holds it), and which gig shows its musicians. */
+export function usePayoutsSheet(gigs: GigPayouts[], people: Record<string, PayoutPerson>) {
   const t = useT();
-  const day = (iso: string) => dateName(new Date(iso), { month: 'short', day: 'numeric' });
   const [marking, setMarking] = useState<string | null>(null);
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const [refusedLocked, setRefusedLocked] = useState(false);
@@ -104,11 +84,71 @@ export const AnalyticsPayoutsCard: React.FC<{
     if (results.some((r) => r.error)) showAppToast(t('Couldn’t undo every payout. Open the gig to check them.'), 'error');
   };
 
-  // One total per currency (180): dollars and euros are never added up.
-  const sums = new Map<string, number>();
-  for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
-  // The band's own currency first, as in what clients owe.
-  const total = [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+  // 12-20 #175: who gets what and when, before anyone is told.
+  const layer = (
+    <PayoutSheet
+      open={!!askingGig}
+      onClose={() => setAsking(null)}
+      who={askingGig ? (askingGig.payouts.length === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: askingGig.payouts.length })) : ''}
+      amount={askingGig ? gigMoney(askingGig.total, askingGig.currency) : ''}
+      lines={askingGig?.payouts.map((p) => ({ name: people[p.userId]?.name ?? t('Member'), amount: p.fee }))}
+      formatAmount={(n) => gigMoney(n, askingGig?.currency)}
+      today={todayLocal()}
+      title={t('Mark as sent?')}
+      tells
+      awaitsReceipt
+      // UX audit 12-15 D-5: no one method is recorded for everyone.
+      bulk
+      onConfirm={(details) => askingGig && void markAll(askingGig.eventId, details)}
+      saving={!!askingGig && marking === askingGig.eventId}
+      error={
+        askingGig && errorFor === askingGig.eventId
+          ? refusedLocked
+            ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
+            : t('Could not mark the payouts as sent. Try again.')
+          : null
+      }
+    />
+  );
+  return { ask, marking, shown, setShown, layer };
+}
+
+/**
+ * Analytics "Payouts due" (Figma "Phone · Next / Analytics", "Duo · Next /
+ * Analytics – revenue by type & payouts"): one dark card per gig that is over
+ * and still owes its musicians, with who is owed what and "Mark all as paid".
+ *
+ * Admins only: the parent renders it for admins, and the fee rows behind
+ * `gigs` (usePayoutsDue → bw_event_member_money) are every musician's only
+ * for admins anyway.
+ *
+ * M1 (221): "Mark all as paid" goes through the function that keeps the
+ * shares locked until the client has paid in full; a locked gig (`locked`,
+ * admins only) says so instead of offering the button.
+ *
+ * 12-20 #175: the button never pays in one tap. It opens the gig's payout
+ * sheet (who gets what, how and when, "Confirm and tell them"); the toast
+ * after it has Undo, which takes back every payout that tap sent, the way
+ * the gig's own undo does (bw_set_member_payout, paid = false).
+ */
+export const AnalyticsPayoutsCard: React.FC<{
+  gigs: GigPayouts[];
+  /** Sent, and the musician says it hasn't arrived: first, each with its gig to open. */
+  notArrived?: AwaitingPayout[];
+  onOpenPayouts?: (eventId: string) => void;
+  people: Record<string, PayoutPerson>;
+  /** Nothing above it asks for something: its first button is the lime one. */
+  first?: boolean;
+  /** No client owes: what is owed to musicians is the first thing on the page. */
+  leads?: boolean;
+  /** The page holds the sheet: the card changes place as the tablet is turned, what is typed stays. */
+  page?: ReturnType<typeof usePayoutsSheet>;
+}> = ({ gigs, notArrived = [], onOpenPayouts, people, first, leads, page }) => {
+  const t = useT();
+  const day = (iso: string) => dateName(new Date(iso), { month: 'short', day: 'numeric' });
+  const own = usePayoutsSheet(gigs, people);
+  const { ask, marking, shown, setShown } = page ?? own;
+  const total = payoutsTotal(gigs);
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-payouts" aria-label={t('You owe musicians')}>
@@ -207,30 +247,7 @@ export const AnalyticsPayoutsCard: React.FC<{
           );
         })}
       </ul>
-      {/* 12-20 #175: who gets what and when, before anyone is told. */}
-      <PayoutSheet
-        open={!!askingGig}
-        onClose={() => setAsking(null)}
-        who={askingGig ? (askingGig.payouts.length === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: askingGig.payouts.length })) : ''}
-        amount={askingGig ? gigMoney(askingGig.total, askingGig.currency) : ''}
-        lines={askingGig?.payouts.map((p) => ({ name: people[p.userId]?.name ?? t('Member'), amount: p.fee }))}
-        formatAmount={(n) => gigMoney(n, askingGig?.currency)}
-        today={todayLocal()}
-        title={t('Mark as sent?')}
-        tells
-        awaitsReceipt
-        // UX audit 12-15 D-5: no one method is recorded for everyone.
-        bulk
-        onConfirm={(details) => askingGig && void markAll(askingGig.eventId, details)}
-        saving={!!askingGig && marking === askingGig.eventId}
-        error={
-          askingGig && errorFor === askingGig.eventId
-            ? refusedLocked
-              ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
-              : t('Could not mark the payouts as sent. Try again.')
-            : null
-        }
-      />
+      {!page && own.layer}
     </section>
   );
 };

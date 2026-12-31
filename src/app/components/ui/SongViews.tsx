@@ -21,6 +21,7 @@ import { useChordTap } from './ChordShapes';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
+import { BandPencil } from '@/app/components/songs/pencil/MyMarks';
 import { OPENS_KEY, SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
 import { wholeChart } from '@/lib/ireal';
 import { useReadNow } from '@/lib/readNow';
@@ -198,12 +199,14 @@ export const SongViewTabs: React.FC<{
   /** Stage only (always dark): classes of the selected and the other tabs. Elsewhere: the app's own tabs. */
   on?: string;
   off?: string;
-}> = ({ song, view, onChange, className, on, off }) => {
+  /** One row whatever the text's size: pushed aside, never stacked. */
+  oneRow?: boolean;
+}> = ({ song, view, onChange, className, on, off, oneRow }) => {
   const t = useT();
   const views = availableViews(song);
   if (views.length < 2) return null;
   const nameOf = (v: SongView) => (v === 'score' && song.digital ? t('Score', { context: 'music' }) : songViewLabel(v, t));
-  if (!on) return <SegmentedTabs variant="fit" label={t('Song view')} value={view} onChange={onChange} className={className} tabs={views.map((v) => ({ value: v, label: nameOf(v) }))} />;
+  if (!on) return <SegmentedTabs variant={oneRow ? 'chips' : 'fit'} label={t('Song view')} value={view} onChange={onChange} className={cn(oneRow && 'min-w-0 mx-0 px-0', className)} tabs={views.map((v) => ({ value: v, label: nameOf(v) }))} />;
   return (
     <div role="tablist" aria-label={t('Song view')} className={cn('flex items-center gap-1', className)}>
       {views.map((v) => (
@@ -319,7 +322,9 @@ export const SongBody: React.FC<SongBodyProps> = (p) => {
   return (
     <StyleNamesProvider value={v2 ? marks?.names : null}>
       <SongOverScope band={band}>
-        <SongBodyDrawn {...p} song={song} drawn={v2} />
+        <BandPencil songId={v2 ? p.songId : null}>
+          <SongBodyDrawn {...p} song={song} drawn={v2} />
+        </BandPencil>
       </SongOverScope>
     </StyleNamesProvider>
   );

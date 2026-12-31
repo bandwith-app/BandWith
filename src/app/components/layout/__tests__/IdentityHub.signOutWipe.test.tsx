@@ -102,6 +102,7 @@ const renderHub = (role: 'ADMIN' | 'MEMBER') => {
   const band = { id: 1, name: 'The Band', role, initials: 'TB', members: 4, genre: '', plan: 'Free' } as Band;
   render(
     <IdentityHub
+      half="you"
       isOpen
       onClose={() => {}}
       bands={[band]}

@@ -53,6 +53,7 @@ import { FormCard, FormRow, ROW_FIELD, ROW_LEAD } from '@/app/components/bw/Form
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { EmptyState } from '@/app/components/ui/EmptyState';
+import { tickWords } from '@/lib/tickWords';
 
 /** What the poll keeps for the rehearsal it becomes: the to-dos and the repeat (104). */
 export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry | null {
@@ -322,14 +323,16 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     };
   };
   const losesTyping = timeSlots.length > 1;
-  const toWizard = onScheduleDirectly && !initialProposal
+  // Saved already (only the notices are left): a rehearsal made from it would be the same one twice.
+  const toWizard = onScheduleDirectly && !initialProposal && !publishError?.unsent
     ? () => {
         const go = () => onScheduleDirectly(carryOut());
         return losesTyping ? leave(go) : go();
       }
     : undefined;
   // Picked in the rehearsal wizard: Back returns there; otherwise it closes.
-  const goBack = () => (toWizard ? toWizard() : leave(onClose));
+  // While it is publishing there is no way back to the wizard either.
+  const goBack = () => (!toWizard ? leave(onClose) : submitting ? undefined : toWizard());
   // Android Back, the browser's Back and Escape: one step back, not out of the
   // whole flow. Sheets on top (song picker, the leave sheet) close first.
   useLeavesWithList(isOpen, onClose, { typed: true });
@@ -731,9 +734,10 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                 disabled={self}
                 onClick={() => setExcluded((prev) => (prev.includes(m.id) ? prev.filter((x) => x !== m.id) : [...prev, m.id]))}
                 className={cn(
-                  'relative w-12 h-12 rounded-full flex items-center justify-center bw-label-md shrink-0 transition-opacity',
+                  'relative w-12 h-12 rounded-full flex items-center justify-center bw-label-md shrink-0',
                   chipBg,
-                  on ? 'text-foreground' : 'text-muted-foreground opacity-50',
+                  'text-foreground',
+                  tickWords(on),
                   self ? 'cursor-default' : 'cursor-pointer'
                 )}
               >
@@ -1173,7 +1177,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         <FoldCard title={t('Another day or other hours')}>{renderOneDate()}</FoldCard>
         {/* The way back to one known day (on the phone it is the page's Back). */}
         {toWizard && (
-          <PillButton variant="outline" size="sm" fullWidth={false} onClick={toWizard}>
+          <PillButton variant="outline" size="sm" fullWidth={false} onClick={toWizard} disabled={submitting}>
             {t('Schedule directly')}
           </PillButton>
         )}

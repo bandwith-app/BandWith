@@ -53,6 +53,13 @@ describe('SetBlocks · move a song to another set', () => {
     expect(screen.getByText('Long-press a song and drag to reorder')).toBeTruthy();
   });
 
+  // 366: the Spares are not a set, so they don't count in the new set's number.
+  it('with Spares, the new set takes the next set number', () => {
+    render(<SetBlocks sets={[...sets, { uid: 'z', songs: [{ uid: 'u9', title: 'Treasure' }], spare: true }]} canEdit onMoveSong={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Move September to another set' }));
+    expect(within(screen.getByRole('dialog')).getByText('Set 3, at the end')).toBeTruthy();
+  });
+
   it('no ⇄ for members, or for a single song alone in a single set', () => {
     const { rerender } = render(<SetBlocks sets={sets} canEdit={false} onMoveSong={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /to another set/ })).toBeNull();

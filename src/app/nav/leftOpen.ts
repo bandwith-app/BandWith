@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 import { layerIn, topOf, type LayerId, type NavState } from './navModel';
 import { hubCovered, useNavOptional, type Nav } from './useNav';
 
@@ -50,7 +51,10 @@ export interface LeftOpenOptions<T> {
  */
 export function useLeftOpen<T>(id: LayerId, name: string, value: T | null, open: (was: T) => void, { scope = null, ready = true, inList = false, same = Object.is }: LeftOpenOptions<T> = {}): void {
   const nav = useNavOptional();
-  const key = nav ? keyInFront(nav, nav.state, id) : null;
+  // A page fading out (AnimatePresence) is not the opening in front: it wrote what it had open under the key of the
+  // one taking its place, which then opened it (the Quotes list asked for over a quote showed the quote, on a phone).
+  const present = useIsPresent();
+  const key = nav && present ? keyInFront(nav, nav.state, id) : null;
   const latest = useRef({ open, same });
   latest.current = { open, same };
   const top = nav?.top;
@@ -118,8 +122,140 @@ const keysInFront = (nav: Nav, state: NavState) =>
     .filter((l) => !!l && keyInFront(nav, state, l.id) === l.key)
     .map((l) => l!.key);
 
+const WORDS = 'repertoire words';
+/** The person's hand, or something asked for from a notification. */
+const TOUCHED = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'bw-device-back', 'push-navigate'] as const;
+
+interface TurnedScroll extends LeftScroll {
+  /** Whose opening it is of. */
+  key: number;
+  /** The list was scrolled away from the row open beside it, or read alone with none open: its place stays. */
+  away: boolean;
+  when: number;
+}
+
+/** The row open beside the list (or, one column again, the part that was: Money), and whether it is in sight. */
+const litIn = (el: HTMLElement) => {
+  const lit = el.querySelector<HTMLElement>('[aria-current="true"], [data-was-beside]');
+  if (!lit) return null;
+  const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
+  return { lit, row, box, seen: row.top >= box.top - 1 && row.bottom <= box.bottom + 1 };
+};
+
+/** No row is lit in it and no row's page is open over it (one page at a time). Read from what is drawn, not from where:
+ *  at the turn the screen has its new size already and the pages still the old one's places. */
+const readAlone = (el: HTMLElement, id: LayerId) =>
+  !litIn(el) && ![...document.querySelectorAll<HTMLElement>(`[data-left-scroll^="${id} "]`)].some((o) => !o.dataset.leftScroll!.startsWith(`${id} list`) && o.getClientRects().length);
+
+/**
+ * The tablet turned, the Duo folded or opened (`shape`): some lists are drawn anew for the other shape, and started
+ * from their top, far from the row open beside them. As far down as it was, in proportion (rows are wider or narrower).
+ * A song's words keep their own place, by the line.
+ */
+function useScrollOnTurn(nav: Nav, shape: string | null): void {
+  const { state } = nav;
+  const places = useRef(new Map<string, TurnedScroll>());
+  /** The lists scrolled away from their open row, and which row it was; and how far down each is. Read as they scroll: at
+   *  the turn the screen has its new size already, and a taller one has pulled the list down. */
+  const away = useRef(new WeakMap<HTMLElement, Element>());
+  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number; words: string }>());
+  useEffect(() => {
+    const timers = new Map<HTMLElement, number>();
+    const scrolled = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement) || !el.dataset.leftScroll || el.dataset.leftScroll.startsWith(WORDS)) return;
+      window.clearTimeout(timers.get(el));
+      timers.set(el, window.setTimeout(() => {
+        timers.delete(el);
+        if (!el.isConnected) return;
+        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now(), words: el.textContent! });
+        const found = litIn(el);
+        if (found && !found.seen) away.current.set(el, found.lit);
+        else away.current.delete(el);
+      }, 150));
+    };
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true });
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      document.removeEventListener('scroll', scrolled, true);
+    };
+  }, []);
+  /** Nobody touched the screen since the last turn: a device opening passes through more than one shape, and the place
+   *  read is still the one before them all. */
+  const untouched = useRef(false);
+  useEffect(() => {
+    const touch = () => void (untouched.current = false);
+    TOUCHED.forEach((k) => window.addEventListener(k, touch, { capture: true, passive: true }));
+    return () => TOUCHED.forEach((k) => window.removeEventListener(k, touch, true));
+  }, []);
+  const last = useRef(shape);
+  if (last.current !== shape) {
+    last.current = shape;
+    const here = layers(topOf(state));
+    for (const [mark, was] of places.current) if (!here.some((l) => l?.key === was.key)) places.current.delete(mark);
+    for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+      const mark = el.dataset.leftScroll!;
+      const layer = layerIn(topOf(state), layerOf(mark));
+      if (!layer || mark.startsWith(WORDS)) continue;
+      const had = places.current.get(mark);
+      if (had && untouched.current) continue;
+      const said = down.current.get(el);
+      const read = said?.mark === mark ? said : undefined;
+      // One hidden under what is open on this shape keeps the place it had, or was scrolled to since.
+      if (!el.getClientRects().length) {
+        if (had && read && read.when > had.when) places.current.set(mark, { ...had, at: read.at, tall: read.tall, when: read.when, away: away.current.get(el)?.matches('[aria-current="true"]') ?? had.away });
+        continue;
+      }
+      // As last scrolled, if it holds the same things since: at the turn the taller screen has pulled it down already, or
+      // the search the keyboard is on has pulled it up. Longer or shorter (a search cleared, rows that came): as it is now.
+      const same = read?.words === el.textContent! ? read : null;
+      places.current.set(mark, {
+        key: layer.key,
+        at: same ? same.at : el.scrollTop,
+        tall: same ? same.tall : el.scrollHeight,
+        when: Date.now(),
+        away: away.current.get(el)?.matches('[aria-current="true"]') ?? readAlone(el, layer.id),
+      });
+    }
+    untouched.current = true;
+  }
+  const drawn = useRef(shape);
+  useEffect(() => {
+    if (drawn.current === shape) return;
+    drawn.current = shape;
+    let frame = 0;
+    const began = Date.now();
+    const look = () => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+        const mark = el.dataset.leftScroll!;
+        const was = places.current.get(mark);
+        if (mark.startsWith(WORDS) || !el.getClientRects().length) continue;
+        if (was?.at) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
+        const lit = litIn(el);
+        if (!lit || lit.seen) continue;
+        if (was?.away) {
+          // Away in the list drawn for this shape too.
+          away.current.set(el, lit.lit);
+          continue;
+        }
+        const { row, box } = lit;
+        el.scrollTop += row.top - box.top - (box.height - row.height) / 2;
+      }
+      frame = Date.now() - began < HOLD_MS ? requestAnimationFrame(look) : 0;
+    };
+    look();
+    const stop = () => cancelAnimationFrame(frame);
+    TOUCHED.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    return () => {
+      stop();
+      TOUCHED.forEach((k) => window.removeEventListener(k, stop, true));
+    };
+  }, [shape]);
+}
+
 /** The place in the scroll of every list and page marked with `leftScroll`. Once, by AuthenticatedApp. */
-export function useLeftScroll(nav: Nav): void {
+export function useLeftScroll(nav: Nav, shape: string | null = null): void {
+  useScrollOnTurn(nav, shape);
   const { state } = nav;
   const front = keysInFront(nav, state);
   const shown = useRef({ state, front });
@@ -141,7 +277,7 @@ export function useLeftScroll(nav: Nav): void {
   }, [state]);
   const keys = front.join();
   useEffect(() => {
-    const wanted = new Map<string, LeftScroll & { since?: number }>();
+    const wanted = new Map<string, LeftScroll & { since?: number; el?: HTMLElement; seen?: number; changed?: number }>();
     // Also of a page that stayed in front: beside a gig on two columns, what it had open there left the screen.
     for (const key of keys.split(',').filter(Boolean).map(Number))
       left.get(key)?.forEach(({ value }, name) => {
@@ -156,9 +292,12 @@ export function useLeftScroll(nav: Nav): void {
       for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
         const want = wanted.get(el.dataset.leftScroll!);
         if (!want || (!late && el.scrollHeight - el.clientHeight < want.at - 1)) continue;
-        if (Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
+        if (want.el !== el || want.seen !== el.scrollHeight) Object.assign(want, { el, seen: el.scrollHeight, changed: now });
+        const short = el.scrollHeight < want.tall - 1;
+        // Shorter than it was, it is held a moment after each change, and no longer: what scrolls it then is left to.
+        if ((!short || now - want.changed! <= HOLD_MS) && Math.abs(el.scrollTop - want.at) > 1) el.scrollTop = want.at;
         // Still shorter than it was: what is read last (their gigs, over the rest) would push the place away.
-        if (el.scrollHeight < want.tall - 1) continue;
+        if (short) continue;
         want.since ??= now;
         if (now - want.since > HOLD_MS) wanted.delete(el.dataset.leftScroll!);
       }
@@ -167,11 +306,10 @@ export function useLeftScroll(nav: Nav): void {
     look();
     // Touched meanwhile, or something asked for from a notification: it is the person's again.
     const stop = () => cancelAnimationFrame(frame);
-    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
-    touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    TOUCHED.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
     return () => {
       stop();
-      touched.forEach((k) => window.removeEventListener(k, stop, true));
+      TOUCHED.forEach((k) => window.removeEventListener(k, stop, true));
     };
   }, [keys]);
 }

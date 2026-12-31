@@ -161,7 +161,7 @@ export const onSiteWords = (list: readonly string[] | null | undefined, t: T): s
 /** What the page shows, in the order a musician asks it; only what somebody wrote. */
 export function forBandRows(g: ForBandGig, t: T, clock?: (v: string) => string): { key: string; label: string; value: string }[] {
   return [
-    { key: 'play', label: t('You play'), value: setsWords(g.setCount, g.performanceMinutes, t) },
+    { key: 'play', label: t('On stage'), value: setsWords(g.setCount, g.performanceMinutes, t) },
     { key: 'dress', label: t('Dress code'), value: dressWords(g.dressCode, t) },
     { key: 'meal', label: t('Meal'), value: mealWords(g.mealIncluded, g.mealTime, g.mealPlace, t, clock) },
     { key: 'arrival', label: t('Parking and entrance'), value: plain(g.arrivalNotes) },

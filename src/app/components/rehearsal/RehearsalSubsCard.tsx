@@ -7,6 +7,7 @@ import { dateName, t } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
+import { tickWords } from '@/lib/tickWords';
 
 /**
  * New rehearsal: the gig it prepares, and that gig's subs (block 4-5 H1,
@@ -22,7 +23,8 @@ export interface RehearsalSubsCardProps {
   forEventId: string | undefined;
   /** Unset: every booked sub of the gig. */
   subIds: string[] | undefined;
-  onChange: (next: { forEventId: string | undefined; subIds: string[] | undefined }) => void;
+  /** `filled`: ticked by themselves (every booked sub), by nobody's hand. */
+  onChange: (next: { forEventId: string | undefined; subIds: string[] | undefined; filled?: boolean }) => void;
   /** A poll: every booked sub is asked for dates, so there is nothing to tick. */
   askAll?: boolean;
   className?: string;
@@ -91,7 +93,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         // First time for this gig: every booked sub is ticked.
         const cur = latest.current;
         if (cur.forEventId === forEventId && cur.subIds === undefined && !askAll) {
-          cur.onChange({ forEventId, subIds: data.map((s) => s.deputy_id) });
+          cur.onChange({ forEventId, subIds: data.map((s) => s.deputy_id), filled: true });
         }
       })
       .catch(() => live && setSubsFailed(true));
@@ -170,8 +172,8 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
                       <span className="w-7 h-7 rounded-full bg-field border border-foreground/20 text-foreground bw-label-xs flex items-center justify-center shrink-0">
                         {personInitials({ full_name: s.name })}
                       </span>
-                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <span className={cn(PERSON_NAME, !on && 'text-muted-foreground')}>{s.name}</span>
+                      <span className={cn('flex-1 min-w-0 flex flex-col gap-0.5', tickWords(on))}>
+                        <span className={PERSON_NAME}>{s.name}</span>
                         <span className="bw-body-sm text-muted-foreground truncate">
                           {s.role ? t('{role} · booked for the gig', { role: instrumentText(s.role) }) : t('Booked for the gig')}
                         </span>

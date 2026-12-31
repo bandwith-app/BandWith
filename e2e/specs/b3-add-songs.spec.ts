@@ -271,8 +271,11 @@ test.describe('Suggesting a change (member)', () => {
   test('@smoke 58: the song’s own editor; closed, the draft is kept; sent, everything goes together and the song stays', async ({ app }) => {
     await openRepertoire(app);
     const editor = await openSuggest(app, 'Paper Boats');
-    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admin')}$`) });
+    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admins')}$`) });
     await expect(send).toHaveAttribute('aria-disabled', 'true');
+    // Never used on this device: Details, as "Edit song".
+    await expect(editor).toHaveAttribute('data-editor', 'details');
+    await editorPart(app, 'words');
     // As the song reads: nobody sees brackets.
     expect(await wordsBox(editor, app).inputValue()).not.toMatch(/\[[A-G]/);
     const before = (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics;
@@ -288,10 +291,14 @@ test.describe('Suggesting a change (member)', () => {
     await openSongOptions(app).then((o) => o.getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) }).click());
     await app.settle();
     await expect(editor.getByText(app.t('Your draft is back. Not sent yet.'))).toBeVisible();
+    // On the part used last, which has some of it (the note); the words are in theirs.
+    await expect(editor).toHaveAttribute('data-editor', 'details');
+    await expect(editor.getByRole('textbox', { name: new RegExp(app.t('Note for the whole band')) })).toHaveValue('We end on the chorus twice');
+    await editorPart(app, 'words');
     await expect(wordsBox(editor, app)).toHaveValue(/Every horn a bit louder/);
     await app.check('Suggest a change: the draft is back');
     await send.click();
-    await expect(app.page.getByText(app.t('Sent. The band’s song changes when an admin accepts it.')).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(app.t('Sent. The band’s song changes when the admins accept it.')).filter({ visible: true }).first()).toBeVisible();
     await expect(songEditor(app)).toHaveCount(0);
     const db = await app.readDb();
     const mine = db.song_suggestions.filter((x) => x.song_title === 'Paper Boats' && JSON.stringify(x.proposed).match(/Every horn a bit louder|We end on the chorus twice/));
@@ -303,6 +310,7 @@ test.describe('Suggesting a change (member)', () => {
   test('@smoke 725-M4: the song changed since my draft: the draft is back, and it says what sending it does', async ({ app }) => {
     await openRepertoire(app);
     const editor = await openSuggest(app, 'Paper Boats');
+    await editorPart(app, 'words');
     await addLine(app, editor, 'Every horn a bit louder');
     await leave(app);
     await app.editDb((db) => {

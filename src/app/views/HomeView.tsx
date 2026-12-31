@@ -28,8 +28,9 @@ import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo'
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
+import { isAsk } from '@/lib/rehearsalNotes';
 import { useSongPageV2 } from '@/lib/songPageV2';
-import { splitHidden, toPractise } from '@/lib/toPractise';
+import { leadNote, splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
 import { repeatDates } from '@/lib/recurrence';
@@ -74,6 +75,7 @@ import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
+import { useAskedBy } from '@/app/components/songs/useAskedBy';
 import { beforeUndo, cantOn, givenFor, membersOn } from '@/lib/oneNight';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
@@ -176,6 +178,8 @@ interface HomeViewProps {
   isHidden: boolean;
   /** A page of the menu (Members, Repertoire…) is over Home: what it may change is counted again when it goes. */
   pageOpen?: boolean;
+  /** The Band page stands over Home: nothing here can be reached. */
+  covered?: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
   /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
@@ -183,14 +187,18 @@ interface HomeViewProps {
   /** The polls are still being read: what Home asks isn't all there yet. */
   pollsWaiting?: boolean;
   onQuickAction?: (action: string) => void;
+  /** "New song" under Band tools (a member suggests one). */
+  onNewSong?: () => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
   onSelectEvent?: (eventId: string, date?: string) => void;
+  /** Two columns: the gig or rehearsal open beside, its row is lit. */
+  openEvent?: { eventId?: string; date?: string } | null;
   /** 250: open a residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
-  onGoLive?: (eventId: string) => void;
+  onGoLive?: (eventId: string, date?: string) => void;
   isAdmin?: boolean;
   isSolo?: boolean;  // PLG: Solo mode hides collaborative features
   /** "Start here" (alone, no date yet) is above: the first date is added from there, not from an empty Next up too. */
@@ -241,7 +249,7 @@ interface HomeViewProps {
   /** Reopens an unfinished "New gig" saved as a draft. */
   onOpenEventDraft?: (draft: EventDraft) => void;
   /** "Review payouts": opens the gig on its Fee & payouts sheet. */
-  onReviewPayouts?: (eventId: string) => void;
+  onReviewPayouts?: (eventId: string, date?: string) => void;
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
   /** `turn`: from a row of "Your turn", the step its button names. */
   onOpenQuote?: (quoteId: string, turn?: QuoteTurn) => void;
@@ -402,14 +410,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   upcomingRehearsals,
   isHidden,
   pageOpen = false,
+  covered = false,
   dashboardData,
   dashboardLoading,
   datesWaiting,
   pollsWaiting,
   onQuickAction,
+  onNewSong,
   onViewChange,
   onFilterEvents,
   onSelectEvent: onSelectOwn,
+  openEvent,
   onOpenResidency,
   onGoLive,
   isAdmin: _isAdminProp = true,
@@ -478,7 +489,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
   // is out of reach (no taps, focus or screen reader), not just out of sight.
   const underDesk = useLaptopPose();
-  const coveredProps = underDesk ? ({ inert: '', 'aria-hidden': true } as Record<string, unknown>) : {};
+  const coveredProps = underDesk || covered ? ({ inert: '', 'aria-hidden': true } as Record<string, unknown>) : {};
   // Unfinished wizards: gigs saved on this device, quotes saved as DRAFT.
   const eventDrafts = useEventDrafts(isAdmin && !isSolo ? currentUserId : null, contextBand?.id ?? null);
 
@@ -684,6 +695,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Live v2 Q4: songs I hid from Home wait on the To practice page (See all).
   const practiseAll = useMemo(() => toPractise(bandNotes.notes, currentUserId), [bandNotes.notes, currentUserId]);
   // What's new (Part N): "New" on the way to the To practice page until it is opened.
+  const askedBy = useAskedBy();
   const practiseBadge = useOptionalNewBadge('to-practise');
   const practiseGroups = useMemo(() => splitHidden(practiseAll, bandNotes.hidden).home, [practiseAll, bandNotes.hidden]);
   // Possible gigs still at quote stage (178): members keep the date free.
@@ -798,7 +810,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
     todosChanged();
   };
-  const suggestions = useSuggestionsToReview(asksOf, newsKey);
+  const suggestions = useSuggestionsToReview(asksOf, newsKey, currentUserId);
   const plugByHand = usePlugByHand((plugNotices ?? []).map((n) => String(n.band_id || n.data?.band_id || '')).filter(Boolean));
   const plugAsks = (plugNotices ?? []).map((n) => {
     const bandId = String(n.band_id || n.data?.band_id || '');
@@ -882,7 +894,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         suggestions,
         plugAsks,
         owing,
-        practise: practiseGroups,
+        practise: practiseGroups.map((g) => {
+          const lead = leadNote(g.notes);
+          return isAsk(lead) ? { ...g, asked: { by: lead.onlyMe ? '' : askedBy(lead) ?? t('An admin'), words: lead.body || t('Practice this song') } } : { ...g, notes: g.notes.filter((n) => !n.onlyMe), lastDate: lead.date };
+        }),
         todos: myTodos,
         accepted: dueReminders
           .filter((r) => r.kind === 'create_gig')
@@ -940,7 +955,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       );
     },
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
-    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
+    onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id, date)),
     onVote: (pollId) => {
       const poll = pollOf(pollId);
       if (poll) onOpenPoll?.(poll);
@@ -1247,7 +1262,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             openNext();
             if (nextId) askSpot({ kind: 'readiness' }, { scope: String(nextId) });
           }}
-          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
+          onLive={onGoLive && liveTime && !nextEvent.sub ? () => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate) : undefined}
         />
       ) : (
         <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} quiet={startHere} />
@@ -1275,6 +1290,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       repeat: !!seriesOfRow(event),
       value: upcomingValue(event),
       date: rawDate ? String(rawDate).slice(0, 10) : undefined,
+      open: !!openEvent?.eventId && openEvent.eventId === eventId && String(openEvent.date ?? '').slice(0, 10) === String(rawDate ?? '').slice(0, 10),
       onOpen: () => (onSelectEvent && eventId ? onSelectEvent(eventId, rawDate || undefined) : onViewChange?.('Events')),
     };
   });
@@ -1417,6 +1433,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           progress={setUpProgress}
           onSeeAll={onOpenAllAssets}
           compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
+          // Not twice: while "Get started" asks for the first songs, that is the way.
+          newSong={onNewSong && !(getStartedSteps && !songCount) ? { label: isAdmin ? t('New song') : t('Suggest a song'), onClick: onNewSong } : undefined}
         />
       </motion.div>
     );
@@ -1615,7 +1633,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         lead: (
           <>
             {gigDay && liveTime && onGoLive && nextId && !nextEvent.sub && (
-              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId))}>{t('Live')}</PillButton>
+              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId), nextDate)}>{t('Live')}</PillButton>
             )}
             {getStartedList}
           </>

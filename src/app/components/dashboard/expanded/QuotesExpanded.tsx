@@ -1,3 +1,4 @@
+import { useLeftOpen } from '@/app/nav/leftOpen';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { StartColumn, useSideBySide } from '@/app/components/bw/StartPage';
 import { SaidBeside } from '@/app/components/bw/saidBeside';
@@ -6,7 +7,6 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
-import { depositToCount } from '@/lib/paidAmount';
 import { quoteSavedWords } from '@/lib/services/linkedQuoteEvent';
 import {
   ChevronDown,
@@ -91,6 +91,7 @@ import { cn } from '@/app/components/ui/utils';
 import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
 import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
+import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -397,9 +398,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // Review M2: the open new quote's way to drop the draft it keeps on the device.
   const wizardDiscardRef = useRef<(() => void) | null>(null);
   // The to-do list of the device draft the new quote's editor is on.
+  /** "+" over a copy not saved yet, with nothing typed. */
+  const [askCopy, setAskCopy] = useState(false);
   const [newQuoteTasks, setNewQuoteTasks] = useState<QuoteTemplateTask[] | undefined>(undefined);
   useEffect(() => {
-    if (!isCreating) setNewQuoteTasks(undefined);
+    if (isCreating) return;
+    setNewQuoteTasks(undefined);
+    setAskCopy(false);
   }, [isCreating]);
   // The editor closed under the question (its save ended): nothing left to ask, the other quote opens,
   // once the share sheet of the one just saved is closed too.
@@ -415,7 +420,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const openQuote = (q: MockQuote) => {
     fromHome.current = null;
     setPick((p) => ({ n: p.n + 1 }));
-    if (!isCreating) {
+    if (!isCreating || (q.id !== editingQuote?.id && nothingTyped())) {
+      if (isCreating) closeEditor();
       setFocusWhileEditing(null);
       setSelectedQuote(q);
       return;
@@ -425,16 +431,59 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
   // (Here and above: a quote waiting for the share sheet to close gives way to what the user picks now.)
   const startNewQuote = () => {
+    // Beside the list with a quote being changed: asked about first, then the new one opens. (One already being
+    // written is the new quote.)
+    if (isCreating) {
+      // (Not while it saves, which would close the new one.)
+      if (!editingQuote || savingRef.current) return;
+      const go = () => {
+        closeEditor();
+        setWantsNew(true);
+      };
+      // A copy not saved yet would go with its editor: asked too, though nothing was typed.
+      if (unsavedCopyRef.current && !hasUnsavedChanges()) setAskCopy(true);
+      else runGuarded(go);
+      return;
+    }
     setFocusWhileEditing(null);
     setSelectedQuote(null);
     setIsCreating(true);
   };
+  const closeEditor = () => {
+    discardUnsavedCopy();
+    setIsCreating(false);
+    setEditingQuote(null);
+  };
+  /** The quote in the editor is as it was opened: nothing to ask. (A copy not saved yet would go with it.) */
+  const nothingTyped = () => !!editingQuote && !unsavedCopyRef.current && !savingRef.current && !hasUnsavedChanges();
+  // Once the share sheet of the one just saved is closed, as for another quote above.
+  const [wantsNew, setWantsNew] = useState(false);
+  const [republishing, setRepublishing] = useState(false);
+  const [heldShare, setHeldShare] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    if (!heldShare || isCreating || sharingQuote) return;
+    setHeldShare(null);
+    heldShare();
+  }, [heldShare, isCreating, sharingQuote]);
+  useEffect(() => {
+    if (!wantsNew || isCreating || sharingQuote || republishing) return;
+    setWantsNew(false);
+    startNewQuote();
+  });
   // 159: the quote of a notification is not in the list (deleted, or the list is older):
   // read it; gone, say so instead of opening the list in silence.
   const checkedFocus = useRef<string | null>(null);
   const [missingFocus, setMissingFocus] = useState<{ id: string; state: 'checking' | 'deleted' | 'error' } | null>(null);
   // The quote opened from Home, until it is closed or another one is picked.
   const fromHome = useRef<string | null>(null);
+  // Back from a page that took this one's place (its contract): the quote that was open, not the list.
+  useLeftOpen('card', 'quote', selectedQuote ? `${fromHome.current === selectedQuote.id ? 'home' : 'list'}:${selectedQuote.id}` : null, (was) => {
+    const [from, id] = was.split(':');
+    const q = quotes.find((x) => x.id === id);
+    if (!q) return;
+    if (from === 'home') fromHome.current = id;
+    setSelectedQuote(q);
+  }, { scope: bandId, ready: !loading });
   const editorFromHome = useRef<string | null>(null);
   const checkMissing = useCallback(
     async (id: string, over?: number, home?: boolean) => {
@@ -757,7 +806,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
         if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
-        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
+        // A new quote waiting for this one ("+") lets the client's sheet come first, but not for long on a slow signal.
+        setRepublishing(true);
+        window.setTimeout(() => setRepublishing(false), 4000);
+        void republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
           if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), 'error');
@@ -766,10 +818,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           else if (version && version > 1) notify(t('The client’s page now shows version {n}.', { n: version }), 'success');
           const step = shareStepAfterEdit(opts, republished);
           if (!step) return;
-          setSharingKind(step.kind);
-          setSharingAutoSend(step.autoSend);
-          setSharingQuote(saved);
-        });
+          const share = () => {
+            setSharingKind(step.kind);
+            setSharingAutoSend(step.autoSend);
+            setSharingQuote(saved);
+          };
+          // Never over a quote being written meanwhile: once its editor is closed.
+          if (editorOpenRef.current) setHeldShare(() => share);
+          else share();
+        }).finally(() => setRepublishing(false));
         return true;
       }
 
@@ -1173,8 +1230,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       data.lineupError || data.inviteError ? 'error' : 'success',
     );
     onQuotesChanged?.();
-    setSelectedQuote(null);
-    // Come from Home: the gig opens over Home, and closes back to it.
+    // Come from Home: the gig opens over Home, and closes back to it. Else the quote stays beneath the gig.
     backHome(quote.id);
     onOpenEvent?.(data.eventId);
   };
@@ -1187,13 +1243,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       onOpenContract(eventId);
       return;
     }
-    // What came in of the deposit is said beside the one agreed.
-    let recorded: number | null = null;
+    // What came in is said beside the sums agreed.
+    let recorded: Record<string, unknown> | null = null;
     if (eventId) {
       try {
         const { data } = await getEventPrivate([eventId]);
-        const row = data[0]?.private;
-        if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
+        recorded = data[0]?.private ?? null;
       } catch {
         /* not said then */
       }
@@ -1232,7 +1287,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   const handleEditQuote = (quote: Quote) => {
     // Review #2: another quote's Edit while one is in the editor asks first.
-    if (isCreating && editingQuote?.id !== quote.id) {
+    if (isCreating && editingQuote?.id !== quote.id && !nothingTyped()) {
       setFocusWhileEditing(quote as MockQuote);
       return;
     }
@@ -1505,6 +1560,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               money={quoteMoney}
               busy={creatingGig}
               openClosed={searching && (!!query.trim() || listFilter !== 'all')}
+              openId={side && !isCreating && !beneath ? selectedQuote?.id : null}
               onOpen={openQuote}
               onStep={takeStep}
             />
@@ -1655,6 +1711,18 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             }}
           />
 
+          <UnsavedChangesSheet
+            open={askCopy && isCreating && !beneath}
+            title={t('Start a new quote?')}
+            body={t('The copy {number} isn’t saved yet. Keep editing, or discard it and start a new quote.', { number: String(editingQuote?.quoteNumber ?? '') })}
+            onKeepEditing={() => setAskCopy(false)}
+            onDiscard={() => {
+              setAskCopy(false);
+              closeEditor();
+              setWantsNew(true);
+            }}
+          />
+
           {/* Quote Detail Modal */}
           <AnimatePresence>
             {selectedQuote && !beneath && (
@@ -1691,7 +1759,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                     notify(t('Could not find the gig. Refresh and try again.'), 'error');
                     return;
                   }
-                  setSelectedQuote(null);
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
@@ -1735,6 +1802,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 quote={sharingQuote}
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
+                onChangeRecipient={() => handleEditQuote(sharingQuote as Quote)}
                 onAskClient={(id) => {
                   const q = quotes.find((x) => x.id === id);
                   if (!q) return;
@@ -1762,7 +1830,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             onConfirm={() => void deleteConfirmed()}
             onOpenGig={onOpenEvent ? (eventId) => {
               setConfirmDelete(null);
-              setSelectedQuote(null);
               onOpenEvent(eventId);
             } : undefined}
           />

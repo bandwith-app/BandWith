@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { supabase } from '@/lib/supabase';
@@ -10,15 +11,14 @@ import {
   applyOps,
   dismissRejected as dismissRejectedNote,
   flushOutbox,
-  OUTBOX_EVENT,
+  NOTE_SENT, OUTBOX_EVENT,
   queueNoteOp,
   readOutbox,
   readRejected,
   sendUnkept,
   type NoteOp,
   type RejectedNote,
-  type OutboxApi,
-} from '@/lib/rehearsalNotesOutbox';
+  sentMark, takeSent, takeSentAfter, type OutboxApi, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 
 const api: OutboxApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
@@ -120,6 +120,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const reload = useCallback(async () => {
     if (!on) return;
+    const mark = sentMark();
     const [own, other] = await Promise.all([
       fetchOccurrenceNotes(eventId!, wholeEvent ? null : date!),
       alsoId && alsoDate ? fetchOccurrenceNotes(alsoId, alsoDate) : [],
@@ -127,18 +128,19 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     const rows = own && other ? [...other, ...own] : null;
     if (rows) {
       hadList.current = true;
-      setSaved(rows);
+      // A change that went while this was being read is in it too.
+      setSaved(takeSent(rows, userId, bandId, mark));
       setLoadFailed(false);
     } else if (hadList.current) {
       // A background reload failed after a good load: the list on screen stays.
     } else {
       // No signal: the notes kept in this rehearsal's live pack (plan §3.1).
-      const kept = await occurrenceNotesFromPack(userId, eventId!, date!);
+      const kept = await occurrenceNotesFromPack(userId, eventId!, date!, takeSentAfter(userId, bandId));
       if (kept) setSaved(kept);
       setLoadFailed(!kept);
     }
     setLoaded(true);
-  }, [on, eventId, date, userId, wholeEvent, alsoId, alsoDate]);
+  }, [on, bandId, eventId, date, userId, wholeEvent, alsoId, alsoDate]);
 
   const flush = useCallback(async () => {
     if (!on || readOutbox(userId).length === 0) return;
@@ -166,17 +168,24 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     };
     sync();
     const onOnline = () => void flush();
+    // Part of the list the moment it went: the next read is a moment away.
+    const sent = (e: Event) => {
+      const { detail } = e as CustomEvent<NoteSent>;
+      if (detail.userId === userId && (detail.op.kind !== 'save' || detail.op.note.bandId === bandId)) setSaved((rows) => applyOps(rows, [detail.op], userId));
+    };
+    window.addEventListener(NOTE_SENT, sent);
     window.addEventListener(OUTBOX_EVENT, sync);
     window.addEventListener('online', onOnline);
     const id = window.setInterval(() => {
       if (readOutbox(userId).length) void flush();
     }, RETRY_MS);
     return () => {
+      window.removeEventListener(NOTE_SENT, sent);
       window.removeEventListener(OUTBOX_EVENT, sync);
       window.removeEventListener('online', onOnline);
       window.clearInterval(id);
     };
-  }, [on, userId, flush]);
+  }, [on, userId, bandId, flush]);
 
   // Live: another member's note shows up while the rehearsal is open.
   const reloadRef = useRef(reload);
@@ -233,7 +242,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const draft = useCallback(
     (m: Partial<RehearsalNote>): RehearsalNote | null =>
-      on
+      // Locked in Live, notes are read: they reach the whole band in the signed-in person's name.
+      on && !lockGate()
         ? {
             id: '',
             bandId: bandId!,
@@ -277,8 +287,10 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     [queue, saved],
   );
 
-  const mark = useCallback(
-    (m: MarkInput) => {
+  const mark: (m: MarkInput) => Marked = useCallback(
+    (m: MarkInput): Marked => {
+      // Marked after the unlock, at the minute it was asked.
+      if (lockGate(() => void mark(m))) return null;
       const n = draft({ ...m, status: 'marked' });
       if (!n) return null;
       const note = { ...n, id: newNoteId() };
@@ -291,14 +303,16 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
 
   const noteSeen = useCallback((id: string) => [notesRef.current, saved].flatMap((list) => list.filter((n) => n.id === id)), [saved]);
   const remove = useCallback((id: string, was?: RehearsalNote[]) => queue({ kind: 'delete', id, ...(was?.length ? { was } : {}) }), [queue]);
-  const practised = useCallback(
+  const practised: (id: string, value: boolean) => void = useCallback(
     (id: string, value: boolean) => {
+      if (lockGate(() => practised(id, value))) return;
       if (userId) tellIfLost(queue({ kind: 'practised', id, userId, value }));
     },
     [queue, userId],
   );
-  const ok = useCallback(
+  const ok: (id: string, value: boolean) => void = useCallback(
     (id: string, value: boolean) => {
+      if (lockGate(() => ok(id, value))) return;
       const n = notesRef.current.find((x) => x.id === id);
       if (n && canMarkOk(n, userId, isAdmin)) tellIfLost(queue({ kind: 'ok', id, value }));
     },

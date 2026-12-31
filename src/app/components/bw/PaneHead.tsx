@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
-import { keepHyphenatedWhole, NavBackButton, useRoomToPin } from './Screen';
+import { usePosture } from '@/lib/posture';
+import { HeadName, keepHyphenatedWhole, NavBackButton, useCollapsingHeader, useRoomToPin } from './Screen';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 
 /** Set on a page over its list (one column): the head has its Back, on its own row with the buttons. */
@@ -26,25 +27,22 @@ export const PaneHead: React.FC<{
   className?: string;
   /** A large leading (a day in dots): on a narrow page the name goes under it, the buttons stay beside it. */
   stacks?: boolean;
-}> = ({ title, facts, leading, actions, stacks, nameRef, factsRef, className }) => {
-  const { headerRef, room } = useRoomToPin(true);
-  const titleRef = React.useRef<HTMLHeadingElement>(null);
-  const size = useWordFit(titleRef, WORD_FIT_STEPS.h1);
+  /**
+   * A head too tall to stay (a day in dots over a long name), on a page over its list: as the page scrolls
+   * only Back and the name at its size stay, as on the list's own header.
+   */
+  collapses?: boolean;
+}> = ({ title, facts, leading, actions, stacks, collapses, nameRef, factsRef, className }) => {
   const back = React.useContext(PaneBack);
+  // As a laptop the Duo keeps the whole head on its Display (.bw-fold-form).
+  const tabletop = usePosture().posture === 'tabletop';
+  const collapse = !!collapses && !!back && !tabletop;
+  const { headerRef, room } = useRoomToPin(!collapse);
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(collapse);
+  const size = useWordFit(titleRef, WORD_FIT_STEPS.h1);
   const buttons = actions && <div data-pane-actions className={cn('shrink-0 flex gap-2', stacks && '@max-[500px]:ml-auto')}>{actions}</div>;
-  return (
-    <header
-      ref={headerRef}
-      data-pane-head
-      className={cn('shrink-0 w-full px-4 pb-2 flex items-start gap-x-4 gap-y-2 bg-background', (back || stacks) && 'flex-wrap', stacks && '@container', room && 'sticky top-0 z-20', className)}
-      style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}
-    >
-      {back && (
-        <div className="basis-full flex items-center justify-between gap-3">
-          <NavBackButton onClick={back} pane />
-          {buttons}
-        </div>
-      )}
+  const named = (
+    <>
       {leading && <div className="shrink-0 min-h-[60px] flex items-center">{leading}</div>}
       <div ref={nameRef} data-song-name={nameRef ? '' : undefined} data-pane-name className={cn('flex-1 min-w-0 flex flex-col gap-1', stacks && '@max-[500px]:order-last @max-[500px]:basis-full')}>
         <div className="min-h-11 flex items-center">
@@ -58,6 +56,35 @@ export const PaneHead: React.FC<{
           </div>
         )}
       </div>
+    </>
+  );
+  if (collapse) {
+    // `contents`: the row sticks to the top of the page while what is under it scrolls away.
+    return (
+      <header data-pane-head data-collapsed={collapsed} className="contents">
+        <div ref={rowRef} className="bw-head-row shrink-0 w-full sticky top-0 z-20 flex items-center gap-3 px-4 pb-2 bg-background" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
+          <NavBackButton onClick={back!} pane />
+          <HeadName shown={collapsed}>{title}</HeadName>
+          {buttons}
+        </div>
+        <div className={cn('shrink-0 w-full px-4 pt-2 pb-2 flex flex-wrap items-start gap-x-4 gap-y-2', stacks && '@container', className)}>{named}</div>
+      </header>
+    );
+  }
+  return (
+    <header
+      ref={headerRef}
+      data-pane-head
+      className={cn('shrink-0 w-full px-4 pb-2 flex items-start gap-x-4 gap-y-2 bg-background', (back || stacks) && 'flex-wrap', stacks && '@container', room && 'sticky top-0 z-20', className)}
+      style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}
+    >
+      {back && (
+        <div className="basis-full flex items-center justify-between gap-3">
+          <NavBackButton onClick={back} pane />
+          {buttons}
+        </div>
+      )}
+      {named}
       {!back && buttons}
     </header>
   );

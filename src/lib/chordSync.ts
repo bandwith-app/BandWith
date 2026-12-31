@@ -615,7 +615,8 @@ const barAtTick = (ticksAt: number[], tick: number) => {
  * Passing chords: drawn tokens whose chord lasts a beat or less, every time it is played. Each
  * chord is measured to the next chord (a lyric line's last chord rings on into the next line),
  * the last one to its own end. Keys as drawn (ChordEvent.key); a repeat sign's cell is not a
- * token, so it is never hidden.
+ * token, so it is never hidden. A bar with nothing but passing chords keeps its first: the song changes at
+ * every beat there, and with all of them gone no chord was left to play (Dec 31).
  */
 export function passingChords(sync: ChordSync): { chart: Set<string>; lyric: Set<string> } {
   // Two voices at once: a chord the second line cut in two goes on in `held` (or back from it).
@@ -640,6 +641,9 @@ export function passingChords(sync: ChordSync): { chart: Set<string>; lyric: Set
       const beat = sync.beatTicks[barAtTick(sync.ticksAt, e.tick)] ?? 1;
       (goesOn(e, events) - e.tick <= beat + 1e-9 ? passing : held).add(e.key);
     }
+    const bars = new Map<number, ChordEvent[]>();
+    for (const e of events) if (e.key) bars.set(barAtTick(sync.ticksAt, e.tick), [...(bars.get(barAtTick(sync.ticksAt, e.tick)) ?? []), e]);
+    for (const [, all] of bars) if (all.every((e) => passing.has(e.key!) && !held.has(e.key!))) held.add(all[0].key!);
     for (const k of held) passing.delete(k);
     return passing;
   };

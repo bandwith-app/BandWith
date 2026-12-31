@@ -8,6 +8,14 @@
   .bw-large-text [data-held-size] {
     font-size: calc(var(--held-size) * min(1, 1.2 / var(--bw-text-scale))) !important;
   }
+  /* A person's or a band's initials keep to their circle (wholeWords.ts, FACE). */
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]):is(.bw-label-xs, .bw-label-sm, .bw-label-md) {
+    font-size: calc(12px * min(1, 1.2 / var(--bw-text-scale)));
+  }
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]).bw-h3,
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]) > .bw-h3:only-child {
+    font-size: calc(18px * min(1, 1.2 / var(--bw-text-scale)));
+  }
   .bw-large-text [data-nav-tile] {
     container-type: inline-size;
   }
@@ -69,6 +77,12 @@
   }
   .bw-large-text [data-band-head] > :first-child {
     position: static;
+  }
+  /* On the Band page the name takes the lines it needs. */
+  .bw-large-text [data-band-head] [data-head-name] {
+    display: block !important;
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
   }
 
   /* ── The half of an open Duo that is as tall as it is: the times share its width by their length, on one line ── */
@@ -309,6 +323,15 @@
   .bw-large-text [data-sort-row]:has(> :nth-child(3)) {
     --ends: 168px;
   }
+  /* The row's tools on their own line are not left tiny beside the words: 44 px each, their drawing growing with the text (walk A10). */
+  .bw-large-text [data-sort-row] [data-row-tool] {
+    width: 44px;
+    height: 44px;
+  }
+  .bw-large-text [data-sort-row] [data-row-tool] svg {
+    width: calc(16px * min(var(--bw-text-scale), 1.75));
+    height: calc(16px * min(var(--bw-text-scale), 1.75));
+  }
 
   /* ── A chat: its name has the head's width (on a phone the round picture took it); while a message is typed the
      head is the name alone and the gig pinned under it goes, or no message was left in sight (320 px) ── */
@@ -516,18 +539,30 @@
     overflow-wrap: anywhere;
   }
 
+  /* Live, the end of the setlist over the song: where it would take most of the room, in one row, as large as without larger text. */
+  .bw-large-text [data-v2-set-end][data-tight] {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] > div {
+    min-width: 0;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] :is(p, button) {
+    font-size: calc(18px / var(--bw-text-scale));
+    line-height: 1.2;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] button {
+    min-height: 48px;
+    padding-inline: 18px;
+    white-space: nowrap;
+  }
+
   /* A phone on its side: whose songs, and the button beside the list (184 px wide), with their longest word whole. */
   @media (orientation: landscape) and (max-height: 500px) {
     /* The band chosen is whole; the search says only "Search" there. */
     .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
       flex-grow: 2;
-    }
-    /* The closed Duo on its side: no room beside Songs and Setlists for a band's name, a line of their own. */
-    :root[data-bw-rail-host] .bw-large-text .bw-rep-find {
-      flex-wrap: wrap;
-    }
-    :root[data-bw-rail-host] .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
-      flex-basis: calc(130px * var(--bw-text-scale));
     }
     .bw-large-text .bw-rep-find .rounded-full > input {
       font-size: calc(17px / var(--bw-text-scale)) !important;
@@ -629,7 +664,7 @@
   }
   /* Every round button with words in it is as tall as they are, never less than it was: on two lines they lay on its edges
      ("Missing info", "Add songs to Set 1", a filter in the Calendar). One as wide as it is tall has an icon and stays. */
-  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, [data-nav-tab])) {
+  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12, .h-\[52px\]):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, .w-\[52px\], [data-nav-tab], [data-tab-key])) {
     height: auto;
     padding-block: 4px;
     line-height: 1.15;
@@ -640,6 +675,9 @@
   .bw-large-text :where(button, a).rounded-full:where(.h-10) { min-height: 40px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-11) { min-height: 44px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-12) { min-height: 48px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-\[52px\]) { min-height: 52px; }
+  /* The big ones side by side ("Tritt einer Band bei", on three lines): the round ends left their last letters outside. */
+  .bw-large-text :where(button, a).rounded-full:where(.h-\[52px\]):where(:not(.w-\[52px\], [data-tab-key])) { border-radius: 28px; padding-inline: 12px; }
   /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
   .bw-large-text button.h-7.whitespace-nowrap {
     height: auto;
@@ -768,6 +806,9 @@
   .bw-large-text [data-faces] > * {
     margin-inline: 0 2px !important;
     font-size: calc(13px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text [data-faces] > * > * {
+    font-size: inherit !important;
   }
   /* A day's number grows by half at most: at twice, a week of past days read "10111213" (walk 3-T). */
   .bw-large-text [data-month-grid] button > span:first-child {
@@ -930,6 +971,50 @@
       line-height: 1.15;
     }
   }
+  /* "From the top" on two lines, in the room Play had: the bar never grows as a song ends. */
+  @container (min-width: 440px) {
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-block: 6px;
+    }
+  }
+  /* Beside Stop "Leading" is enough: its second line made the bar taller, and the words moved as the setlist ended. */
+  @container (max-width: 800px) {
+    .bw-large-text [data-v2-transport][data-with-stop] [data-band-follows] {
+      display: none;
+    }
+  }
+  /* Paused, there is one more button and the place it goes on from, or Options left the screen. */
+  @container (min-width: 440px) {
+    .bw-large-text [data-v2-transport][data-paused] [data-state='paused'] > svg {
+      display: none;
+    }
+    .bw-large-text [data-v2-transport][data-paused] :is([data-state='paused'] .bw-label-xs, [data-from-top]) {
+      font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+  }
+  /* Up to a tablet's column: its words alone, a little smaller, so the longest ("PRINCIPIO") leaves Options its place. */
+  @container (min-width: 440px) and (max-width: 800px) {
+    .bw-large-text [data-v2-transport][data-paused] [data-state='paused'] .bw-button-sm {
+      font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-inline: 8px;
+    }
+    .bw-large-text [data-v2-transport] [data-again] > svg {
+      display: none;
+    }
+    .bw-large-text [data-v2-transport] [data-again] [data-play-words] {
+      font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+  }
+  @container (max-width: 439.98px) {
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-block: 6px;
+    }
+    .bw-large-text [data-v2-transport][data-with-stop] [data-again] [data-play-words] {
+      font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+  }
   /* A phone's, with Stop beside: what it says fits its room in every language ("EINZÄHLEN", "RIPRODUZIONE"), so Stop stays beside it. */
   @container (max-width: 439.98px) {
     .bw-large-text [data-with-stop] :is(.bw-button-sm, [data-play-words], .bw-label-xs) {
@@ -953,9 +1038,16 @@
     .bw-large-text [data-with-stop] :is(button, [data-play-room]) > svg:has(+ span > [data-play-words], + [data-play-words]) {
       display: none;
     }
-    /* Paused, Stop is off: its room goes to Resume and to From the top. */
-    .bw-large-text [data-with-stop][data-paused] [data-main-room] + button:disabled {
-      display: none;
+    /* Paused: Resume and From the top side by side, so the bar keeps its height and the song its place. */
+    .bw-large-text [data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.25 / var(--bw-text-scale)));
+    }
+    /* (The Duo as a book: Options is in the bar too, and "Synchron abspielen" lost its last letter to a third line.) */
+    .bw-large-text [data-with-options][data-with-stop] [data-play-words] {
+      font-size: calc(12px * min(1, 1.05 / var(--bw-text-scale)));
+    }
+    .bw-large-text [data-with-options][data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.02 / var(--bw-text-scale)));
     }
   }
   @container (max-width: 320px) {
@@ -1002,6 +1094,11 @@
     .bw-large-text [data-v2-transport]:not([data-with-stop]) [data-state] {
       padding-inline: 2px;
     }
+  }
+  /* The Duo as a laptop: the rehearsal's time, Pause and End on one row, over the fold of the flat half ("TERMINER LA" was cut at the edge). */
+  .bw-large-text [data-deck-row='rehearsal'] :is(.bw-label-md, .bw-label-xs) {
+    font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    line-height: 1.15;
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {

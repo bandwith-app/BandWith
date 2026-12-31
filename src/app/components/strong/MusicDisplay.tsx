@@ -14,6 +14,8 @@ export interface DisplaySong {
   title: string;
   seconds: number;
   setNumber?: number;
+  /** Its set's own name (366). */
+  setName?: string;
 }
 
 /** Black in both themes: where the app shows music (the live screen, the player), and only there. */
@@ -27,6 +29,7 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ 
   const sets = new Map<number, { size: number; label: string }[]>();
   songs.forEach((s, i) => sets.set(s.setNumber ?? 1, [...(sets.get(s.setNumber ?? 1) ?? []), { size: s.seconds, label: String(i + 1) }]));
   const rows = [...sets.entries()].sort(([a], [b]) => a - b);
+  const nameOf = (n: number) => songs.find((s) => (s.setNumber ?? 1) === n)?.setName || t('Set {n}', { n });
   const lengthOf = (list: { size: number }[]) => list.reduce((n, s) => n + s.size, 0);
   const longest = Math.max(...rows.map(([, list]) => lengthOf(list)));
   return (
@@ -36,7 +39,7 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ 
         <span key={n} className={rows.length > 1 ? 'contents' : 'flex items-start w-full'}>
           {rows.length > 1 && (
             <span className="min-w-[46px] flex flex-col gap-1 whitespace-nowrap">
-              <span className="bw-label-xs">{t('Set {n}', { n })}</span>
+              <span className="bw-label-xs max-w-[9rem] truncate">{nameOf(n)}</span>
               {lengthOf(list) > 0 && <span className="bw-label-xs text-muted-foreground normal-case">{durationLabel(Math.round(lengthOf(list) / 60), t)}</span>}
             </span>
           )}
@@ -60,7 +63,7 @@ const SetStarts: React.FC<{ songs: DisplaySong[] }> = ({ songs }) => {
     sets.length > 1
       ? sets.map((k) => {
           const list = songs.filter((s) => (s.setNumber ?? 1) === k);
-          return { key: String(k), label: t('Set {n}', { n: k }), title: list[0].title, end: songsWord(list.length, t) };
+          return { key: String(k), label: list[0].setName || t('Set {n}', { n: k }), title: list[0].title, end: songsWord(list.length, t) };
         })
       : n > 1
         ? [{ key: 'first', label: t('First song'), title: songs[0].title, end: '' }, { key: 'last', label: t('Last song'), title: songs[n - 1].title, end: '' }]
@@ -69,8 +72,8 @@ const SetStarts: React.FC<{ songs: DisplaySong[] }> = ({ songs }) => {
     <span className="w-full flex flex-col gap-1.5 pt-2.5 border-t border-border">
       {rows.map((r) => (
         <span key={r.key} className="w-full flex items-baseline gap-3">
-          <span className="shrink-0 min-w-[46px] bw-label-xs text-muted-foreground">{r.label}</span>
-          <span className="flex-1 min-w-0 truncate [font-family:var(--font-display)] font-bold text-[16px] leading-[1.15] tracking-[-0.02em]">{r.title}</span>
+          <span className="shrink-0 min-w-[46px] max-w-[9rem] truncate bw-label-xs text-muted-foreground">{r.label}</span>
+          <span className="flex-1 min-w-0 truncate pb-[0.12em] -mb-[0.12em] [font-family:var(--font-display)] font-bold text-[16px] leading-[1.15] tracking-[-0.02em]">{r.title}</span>
           {r.end && <span className="shrink-0 bw-label-xs text-muted-foreground">{r.end}</span>}
         </span>
       ))}

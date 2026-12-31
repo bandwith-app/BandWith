@@ -95,7 +95,7 @@ describe.each(Object.entries(editions))('Privacy Policy (%s): paid plans', (_lan
     expect(policy).toMatch(e.purchases);
   });
 
-  it('updated in December 2026', () => {
-    expect(policy).toMatch(/December 2026|dicembre 2026|diciembre de 2026/);
+  it('says the day it was updated', () => {
+    expect(policy).toMatch(/(December|dicembre|diciembre de) 2026|(January|gennaio|enero de) 2027/);
   });
 });

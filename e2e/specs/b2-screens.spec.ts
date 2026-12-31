@@ -226,12 +226,13 @@ const openMembers = async (app: App) => {
 test('@smoke 207: inviting someone already in the band is a plain sentence', async ({ app }) => {
   await openMembers(app);
   const invite = app.page
-    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Invite member'))}|${escapeRe(app.t('Invite'))})`, 'i') })
+    .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Invite the band'))}|${escapeRe(app.t('Invite'))})`, 'i') })
     .filter({ visible: true })
     .first();
   await show(app, invite);
   await invite.click();
-  const sheet = app.page.getByRole('dialog', { name: app.t('Invite member') });
+  await app.page.getByRole('button', { name: app.t('One person by email') }).filter({ visible: true }).first().click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('One person by email') });
   await sheet.getByPlaceholder(app.t('Name or email address…')).fill('marta@example.com');
   await button(app, 'Invite marta@example.com', sheet).click();
   const error = actionError(app, app.t('{name} is already in this band', { name: 'Marta C.' }), sheet);
@@ -289,7 +290,8 @@ test('@smoke 215: New sub, the X asks before what was typed is lost', async ({ a
 
 test('@smoke 215: New band, the arrow asks before what was typed is lost', async ({ app }) => {
   await openHub(app);
-  const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
+  await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+  const entry = app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true }).getByRole('button', { name: app.t('New band') });
   await show(app, entry);
   await entry.click();
   const name = app.page.getByLabel(app.t('Band name')).filter({ visible: true }).last();
@@ -464,7 +466,7 @@ test('@smoke 272: a poll nobody was told about says so, with Send it again', asy
 
 const editBand = async (app: App) => {
   await openHub(app);
-  const band = app.page.getByRole('region', { name: app.t('Current band') });
+  const band = app.page.getByRole('region', { name: app.t('Admins only') });
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
   await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();

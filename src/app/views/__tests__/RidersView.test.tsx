@@ -22,6 +22,9 @@ vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: (o
 vi.mock('@/lib/offline/networkState', async (orig) => ({ ...(await orig<typeof import('@/lib/offline/networkState')>()), getIsNetworkOnline: () => stage.online }));
 vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () => ({ members: [], loading: false }) }));
 
+const bandRider = vi.hoisted(() => ({ failed: false, reload: vi.fn() }));
+vi.mock('@/app/components/event/rider/useBandRider', () => ({ useBandRider: () => ({ state: { stage: null, error: null, isSuggestion: false, units: 'metric' }, loading: false, failed: bandRider.failed, reload: bandRider.reload }) }));
+
 import { RidersView } from '../RidersView';
 
 const gig = (id: string, title: string, date: string, rider: unknown = null, leftOut = false) => ({ id, title, date, venue: 'The Rooftop, Brooklyn', createdAt: null, createdBy: null, times: {}, leftOut, rider });
@@ -162,6 +165,31 @@ describe('Riders & stage on two columns', () => {
     expect(onOpenGig).toHaveBeenCalledWith('g2', '2099-01-20');
     fireEvent.click(screen.getByRole('button', { name: 'Prepare the rider' }));
     expect(await screen.findByText('rider of Harbor Lights')).toBeTruthy();
+    wide.on = false;
+  });
+
+  it('a band rider that couldn’t be read is not "none": it says so, with Try again', async () => {
+    wide.on = true;
+    bandRider.failed = true;
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    fireEvent.click(screen.getByRole('button', { name: /^Band rider/ }));
+    const page = screen.getByTestId('rider-pane');
+    expect(page).toHaveTextContent('Couldn’t load the band rider');
+    expect(page).not.toHaveTextContent('No stage plot yet.');
+    fireEvent.click(within(page).getByRole('button', { name: 'Try again' }));
+    expect(bandRider.reload).toHaveBeenCalled();
+    bandRider.failed = false;
+    wide.on = false;
+  });
+
+  it('nor is a gig’s plot that couldn’t be read', async () => {
+    wide.on = true;
+    stage.error = 'Could not load the rider & stage.';
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    const page = await screen.findByTestId('rider-pane');
+    expect(page).toHaveTextContent('Could not load the rider & stage.');
+    expect(within(page).getByRole('button', { name: 'Try again' })).toBeTruthy();
+    stage.error = null;
     wide.on = false;
   });
 });

@@ -21,7 +21,10 @@ test('Next by mistake while the song plays: Undo puts the whole band back, and t
   const first = (await songOnScreen(app.page).innerText()).trim();
   await big(app.page).click();
   await expect(app.page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 25_000 });
+  // A tap moves nothing while the song plays; only a hold does, and even that can be taken back.
   await next(app);
+  await expectSong(app.page, first);
+  await transport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click({ delay: 700 });
   // It is offered for 3 seconds: nothing is waited for in between.
   await app.page.locator('[data-swipe-undo]').filter({ visible: true }).first().click();
   await expectSong(app.page, first);
@@ -86,7 +89,7 @@ test('a member with no signal: one truth on the screen, and it follows again by 
   await context.setOffline(true);
   await state(other, 'cut');
   await expect(transport(other)).toContainText(app.t('No signal'));
-  await expect(other.getByText(app.t('Offline · not following')).filter({ visible: true }).first()).toBeVisible();
+  await expect(other.getByText(app.t('Offline · alone')).filter({ visible: true }).first()).toBeVisible();
   await context.setOffline(false);
   await state(other, 'following');
 });

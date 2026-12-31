@@ -1,4 +1,5 @@
 import { forgetGigsSeen } from '@/lib/gigSeen';
+import { lockGate } from './liveLock';
 import { setTravelStart } from './travel';
 import { forgetLeaveNotice } from '@/lib/leaveNotice';
 import React, {
@@ -14,7 +15,7 @@ import { flushDeletes } from './deferredDelete';
 import { accountEpoch, deviceAccount, isDeviceAccount, setDeviceAccount } from './deviceAccount';
 import { hasNativeAppleSignIn, signInWithAppleSheet } from './appleSignIn';
 import { supabase, getSafeUser, getSessionOfflineSafe, signIn, signUp, signOut, resetPassword, signInWithOAuth, updatePasswordWithToken, RECOVERY_FLAG } from './supabase';
-import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
+import { callbackProblem, callbackProblemText, callbackUrlError, isSignInReturn, markLaunchUrlHandled, recoveryRefusedText, wasLaunchUrlHandled } from './authCallback';
 import { Capacitor } from '@capacitor/core';
 import { cleanupPresence } from './services/presence';
 import { clearOfflineCache as clearOfflineCacheOf, getOfflineItem, setOfflineItem, getCacheKey } from './offline/storage';
@@ -405,7 +406,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // `fromLaunch`: the URL that cold-started the app (getLaunchUrl), which
       // Capacitor keeps returning for the whole run, also after a reload.
       const handleAuthUrl = async (url: string | undefined, fromLaunch = false) => {
-        if (!url || !url.includes('auth/callback')) return;
+        if (!url || !isSignInReturn(url)) return;
+        // Locked in Live: the link waits for the device's own unlock.
+        if (lockGate(() => handleAuthUrl(url, fromLaunch), url, true)) return;
         let parsed: URL;
         try {
           parsed = new URL(url);
@@ -448,7 +451,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (data?.session) return;
           // A launch link with no code verifier on this device belongs to an
           // earlier run: nothing to tell the person.
-          if (fromLaunch && callbackProblem(error) === 'other_browser') return;
+          // The band's link from the confirmation email of an account started elsewhere: its page opens, nothing failed.
+          if ((fromLaunch || !url.includes('auth/callback')) && callbackProblem(error) === 'other_browser') return;
           setAuthError(callbackProblemText(callbackProblem(error), isRecoveryLink).body);
           return;
         }

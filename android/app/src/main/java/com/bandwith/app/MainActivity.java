@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StageBlePlugin.class);
         registerPlugin(IrealForumPlugin.class);
         registerPlugin(KeepAwakePlugin.class);
+        registerPlugin(LiveLockPlugin.class);
         registerPlugin(PrivacyPlugin.class);
         registerPlugin(NotificationSettingsPlugin.class);
         // The tester APK only: Google Play updates the Play build itself.
@@ -24,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ClipboardTextPlugin.class);
         registerPlugin(MailPlugin.class);
         registerPlugin(QuietLivePlugin.class);
+        registerPlugin(StoreReviewPlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
         new LaunchScreen(this).handOver();

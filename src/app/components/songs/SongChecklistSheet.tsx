@@ -8,6 +8,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
+import { tickWords } from '@/lib/tickWords';
 
 export interface ChecklistRow {
   id: string;
@@ -181,7 +182,7 @@ export const SongChecklistSheet: React.FC<{
                   >
                     {on && <Check className="w-4 h-4" />}
                   </span>
-                  <SongWords on title={r.title} artist={r.artist} songKey={r.songKey} />
+                  <SongWords on title={r.title} artist={r.artist} songKey={r.songKey} className={tickWords(on)} />
                 </button>
                 {onEdit && <IconButton size="sm" icon={<Pencil />} label={t('Edit {title}', { title: r.title })} onClick={() => setEdit({ id: r.id, was: r.title, title: r.title, artist: r.artist ?? '', songKey: r.songKey ?? '' })} />}
               </li>

@@ -74,7 +74,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       await openEvent(app, WEEKLY);
       const section = notesSection(app);
       await expect(section).toContainText(app.t('Open for you: {count}', { count: 2 }));
-      await section.getByRole('button', { name: app.t('Practiced') }).click();
+      await section.getByRole('button', { name: app.t('Mark practiced') }).click();
       await expect
         .poll(async () => ((await app.readDb()).rehearsal_note_assignees ?? []).map((a) => !!a.practised_at))
         .toEqual([true]);

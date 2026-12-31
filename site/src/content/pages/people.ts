@@ -19,7 +19,7 @@ export const page: ChannelPage = {
   flow: {
     heading: { lines: ['From the invite', 'to the van.'] },
     steps: [
-      { title: 'Invite the band', body: 'On Members, tap Invite member and type a name or an email. People on BandWith show up under Found in BandWith; anyone else gets an email, a link and a code. Pick Member or Admin. Nobody joins without saying yes.', shot: 'people-invite', region: [0.53, 1], badge: 'Valid 7 days' },
+      { title: 'Invite the band', body: 'On Members, tap Invite the band and share one link in the band’s chat. Everyone signs up with any email and asks to join; an admin lets them in. For one person, or another admin, invite by email.', shot: 'people-invite', region: [0.53, 1], badge: 'Works for 30 days' },
       { title: 'Someone can’t play', body: 'When a member declines a gig, open the lineup and tap Find a sub. Subs on the same instrument come first. Tap Ask in the app, or send WhatsApp, SMS or Email with the details and a reply link.', shot: 'people-find-deputy', region: [0.49, 0.85], badge: 'Asked' },
       { title: 'The sub answers', body: 'In one tap, on a web page with no account, or in Sub gigs if they’re on BandWith: I’m in, Not sure yet or I can’t. You get a notification. The street address reaches them only after a yes.', shot: 'people-deputy-gigs', region: [0.4, 0.79], badge: 'No account needed' },
       { title: 'Pack the gear', body: 'Add the band’s gear, or your own with Add my gear. Each item has a status, Available, In use, In repair or Missing, and a line for who has it. Bundle items into kits, then pick a kit on the gig and tick it off as you load the van.', shot: 'people-gear', region: [0.57, 1], badge: '16 items · 2 kits' },
@@ -61,9 +61,9 @@ export const page: ChannelPage = {
       },
       {
         title: 'Invites that wait, then expire',
-        tag: 'Seven days, renewed once',
-        body: 'After 7 days an open invite renews itself once, with a reminder, for 7 more. Under Invited: Send again, Copy link or Cancel invite.',
-        ui: { shot: 'people-invite', region: [0.64, 1], alt: 'Invite member: a search for the person, then the role, Member or Admin' },
+        tag: 'The link, or one by one',
+        body: 'The band’s link: 30 days. An email invite: 7, then it renews itself once, with a reminder, for 7 more. Under Invited: Send again, Copy link or Cancel invite.',
+        ui: { shot: 'people-invite', region: [0.64, 1], alt: 'One person by email: a search for the person, then the role, Member or Admin' },
       },
     ],
     groups: [

@@ -69,6 +69,7 @@ import { songTempo } from '@/lib/tempoMap';
 import { planPlayed } from '@/lib/track/timeline';
 import '@/styles/follow.css';
 import { NoteText } from '@/app/components/ui/Accidentals';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /** useStageLive().playhead */
 export interface StageFollowPlayhead {
@@ -335,6 +336,8 @@ export interface FollowTempo {
   chords: boolean;
   /** Live v2: the first chord of the chart and of the lyrics, before anything plays. */
   firstChord?: { chart?: string; lyric?: string };
+  /** Live v2: every chord of the song, one after the other (NOW and NEXT keep one size, with room for the longest two). */
+  songChords?: { chart: string[]; lyric: string[] };
   /** Live v2: one Follow (no "Follow the tempo" switch); the switch hides the moving highlight. */
   v2: boolean;
   /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
@@ -412,6 +415,7 @@ export function useFollowTempo(opts: {
   const [simple] = useSimplifiedChords();
   const chordSync = useMemo(() => (fullSync && simple ? simplifyChordSync(fullSync) : fullSync), [fullSync, simple]);
   const passing = useMemo(() => (fullSync && simple ? passingChords(fullSync) : null), [fullSync, simple]);
+  const songChords = useMemo(() => (chordSync ? { chart: chordSync.chart.map((c) => c.chord), lyric: chordSync.lyric.map((c) => c.chord) } : undefined), [chordSync]);
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
   const active = available && on && !!ctx && !!state && inPlace(state) && (state.songId ?? null) === (song?.id ?? null);
@@ -629,6 +633,7 @@ export function useFollowTempo(opts: {
     fromBpm: state?.bpm,
     tap,
     chords: !!chordSync,
+    songChords,
     firstChord: chordSync ? { chart: chordSync.chart[0]?.chord, lyric: chordSync.lyric[0]?.chord } : undefined,
     v2,
     syncAt,
@@ -841,12 +846,18 @@ export const FollowStrip: React.FC<{
   const t = useT();
   const frame = useFrame(follow);
   // The count-in strip says it is starting; a row here for those beats would push the song up when it goes.
-  const countingIn = !!useCountInStrip();
+  const stripUp = !!useCountInStrip();
+  // The strip goes a moment before the playhead says bar 1 is here: no hint for that moment either.
+  const counted = useRef(false);
+  if (stripUp) counted.current = true;
+  else if (frame && frame.status.kind !== 'starting') counted.current = false;
+  const countingIn = stripUp || counted.current;
   if (!follow.shown) return null;
   // Over a live v2 song only what needs a hand: a section being repeated (Let go) or a wait (Go on).
   // Hold and Tap tempo are in Options; where we are is the strip / deck / rail.
-  // (And while bar 1 is coming, the leader is told how to re-align.)
-  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (frame.status.kind === 'paused' && frame.status.held) || (follow.leader && frame.status.kind === 'starting' && !countingIn)))) return null;
+  // Nothing while bar 1 is coming: the count comes a moment after the playhead and goes a moment before it, and a row for
+  // those moments pushed the words down and up again (Dec 31).
+  if (compact && !(follow.active && frame && (frame.status.kind === 'holding' || frame.status.kind === 'waiting' || (frame.status.kind === 'paused' && frame.status.held)))) return null;
   if (noStatus && !follow.leader) return null;
   const text =
     follow.active && frame
@@ -927,6 +938,8 @@ const pinnedCover = (box: HTMLElement, boxTop: number): number => {
 export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number; /** How far down what can be read (a third). */ share?: number }): number {
   const readable = p.height - p.cover;
   let y = p.target - p.cover - readable * (p.share ?? 1 / 3);
+  /** What the line's start never goes under. */
+  let shut = p.cover;
   if (p.row != null && p.row < p.target) {
     const lowest = p.target + p.targetHeight - p.height + 8;
     const withRow = p.row - p.cover - 8;
@@ -936,9 +949,12 @@ export function followScrollTop(p: { target: number; targetHeight: number; row: 
       // N5): the row pins at the top (sticky, follow.css), so the line goes under it, a third of the
       // way down what is left, and never below the strip's end.
       const under = p.cover + p.rowHeight + 4;
+      shut = under;
       y = Math.max(Math.min(p.target - under - (p.height - under) / 3, p.target - under), lowest);
     }
   }
+  // Whole while it is lit (largest text): its end in sight, its start never past the top, even taller than the room.
+  y = Math.min(Math.max(y, p.target + p.targetHeight + 8 - p.height), p.target - shut);
   return Math.max(0, y);
 }
 
@@ -973,6 +989,8 @@ const backdrop = (el: HTMLElement | null): string => {
 
 /** After the player scrolls by hand, the song stays where they put it for a moment. */
 const HANDS_OFF_MS = 4000;
+/** A line put on screen is looked at again this long after. */
+const SETTLED_MS = 900;
 /** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
 export const SYNC_PRESS_MS = 550;
 /** Live v2: an unanswered "Sync the band here?" goes away after this long (the band stays where it is). Not while paused. */
@@ -1021,6 +1039,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   // What the last placement used: placed again when the pinned row changes, or when the song's box
   // changes height (Stage's strip under the Regia card is 43 px during the count-in, then 125).
   const placedPin = useRef<Element | null>(null);
+  /** When the line lit was last put on screen (0: looked at again since). */
+  const placedAt = useRef(0);
+  const [, lookAgain] = useState(0);
   const placedBox = useRef<{ box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null>(null);
   // What is pinned above the row (its `top`): measured again when the box scrolls or something sticky
   // comes or goes, as Stage's sideways head does once the Stage manager card scrolls away (gate 3, N5).
@@ -1262,6 +1283,22 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const second = heldLine && line ? line : null;
     const target = (second && heldLine) ?? line ?? cell ?? structureChord ?? structure;
     if (!target) return;
+    /** Once, a moment after it was placed: what is over the words settled since (the count's strip, the buttons), or the
+     *  scroll was cut short on a slow phone, and the line lit is not whole on screen. Not after a hand on the words. */
+    let looked = false;
+    const covered = (box: HTMLElement) =>
+      // While the band is counted in, the strip on top covers it too.
+      Math.max(pinnedCover(box, box.getBoundingClientRect().top), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
+    const outOfSight = (lit: Element) => {
+      const placed = placedAt.current;
+      if (!placed || Date.now() - placed < SETTLED_MS) return false;
+      placedAt.current = 0;
+      const box = placedBox.current?.box;
+      if (!box?.isConnected || touchedAt.current > placed) return false;
+      const [r, b, over] = [lit.getBoundingClientRect(), box.getBoundingClientRect(), covered(box)];
+      looked = true;
+      return r.height > 0 && r.height <= box.clientHeight - over && (r.top < b.top + over - 2 || r.bottom > b.top + box.clientHeight + 2);
+    };
     /** The song starts here (nothing of it followed yet). */
     const begins = !lastTarget.current?.isConnected;
     const joined = !!second && target === lastTarget.current && pin === placedPin.current && !placedBox.current?.resized;
@@ -1274,25 +1311,30 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         if (watch && typeof ResizeObserver !== 'undefined') {
           let first = true;
           watch.ro = new ResizeObserver(() => {
-            if (!first) watch.resized = true;
+            if (!first) {
+              watch.resized = true;
+              // Now, not at the next bar: while the band is counted in the next one is seconds away.
+              lookAgain((n) => n + 1);
+            }
             first = false;
           });
           watch.ro.observe(watch.box);
         }
         placedBox.current = watch;
       }
-    } else if (second === lastSecond.current && pin === placedPin.current && !placedBox.current?.resized) return;
+    } else if (second === lastSecond.current && pin === placedPin.current && !placedBox.current?.resized && !outOfSight(second ?? target)) return;
     lastTarget.current = target;
     lastSecond.current = second;
     placedPin.current = pin;
     if (placedBox.current) placedBox.current.resized = false;
+    placedAt.current = 0;
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
+    placedAt.current = looked ? 0 : Date.now();
     const box = placedBox.current?.box;
     if (!box || !box.isConnected) return;
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
-    // While the band is counted in, the strip on top covers it too.
-    const cover = Math.max(pinnedCover(box, boxTop), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
+    const cover = covered(box);
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
@@ -1442,10 +1484,11 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
  * `resumeAt`: the band is paused; the place becomes the one it resumes from.
  */
 const SyncConfirm: React.FC<{ accent: string; resumeAt?: string; onSync: () => void; onCancel: () => void }> = ({ accent, resumeAt, onSync, onCancel }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const title = resumeAt ? t('Resume from here?') : t('Sync the band here?');
   return (
-    <div
+    <div {...lockOk}
       role="alertdialog"
       aria-label={title}
       data-sync-confirm

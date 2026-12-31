@@ -182,7 +182,7 @@ const hub = (extra: Partial<React.ComponentProps<typeof IdentityHub>> = {}) => (
 );
 const renderHub = (extra: Partial<React.ComponentProps<typeof IdentityHub>> = {}) => render(hub(extra));
 
-const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
+const bandCard = () => within(screen.getByRole('region', { name: 'Admins only' }));
 const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit band details$/i }));
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
@@ -706,7 +706,7 @@ describe('Band details: leaving the hub with changes (review)', () => {
     renderHub();
     openEdit();
     const page = screen.getByRole('form', { name: 'Edit band details' });
-    expect(screen.getByRole('region', { name: 'Current band' }).contains(page)).toBe(false);
+    expect(screen.getByRole('region', { name: 'Admins only' }).contains(page)).toBe(false);
     expect(page.classList.contains('bw-identity-detail')).toBe(true);
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
     fireEvent.click(within(page).getByRole('button', { name: 'Go back' }));

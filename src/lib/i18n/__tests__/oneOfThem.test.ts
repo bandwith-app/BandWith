@@ -43,6 +43,8 @@ describe('a count that can be 1 has its singular', () => {
       for (const m of text.matchAll(/\bt\(\s*(['"`])((?:(?!\1).)*?\{\w+\}(?:(?!\1).)*)\1/g)) {
         const key = m[2];
         if (!COUNTED.test(key) || NEVER_ONE.has(key)) continue;
+        // Always 10 (the room kept for the longest words): never one.
+        if (/^,\s*\{[^}]*\bn: 10\b/.test(text.slice(m.index + m[0].length))) continue;
         const around = text.slice(Math.max(0, m.index - 300), m.index) + text.slice(m.index + m[0].length, m.index + m[0].length + 220);
         if (!SINGULAR.test(around)) found.push(`${file}: ${key}`);
       }

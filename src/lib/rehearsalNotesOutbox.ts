@@ -109,6 +109,37 @@ export function applyHidden(saved: ReadonlySet<string>, ops: NoteOp[], userId: s
 
 const KEY_PREFIX = 'bw:rehearsal_notes_outbox:';
 export const OUTBOX_EVENT = 'bw:rehearsal-notes-outbox';
+/** A change the server has now, told just before it leaves the outbox: a list read earlier takes it in, whoever sent it. */
+export const NOTE_SENT = 'bw:rehearsal-note-sent';
+/** What went in this visit, in order: a list read before it, or kept on this device, takes it in. */
+const gone: (NoteSent & { at: number })[] = [];
+/** Where the list of what went is now: taken before a read, given back to `takeSent` with its rows. */
+export const sentMark = () => gone.length;
+export const takeSent = (rows: RehearsalNote[], userId: string | null | undefined, bandId: string | null | undefined, since: number): RehearsalNote[] =>
+  applyOps(rows, gone.slice(since).filter((g) => g.userId === userId && (g.op.kind !== 'save' || g.op.note.bandId === bandId)).map((g) => g.op), userId);
+/** The same for a copy kept on this device, read at `at`. What went before it is in it, and may have been changed by
+ *  somebody else since: never put back over theirs. */
+export const takeSentAfter = (userId: string | null | undefined, bandId: string | null | undefined) => (rows: RehearsalNote[], at: string | undefined): RehearsalNote[] => {
+  const from = at ? Date.parse(at) : 0;
+  const first = gone.findIndex((g) => g.at >= from);
+  return first < 0 ? rows : takeSent(rows, userId, bandId, first);
+};
+/** What I hid while my hidden list was being read. */
+export const takeHidden = (ids: ReadonlySet<string>, userId: string, since: number): Set<string> =>
+  applyHidden(ids, gone.slice(since).filter((g) => g.userId === userId).map((g) => g.op), userId);
+const tellSent = (userId: string, op: NoteOp) => {
+  gone.push({ userId, op, at: Date.now() });
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<NoteSent>(NOTE_SENT, { detail: { userId, op } }));
+};
+export interface NoteSent {
+  userId: string;
+  op: NoteOp;
+}
+
+/** Members' ideas (371) a sent ask said yes to: answered for good, whatever a list read before it still says. */
+const ideasSent = new Set<string>();
+export const noteIdeasSent = (ids: readonly string[]) => ids.forEach((id) => ideasSent.add(id));
+export const sentIdeas = (): string[] => [...ideasSent];
 const keyOf = (userId: string) => `${KEY_PREFIX}${userId}`;
 
 /** The changes waiting to be sent (a refused note kept here for lack of room is not one, #296 round 4). */
@@ -437,6 +468,7 @@ export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
         // A refused version of this note stays until the person removes it,
         // whatever was saved since (#296 round 6).
         sent++;
+        tellSent(userId, op);
       }
       writeOutbox(userId, readAllOps(userId).filter((o) => JSON.stringify(o) !== same));
     }
@@ -472,6 +504,7 @@ export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Pr
         return mine;
       }
       if (next.kind === op.kind) mine = true;
+      tellSent(userId, next);
       if (next.kind === 'save') unkept.delete(unkeptKey(userId, next.note.id));
       // Sent: the version of it that waited goes, never to be sent after this one.
       const old = new Set(waiting.filter((o) => next.kind === 'delete' || o.kind === next.kind).map((o) => JSON.stringify(o)));

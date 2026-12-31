@@ -114,6 +114,8 @@ export interface QuoteTerms {
   client?: Pick<GigLike, 'client_name' | 'client_company'> & { client_email?: string | null };
   /** The quote's price or deposit is not the one the client accepted (2.0): said before the contract leaves, never put back by itself. */
   apart?: { quoteId: string; lines: QuoteDifference[] };
+  /** All of it came in: a text written earlier may still ask for it (stillAsksPaid). */
+  settled?: boolean;
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
   notes: string;
 }
@@ -162,6 +164,13 @@ const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationT
   }
 };
 
+/** The app's sentences that ask for money: with a day, on the event date, the whole fee. */
+export const ASKING = [
+  'Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.',
+  'Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.',
+  'Fee & payment: the fee is {fee}, due on the event date.',
+] as const;
+
 /**
  * #165: "Prepare contract" on an accepted quote. Its fee, deposit, date,
  * times and place, and its cancellation policy, in the app's language and
@@ -192,14 +201,17 @@ export const quoteContractTerms = (q: Partial<Quote>, received?: number | null):
   // More than the deposit came in: only the rest is still due, and nothing once all of it is there.
   const balance = Math.max(0, roundCents(total - Math.max(depositAmount, received ?? 0)));
   const paid = { fee, percent: dp, deposit: money(depositAmount), balance: money(balance), date: balanceDue };
+  // All of it came in: nothing is said to be due.
+  const settled = total > 0 && roundCents(total - (received ?? 0)) <= 0;
+  const [byDate, onTheDay, inFull] = ASKING;
   const payment =
     dp > 0
       ? balance <= 0
         ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking.', paid)
-        : balanceDue
-          ? t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due by {date}.', paid)
-          : t('Fee & payment: the fee is {fee}. A deposit of {percent}% ({deposit}) confirms the booking; the balance of {balance} is due on the event date.', paid)
-      : t('Fee & payment: the fee is {fee}, due on the event date.', { fee });
+        : t(balanceDue ? byDate : onTheDay, paid)
+      : settled
+        ? t('Fee & payment: the fee is {fee}, paid in full.', { fee })
+        : t(inFull, { fee });
   const lines = [
     whenWhere ? t('When and where: {details}.', { details: whenWhere }) : '',
     payment,
@@ -207,7 +219,8 @@ export const quoteContractTerms = (q: Partial<Quote>, received?: number | null):
     cancel.clause,
     ...CLAUSES_BESIDE_QUOTE.map((line) => t(line)),
   ].filter(Boolean);
-  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null, client_email: q.clientEmail?.trim() || null }, notes: lines.join('\n\n') };
+  return { fee, deposit, whenWhere, cancellation: cancel.label, cancelClause: cancel.clause, client: { client_name: q.clientName ?? null, client_company: q.clientCompany ?? null, client_email: q.clientEmail?.trim() || null }, notes: lines.join('\n\n'),
+    ...(settled ? { settled } : {}) };
 };
 
 // ───────────────────────────── #168 changed after sending ─────────────────────────────

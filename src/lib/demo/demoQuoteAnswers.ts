@@ -31,6 +31,33 @@ const clientSaidYes = (ctx: DemoQuoteAnswerCtx, quoteId: string) => {
   return !last || !last.actor_id;
 };
 
+/**
+ * 367 in the demo: another client name (spaces and letter case are none) on a quote already sent
+ * gives the client a new link, empty and still to send, as the server does with the save itself.
+ * An accepted quote keeps its link and its acceptance.
+ */
+export function demoNewClientName(ctx: Pick<DemoQuoteAnswerCtx, 'table' | 'uuid' | 'uid'>, before: Row, q: Row): void {
+  const bare = (v: unknown) => lower(v).replace(/\s/g, '');
+  const was = bare(before.client_name);
+  const links = ctx.table('quote_links');
+  const l = links.find((x) => x.quote_id === q.id);
+  if (!l || !was || was === 'client' || was === bare(q.client_name) || l.status === 'accepted' || lower(before.status) === 'accepted') return;
+  if (l.status === 'draft' && !l.sent_at && !['sent', 'viewed', 'negotiating', 'declined'].includes(lower(before.status))) return;
+  const now = new Date().toISOString();
+  ctx.table('quote_link_retired').push({ link_id: l.id, quote_id: l.quote_id, band_id: l.band_id, token: l.token, status: l.status, sent_at: l.sent_at ?? null });
+  const link: Row = {
+    id: ctx.uuid(), quote_id: q.id, band_id: l.band_id, token: (ctx.uuid() + ctx.uuid()).replace(/-/g, ''), lang: l.lang, version: l.version,
+    snapshot: null, pdf_url: null, pdf_version: null, status: 'draft', sent_at: null, first_viewed_at: null, responded_at: null,
+    accepted_name: null, accepted_version: null, decline_reason: null, revoked_at: null, created_at: now, updated_at: now,
+    balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
+  };
+  links.splice(links.indexOf(l), 1, link);
+  ctx.table('quote_activity').push({ id: ctx.uuid(), quote_id: q.id, band_id: l.band_id, kind: 'link_rotated', channel: null, version: l.version, body: 'recipient_changed', actor_id: ctx.uid, created_at: now });
+  if (['sent', 'viewed', 'negotiating', 'declined'].includes(lower(q.status))) {
+    Object.assign(q, { status: 'draft', sent_at: null, viewed_at: null, responded_at: null, response_type: null, rejection_reason: null });
+  }
+}
+
 function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
   const q = ctx.table('quotes').find((x) => x.id === args.p_quote_id);
   if (!q || !ctx.isAdmin(q.band_id)) return { handled: true, error: { message: 'Not allowed', code: '42501' } };

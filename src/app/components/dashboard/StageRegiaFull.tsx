@@ -7,7 +7,7 @@ import { TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpo
 import { setShift } from '@/lib/songPage/setKeys';
 import { accidentals } from '@/lib/ireal';
 import { useT } from '@/lib/i18n';
-import { stepOver } from '@/lib/stageLive';
+import { inSetCount, stepOver } from '@/lib/stageLive';
 import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { liveLayout, lyricColumns } from '@/lib/liveLayout';
@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
+import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, stopsAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -36,6 +36,7 @@ import type { FollowTempo } from './StageFollow';
 import type { CrewMember } from './StageSetlist';
 import type { StageSong } from './StageMode';
 import { useAtRehearsal } from '@/lib/atRehearsal';
+import { useLockOk } from '@/lib/liveLockLayer';
 
 /**
  * The stage manager's own screen (owner request, 12-02). Since Dec 27 it is Live itself, with its parts and in its
@@ -198,6 +199,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   away,
   sync,
 }) => {
+  const lockOk = useLockOk();
   const t = useT();
   const atRehearsal = useAtRehearsal();
   const { w, h } = useViewport();
@@ -226,6 +228,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const [sheet, setSheet] = useState<'says' | NonNullable<ReturnType<typeof rowFailure>> | null>(null);
 
   const total = songs.length;
+  /** The setlist's own songs: the Spares have no number (366). */
+  const inSet = inSetCount(songs);
   const loadedIndex = regia.loadedId ? songs.findIndex((s) => s.id === regia.loadedId) : -1;
   const active = regia.status === 'playing' || regia.status === 'paused' || regia.status === 'loading';
   // The song on air: the one loaded while it plays, else the band's. Paused and the band gone on: the band's, which
@@ -356,8 +360,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const bandIs = away ? t('On your own') : reach === 'none' ? t('No signal: the band isn’t following you') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
-  // A phone at large text: no room for a sentence over the bar, which would leave no word of the song. Its first half is said over the name.
-  const roomFor = (px: number) => layout !== 'strip' || (sideways ? scale < 1.25 : h / scale >= px);
+  // At large text, a phone or the Duo's half: no room for a sentence over the bar, which would leave no word of the song (on the Duo
+  // the bar itself went off the screen). Its first half is said over the name.
+  const roomFor = (px: number) => (layout !== 'strip' || sideways ? scale < 1.25 || (layout !== 'strip' && h / scale >= px) : h / scale >= px);
   const cueShort = !roomFor(480);
   // Shorter still: a warning in two or three words, right under the song.
   const tight = !roomFor(400);
@@ -369,9 +374,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ? { text: goneSays, lit: false, elsewhere: true }
     : cued
     ? { text: cueShort ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
+    // The band plays it, and nothing comes from here: a song with no recording, or whose file can't be played.
+    : at.synced && !at.playing && (!shown.audio || !!notice || regia.waits?.(shownIndex))
+      ? { text: shown.audio && !notice && regia.mix?.state === 'preparing' ? t('Preparing…') : t('No audio'), lit: false }
     : (at.playing || at.synced) && !at.silent
       ? { text: t('Playing in sync'), lit: true }
-      : at.paused || (at.here && regia.status === 'paused')
+      : at.paused || sync?.bandPaused || (at.here && regia.status === 'paused')
         ? { text: t('Paused'), lit: false }
       : { text: removed ? t('Removed from the setlist') : role ?? t('Playback'), lit: false };
   const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;
@@ -436,7 +444,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const noticeSays: RegiaSays | null = at.silent
     ? silencedSays(t, weak)
     : notice
-    ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: shown.title }) : notice }
+    ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? (briefError === t('Slow download') ? t('“{title}” isn’t loading.', { title: shown.title }) : t('“{title}” can’t be played.', { title: shown.title })) : notice }
     : null;
   // Try again is for the song the message names, never another: the one Play was asked for starts, a file that failed is asked for again.
   const retry = at.silent || !notice ? null : broken ? () => void regia.retry() : regia.error?.kind === 'load' ? () => void regia.tryAgain() : null;
@@ -633,7 +641,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <>
           <RegiaOptionsEntry
             regia={regia}
-            stop={canStop(regia, sync, cued) ? { forAll: !!sync?.stop, press: () => {
+            stop={canStop(regia, sync, cued) ? { forAll: stopsAll(sync), press: () => {
               setOptionsOpen(false);
               stopAll(regia, sync);
             } } : undefined}
@@ -682,7 +690,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           options.onCountIn!();
         } : null}
       />
-      <BwSheet open={listOpen} onClose={() => setListOpen(false)} title={total === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: total })} tone="dark" zIndex={140}>
+      <BwSheet open={listOpen} onClose={() => setListOpen(false)} title={inSet === 1 ? t('Setlist · 1 song') : t('Setlist · {n} songs', { n: inSet })} tone="dark" zIndex={140}>
         <div className="flex flex-col gap-3 text-white">
           {readyLine}
           <SetlistRows songs={songs} index={onAir} next={next ?? -1} skipped={skipped} onSelect={cueTo} accent={accent} {...rows} />
@@ -736,7 +744,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const pane = 'flex flex-col min-h-0 min-w-0 px-4 pt-3 pb-3';
   const layer = (
-    <div
+    <div {...lockOk}
       role="dialog"
       aria-modal="true"
       aria-label={t('Playback')}

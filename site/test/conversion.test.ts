@@ -177,7 +177,7 @@ describe('trust line on the Get page', () => {
     // The app's own pages (read only): if export or deletion ever leave Settings, this line has to change too.
     const policy = readFileSync(path.resolve(SITE, '../public/legal/privacy.html'), 'utf8');
     expect(policy).toContain('Export my data');
-    expect(policy).toContain('Settings › Privacy &amp; account › Delete account');
+    expect(policy).toContain('Band › You &amp; settings › Privacy &amp; account › Delete account');
     expect(policy).toContain('You can export your data or delete your account at any time from Settings.');
   });
 });

@@ -162,8 +162,8 @@ describe('vercel.json', () => {
   it('serves the app at /auth/callback (Google sign-in and email links come back there)', () => {
     const cfg = JSON.parse(vercelJson);
     expect(cfg.rewrites).toContainEqual({ source: '/auth/callback', destination: '/index.html' });
-    // Only that path and the invite's (inviteLinks.test.ts): the static pages (deputy.html, quote.html, academy/…) stay as they are.
-    expect(cfg.rewrites.map((r: { source: string }) => r.source)).toEqual(['/auth/callback', '/invite']);
+    // Only that path, the invite's and the band link's (inviteLinks.test.ts): the static pages (deputy.html, quote.html, academy/…) stay as they are.
+    expect(cfg.rewrites.map((r: { source: string }) => r.source)).toEqual(['/auth/callback', '/invite', '/join']);
   });
 
   it('no other site can show the app inside a page of its own (its own guide and legal pages can)', () => {
@@ -171,5 +171,16 @@ describe('vercel.json', () => {
     expect(all?.headers).toContainEqual({ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" });
     expect(all?.headers).toContainEqual({ key: 'X-Content-Type-Options', value: 'nosniff' });
     expect(all?.headers).toContainEqual({ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' });
+  });
+});
+
+describe('a confirmation email opened where the account was not started', () => {
+  it('says what is true there: confirmed; go back, or sign in here', () => {
+    expect(callbackProblemText('other_browser', false, true)).toEqual({
+      title: 'Your email is confirmed',
+      body: 'Go back to the page where you started, or sign in here.',
+    });
+    expect(callbackProblemText('other_browser', false).title).toBe('Sign-in didn’t complete');
+    expect(callbackProblemText('link_expired', false, true).title).toBe('Sign-in didn’t complete');
   });
 });

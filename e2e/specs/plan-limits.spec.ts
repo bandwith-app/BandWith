@@ -81,7 +81,8 @@ test.describe('Limit prompt (admin)', () => {
     });
     expect(freeAsAdmin).toBeGreaterThan(0);
     await openHub(app);
-    await app.page.getByRole('button', { name: app.t('New band'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+    await app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true }).getByRole('button', { name: app.t('New band') }).click();
     await expect(prompt(app)).toBeVisible();
     await expect(app.page.getByRole('heading', { name: app.t('No room for another Free band') })).toBeVisible();
     await expect(app.page.getByRole('dialog', { name: app.t('New band') })).toHaveCount(0);

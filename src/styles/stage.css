@@ -227,8 +227,7 @@
    message there (Live's own tags step aside while it shows), quiet on an OLED-black screen while
    everything works from the phone (audit 12-15 C-13). Back online too: it comes and goes with the
    next song (stageSong.ts), so it can stay for a whole one. */
-:root:has(.bw-stage) .bw-offline-bar.bg-success,
-:root:has(.bw-stage) .bw-offline-bar.bg-black {
+:root:has(.bw-stage) .bw-offline-bar {
   background-color: #000;
   color: rgba(255, 255, 255, 0.8);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.15);
@@ -319,4 +318,21 @@
   .bw-large-text [data-with-stop]:has([data-told]) [data-main-room] > [data-state] > [data-bar-words] {
     visibility: hidden;
   }
+}
+
+/* The lock in Live (lib/liveLockWall.ts): everything that isn't Live's, the lock's own or the splash is out. */
+[data-bw-walled] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+/* Nothing of Live's is copied, shared or looked up elsewhere while locked (the fields still write). */
+html[data-bw-live-locked] body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html[data-bw-live-locked] :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
 }

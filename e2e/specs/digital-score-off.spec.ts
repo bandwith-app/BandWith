@@ -85,7 +85,7 @@ test('scores off: the account is deleted as before', async ({ app }) => {
   });
   const heard = await listen(app.page);
   await app.settle();
-  await openHub(app);
+  await openHub(app, 'you');
   await hubRow(app, 'Settings & account').click();
   await app.settle();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();

@@ -286,11 +286,16 @@ const makeGuard = (start: boolean) => {
   return g;
 };
 
-/** Scrolled out of the layer (over its top, or below its foot). Nothing laid out: it isn't. */
+/** Scrolled out of the layer, or of a box that scrolls inside it (over its top, or below its foot). Nothing laid out: it isn't. */
 const scrolledOut = (c: HTMLElement, layer: HTMLElement): boolean => {
   const r = c.getBoundingClientRect();
-  const l = layer.getBoundingClientRect();
-  return r.height > 0 && l.height > 0 && (r.bottom <= Math.max(l.top, 0) || r.top >= Math.min(l.bottom, window.innerHeight));
+  if (!r.height) return false;
+  for (let box: HTMLElement | null = c.parentElement; box && layer.contains(box); box = box.parentElement) {
+    if (box !== layer && !/auto|scroll|hidden|clip/.test(getComputedStyle(box).overflowY)) continue;
+    const b = box.getBoundingClientRect();
+    if (b.height > 0 && (r.bottom <= Math.max(b.top, 0) || r.top >= Math.min(b.bottom, window.innerHeight))) return true;
+  }
+  return false;
 };
 
 /**

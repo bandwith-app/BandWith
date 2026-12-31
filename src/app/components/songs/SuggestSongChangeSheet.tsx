@@ -296,7 +296,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     <BottomAction
       tells
       words={t('Send')}
-      about={count > 1 ? t('{count} changes', { count }) : t('To the band’s admins')}
+      about={count > 1 ? t('{count} changes', { count }) : t('To the admins')}
       spoken={count > 1 ? t('Send {count} changes', { count }) : t('Send suggestion')}
       icon={<Send className="w-[18px] h-[18px]" />}
       onClick={send}
@@ -310,7 +310,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     mode !== 'text' || old.text
       ? null
       : !kind
-        ? t('Change the text above: your version goes to the band admin.')
+        ? t('Change the text above: your version goes to the admins.')
         : kind === 'chords'
           ? lines === 1 ? t('Chords changed on 1 line') : t('Chords changed on {count} lines', { count: lines })
           : lines === 1 ? t('Lyrics changed on 1 line') : t('Lyrics changed on {count} lines', { count: lines });
@@ -329,7 +329,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
         sent ? (
           <p className="flex items-center justify-center gap-2 bw-label-md min-h-14 text-center" role="status">
             <CheckCircle2 className="w-5 h-5 shrink-0" />{' '}
-            {sent === 'queued' ? t('Saved on this device. It goes to the admin when you’re back online.') : t('Sent to the admin')}
+            {sent === 'queued' ? t('Saved on this device. It goes to the admins when you’re back online.') : t('Sent to the admins')}
           </p>
         ) : (
           sendButton
@@ -338,7 +338,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
     >
       <div className={cn(tone === 'dark' && 'dark', 'flex flex-col gap-4')}>
         <p className="bw-body-sm text-muted-foreground">
-          {t('The band’s song stays the same for everyone until the admin accepts your suggestion.')}
+          {t('The band’s song stays the same for everyone until the admins accept your suggestion.')}
         </p>
         {/* Sent: the form, back to the song as it is, would look like the words had been lost. */}
         {!sent && (
@@ -386,7 +386,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
             </label>
             {status && <p className="bw-body-sm text-muted-foreground" aria-live="polite">{status}</p>}
             <PillField
-              label={t('Message for the admin (optional)')}
+              label={t('Message for the admins (optional)')}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               maxLength={1000}
@@ -402,7 +402,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
             </div>
             {detailsText && <p className="bw-body-sm text-muted-foreground whitespace-pre-line" aria-live="polite">{detailsText}</p>}
             <PillField
-              label={t('Message for the admin (optional)')}
+              label={t('Message for the admins (optional)')}
               value={detailsMessage}
               onChange={(e) => setDetailsMessage(e.target.value)}
               maxLength={500}

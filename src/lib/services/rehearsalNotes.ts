@@ -4,15 +4,17 @@
  * idempotent upserts by the note's own id, so the offline outbox can replay.
  */
 import { supabase } from '@/lib/supabase';
-import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
-import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
+import { isKeepable } from '@/lib/offline/keptActions';
+import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, isAsk, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { noteIdeasSent, type NoteEdit } from '@/lib/rehearsalNotesOutbox';
 import { deviceAccount } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { keepRefused } from '@/lib/liveOutbox';
+import { notifySuggestionsChanged } from './songSuggestions';
 
-/** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
+/** Must match the SELECT grants in 132 + 167 + 371 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
-  'id, band_id, event_id, occurrence_date, session_id, song_id, song_title, preset, section, line, body, scope, status, marked_at_s, created_by, ok_by, ok_at, created_at, updated_at';
+  'id, band_id, event_id, occurrence_date, session_id, song_id, song_title, preset, section, line, body, scope, status, marked_at_s, created_by, ok_by, ok_at, created_at, updated_at, only_me, idea_by';
 export const ASSIGNEE_COLUMNS = 'note_id, user_id, practised_at';
 
 const SELECT = `${NOTE_COLUMNS}, rehearsal_note_assignees(${ASSIGNEE_COLUMNS})`;
@@ -31,20 +33,22 @@ export async function fetchOccurrenceNotes(eventId: string, date: string | null)
   return error ? null : parse(data);
 }
 
+const MOST = 300;
+
 /** A band's notes that are not OK yet (To practice, From last time). */
 export async function fetchOpenBandNotes(bandId: string): Promise<RehearsalNote[] | null> {
-  const { data, error } = await supabase
-    .from('rehearsal_notes')
-    .select(SELECT)
-    .eq('band_id', bandId)
-    .neq('status', 'ok')
-    .order('created_at', { ascending: false })
-    .limit(300);
-  return error ? null : parse(data);
+  const open = () => supabase.from('rehearsal_notes').select(SELECT).eq('band_id', bandId).neq('status', 'ok');
+  const { data, error } = await open().order('created_at', { ascending: false }).limit(MOST);
+  if (error) return null;
+  if ((data?.length ?? 0) < MOST) return parse(data);
+  // Asks to practice (370) are never closed: many of them must not push a rehearsal's open notes out.
+  const own = await open().not('event_id', 'is', null).order('created_at', { ascending: false }).limit(MOST);
+  if (own.error) return null;
+  return [...new Map([...parse(data), ...parse(own.data)].map((n) => [n.id, n])).values()];
 }
 
 /** A write's error and its HTTP status (the outbox keeps a note on a 503, audit 06 #5). */
-type WriteResult = { error: unknown; status?: number };
+type WriteResult = { error: unknown; status?: number; /** An ask (370) that went to fewer people: somebody is no longer in the band. */ people?: string[] };
 const result = (r: { error: unknown; status?: number }): WriteResult => ({ error: r.error, status: r.status });
 
 const notEditable = (message: string): WriteResult => ({ error: { code: '42501', message }, status: 403 });
@@ -85,14 +89,41 @@ const openMark = async (id: string): Promise<WriteResult> =>
  * (final audit M6). Same call twice = no change.
  */
 export async function saveNote(note: RehearsalNote, before: string[], edit: NoteEdit = {}): Promise<WriteResult> {
-  if (edit.isNew) return saveNewNote(note, edit);
+  if (edit.isNew) {
+    const res = await saveNewNote(note, edit);
+    // Members' ideas said yes to with it (371): the lists read them again, also when it went by itself later.
+    if (!res.error && note.ideas?.length) {
+      noteIdeasSent(note.ideas);
+      notifySuggestionsChanged();
+    }
+    return res;
+  }
   if (edit.was) return saveEdit(note, before, edit.was, edit.tried);
   return saveWhole(note, before, edit.tried?.people);
 }
 
+/**
+ * Who is asked to practice (370), written in one go: with somebody no longer in the band it is refused for all of
+ * them. Then it goes to who is still there; with nobody left, or refused for something else, nothing half sent stays.
+ */
+async function askPeople(note: RehearsalNote): Promise<WriteResult> {
+  const all = await saveAssignees(note, []);
+  if (!all.error || isKeepable(all.error) || (all.status ?? 0) >= 500 || !(all.error as { code?: string }).code) return all;
+  const { data, error } = await supabase.from('band_members').select('user_id').eq('band_id', note.bandId);
+  if (error) return result({ error });
+  const here = new Set(((data ?? []) as { user_id: string }[]).map((m) => m.user_id));
+  const left = note.assignees.filter((a) => here.has(a.userId));
+  if (left.length && left.length < note.assignees.length) {
+    const some = await saveAssignees({ ...note, assignees: left }, []);
+    if (!some.error) return { error: null, people: left.map((a) => a.userId) };
+  }
+  await supabase.from('rehearsal_notes').delete().eq('id', note.id);
+  return all;
+}
+
 async function saveNewNote(note: RehearsalNote, { was, tried }: NoteEdit): Promise<WriteResult> {
   const ins = await insertNote(note);
-  if (!ins.error) return saveAssignees(note, []);
+  if (!ins.error) return isAsk(note) ? askPeople(note) : saveAssignees(note, []);
   if (!alreadyThere(ins.error)) return result(ins);
   // An earlier send of it landed, its answer lost: the band may have worked on it since.
   // Only what changed here after its first version is written.
@@ -107,6 +138,7 @@ async function saveNewNote(note: RehearsalNote, { was, tried }: NoteEdit): Promi
     (k) => ![noteField(first, k), noteField(note, k), ...(tried?.values?.[k] ?? [])].includes(there[k] ?? null),
   );
   if (theirs) return notEditable('rehearsal_note_changed');
+  if (isAsk(note) && !there.rehearsal_note_assignees?.length) return askPeople(note);
   // For members, with nobody on it: only the note had landed, its people hadn't.
   const people = there.scope === 'members' && !there.rehearsal_note_assignees?.length ? [] : assignedTo(first);
   return saveEdit(note, people, first, tried);

@@ -35,10 +35,10 @@ describe('Stage demo rules', () => {
 
   it('without internet the apps follow over Bluetooth, the web app stays behind and catches up later', () => {
     let s = setOnline(initialState(), false);
-    expect(leaderStatus(s).label).toBe('Offline · band via Bluetooth');
+    expect(leaderStatus(s).label).toBe('Offline · Bluetooth');
     s = leaderGo(s, 4);
     expect(m(s, 'sara').song).toBe(4);
-    expect(memberStatus(s, m(s, 'sara')).label).toBe('Offline · band via Bluetooth');
+    expect(memberStatus(s, m(s, 'sara')).label).toBe('Offline · Bluetooth');
     expect(m(s, 'tom').song).toBe(0);
     expect(memberStatus(s, m(s, 'tom')).label).toBe('Offline');
     s = setOnline(s, true);

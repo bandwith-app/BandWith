@@ -37,10 +37,10 @@ export const UnsavedChangesBar: React.FC<{
           {t('Unsaved changes')}
         </span>
         {/* In a dark sheet the outline follows the sheet's text colour (it was black on black). */}
-        <PillButton variant="outline" size="sm" fullWidth={false} onClick={onCancel} disabled={saving} className={inSheet ? 'border-current text-current' : undefined}>
+        <PillButton variant="outline" size="md" fullWidth={false} onClick={onCancel} disabled={saving} className={inSheet ? 'border-current text-current' : undefined}>
           {t('Cancel')}
         </PillButton>
-        <PillButton size="sm" fullWidth={false} onClick={onSave} loading={saving}>
+        <PillButton size="md" fullWidth={false} onClick={onSave} loading={saving}>
           {t('Save')}
         </PillButton>
       </div>
@@ -105,7 +105,7 @@ export const UnsavedChangesSheet: React.FC<{
       }
     >
       {error && <FormError className="mb-3">{error}</FormError>}
-      <p className="bw-body-md text-muted-foreground">
+      <p data-leave-question="" className="bw-body-md text-muted-foreground">
         {body ?? t('Your changes are only on this device until you save them. Members are notified once, after you save.')}
       </p>
     </BwSheet>

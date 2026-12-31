@@ -6,7 +6,7 @@ import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/ap
 import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
 import { useFlag } from '@/lib/appFlags';
 import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
-import { countInPlan, type CountInState } from '@/lib/countIn';
+import { countInPlan, type CountInState, tickHushed, type CountFile } from '@/lib/countIn';
 import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
 import type { SongChart } from '@/lib/ireal';
@@ -16,6 +16,8 @@ import { songMeter } from '@/lib/meter';
 import { useOnline } from '@/lib/offline/useOnline';
 import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { planPlay, planResume } from '@/lib/playSequence';
+import { onOutsideStop } from '@/lib/outsideSound';
+import { drumsBeforeBar1 } from '@/lib/track/plan';
 import type { PreviousWhy } from '@/lib/previousRecording';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt, waitingPlayhead } from '@/lib/practiceFollow';
@@ -123,6 +125,8 @@ export interface SongPlay {
   /** The song says no tempo (nor its chart): 120 is counted, and said to be ours, not the song's (walk D4). */
   noTempo: boolean;
   /** The count-in can be chosen: the app has it, and something here is counted. */
+  /** What this phone knows of the recording (a quiet count). */
+  countFile: CountFile;
   canCount: boolean;
   bars: 0 | 1 | 2;
   setBars: (n: 0 | 1 | 2) => void;
@@ -362,7 +366,13 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       prev,
     });
     seq.current = plan.countIn.seq;
-    return { count: plan.countIn, playhead: plan.playhead, startAt: plan.bar1At };
+    // From the top, over a file whose own drums play before bar 1: the numbers, no click of ours.
+    // (Heard from its own start: a count longer than what comes before bar 1 clicks until then.)
+    const count: CountInState =
+      fileMode && drumsBeforeBar1(song.track_plan, file, song)
+        ? { ...plan.countIn, quiet: true, quietFrom: Math.max(0, Math.round(countInPlan(plan.countIn).endAt - (downbeat ?? 0))) }
+        : plan.countIn;
+    return { count, playhead: plan.playhead, startAt: plan.bar1At };
   };
   const light = (startAt: number, bar: number) => {
     const at = countAt(bar);
@@ -383,14 +393,40 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     countStop.current?.();
     countStop.current = null;
   };
+  /** What a quiet count may rely on: this song's own recording, loaded here as asked (RegiaState.holds, on one phone). */
+  const countFile = (): CountFile => {
+    const p = playerState();
+    if (p.track?.id !== song.id || (p.ref ?? file) !== file || p.previous || p.otherwise || p.status === 'error' || p.status === 'loading') return 'none';
+    return p.status === 'playing' ? 'playing' : p.duration > 0 ? 'ready' : 'none';
+  };
+  const relayCount = React.useRef<(() => void) | null>(null);
   /** The count on the click's side. `bar1At`: when it is over. */
   const countOnRight = (count: CountInState, bar1At: number) => {
     const level = clickLevel(file);
     if (level == null) return;
     const { events, endAt } = countInPlan(count);
     endCount();
-    countStop.current = countRight(events.filter((e) => !e.go).map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat })), level);
+    let said = '';
+    let stop: ReturnType<typeof countRight> | undefined;
+    // Laid again whenever what the file is doing changes which of the beats are ours.
+    const lay = () => {
+      const file = countFile();
+      const beats = events
+        .filter((e) => !e.go)
+        .map((e) => ({ inMs: bar1At - endAt + e.at - nowMs(), one: e.downbeat, hushed: tickHushed(count, e.at, file) }));
+      const these = beats.map((b) => +b.hushed).join();
+      if (stop && these === said) return;
+      said = these;
+      stop = countRight(beats, level, stop);
+    };
+    lay();
+    relayCount.current = count.quiet ? lay : null;
+    countStop.current = () => {
+      relayCount.current = null;
+      stop?.();
+    };
   };
+  React.useEffect(() => relayCount.current?.(), [player.status, player.previous, player.duration, mine]);
   // Try-out builds: the file against our clock, from the moment it was counted for.
   const countedAt = React.useRef<number | null>(null);
   if (import.meta.env.VITE_TRACK_STATUS === '1') {
@@ -541,6 +577,15 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   React.useEffect(() => {
     if (run?.fileAt != null && (!mine || player.status === 'error' || (player.status === 'playing' && !fileStarted.current))) setRun(null);
   }, [run, mine, player.status]);
+
+  // Live opens, or counts the band in, beside this page: two counts would be heard at once.
+  const counting = !!run || (!fileMode && !!tempo?.on);
+  const stopCounting = React.useRef<() => void>(() => undefined);
+  stopCounting.current = () => {
+    endCount();
+    clear();
+  };
+  React.useEffect(() => (counting ? onOutsideStop(() => stopCounting.current()) : undefined), [counting]);
 
   // ── One sound at a time ──
   const heardElsewhere = player.status === 'playing' || (player.status === 'loading' && !!player.id);
@@ -746,6 +791,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     count: run?.count ?? null,
     countBpm: saidBpm(run?.count.bpm ?? countAt(0).bpm, songBpm),
     noTempo: !songBpm && !outsideMode && firstBarBpm({ ...countSong, bpm: null }, { marks: true }) == null,
+    countFile: countFile(),
     canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
     bars,
     split: split && source === 'track',

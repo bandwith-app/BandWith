@@ -18,7 +18,8 @@ async function fits(page: Page) {
   const bad = await transport(page)
     .locator('button')
     .evaluateAll((all) =>
-      all.flatMap((b) => {
+      // (Paused, From the top has Stop's place.)
+      all.filter((b) => b.checkVisibility()).flatMap((b) => {
         const r = b.getBoundingClientRect();
         const name = b.getAttribute('aria-label') ?? b.textContent ?? '';
         const out: string[] = [];

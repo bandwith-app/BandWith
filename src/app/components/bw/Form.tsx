@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useWordFit } from '@/app/components/bw/useWordFit';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
+import { noteTrouble } from '@/lib/reviewMemory';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Form building blocks from the Figma design system (Button, Input, Top Bar,
@@ -236,6 +237,42 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
 );
 PillField.displayName = 'PillField';
 
+/** A few words of one's own, read whole: the pill grows with them. One line of text to whoever gets it, so Enter only closes the keyboard. */
+export const PillWords: React.FC<{ label: string; value: string; onWords: (words: string) => void; maxLength?: number; placeholder?: string }> = ({ label, value, onWords, maxLength, placeholder }) => {
+  const id = React.useId();
+  const type = 'col-start-1 row-start-1 min-w-0 w-full text-[16px] font-medium leading-[1.35] tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:anywhere]';
+  return (
+    <div className="flex flex-col gap-2 w-full">
+      <label htmlFor={id} className="bw-label-sm text-muted-foreground">{label}</label>
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) e.currentTarget.querySelector('textarea')?.focus();
+        }}
+        className="grid items-center min-h-[52px] px-4 py-3 rounded-[26px] border border-border focus-within:border-2 focus-within:border-foreground bg-field text-foreground cursor-text transition-[border-color,box-shadow]"
+      >
+        {/* The same words behind the field give it its height. */}
+        <span aria-hidden className={cn(type, 'invisible')}>{`${value || placeholder || ''}\u200b`}</span>
+        <textarea
+          id={id}
+          rows={1}
+          value={value}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          enterKeyHint="done"
+          onChange={(e) => onWords(e.target.value.replace(/\s*\n\s*/g, ' '))}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            // A phone's keyboard goes down; with a real one the place in the form stays.
+            if (window.matchMedia?.('(pointer: coarse)').matches) e.currentTarget.blur();
+          }}
+          className={cn(type, 'h-full p-0 m-0 bg-transparent outline-none resize-none overflow-hidden placeholder:text-muted-foreground/60')}
+        />
+      </div>
+    </div>
+  );
+};
+
 /** "— OR —" divider. */
 export const OrDivider: React.FC<{ label?: string; className?: string }> = ({ label, className }) => {
   const tr = useT();
@@ -250,7 +287,7 @@ export const OrDivider: React.FC<{ label?: string; className?: string }> = ({ la
 
 /** Inline error banner for form-level errors (wrong password, network…). */
 export const FormError: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div role="alert" className={cn('flex items-start gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}>
+  <div ref={(el) => { if (el) noteTrouble(); }} role="alert" className={cn('flex items-start gap-3 p-4 rounded-[20px] border-2 border-destructive text-destructive', className)}>
     <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
     <p className="text-[14px] leading-[1.4] font-medium">{children}</p>
   </div>

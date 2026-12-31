@@ -60,6 +60,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StoreManagePlugin())
         bridge?.registerPluginInstance(MailPlugin())
         bridge?.registerPluginInstance(NoticesPlugin())
+        bridge?.registerPluginInstance(StoreReviewPlugin())
         for name in [UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardWillHideNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(keyboardChanged(_:)), name: name, object: nil)
         }

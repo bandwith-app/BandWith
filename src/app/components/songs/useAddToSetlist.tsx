@@ -1,4 +1,5 @@
 import React from 'react';
+import { groupSets } from '@/lib/setMarks';
 import type { SheetAction } from '@/app/components/bw/Sheets';
 import { ListMusic } from '@/app/components/icons';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
@@ -18,6 +19,14 @@ const OPTIONS_LAYER = 120;
  * Saved as the setlist's own page saves (only over what was read, kept on the
  * phone with no signal). One that has it already is left as it is, and said.
  */
+/** A setlist's rows as it is played: by set and place, the Spares at the foot. */
+const inPlayOrder = <R extends { id?: string; position: number; set_number?: number | null; spare?: boolean | null }>(rows: R[]): R[] =>
+  groupSets(
+    [...rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id))),
+    (r) => ({ n: r.set_number, spare: r.spare }),
+  ).flatMap((g) => g.items);
+const withAt = <A, B>(list: A[], at: number, item: B): (A | B)[] => [...list.slice(0, at), item, ...list.slice(at)];
+
 export function useAddToSetlist(opts: {
   setlists: Setlist[];
   bandId?: string | null;
@@ -44,16 +53,20 @@ export function useAddToSetlist(opts: {
       for (let tries = 0; ; tries++) {
         const { data, error } = await read(to.id);
         if (!data) throw error ?? new Error('setlist not read');
-        const rows = [...data.songs].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id)));
+        const rows = inPlayOrder(data.songs);
         if (rows.some((r) => r.song_id === what.id)) return void showAppToast(t('{song} is already in {setlist}', { song: what.title, setlist: data.name }), 'info');
         const now = rows.map((r) => ({ ...(r.id ? { id: r.id } : {}), song_id: r.song_id, set_number: r.set_number ?? 1 }));
-        const set_number = now[now.length - 1]?.set_number ?? 1;
+        // At the end of the last set, never among the Spares (366): their place stays after it.
+        const groups = groupSets(rows, (r) => ({ n: r.set_number, spare: r.spare }));
+        const last = groups.filter((g) => !g.spare).pop();
+        const at_ = last ? now.length - groups.filter((g) => g.spare).reduce((n, g) => n + g.items.length, 0) : 0;
+        const set_number = last?.n ?? (groups.length ? Math.max(...groups.map((g) => g.n)) + 1 : 1);
         const at = Date.now();
         const res = await saveSetlistOrQueue({
           setlistId: to.id,
           bandId: what.band_id,
           name: data.name,
-          songs: [...now.map((r, i) => ({ ...r, ...(rows[i].song?.title ? { title: rows[i].song!.title } : {}) })), { song_id: what.id, set_number, key: null, title: what.title }],
+          songs: withAt(now.map((r, i) => ({ ...r, ...(rows[i].song?.title ? { title: rows[i].song!.title } : {}) })), at_, { song_id: what.id, set_number, key: null, title: what.title }),
           expected: { name: data.name, songs: now.map((r, i) => ({ ...r, vocal_parts: (rows[i] as { vocal_parts?: unknown }).vocal_parts ?? null })) },
           previousName: data.name,
           owner: userId,
@@ -65,7 +78,7 @@ export function useAddToSetlist(opts: {
         if (res.queued) return void showAppToast(`${added}. ${keptOnPhoneText(t, !!res.timedOut)}`, 'info');
         onAdded(to.id, what, { rows: res.saved?.rows, at });
         const entries = (list: { song_id: string; set_number: number }[]) => list.map((r) => ({ songId: r.song_id, setNumber: r.set_number }));
-        void notifySetlistSaved({ setlistId: to.id, change: diffSetlist(entries(now), entries([...now, { song_id: what.id, set_number }])) });
+        void notifySetlistSaved({ setlistId: to.id, change: diffSetlist(entries(now), entries(withAt(now, at_, { song_id: what.id, set_number }))) });
         return void showAppToast(added, 'success');
       }
     } catch (e) {

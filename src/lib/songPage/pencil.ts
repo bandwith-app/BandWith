@@ -9,7 +9,18 @@ import { shapesOf, type NoteSpot, type Rect, type Shape } from './noteShapes';
  */
 export type Kind = 'marker' | 'breath' | 'stop' | 'circle' | 'hold' | 'louder' | 'softer' | 'text' | 'draw';
 /** `w`, `l`, `o`: the word it is on, its line's number and the lines that read alike, so it is found again when the words are corrected (hooks.ts). */
-export interface PencilMark extends Mark { id?: string; w?: string; l?: number; o?: string[] }
+export interface PencilMark extends Mark { id?: string; /** One of the band's (365): said by where it is kept, never stored in the mark. */ band?: true; /** Never stored either: the band's only on this device, the account didn't take it. */ unsent?: true; w?: string; l?: number; o?: string[] }
+
+/**
+ * Whose a mark is, as every page that draws marks shows it (words, chords, scores, Live, pages): the band's, the
+ * band's that didn't get there, mine. Told apart by the line under the mark too, never by color alone.
+ */
+export type Whose = 'band' | 'unsent' | 'mine';
+export const WHOSE: readonly Whose[] = ['band', 'unsent', 'mine'];
+export const whoseOf = (m: { band?: true; unsent?: true }): Whose => (m.unsent ? 'unsent' : m.band ? 'band' : 'mine');
+export const INK_OF: Record<Whose, string> = { band: 'var(--accent-rehearsal-ink)', unsent: 'var(--accent-unsent-ink)', mine: 'var(--accent-personal-ink)' };
+/** Whole under the band's, broken under what it didn't take, nothing under mine. */
+export const UNDER_OF: Record<Whose, 'solid' | 'dashed' | null> = { band: 'solid', unsent: 'dashed', mine: null };
 
 /** A few words on the page; longer ones are a note, whole, under their line. */
 export const TEXT_MAX = 28;
@@ -229,11 +240,25 @@ export function spotFor(page: PencilPage, notes: boolean, x: number, y: number, 
 /** Words under a word, a bar or a note. */
 export const textUnder = (a: string, lyrics: string): PencilMark => hooked({ a, k: 'text' }, lyrics);
 
-/** One change taken back, and only that one: what was written meanwhile on another device stays. */
+/** A mark as it is written, to tell two apart: whose list it is in and whether it got there don't count. */
+const written = (m: PencilMark) => JSON.stringify(m, (k, v) => (k === 'id' || k === 'band' || k === 'unsent' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
+export const sameMark = (a: PencilMark, b: PencilMark): boolean => written(a) === written(b);
+/**
+ * One step taken back: only the marks that step changed, and only those still as it left them. What was
+ * written or changed meanwhile (another admin, another device of mine) stays.
+ */
 export function undone(now: PencilMark[], { before, after }: { before: PencilMark[]; after: PencilMark[] }): PencilMark[] {
   const had = new Map(before.map((m) => [m.id, m]));
-  const left = new Set(after.map((m) => m.id));
+  const made = new Map(after.map((m) => [m.id, m]));
   const here = new Set(now.map((m) => m.id));
-  return [...now.flatMap((m) => (!left.has(m.id) ? [m] : had.has(m.id) ? [had.get(m.id)!] : [])), ...before.filter((m) => !left.has(m.id) && !here.has(m.id))];
+  return [
+    ...now.flatMap((m) => {
+      const step = made.get(m.id);
+      const was = had.get(m.id);
+      if (!step || !sameMark(m, step) || (was && sameMark(was, step))) return [m];
+      return was ? [was] : [];
+    }),
+    ...before.filter((m) => !made.has(m.id) && !here.has(m.id)),
+  ];
 }
 export { RANGE };

@@ -3,6 +3,8 @@
  * cancellation) is read here for every gig at once, so the picker can say which gigs have one.
  */
 import { quoteContractTerms, type QuoteTerms } from '@/lib/contractForm';
+import { quoteMoneyIn } from '@/lib/quoteMoneyIn';
+import { calculateDepositAmount, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
 import { depositToCount } from '@/lib/paidAmount';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { acceptedView, readAcceptedVersions } from '@/lib/services/acceptedVersion';
@@ -13,16 +15,29 @@ import type { Quote } from '@/app/data/quotes';
 /** What a contract, or the terms it stands on, says of a quote. */
 const IN_CONTRACT = new Set<QuoteDifference['fact']>(['price', 'deposit', 'tax', 'cancellation', 'payment', 'hotel', 'terms', 'day', 'hours', 'place', 'city', 'address', 'client']);
 
+/** What came in on the quote, from the money on its gig: the deposit, or all of it once the gig is paid. */
+function cameIn(q: Partial<Quote>, row: Record<string, unknown> | null): number | null {
+  if (!row) return null;
+  if (String(row.payment_status ?? '').toLowerCase() === 'paid') {
+    const total = (q.subtotal || 0) > 0 || (q.lineItems?.length || 0) > 0 ? totalsForQuote(q).total : q.total || 0;
+    const m = quoteMoneyIn(total, q.currency || 'USD', calculateDepositAmount(total, quoteDepositPercent(q)), row, null);
+    if (m.state !== 'closed') return m.deposit + m.other || null;
+  }
+  // What came in of the deposit, when an admin said less.
+  return row.deposit_paid === true && Number(row.deposit_amount) > 0 ? depositToCount(Number(row.deposit_amount), row) || null : null;
+}
+
 /**
  * A contract's terms from an accepted quote: what the client accepted, with the quote's own sums, and which of
- * those are not the ones they accepted. `received`: what came in of the deposit, said beside it.
+ * those are not the ones they accepted. `money`: the gig's private row, for what came in, said beside them.
  * Throws when what they accepted can't be read.
  */
-export async function acceptedTerms(quote: Partial<Quote>, received: number | null, read?: ClientVersion | null): Promise<QuoteTerms> {
+export async function acceptedTerms(quote: Partial<Quote>, money: Record<string, unknown> | null, read?: ClientVersion | null): Promise<QuoteTerms> {
   const { patch, apart } = await acceptedView(quote, read);
   // The contract doesn't list what's included, who plays or who comes.
   const lines = apart.filter((d) => IN_CONTRACT.has(d.fact));
-  return { ...quoteContractTerms({ ...quote, ...patch }, received), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
+  const agreed = { ...quote, ...patch };
+  return { ...quoteContractTerms(agreed, cameIn(agreed, money)), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
 }
 
 /**
@@ -37,15 +52,10 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
   for (const q of data) if (q.converted_to_event_id && !byGig.has(q.converted_to_event_id)) byGig.set(q.converted_to_event_id, q);
   if (!byGig.size) return {};
   // What came in is a line beside the deposit agreed; not read: not said.
-  const recorded: Record<string, number> = {};
+  const recorded: Record<string, Record<string, unknown>> = {};
   try {
     const { data: rows } = await getEventPrivate([...byGig.keys()]);
-    for (const row of rows) {
-      const p = row.private;
-      // What came in of it, when an admin said less.
-      const came = p?.deposit_paid === true ? depositToCount(Number(p.deposit_amount), p) : 0;
-      if (came > 0) recorded[row.event_id] = came;
-    }
+    for (const row of rows) recorded[row.event_id] = row.private;
   } catch {
     /* nothing is said of it */
   }

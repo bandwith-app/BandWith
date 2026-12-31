@@ -105,7 +105,7 @@ Every command names the project (`--remote=…`, `--project-ref …`): the relea
 
 ```sh
 bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f /tmp/bw-$1.sql; }
-bw_apply 345
+bw_apply 372
 ```
 
 - At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops instead of holding up the app: after 5 seconds, the files' own limit (3 where a file has none). It counts for each table: 325 takes about 60 of them one after another, and keeps those it has while it waits for the next. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
@@ -115,25 +115,30 @@ bw_apply 345
 
 **How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd` (without `--yes` the CLI may refuse to change a hosted project). Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
 
+**The day of the release** is written in: `site/src/content/release.ts` (V22), `src/lib/whatsNew.ts` (`shippedAt`), and "Last updated" of `public/legal/{privacy,privacy-it,privacy-es,terms,delete-account}.html` (December 31, 2026 for 2.2; `shippedAt` is midnight UTC, so it says January 1).
+
 ### Step 1 · The database (the owner's first yes)
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 345, 346, 347, 348, 350, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 362, 363, 364
-   - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0: they are not run again.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`: every row `ok = true`.
+1. **First half**, in this order: 372
+   - **Done on Dec 31, 2026, 7:04 AM ET**: nothing of this release is left to apply.
+   - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0, 345 to 348 and 350 to 364 since 2.1.0, 365 to 371 since the evening of 2.1.0: they are not run again.
+   - 372 has a second part in its header, the data step (names of accounts deleted before it). It is **not** run with it: it needs the owner's own yes, and a fresh backup.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `366_set_names.sql`, `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`, `365_band_pencil_marks.sql`, `367_quote_new_name_new_link.sql`, `368_band_link.sql`, `369_notice_kind_and_playback_confirmed.sql`, `370_ask_to_practice.sql`, `371_practice_from_members.sql`, `372_practice_and_names_private.sql`: every row `ok = true`.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - The whole order, where a shorter one stops half way or leaves an old body. For these, it goes instead of what the lines below say of each. `supabase/tests/run_again.pglite.mjs` reads the orders from here and tries them: the database is the same as before. All of them on the same evening, at a quiet hour: 341, 344 and 358 stop on a body they don't know, and then nothing of that file is in.
      - **Run again: 187** → 266, 342, 344, 352
      - **Run again: 209, 297** → 187, 266, 342, 344, 352, 362
-     - **Run again: 250** → 259, 260, 263, 341, 350, 351, 355, 358, 359
-     - **Run again: 253** → 264, 266, 288, 292, 291, 298, 290, 308, 323, 330, 337, 341, 342, 350, 351, 355, 356, 359
-     - **Run again: 257** → 259, 341, 350, 355, 358, 359
-     - **Run again: 259** → 341, 350, 355, 358, 359
+     - **Run again: 250** → 259, 260, 263, 341, 350, 351, 355, 358, 359, 369
+     - **Run again: 253** → 264, 266, 288, 292, 291, 298, 290, 308, 323, 330, 337, 341, 342, 350, 351, 355, 356, 359, 366, 368, 369
+     - **Run again: 257** → 259, 341, 350, 355, 358, 359, 369
+     - **Run again: 259** → 341, 350, 355, 358, 359, 369
      - **Run again: 260** → 263, 351, 355, 359
      - **Run again: 290** → 323, 341, 350, 355, 359
-     - **Run again: 298** → 290, 323, 330, 337, 341, 350, 351, 355, 356, 359
+     - **Run again: 298** → 290, 323, 330, 337, 341, 350, 351, 355, 356, 359, 366
    - The short orders in the lines below, for a file that is not in this list, are not enough by themselves: tried on Dec 28, only those of 196, 198, 215, 223, 266, 293, 302, 315, 323, 335, 339, 341, 350 and 354 give the same database again; the others stop or leave an old body. Before you run one of those again, write its whole order in the list above and run the suite until it passes.
+   - **Never run 256 or 264 again alone** either: each writes back a body of `bw_decide_join_request` without 368's line, and Approve on a request made by the band's link stops working. After 264, run 368 again. After 256, run 264 and then 368 (368 stops on 256's body, and then nothing of it is in).
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Never run 170, 178, 198, 223 or 235 again alone** either: each writes back a body without 339's lines, and a rehearsal that repeats is seen only on its first date again (offline copies, Remind, member numbers). If it happens, run 339 again right after it, and read its check. 339 taken off with the undo in its header is put back the same way: run it again (the undo drops `event_member_nights`: the nights kept so far are gone, and members who had said no since read a lower number).
    - **Never run 086, 088, 195, 253, 259, 288, 290, 292, 298 or 323 again alone** either: each writes back a body without 341's lines, and a notice of a repeating rehearsal names its first date again. If it happens, run 341 again after it (and after the ones it asks for), and read its check.
@@ -152,8 +157,14 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 290 or 298 again alone** for this too: after 298 a change of dress code, meal or parking tells nobody again, and after either a sub's unread line about it goes away when the notes change next. If it happens, the whole order is above.
    - **Never run 250, 259 or 260 again alone** for this too: a residency's nights are made without For the band. If it happens, the whole order is above.
    - **Never run 215, 235, 284, 326, 333 or 335 again alone** either: each writes back a body without 360's column, and a song's Track page no longer goes with its copies or reaches the offline copies. If it happens, run 360 again after it, and read its check.
+   - **Never run 284, 326, 333, 334 or 360 again alone** for the pencil too: 284 and 326 write the copies without the band's pencil marks. If it happens, run 365 again after it (after the others it asks for), and read its check.
    - 360 has one row more, by hand with the service role (plan limits are not in the repository, 160): `plan_limits` free / click_track / 0. Without it every plan has the track's click. It goes in with 360; its check reads it.
    - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, the whole order is above.
+   - **Never run 188, 235, 291, 298, 326, 330, 340 or 365 again alone** for the sets' names and the Spares: each can write back a body or a trigger without 366's lines, so a save stops keeping them, a sub's page stops showing them, or a kept copy isn't renewed. If it happens, run 366 again after it, and read its check.
+   - **Never run 090, 257, 259, 273 or 288 again alone** for this too: each writes back a body without 369's line, and a club or pub gig reads "New event" in other languages, or a draft's confirmation tells nobody who runs playback. If it happens, run 369 again after it (after the others it asks for), and read its check.
+   - **Never run 132 again alone**: it writes back the rules by which a note always has a rehearsal, and an ask to practice is refused. If it happens, run 370, 371 and 372 again after it, and read their checks.
+   - **Never run 108, 180, 267, 314, 327, 337 or 370 again alone** for this too: each writes back a body without 371's lines, and a member's idea to practice a song is refused, rings the admins' phones, or loses its own words; what a member keeps for themselves could be reported by others, and a deleted account keeps its name in the asks. If it happens, run 371 again after it (after the others it asks for), and read its check.
+   - **Never run 132 or 180 again alone** for 372 too: 132 lets any member read who practiced a song, 180 leaves a deleted account's name in the notice of its request to join. Run 372 again last, and read its check.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.
@@ -213,7 +224,8 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    ```sh
    scripts/deploy-web.sh
    ```
-   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page.
+   Check: `curl -sI https://app.bandwith.fun/.well-known/apple-app-site-association` says 200 and `application/json`, `/.well-known/assetlinks.json` says 200, and `https://app.bandwith.fun/invite?invite=x` opens the app's page, and so does `https://app.bandwith.fun/join?band=x`.
+   The band's link (`/join`, 368) is left out of `apple-app-site-association` on purpose: the file is one for every version, and 2.0.2 and 2.1.0 must keep off it. Once almost nobody is on 2.1 or older (store statistics), add `{ "/": "/join", "?": { "band": "?*" } }` there, so that it opens the app on iPhone and iPad too, and change `inviteLinks.test.ts` with it. Android takes it already, by the manifest.
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
 3. **Functions**: `owner-stats`, `send-email` and `delete-account` went out in step 1. Now `invite-member` (and `send-email` again, if the one of step 1 is from before `/invite`), then `npx supabase secrets set INVITE_PATH=/invite --project-ref elvlzpowkohjbhxjasvd`: the invites they send open the installed app. **Never before the web app is out**: the one of before answers `/invite` with a 404.
    - The store links in the invite, reminder and welcome emails go out with `send-email`; those of the confirmation email when `confirm-signup.html` is pasted in the dashboard. Both need the owner's yes.

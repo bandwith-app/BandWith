@@ -80,7 +80,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba.",
+            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba. Desde cualquier otra página: **+** y **Nueva canción**, o **Nueva canción** debajo de **Herramientas de la banda** en Inicio. La misma página se abre encima de donde estás, y al guardar o cerrar sigues ahí.",
             "Escribe el título en **Título**. Mientras escribes, debajo del campo salen canciones de nuestra lista: toca una para rellenar el artista, el género y la duración.",
             "Añade lo que ya tengas: el tono, los BPM, la duración, la letra, los acordes, los archivos. [[song-fields]] los explica uno por uno.",
             "Toca **Guardar** arriba. La canción entra en el repertorio como **Aprendiendo**, salvo que hayas elegido **Lista** en **Estado y género**, y se abre su página. Con letra y sin pista, la página dice después **Para que la letra siga, añade una pista.**",
@@ -130,7 +130,7 @@ const music: AreaText = {
       keywords: ["detalles de la canción", "bpm", "tono", "duración", "género", "grabación", "cifrado", "youtube", "notas", "letra"],
       related: ["add-a-song", "transpose-and-tempo", "lyrics-and-chords-format", "play-a-song-recording"],
       body: [
-        { type: "p", text: "En la página de la canción, toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**." },
+        { type: "p", text: "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. El editor tiene tres pestañas: **Detalles**, **Letra y acordes** y **Cuadro**. Un solo **Guardar** lo guarda todo. En el teléfono, las herramientas menos usadas están en **Más herramientas**, al final de **Detalles**. **Editar tema** se abre en la última pestaña que usaste en este dispositivo, y en **Detalles** la primera vez. Un botón para algo concreto, como **Añadir la letra**, abre el sitio donde está eso." },
         {
           type: "table",
           head: ["Campo", "Dónde", "Qué hace"],
@@ -168,7 +168,7 @@ const music: AreaText = {
           title: "Abrir el menú",
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
-            "Arriba: **Atrás**, **Editar tema** (admins) o **Mi lápiz** (miembros), **Mis ajustes** y **Opciones** (•••).",
+            "Arriba: **Atrás**, **Mi lápiz**, **Mis ajustes** y **Opciones** (•••).",
             "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Tocar**.",
             "Toca **Tocar**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
@@ -188,6 +188,7 @@ const music: AreaText = {
           head: ["En Options", "Qué hace", "Quién"],
           rows: [
             ["El estado, con **Cambiar**", "Elige **Aprendiendo** o **Lista**. En una canción sugerida, elegir uno la aprueba para la banda.", "Admins"],
+            ["**Mi lápiz**", "Escribe en la canción, como el lápiz de arriba: consulta [[my-pencil]].", "Todos"],
             ["**Editar tema**", "Abre el editor, para toda la banda: consulta [[edit-or-delete-a-song]].", "Admins"],
             ["**Sugerir un cambio**", "Envía a los admins una corrección, una tonalidad, un tempo o una duración nuevos, o una nota: consulta [[suggest-a-change-to-a-song]].", "Miembros"],
             ["**Crear mi versión**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir mi versión** (consulta [[my-songs]]).", "Todos"],
@@ -220,7 +221,7 @@ const music: AreaText = {
           type: "steps",
           title: "Edita una canción",
           items: [
-            "En la página de la canción, abre el menú y toca **Editar tema**. Arriba dice **Editas para la banda**, o **Solo tú** en **Mis canciones**.",
+            "En la página de la canción, abre el menú, luego **Opciones** (•••), y toca **Editar tema**. Arriba dice **Editas para la banda**, o **Solo tú** en **Mis canciones**.",
             "Elige una pestaña: **Detalles** tiene el título, el tono, los BPM y los archivos; **Letra y acordes** tiene la letra con sus acordes; **Cuadro** tiene la canción por compases. [[song-fields]] lista todos los campos.",
             "Cambia lo que haga falta. Al pasar de una pestaña a otra no se pierde nada, y en **Letra y acordes** y **Cuadro** la flecha de arriba deshace el último paso.",
             "Toca **Guardar**, siempre arriba. Vuelves a la canción, con «Guardado para la banda».",
@@ -285,7 +286,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ábrelo y llénalo",
           items: [
-            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. En una tablet en horizontal y en un ordenador, toca primero el nombre de arriba y luego **Mis canciones**. También está en **Solo tú**, en la página **Banda**.",
+            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. En una tablet en horizontal y en un ordenador, toca primero el nombre de arriba y luego **Mis canciones**. También está en **Tú y ajustes**, en la página **Banda**.",
             "Toca **Añadir canción** para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige una setlist entera y tráelas. Una canción que ya tienes lo dice y se queda como está.",
             "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",
@@ -535,7 +536,7 @@ const music: AreaText = {
           type: "steps",
           title: "Transporta para toda la banda",
           items: [
-            "En la página de la canción, toca **Editar tema**. En el teléfono, abre **Más herramientas** al final de **Detalles**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En el teléfono, abre **Más herramientas** al final de **Detalles**.",
             "En **Transponer**, baja o sube un semitono cada vez. El tono y los acordes se mueven juntos.",
             "Toca **Guardar**. Se avisa a la banda de que el tono y los acordes han cambiado.",
           ],
@@ -564,7 +565,7 @@ const music: AreaText = {
           type: "steps",
           title: "Sobre la letra",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Letra y acordes**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Letra y acordes**.",
             "Toca una palabra y luego **Acorde**. Elige uno de los acordes de la canción o escribe uno nuevo. Toca otra palabra para seguir, y **Listo** para volver a la letra.",
             "Para cambiar o quitar un acorde, tócalo. Para moverlo, arrástralo a otra palabra.",
             "¿Los mismos acordes en la siguiente estrofa? Si una sección aún no tiene, **Copiar acordes** los toma de otra.",
@@ -686,7 +687,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Letra y acordes**.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Letra y acordes**.",
             "Selecciona las palabras de una voz. Para una línea entera en el teléfono, toca la línea y luego **Marcar**, encima del teclado; desde el nombre de una sección, **Marcar** toma toda la sección.",
             "Toca la voz. Las palabras toman su aspecto enseguida. **Principal** quita una marca.",
             "Toca **Guardar**.",
@@ -1048,20 +1049,21 @@ const music: AreaText = {
     {
       id: "my-pencil",
       title: "Escribir en una canción con mi lápiz",
-      summary: "Marca una respiración, una nota tenida, una palabra que recordar o dibuja a mano sobre la letra o el cuadro: solo lo ves tú.",
+      summary: "Marca una respiración, una nota tenida, una palabra que recordar o dibuja a mano sobre la letra o el cuadro: para ti o, si eres admin, para toda la banda.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["lápiz", "escribir en la canción", "resaltar", "marcador", "respiración", "dibujar", "anotaciones", "mis marcas", "goma"],
+      keywords: ["lápiz", "escribir en la canción", "resaltar", "marcador", "respiración", "dibujar", "anotaciones", "mis marcas", "goma", "marcas de la banda", "para la banda"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
-        { type: "note", tone: "privacy", text: "Lo que escribes es solo para ti: nadie más de la banda lo ve, tampoco los admins. La canción de la banda no cambia." },
+        { type: "note", tone: "privacy", text: "Lo que escribes para ti es solo tuyo: nadie más de la banda lo ve, tampoco los admins. Un admin también puede escribir **Para la banda**: esas marcas las ve toda la banda, en azul, y solo las cambian los admins." },
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Mi lápiz** arriba. Los admins, que ahí tienen **Editar tema**, lo encuentran en **Opciones**. Si la canción está sonando, se para.",
+            "En la página de la canción, toca **Mi lápiz** arriba. Si la canción está sonando, se para.",
             "Elige una herramienta en la parte de abajo y toca una palabra o un compás. Con **Marca**, **Círculo**, **Más** y **Menos** también puedes arrastrar sobre varios.",
             "**Texto** escribe una o dos palabras donde tocas; arrástralas para moverlas. **Dibujar** dibuja con un dedo, y dos dedos mueven la página.",
             "**Goma** borra: toca una marca o arrastra sobre varias. **Deshacer** quita el último paso.",
+            "Admins: debajo de la línea de ayuda elige **Para la banda** (azul) o **Solo yo** (rosa). Se abre en **Para la banda**. **Goma** y **Deshacer** tocan solo las elegidas.",
             "Toca **Listo** para dejar el lápiz.",
           ],
         },
@@ -1072,6 +1074,7 @@ const music: AreaText = {
             "El marcador es **Amarillo**, **Azul** o **Violeta**. **Respirar** aparece si cantas; los demás tienen **Stop** en su lugar.",
             "Cuando un admin corrige la letra, tus marcas siguen en sus palabras. Si una palabra o un compás ya no está, el lápiz dice cuántas marcas tenía, con **Borrar**.",
             "Tus marcas están en tu cuenta: las encuentras en tus otros dispositivos, también sin señal. Mientras tocas las lees; si apagas **Mis notas**, se esconden.",
+            "Lo que escribió la banda sale en azul, con una línea azul bajo el marcador. Puedes escribir lo tuyo encima, y no moverlo ni borrarlo. **Marcas de la banda** en **Mis ajustes** lo oculta.",
             "¿Más que decir? Un texto más largo sigue en una nota: consulta [[my-notes-and-files]].",
             "El lápiz también escribe en las páginas de un PDF o de fotos: toca antes **Partitura**. Una marca se queda en su página, aunque un admin cambie el orden. Si la página se quita, el lápiz dice cuántas marcas tenía.",
           ],
@@ -1091,7 +1094,7 @@ const music: AreaText = {
           type: "steps",
           title: "Añadir las páginas",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Detalles**. En **Archivos**, toca **Partitura** y elige un PDF o fotos, hasta 20 MB cada uno.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema** y luego **Detalles**. En **Archivos**, toca **Partitura** y elige un PDF o fotos, hasta 20 MB cada uno.",
             "**Añadir páginas**, al final de la fila, añade más: hasta 40 por canción.",
             "Toca una página para **Girar a la derecha**, **Mover antes**, **Mover después** o **Quitar página**. Una foto tiene además **Papel más blanco**, que quita las sombras; **Foto como se tomó** vuelve atrás.",
             "Para cambiar el orden, mantén pulsada una página y arrástrala a su nuevo sitio.",
@@ -1116,7 +1119,7 @@ const music: AreaText = {
             "Cuando tocas **Tocar** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente.",
+            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, la pantalla pasa a la canción siguiente. Mientras la canción suena, quien dirige mantiene pisado el pedal para cambiar de canción.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },
@@ -1151,7 +1154,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "La hoja lo dice: «Un admin ve tu sugerencia y la añade a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra, acordes o un tono nuevo con [[suggest-a-change-to-a-song]].",
+          text: "La hoja lo dice: «Los admins ven tu sugerencia y la añaden a las canciones de la banda.» Para una canción que ya está en la biblioteca, envía letra, acordes o un tono nuevo con [[suggest-a-change-to-a-song]].",
         },
       ],
     },
@@ -1170,8 +1173,8 @@ const music: AreaText = {
             "En el repertorio, toca la canción, abre el menú, luego **Opciones** y **Sugerir un cambio**. La canción se abre en el editor tal como está ahora, con **Tu sugerencia** debajo del título.",
             "En **Letra y acordes**, toca una palabra, luego **Acorde**, y elige el acorde. Ahí también se cambian la letra y las secciones, como en [[chord-editor]].",
             "En **Cuadro**, cambia los compases. Una sugerencia puede cambiar el cuadro de la banda, no quitarlo.",
-            "En **Detalles**, pon un nuevo **Tono**, **BPM** o **Duración**. También hay una **Nota para toda la banda** y, si ayuda, un **Mensaje para el admin (opcional)**.",
-            "Toca **Enviar al admin** (**Enviar** en el móvil). La app dice «Enviado. La canción de la banda cambia cuando un admin lo acepta.»",
+            "En **Detalles**, pon un nuevo **Tono**, **BPM** o **Duración**. También hay una **Nota para toda la banda** y, si ayuda, un **Mensaje para los admins (opcional)**.",
+            "Toca **Enviar a los admins** (**Enviar** en el móvil). La app dice «Enviado. La canción de la banda cambia cuando los admins lo acepten.»",
           ],
         },
         {
@@ -1181,7 +1184,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Quién canta cada línea aquí solo se lee: «Para cambiar quién canta una línea, escríbelo en el mensaje para el admin.» Las grabaciones, las páginas de la partitura y los colores tampoco pueden ir en una sugerencia.",
+          text: "Quién canta cada línea aquí solo se lee: «Para cambiar quién canta una línea, escríbelo en el mensaje para los admins.» Las grabaciones, las páginas de la partitura y los colores tampoco pueden ir en una sugerencia.",
         },
         {
           type: "p",
@@ -1266,6 +1269,7 @@ const music: AreaText = {
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",
             "Mientras la lista se carga, lo dice. Si no se puede cargar, dice «No se pudieron cargar las sugerencias» con **Reintentar**, nunca que no hay nada que revisar.",
+            "Una canción que un miembro propone practicar abre **Pedir que la practiquen**, ya relleno: **Enviar** o **Ahora no**. Mira [[stage-mode]].",
           ],
         },
         {
@@ -1369,7 +1373,7 @@ const music: AreaText = {
       summary: "Cómo se relacionan con los conciertos las setlists, los sets que contienen y las setlists guardadas.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["sets", "set 1", "set 2", "plantilla", "setlist guardada", "setlist del concierto"],
+      keywords: ["sets", "set 1", "set 2", "plantilla", "setlist guardada", "setlist del concierto", "reservas", "nombre del set", "bises"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "Una setlist es una lista ordenada de canciones de la banda, dividida en sets (Set 1, Set 2…), por ejemplo antes y después de un descanso. Una canción está una vez en una setlist." },
@@ -1379,6 +1383,8 @@ const music: AreaText = {
             "Los sets funcionan igual en el Repertorio, en el formulario del concierto y en el resumen del concierto: cada set es un bloque con su propio **Añadir canciones al Set …**, y **Nuevo set** debajo del último crea el siguiente set.",
             "Para mover una canción a otro set, toca :move: en su fila y elige el set, o **Nuevo set** para darle un set propio al final. Añadirla desde **Añadir canciones al Set …** de otro set también la mueve: las canciones de otro set muestran **En el Set …** y, una vez marcadas, **Se mueve desde el Set …**.",
             "El botón ••• de un set lo sube, lo baja o lo quita. Los sets se numeran en orden; un set sin canciones no se guarda.",
+            "El mismo botón ••• tiene **Ponle nombre al set**: el nombre lo lee toda la banda.",
+            "**Añadir reservas**, junto a **Nuevo set**, crea las **Reservas**: canciones para cuando haya tiempo. Van marcadas con **+**, no cuentan en las canciones ni en el total, y la reproducción de la setlist y Live se paran antes. Toca una para tocarla; **Siguiente** te devuelve a donde iba la setlist.",
             "Todas las setlists del Repertorio son setlists guardadas. Un concierto las ofrece en **Empezar con una setlist guardada** (**Reemplazar con una setlist guardada** cuando el concierto ya tiene canciones): primero las creadas en el Repertorio y luego **De otros conciertos**.",
             "Cuando cargas una setlist guardada en un concierto, el concierto recibe su propia copia, con el nombre del concierto (por ejemplo «Setlist Rooftop Session»). Cambiar después la setlist del concierto no cambia la que cargaste.",
             "Todas las setlists de concierto aparecen también en el Repertorio, en **Setlists**.",
@@ -1569,8 +1575,8 @@ const music: AreaText = {
       summary: "Una pantalla negra para tocar, fácil de leer de un vistazo: la letra o los acordes de la canción actual, la setlist y, el día del concierto, el horario. Funciona en conciertos y en ensayos.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["escenario", "día del concierto", "en directo", "horario", "go live", "modo actuación", "ensayo", "Live", "ensayo en vivo", "acordes grandes", "solo letra", "pantalla completa", "opciones"],
-      related: ["lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
+      keywords: ["escenario", "día del concierto", "en directo", "horario", "go live", "modo actuación", "ensayo", "Live", "ensayo en vivo", "acordes grandes", "solo letra", "pantalla completa", "opciones", "pedir que la practiquen", "para practicar"],
+      related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {
           type: "steps",
@@ -1590,7 +1596,7 @@ const music: AreaText = {
             "La canción ocupa el centro, en la vista que hayas elegido. Sigue a la banda cuando cambia la canción.",
             "Abajo están **Anterior**, **Siguiente** y, entre los dos, un botón que cambia según tu rol. El admin que dirige ve **Play** (en un ensayo, luego **Pausa**), o **Diriges tú** en una canción sin BPM, siempre con **Detener** al lado. Un miembro ve **Siguiendo**, **Volver ya** o **Seguir**.",
             "En la franja hay dos botones redondos: **Opciones**, con todo lo que no necesitas en cada pulso, y X (**Salir de Live**, o **Salir del ensayo**).",
-            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones.",
+            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones. Para pasar a otra canción con el pedal mientras esta suena, mantenlo pisado: una sola pulsación nunca lo hace.",
           ],
         },
         {
@@ -1653,21 +1659,33 @@ const music: AreaText = {
             "Cualquier nota sobre una canción puede indicar **Dónde en la canción**: una sección y, si quieres, una de sus líneas (**Línea (opcional)**).",
             "En la pantalla de la canción también puedes mantener pulsada una línea de la letra y tocar **Nota para la banda**: la nota se abre ya en esa canción, sección y línea. Mientras diriges una canción, mantener pulsada una línea pregunta en cambio si mover a la banda: toca **Notas** y luego **Nueva nota**.",
             "Los admins escriben para toda la banda o para cualquier miembro; los miembros, para la banda o para sí mismos. Toda la banda lee todas las notas.",
-            "A quien va dirigida una nota toca **Practicado** tras trabajarla; un admin toca **Hecho** cuando la banda la tiene (también el autor, en una nota para miembros).",
+            "A quien va dirigida una nota toca **Marcar practicado** tras trabajarla; un admin toca **Hecho** cuando la banda la tiene (también el autor, en una nota para miembros).",
             "**Editar** abre la nota; **Eliminar** la quita para la banda con **Nota eliminada** y **Deshacer** durante 10 segundos. Cerrarla con cambios pregunta antes “¿Guardar los cambios?”.",
             "La página del ensayo lista las notas en **NOTAS DEL ENSAYO**, por canción. Las notas llegan al momento a los demás teléfonos que están en la pantalla de la canción; sin internet esperan en el teléfono y se envían al volver la conexión. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo tiene un bloc de notas: **Marcar**, un preset con un toque, o **Escribir…**.",
           ],
         },
         {
           type: "list",
+          title: "Pedir que practiquen una canción",
+          items: [
+            "En la página de una canción, un admin abre **Opciones** y toca **Pedir que la practiquen**: **Toda la banda** o solo algunos, con unas palabras si quieres. Toca **Enviar** y cada uno recibe una notificación que abre la canción.",
+            "Un miembro también encuentra ahí **Pedir que la practiquen** y elige para quién es. **Solo yo** pone la canción en su propio **Para practicar**, y no la ve nadie más. **La banda** manda la idea a los admins.",
+            "Los admins encuentran la idea en el Repertorio, en **Sugerencias de los miembros**; ningún teléfono suena por ella. Un toque abre la petición ya rellena, con toda la banda y las palabras del miembro: **Enviar** o **Ahora no**. La petición dice después de quién fue la idea.",
+            "La canción se queda en su **Para practicar**, en Inicio y en el Repertorio. En la página de la canción, una línea del menú dice quién lo pide y para qué: un toque en la canción la oculta con el resto del menú y otro la trae de vuelta.",
+            "**Marcar practicado** la quita de la lista. Abre otra vez **Pedir que la practiquen** para ver quién la ha practicado y quién **Aún no**; si lo pides de nuevo, vuelve a empezar para quienes elijas.",
+            "No hace falta ni un ensayo ni una setlist. Sin internet espera en tu dispositivo y sale cuando vuelvas a tener conexión.",
+          ],
+        },
+        {
+          type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Marcar practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "En la página del próximo ensayo, las notas abiertas de ensayos anteriores están justo debajo de su canción. Los admins tocan **Hecho** cuando la banda ya lo tiene, y la nota se cierra para todos. En la pantalla de la canción, una insignia en la canción abre las mismas notas, en **De la última vez**.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas: un toque en cada una para añadirla. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
-            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Notificaciones**, la desactiva.",
+            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Tú y ajustes** › **Notificaciones**, la desactiva.",
           ],
         },
         {
@@ -1695,6 +1713,80 @@ const music: AreaText = {
       ],
     },
     {
+      "id": "live-lock",
+      "title": "El bloqueo en Live",
+      "summary": "Tras un minuto sin tocar, Live se bloquea: la música sigue abierta; el dinero, los chats y el resto de la app piden el desbloqueo del dispositivo.",
+      "roles": [
+        "admin",
+        "member"
+      ],
+      "kind": "reference",
+      "keywords": [
+        "bloqueo",
+        "bloqueado",
+        "desbloquear",
+        "BandWith está bloqueado",
+        "Acceso Guiado",
+        "atril",
+        "privacidad",
+        "Todas las canciones"
+      ],
+      "related": [
+        "stage-mode",
+        "live-mode-offline"
+      ],
+      "body": [
+        {
+          "type": "p",
+          "text": "Live mantiene la pantalla encendida, así que un teléfono o una tablet en el atril se queda abierto. Por eso BandWith bloquea solo todo lo que hay más allá de Live."
+        },
+        {
+          "type": "list",
+          "title": "Qué se bloquea y cuándo",
+          "items": [
+            "Con Live o un ensayo en pantalla, un minuto sin tocar lo bloquea. En la pantalla aparece **Bloqueado**. La música nunca se para, y la canción y tu sitio no cambian.",
+            "El dinero, los chats, los conciertos, los ajustes y todas las demás páginas piden el desbloqueo. También las notificaciones, los enlaces, añadir o quitar archivos y **Sugerir a la banda**.",
+            "En teléfonos y tablets con código, huella o cara configurados. Un dispositivo sin nada con que desbloquear, un ordenador y la versión web no se bloquean."
+          ]
+        },
+        {
+          "type": "list",
+          "title": "Qué sigue abierto",
+          "items": [
+            "Live: Play y Stop, la canción anterior y la siguiente, la lista, saltar y reordenar, el tamaño del texto. Tus notas sobre la canción se pueden leer; escribir o cambiar una pide el desbloqueo. Cuando la banda cuenta, toca o pasa a otra canción, Live vuelve solo.",
+            "**Todas las canciones**, al final de la lista: el repertorio de la banda, para leer y tocar. Allí no se edita nada, y no se ven tus notas, archivos ni **Mis canciones**.",
+            "Lo que quien dirige envía a todos sigue llegando."
+          ]
+        },
+        {
+          "type": "steps",
+          "title": "Desbloquear",
+          "items": [
+            "Pide algo más allá de Live, por ejemplo toca **Salir de Live**. Aparece **BandWith está bloqueado**.",
+            "Toca **Desbloquear** y usa Face ID, Touch ID, la huella o el código del dispositivo. Se abre lo que habías pedido.",
+            "O toca **Volver a Live**. Sin tocar durante 30 segundos vuelve solo."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Cerrar la app o reiniciar el dispositivo no quita el bloqueo. Live vuelve solo mientras esa noche siga en marcha. Cuando el concierto o el ensayo han terminado, se han borrado o cancelado, o nadie ha tocado el dispositivo en seis horas, **BandWith está bloqueado** ofrece solo **Desbloquear**, y después Inicio."
+        },
+        {
+          "type": "list",
+          "title": "Mantener bloqueado el resto del dispositivo",
+          "items": [
+            "iPhone y iPad, Acceso Guiado: Abre Ajustes, luego Accesibilidad y Acceso Guiado. Actívalo. Toca Ajustes de código y elige un código. Puedes añadir Face ID. Abre BandWith, pulsa tres veces el botón lateral y toca Iniciar. Si hay botón de inicio, usa ese; en una tablet, el botón superior. Para salir, vuelve a pulsarlo tres veces y usa ese código.",
+            "Android, fijar aplicaciones: Abre Ajustes, busca “Fijar aplicaciones” y actívalo. Si ofrece pedir el PIN antes de dejar de fijar, actívalo también. Abre BandWith y después las apps recientes. Toca el icono de BandWith y luego Fijar. Para salir, desliza hacia arriba y mantén, o mantén pulsados Atrás y Recientes a la vez. Luego escribe tu código. Los nombres cambian un poco de un dispositivo a otro."
+          ]
+        },
+        {
+          "type": "note",
+          "tone": "warning",
+          "text": "BandWith solo puede bloquear sus propias páginas. No puede impedir el gesto de inicio, las otras apps ni el panel de notificaciones, ni activar el bloqueo de app del propio dispositivo, ni saber si está activo. Sin ese bloqueo, quien tenga el dispositivo puede salir de BandWith."
+        }
+      ]
+    },
+    {
       id: "lead-stage-mode",
       title: "Dirige a la banda",
       summary: "Como admin, inicia cada canción con Play, lleva a la banda a otra canción, cambia el orden y salta una canción por esta noche.",
@@ -1707,7 +1799,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Toca **Live** en el concierto (en un ensayo, **Ensayar**). Se abre en la primera canción, o en la que estabas si has cerrado la pantalla esta noche: **Empezar desde el principio** lleva a la banda de vuelta a la primera. Tu botón del centro, abajo, dice **Play**.",
-            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos. Mientras suena una canción, deslizar no mueve a la banda.",
+            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos. Mientras suena una canción, deslizar no mueve a la banda. Mientras suena una canción, mantén pulsado el botón medio segundo para cambiar: un toque solo dice **Mantén pulsado para cambiar de canción**.",
             "Toca **Play** para iniciar la canción: todos los teléfonos hacen la cuenta y luego siguen la canción desde el compás 1. Para pararla para todos, mantén pulsado **Detener**, junto al botón del centro; durante la cuenta basta un toque (consulta [[count-in]] y [[follow-the-tempo]]).",
             "En un ensayo el botón del centro pasa a **Pausa** mientras suena la canción. Para la canción para todos, también el audio de la cabina, y deja encendida la línea: los miembros leen **En pausa**. **Reanudar** le da la cuenta a la banda y sigue desde el principio de ese compás, escrito bajo el botón («Estribillo · Compás 2»); **Desde el principio** vuelve al compás 1. Para reanudar desde otro punto, mantén pulsada esa línea y toca **Sí, desde aquí**. Una sección en **Repetir** sigue repitiéndose después de **Reanudar**. Otra canción, o cerrar la pantalla, olvida la pausa. En un concierto solo hay **Detener**.",
             "Para saltar a cualquier canción, toca la franja de arriba para abrir la setlist y toca la canción (**Ir a …**).",
@@ -1789,7 +1881,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**).",
+            "En la pantalla de la canción, toca **Opciones**. En **Para ensayos**, toca **Luz del pulso** (**Iniciar la luz del pulso**). El miembro la tiene también en la barra de abajo, en las canciones con tempo: es el botón con el tempo.",
             "Un destello recorre el borde de la pantalla en cada pulso, más intenso en el primer pulso del compás.",
             "Toca **Luz del pulso** otra vez (**Detener la luz del pulso**) para pararla. En la setlist (toca la franja) también está en **Opciones**, con los BPM de la canción.",
           ],
@@ -1829,7 +1921,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Editar tema**. En **Detalles**, pon el **BPM** (**Tap** lo toma de ti) y el **Compás**: 4/4, 3/4, 6/8 o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
+            "En la página de la canción, abre **Opciones** (•••) y toca **Editar tema**. En **Detalles**, pon el **BPM** (**Tap** lo toma de ti) y el **Compás**: 4/4, 3/4, 6/8 o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
             "¿En el escenario tocáis sobre un archivo? En **Pista**, toca **Añadir una pista**: queda junto a la grabación de la canción, que sigue para estudiar. Con **Tocar encima** activado, **Reproducir** arranca la pista. O toca **Tocar sobre la grabación**.",
             "Toca **Haz que la letra siga**: se abre **Pista**, donde revisas el tempo y el compás 1, las secciones y dónde entra cada línea. Una canción sin archivo tiene sus compases a su tempo.",
             "En **Cuenta**, elige **1 compás** o **2 compases**, o **Ya en la pista** cuando la pista cuenta sola. Dos compases van bien en las canciones lentas: el primero cuenta a medio tempo.",
@@ -2189,7 +2281,7 @@ const music: AreaText = {
           title: "En el escenario sin señal",
           items: [
             "Abre el concierto o el ensayo como siempre y toca **Live** (en un ensayo, **Ensayar**) en su página, o en Inicio el día del evento. Se abre desde la copia de tu dispositivo.",
-            "Una etiqueta arriba dice **Sin conexión · contenido de …**, con la hora en que se guardó la copia.",
+            "Una etiqueta arriba dice **Sin red · …**, con la hora en que se guardó la copia.",
             "En las apps de móvil y tablet también funciona un concierto que nunca abriste: la app lo arma con las canciones de la banda guardadas en tu dispositivo, con letras y acordes. Tus notas y archivos no están en esa copia.",
             "Los cambios de canción del líder te siguen llegando por Bluetooth: consulta [[stage-bluetooth-sync]].",
             "Las notas y los cambios que haces esperan en tu dispositivo y se envían cuando vuelve la señal: consulta [[changes-without-signal]].",
@@ -2236,7 +2328,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda**, toca **Ajustes** y luego **Sin conexión y sincronía**.",
+            "Abre **Banda** › **Tú y ajustes**, toca **Ajustes** y luego **Sin conexión y sincronía**.",
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
             "Para liberar el espacio, toca **Eliminar todo** y luego otra vez **Eliminar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Eliminar grabaciones** lo quita solo de aquí.",
@@ -2252,7 +2344,7 @@ const music: AreaText = {
             "Los admins pueden cambiar una canción o una setlist sin señal: se queda en el dispositivo y llega a la banda cuando vuelve la señal.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Banda › Ajustes › Sin conexión y sincronía: Descarga automática, Solo con Wi-Fi y Espacio usado." },
+        { type: "shot", id: "settings-offline-live", caption: "Banda › Tú y ajustes › Ajustes › Sin conexión y sincronía: Descarga automática, Solo con Wi-Fi y Espacio usado." },
       ],
     },
     {
@@ -2320,7 +2412,7 @@ const music: AreaText = {
           items: [
             "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Mientras tocas ni aparece ni desaparece, para que nada se mueva: está encima de la canción solo si ya estaba al abrirla. Si se va la señal en pleno concierto, la pantalla lo dice con su propia etiqueta.",
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
-            "Una etiqueta cuenta solo la parte de escenario y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En la pantalla de la canción la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
+            "Una etiqueta cuenta solo la parte de escenario y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En la pantalla de la canción la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin red · …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",
             "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios**, sin nada que tocar, y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
             "Si algo no sale, la barra dice **Aún sin enviar: 1 cambio**. Toca **Enviar ahora** para probar otra vez al momento (envía los dos tipos), o el texto para ver la lista. Si ya tenías conexión, la barra aparece pasado medio minuto. Si alguien cambió lo mismo mientras tanto, eliges tú: **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto, **Usar el mío** o **Quedarme con el suyo** para un gasto.",
@@ -2336,7 +2428,7 @@ const music: AreaText = {
             "En cuanto vuelve la señal, cuando vuelves a abrir la app y cada 30 segundos mientras haya algo pendiente.",
             "Cerrar la app conserva lo pendiente. Se envía la próxima vez que abras la app con señal.",
             "Si cierras sesión mientras algo sigue pendiente, la app pregunta antes: **Enviar ahora** lo envía. Consulta [[sign-out]].",
-            "Una nota de ensayo que el servidor rechaza no se tira. La pantalla de la canción dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Banda › Ajustes › Sin conexión y sincronía, con **Copiar** y **Quitar**.",
+            "Una nota de ensayo que el servidor rechaza no se tira. La pantalla de la canción dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Banda › Tú y ajustes › Ajustes › Sin conexión y sincronía, con **Copiar** y **Quitar**.",
           ],
         },
         {
@@ -2407,7 +2499,7 @@ const music: AreaText = {
     },
     {
       q: "¿Mi teléfono descarga las setlists sin preguntar?",
-      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Banda › Ajustes › Sin conexión y sincronía.",
+      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Banda › Tú y ajustes › Ajustes › Sin conexión y sincronía.",
     },
     {
       q: "¿Las setlists de mi teléfono incluyen cachés o contratos?",

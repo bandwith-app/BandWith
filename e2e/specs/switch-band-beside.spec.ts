@@ -1,15 +1,17 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { hubRow, openHub } from '../support/hub';
+import { textZoom } from '../support/textZoom';
 
 /**
  * Two columns (the Duo open on its side, a tablet on its side, a computer): Band keeps a page open
  * beside its list. "Switch band" opened its sheet under that page, so nothing seemed to happen
  * (owner, 12-27, on the Duo).
  */
-/** Could a finger reach it. */
+/** Could a finger reach it (scrolled to, on a phone on its side at the largest text). */
 const onTop = (target: Locator) =>
   target.evaluate((el) => {
+    el.scrollIntoView({ block: 'nearest' });
     const r = el.getBoundingClientRect();
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!top && (top === el || el.contains(top));
@@ -54,3 +56,24 @@ for (const beside of ['Edit profile', 'Prices & quotes'] as const) {
     await expect.poll(() => onTop(form.getByRole('textbox').first()), { message: 'the new band’s name can be tapped' }).toBe(true);
   });
 }
+
+test.describe('in German, with the phone’s largest text', () => {
+  test.use({ lang: 'de', autoOpen: false });
+  test('@smoke New band and Join a band hold all their words', async ({ app }) => {
+    await textZoom(app.page, 2);
+    await app.open();
+    await openHub(app);
+    await app.settle();
+    const sheet = await switchBand(app);
+    for (const name of ['New band', 'Join a band']) {
+      const button = sheet.getByRole('button', { name: app.t(name) });
+      await button.scrollIntoViewIfNeeded();
+      expect(await button.evaluate((el) => {
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        const [w, b] = [words.getBoundingClientRect(), el.getBoundingClientRect()];
+        return Math.max(b.top - w.top, w.bottom - b.bottom, b.left - w.left, w.right - b.right);
+      }), name).toBeLessThanOrEqual(0);
+    }
+  });
+});

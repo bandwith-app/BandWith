@@ -508,6 +508,13 @@ describe('simplified chords: passing chords (a beat or less) hidden, per musicia
     expect([...chart].sort()).toEqual(['0:0:3', '0:2:0', '0:2:1']);
   });
 
+  it('a bar that changes at every beat keeps its first chord: the song is never left with none', () => {
+    const fast: SongChart = { ...pc, sections: [{ label: 'Verse', bars: [{ chords: ['C', 'D-', 'E-', 'F'] }, { chords: ['G', 'F', 'E-', 'D-'] }] }] };
+    const sync = buildChordSync(followContext(buildTimeline({ chart: fast, lyrics: '', bpm: 120 })!, ''), fast, '');
+    expect([...passingChords(sync).chart].sort()).toEqual(['0:0:1', '0:0:2', '0:0:3', '0:1:1', '0:1:2', '0:1:3']);
+    expect(simplifyChordSync(sync).chart.map((e) => e.chord)).toEqual(['C', 'G']);
+  });
+
   it('a lyric chord is measured to the next chord, not to its line\'s end', () => {
     const sync: ChordSync = {
       chart: [],

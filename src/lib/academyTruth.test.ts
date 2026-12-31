@@ -194,7 +194,7 @@ describe('Academy English: US examples, generic devices (low findings)', () => {
   });
 
   /** Where a brand name is the fact: a system feature only that platform has, the app's own section name, or the app's release notes. */
-  const PLATFORM_NOTES = new Set(['invite-your-band', 'whats-new', 'app-navigation', 'iphone-and-android-phones', 'calendar-sync', 'duo-laptop-pose', 'settings-overview', 'stage-bluetooth-sync', 'app-lock', 'create-an-account', 'sign-in', 'create-your-band', 'back-behaviour', 'live-v2-screen']);
+  const PLATFORM_NOTES = new Set(['invite-your-band', 'whats-new', 'app-navigation', 'iphone-and-android-phones', 'calendar-sync', 'duo-laptop-pose', 'settings-overview', 'stage-bluetooth-sync', 'app-lock', 'live-lock', 'create-an-account', 'sign-in', 'create-your-band', 'back-behaviour', 'live-v2-screen']);
 
   it('prose says phone, tablet and computer', () => {
     const hits = [...english.values()]

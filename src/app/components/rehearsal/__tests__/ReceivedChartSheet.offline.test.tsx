@@ -37,13 +37,13 @@ describe('a chart from another app, suggested by a member', () => {
   it('says it went to the admin when it did', async () => {
     m.queued = false;
     await suggest();
-    expect(await screen.findByText(/Sent to the admin/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sent to the admins/)).toBeInTheDocument();
   });
 
   it('with no signal, says it is kept on this phone instead', async () => {
     m.queued = true;
     await suggest();
-    expect(await screen.findByText('Saved on this device. It goes to the admin when you’re back online.')).toBeInTheDocument();
-    expect(screen.queryByText(/Sent to the admin/)).toBeNull();
+    expect(await screen.findByText('Saved on this device. It goes to the admins when you’re back online.')).toBeInTheDocument();
+    expect(screen.queryByText(/Sent to the admins/)).toBeNull();
   });
 });

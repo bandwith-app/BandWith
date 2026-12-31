@@ -59,6 +59,8 @@ export interface TrackPlan {
   /** How loud, 0 to 1. */
   track: number;
   click: number;
+  /** Said by whoever made it: the file's own drums play before bar 1. The count-in over it makes no click. */
+  drums?: boolean;
 }
 
 type Timed = Pick<TrackPlan, 'segments' | 'bar1' | 'bpm' | 'marks'>;
@@ -123,6 +125,23 @@ export function planStale(plan: Pick<TrackPlan, 'file' | 'made'>, song: TimesHel
 export function planAgainst(raw: unknown, song: TimesHeld): TrackPlan | null {
   const p = asPlan(raw);
   return p && planStale(p, song) ? { ...p, ok: { grid: false, sections: false, lyrics: false } } : p;
+}
+
+/**
+ * The file played is this one, something comes before its bar 1 (confirmed by ear) and it was said to be drums. No
+ * app can tell drums from other sounds: it is only ever said by a person.
+ */
+export function drumsBeforeBar1(raw: unknown, audio: string | null | undefined, times: TimesHeld = {}): boolean {
+  const p = planAgainst(raw, times);
+  return !!p && p.drums === true && !!audio && p.file === audio && p.ok.grid && p.bar1 > 0;
+}
+
+/**
+ * The file and the place in it, when its own drums play before bar 1; else null. The phone that plays it says this
+ * once it holds it ready, and the others go silent only on the same words.
+ */
+export function drumsToken(raw: unknown, audio: string | null | undefined, times: TimesHeld = {}): string | null {
+  return drumsBeforeBar1(raw, audio, times) ? `${audio}|${planAgainst(raw, times)!.bar1}` : null;
 }
 
 export const meterFor = (song: { timeSignature?: string | null; chart?: unknown }): Meter => songMeter({ timeSignature: song.timeSignature || null, chart: asSongChart(song.chart) });

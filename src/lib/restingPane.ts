@@ -16,15 +16,17 @@ import { hubCovered, useNavOptional } from '@/app/nav/useNav';
  * read again, filtered or sorted, and after the open one is closed: only gone, or on another tab or in
  * another band (`scope`), it is `first` again. An `open` one the list doesn't have any more (another band's,
  * deleted elsewhere) has nothing to show: `first` is there too, so read this one before `open`. `keep`: the
- * open one stands without the list (still being read, or with something typed in it).
+ * open one stands without the list (still being read, or with something typed in it). `folds`: on one column they
+ * are cards that open in place (Money): one folded away there is not the one being read any more.
  */
-export function useRestingId({ on: asked, open, ids, first, scope, keep = false }: { on: boolean; open: string | null; ids: readonly string[]; first: string | null | undefined; scope: string; keep?: boolean }): string | null {
+export function useRestingId({ on: asked, open, ids, first, scope, keep = false, folds = false }: { on: boolean; open: string | null; ids: readonly string[]; first: string | null | undefined; scope: string; keep?: boolean; folds?: boolean }): string | null {
   const on = !useHubInFront() && asked;
   const held = useRef<{ scope: string; id: string } | null>(null);
   if (open && ids.includes(open)) {
     held.current = { scope, id: open };
     return null;
   }
+  if (folds && !asked && !open) held.current = null;
   if (!on || (open && keep)) return null;
   if (!held.current || held.current.scope !== scope || !ids.includes(held.current.id)) held.current = first ? { scope, id: first } : null;
   return held.current?.id ?? null;

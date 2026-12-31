@@ -44,6 +44,9 @@ export interface QueuedSetlistSong {
   key?: string | null;
   /** Its row, for an existing setlist (who sings it and its notes stay). */
   id?: string;
+  /** Its set's name and whether it is one of the Spares (366): on every song or on none. */
+  set_name?: string | null;
+  spare?: boolean | null;
   /** For the words of a refused one only; never sent. */
   title?: string;
 }
@@ -83,10 +86,13 @@ const isRefusal = (err: unknown) => ['42501', '23503', '23505', 'BW_SETLIST_CHAN
 const CLEARABLE = ['artist', 'key', 'bpm', 'duration_seconds', 'genre', 'lyrics', 'chord_chart'];
 
 const sendable = (songs: QueuedSetlistSong[]) => songs.map(({ title: _title, ...s }) => s);
-const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: number }[] }, b: { name: string; songs: { song_id: string; set_number?: number }[] }) =>
+type Ordered = { name: string; songs: { song_id: string; set_number?: number; set_name?: string | null; spare?: boolean | null }[] };
+/** `b`: what is wanted there; its set names and spares count when it says them (366). */
+const sameOrder = (a: Ordered, b: Ordered) =>
   a.name === b.name &&
   a.songs.length === b.songs.length &&
-  a.songs.every((s, i) => s.song_id === b.songs[i].song_id && (s.set_number ?? 1) === (b.songs[i].set_number ?? 1));
+  a.songs.every((s, i) => s.song_id === b.songs[i].song_id && (s.set_number ?? 1) === (b.songs[i].set_number ?? 1)
+    && (b.songs[i].spare === undefined || b.songs[i].spare === null || ((s.set_name ?? null) === (b.songs[i].set_name ?? null) && !!s.spare === !!b.songs[i].spare)));
 
 /** The songs are there already (a reply lost): the keys that go with them may not be. */
 const keysToo = async (setlistId: string, songs: ReturnType<typeof sendable>) =>

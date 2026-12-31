@@ -1,6 +1,7 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
+import { lockGate } from '@/lib/liveLock';
 import { cn } from '@/app/components/ui/utils';
 import { stageBleNotice, type StageBleNotice, type StageBleStatus } from '@/lib/stageBleNotice';
 import { useHeldForSong } from '@/lib/stageSong';
@@ -62,7 +63,10 @@ export const StageBleNoticeLine: React.FC<Props> = ({ status, online, isLeader, 
           />
           <span className="flex-1 min-w-0 bw-body-sm text-white/80">{now.text}</span>
           {now.action && onFix && (
-            <button type="button" onClick={() => void onFix()} className={button}>
+            <button type="button" onClick={() => {
+              // It opens the device's settings: beyond Live.
+              if (!lockGate(() => void onFix())) void onFix();
+            }} className={button}>
               {label(now)}
             </button>
           )}

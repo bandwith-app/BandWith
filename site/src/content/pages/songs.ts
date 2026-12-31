@@ -46,18 +46,18 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['Written for', 'the players.'] },
-    lead: 'Three things to know first. The other eight are sorted by where a song goes next.',
+    lead: 'Three things to know first. The other ten are sorted by where a song goes next.',
     featured: [
       {
         title: 'Write on it with My pencil',
-        tag: 'Only you see it',
-        body: 'Mark a breath, circle a bar, highlight a word or draw with a finger. On the words, the chart or the score’s pages, at home and while you play.',
+        tag: 'For you, or for the band',
+        body: 'Mark a breath, circle a bar, draw with a finger, on the words, the chart or the score’s pages. Only you see it. An admin can also write for the whole band.',
         ui: { shot: 'music-reader', region: [0.3, 0.62], alt: 'A song in the reader: Harbor Lights, verse 1, with the chords G, D, Em and C above the words' },
       },
       {
         title: 'Setlists that travel',
         tag: 'Sets, PDF, live edits',
-        body: 'Split a setlist into sets and see the running time. Export a PDF. On a gig, the lineup gets one push with what changed.',
+        body: 'Split a setlist into sets, give them a name and keep a few spares, out of the total time. Export a PDF. On a gig, the lineup gets one push with what changed.',
         ui: { shot: 'music-setlist-editor', region: [0.3, 0.66], alt: 'The setlist editor: the songs of set 2 in order, each with its length' },
       },
       {
@@ -87,6 +87,8 @@ export const page: ChannelPage = {
         items: [
           { title: 'Hold a line', line: 'Hold a lyric line and Note for me opens on it. At a rehearsal, Note for the band opens a band note.' },
           { title: 'From rehearsals', line: 'The band’s open notes from rehearsals sit above your own. On a Tempo or Key note, admins tap Set on the song.' },
+          { title: 'Ask to practice', line: 'An admin asks the band, or some of it, and sees who has practiced. A member keeps the song or suggests it.' },
+          { title: 'Notes for the whole band', line: 'What an admin writes for the band is in blue. Everyone reads it, and only admins change it.' },
         ],
       },
       {
@@ -101,7 +103,7 @@ export const page: ChannelPage = {
   learn: [
     { id: 'read-a-song', title: 'Read a song', line: 'Words, chart or score, the size and your own key.' },
     { id: 'my-songs', title: 'My songs', line: 'Your own songs and versions, and how to share one.' },
-    { id: 'my-pencil', title: 'My pencil', line: 'Mark a breath, circle a bar, draw. Only you see it.' },
+    { id: 'my-pencil', title: 'My pencil', line: 'Mark a breath, circle a bar, draw: for you or, if you’re an admin, for the band.' },
     { id: 'score-pages', title: 'A score’s pages', line: 'Put a PDF or photos in order, and let them follow the song’s words or chart.' },
     { id: 'build-a-setlist', title: 'Build a setlist', line: 'Add songs from the library, order them, save.' },
     { id: 'setlist-key', title: 'A key for one setlist', line: 'Play a song higher or lower on that setlist only.' },

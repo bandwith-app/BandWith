@@ -180,8 +180,8 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 /* Hubs (Inbox, Identity, members, library, analytics, expanded home cards…)
    sit on the leading pane of the Duo book layout. On a tablet a list keeps
    that column, with what is open beside it or what to start (bw/StartPage.tsx).
-   Only a page that is one thing with no list (Money, a chart) takes the whole
-   window, its content centred at a readable width. */
+   Money has its list too (owner, Dec 30). This is only for a moment with
+   neither: the content is centred at a readable width, never one squeezed column. */
 [data-bw-wide][data-bw-two-pane] body:not(:has(.bw-pane-detail, .bw-pane-start)) .bw-pane-hub {
   right: 0 !important;
   width: auto !important;

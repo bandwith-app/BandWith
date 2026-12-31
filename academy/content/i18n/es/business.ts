@@ -424,7 +424,7 @@ const business: AreaText = {
         { type: "p", text: "Los admins reciben una push y una notificación en la app cuando el cliente abre el presupuesto por primera vez, lo acepta, lo rechaza o escribe. Una aceptación tiene además su propia tarjeta la próxima vez que un admin abre la app, con el importe y **Abrir el presupuesto** ([[notifications-inbox]])." },
         { type: "p", text: "¿Una notificación dice que el cliente quiere aceptar? Lo ha intentado, pero la fecha o la hora del concierto ya no es la del presupuesto. Abre el presupuesto: toca **Usar**, debajo de **La fecha del concierto** (o **La hora del concierto**), luego **Enviar**, y ya puede aceptarlo." },
         { type: "note", tone: "warning", text: "**Enlace nuevo** y **Desactivar enlace** preguntan antes, porque el enlace actual del cliente deja de funcionar al momento." },
-        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar**. También uno enviado que pasas a otro cliente (email o teléfono cambiados o quitados, o un nombre nuevo con un contacto nuevo): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Un presupuesto aceptado se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Opciones** › **Hacer una copia**." },
+        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar**. También uno enviado que pasas a otro cliente (otro nombre de cliente, o email o teléfono cambiados o quitados): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Si en el nombre solo cambias espacios o mayúsculas, el enlace se mantiene. Los contratos creados desde el presupuesto conservan el nombre que llevan escrito. Si el correo o el teléfono siguen siendo los de antes, el formulario lo dice antes de guardar. Al enviar ves adónde va, con **Cambiar** al lado. Un presupuesto aceptado se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Opciones** › **Hacer una copia**." },
         { type: "p", text: "Si el cliente aceptó una versión anterior, el presupuesto dice qué no es igual, por ejemplo «Aceptado: $6,000. Tu presupuesto dice $6,200.» Cuando todo puede volver atrás (un precio no), **Mantener lo que aceptó el cliente** (**Mantener** cuando es el botón de abajo) devuelve el presupuesto a esa versión. **Preguntar al cliente por el cambio** abre una respuesta con la pregunta ya escrita: léela y envíala. El concierto también lo dice (**El cliente aceptó una versión anterior**, con **Abrir el presupuesto**), y la notificación nombra las partes que no son iguales. El PDF y el contrato llevan lo que aceptó el cliente; un precio distinto se queda como en tu presupuesto, y te lo dicen antes de enviarlos." },
       ],
     },
@@ -598,7 +598,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "«Vuelve a presupuesto: el concierto sale de los calendarios de los músicos hasta que lo confirmes otra vez. Sus respuestas se conservan.» Si el sí lo registraste tú, el presupuesto vinculado vuelve a donde estaba antes: **Visto** o **Enviado** si el cliente lo tenía, **Borrador** si nunca se compartió. Si el cliente dijo que sí en su página, su sí se mantiene y la fecha vuelve a quedar en espera. Cuando no se puede volver atrás, la app dice por qué: «No se puede volver atrás: el anticipo ya está pagado», el cliente ya pagó todo, o el concierto ya se tocó." },
-        { type: "p", text: "Los ensayos y los conciertos personales no tienen **Volver a presupuesto**: nunca fueron presupuestos, así que no hay nada a lo que volver. Un concierto pasado tampoco lo tiene." },
+        { type: "p", text: "Solo un concierto que nació de un presupuesto tiene **Volver a presupuesto**. Un concierto creado desde cero, un ensayo y un concierto personal nunca fueron presupuestos, así que no hay nada a lo que volver. Un concierto pasado tampoco lo tiene." },
         { type: "note", tone: "tip", text: "Un miembro que abra mientras tanto un enlace al concierto ve «Aún sin confirmar»: vuelve a su calendario en cuanto lo confirmes de nuevo." },
       ],
     },
@@ -889,7 +889,7 @@ const business: AreaText = {
             ["**Tocado {year}** (miembros)", "Tus propios cachés de los conciertos de la banda tocados este año, pagados o no. Tócalo para abrir **Mi dinero**."],
           ],
         },
-        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra, por día, lo que pagaron los clientes, lo que enviaste a los músicos y lo escrito a mano. Toca la línea de un concierto para abrirlo. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Abrir Flujo de caja**; en un móvil, abre **Más herramientas** y toca **Flujo de caja**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
+        { type: "p", text: "**Flujo de caja** dice qué ha pasado con el dinero este año: **Entradas {year}**, **Salidas {year}** y lo que **Queda**. Debajo, **Actividad reciente** muestra, por día, lo que pagaron los clientes, lo que enviaste a los músicos y lo escrito a mano. Toca la línea de un concierto para abrirlo. Para abrirlo, toca **Contratado {year}** en Inicio y luego **Flujo de caja**, en **Más herramientas**. Toca **+** (**Añadir movimiento**) para añadir una entrada; consulta [[add-a-transaction]]." },
         { type: "list", title: "Qué cuentan Entradas y Salidas", items: [
           "Lo que está en los conciertos ya cuenta: los pagos de los clientes y lo que has enviado a los músicos. No lo escribes otra vez.",
           "Todo va por el día en que se movió el dinero, no por la fecha del concierto.",
@@ -914,7 +914,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "En Inicio, toca **Contratado {year}** y luego **Abrir Flujo de caja**. En un móvil, toca **Flujo de caja** en **Más herramientas**.",
+            "En Inicio, toca **Contratado {year}** y luego **Flujo de caja**, en **Más herramientas**.",
             "Toca **+** (**Añadir movimiento**) arriba a la derecha.",
             "Elige **Ingreso** o **Gasto**.",
             "Escribe una **Descripción** (por ejemplo «Noche de jazz en el Café Central»), el **Importe** y la **Fecha**.",
@@ -979,7 +979,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una banda nueva empieza con la moneda elegida al crearla. Todos los importes de la app siguen la moneda de la banda. Cada presupuesto conserva la moneda con la que se creó." },
-        { type: "note", tone: "tip", text: "Kilómetros o millas es un ajuste personal, no de la banda: **Banda › Ajustes › Unidades**. Solo cambia cómo se muestran las distancias y las tarifas en tu dispositivo; los presupuestos y precios guardados no cambian." },
+        { type: "note", tone: "tip", text: "Kilómetros o millas es un ajuste personal, no de la banda: **Banda › Tú y ajustes › Ajustes › Unidades**. Solo cambia cómo se muestran las distancias y las tarifas en tu dispositivo; los presupuestos y precios guardados no cambian." },
       ],
     },
     {
@@ -1026,7 +1026,7 @@ const business: AreaText = {
           title: "Ábrelo",
           items: [
             "En Inicio, los miembros tocan **Próximamente** o **Tocado {year}**.",
-            "O, en la página **Banda**, toca **Mi dinero** en **Solo tú**: también es el camino para los admins.",
+            "O, en la página **Banda**, toca **Mi dinero** en **Tú y ajustes**: también es el camino para los admins.",
             "O, en **Te toca**, toca **Abrir** en **Te deben {amount}**: Mi dinero se abre en ese concierto.",
           ],
         },
@@ -1094,8 +1094,8 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone"], text: "En el teléfono, las primeras listas están abiertas; el año y lo que está en **Más herramientas** están cerrados, una línea por cada parte: toca una línea para abrirla." },
-            { devices: ["tablet"], text: "En una tableta la página tiene dos columnas: lo que depende de ti y el año a la izquierda, el resto a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, las partes desde **Entradas y salidas** hacia abajo pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tableta en horizontal y en un ordenador las partes son una lista a la izquierda, cada una con su total, y la que tocas se abre al lado. Se abre en lo que depende de ti. En vertical la página es una sola columna, como en el teléfono." },
+            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, la lista está en la primera pantalla y la parte que tocas en la segunda." },
             { devices: ["duoLaptop"], text: "En posición portátil, los números del año están en la mitad superior." },
           ],
         },
@@ -1164,8 +1164,8 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En una tableta la página tiene dos columnas: los clientes que te deben, los músicos a los que debes y el año a la izquierda; entradas y salidas, beneficio por concierto, tipos de evento, músicos y exportaciones a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, entradas y salidas, beneficio por concierto, totales de los músicos y exportaciones pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["tablet"], text: "En una tableta en horizontal y en un ordenador, toca **Este año** en la lista de la izquierda: los seis números se abren al lado. **Beneficio por concierto**, **Músicos** y las demás partes son filas de la misma lista." },
+            { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, la lista está en la primera pantalla y la parte que tocas en la segunda." },
           ],
         },
         { type: "note", tone: "privacy", text: "El resumen de dinero es solo para admins. Para un miembro la app ni siquiera pide estos números, y el servidor rechaza a quien no sea admin de la banda." },
@@ -1445,7 +1445,7 @@ const business: AreaText = {
     { q: "¿La solicitud de saldo numerada es una factura fiscal?", a: "No. Es una solicitud de pago numerada para tu cliente y para tus cuentas, y un recibo cuando está pagada. Donde la ley pide una factura fiscal, emítela como lo haces hoy.", roles: ["admin"] },
     { q: "¿BandWith presenta un 1099 o guarda los formularios W-9?", a: "No. Guarda un sí o un no para «W-9 archivado» y marca quién llega al umbral del 1099-NEC o lo supera, como recordatorio para tus propias cuentas. No es asesoramiento fiscal.", roles: ["admin"] },
     { q: "¿Un miembro puede cambiar su propio caché?", a: "No. Solo los admins cambian los cachés y los pagos.", roles: ["member"] },
-    { q: "¿Por qué no puedo volver a convertir un ensayo en presupuesto?", a: "Los ensayos y los conciertos personales nunca fueron presupuestos, así que no tienen Volver a presupuesto.", roles: ["admin"] },
+    { q: "¿Por qué este concierto no tiene Volver a presupuesto?", a: "Solo lo tiene un concierto que nació de un presupuesto. Los conciertos creados desde cero, los ensayos y los conciertos personales nunca fueron presupuestos.", roles: ["admin"] },
     { q: "¿Los clientes pueden pagar el anticipo online?", a: "Sí, con tu propio enlace de pago de Stripe: lo pones en la página Banda, en Precios y presupuestos, Marca y pago. La página del cliente y el PDF lo muestran, y el dinero te llega directamente. Cuando llegue, marca el anticipo como recibido en el presupuesto aceptado.", roles: ["admin"] },
     { q: "Los miembros no ven Contratos. ¿Pasa algo?", a: "No. Los contratos contienen el cliente y el precio del concierto, así que solo los admins pueden abrirlos.", roles: ["admin", "member"] },
   ],

@@ -52,6 +52,8 @@ interface HeaderProps {
   onOpenNotifications?: () => void;
   unreadCount: number;
   isHidden: boolean;
+  /** A full page stands over it (the Band page): out of reach. */
+  covered?: boolean;
   isScrolled?: boolean;
   /** The account may not use band features (`!useBandFeatures()`, src/lib/bandFeatures.ts): no band role and no band switcher. */
   isSolo?: boolean;
@@ -96,6 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
   unreadCount,
   isHidden,
+  covered,
   isScrolled = false,
   isSolo = false,
   pageBeside = false,
@@ -165,6 +168,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <motion.header 
+      // `inert` as an attribute: React 18 doesn't know it as a prop.
+      {...((covered ? { inert: '' } : {}) as object)}
       className={cn(
         "sticky top-0 z-40 -mx-4 px-4 select-none transition-[background-color,border-color,box-shadow] duration-200",
         isScrolled 
@@ -293,6 +298,7 @@ export const Header: React.FC<HeaderProps> = ({
                       sizes={FIT.header}
                       thenLines={NAME_LINES}
                       onStep={setNameStep}
+                      hug
                       maxLines={1}
                       data-head-name=""
                       style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}

@@ -81,6 +81,9 @@ export type LiveSong = LiveSongExtras & {
   id?: string;
   songId?: string;
   setNumber?: number;
+  /** Its set's name, and whether it is one of the Spares (366). */
+  setName?: string;
+  spare?: boolean;
   title: string;
   artist?: string;
   duration?: string;
@@ -119,6 +122,8 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
     id: str(row?.id),
     songId: str(row?.song_id),
     setNumber: typeof row?.set_number === 'number' ? row.set_number : undefined,
+    ...(row?.set_name ? { setName: String(row.set_name) } : {}),
+    ...(row?.spare ? { spare: true } : {}),
     title: str(song.title) ?? unknownTitle,
     artist: str(song.artist),
     duration: typeof secs === 'number' && secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : undefined,
@@ -298,7 +303,7 @@ export interface LivePack {
    */
   bandCharts?: Record<string, LivePackFile>;
   /** Rehearsals: this occurrence's notes and the band's open notes on these songs. */
-  bandNotes?: { date: string; occurrence: RehearsalNote[]; open: RehearsalNote[] };
+  bandNotes?: { date: string; occurrence: RehearsalNote[]; open: RehearsalNote[]; /** When they were read (ISO; packs since 2.2): later than this, the pack doesn't know. */ at?: string };
   version: string;
   /** When it was downloaded (ISO). */
   savedAt: string;
@@ -372,7 +377,7 @@ export const isPackReady = (p: LivePack | null | undefined): boolean =>
  * so devices can report it (live_pack_status) and admins see who is behind.
  */
 export function packVersion(
-  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement' | 'key' | 'ownKey'>>,
+  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'setName' | 'spare' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement' | 'key' | 'ownKey'>>,
   personal: Record<string, { notes: Array<{ id: string; updated_at?: string }>; files: Array<{ id: string; created_at?: string }> }>,
 ): string {
   // This gig's note, start cue and arrangement live on the setlist row (no
@@ -381,7 +386,7 @@ export function packVersion(
     s.setlistNotes || s.setlistStartCue || s.setlistArrangement
       ? `:${fnv(`${s.setlistNotes ?? ''}|${s.setlistStartCue ? JSON.stringify(s.setlistStartCue) : ''}${s.setlistArrangement ? `|${JSON.stringify(s.setlistArrangement)}` : ''}`)}`
       : '';
-  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}${s.ownKey ? `:in ${s.key}` : ''}`).join('|');
+  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}${s.ownKey ? `:in ${s.key}` : ''}${s.setName ? `:as ${s.setName}` : ''}${s.spare ? ':spare' : ''}`).join('|');
   const mine = Object.keys(personal)
     .sort()
     .map((id) => {

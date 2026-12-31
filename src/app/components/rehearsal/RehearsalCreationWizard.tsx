@@ -90,6 +90,7 @@ import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { SongWords } from '@/app/components/strong/SongRows';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
+import { tickWords } from '@/lib/tickWords';
 
 /** The gig's booked subs, when the picker had not read them yet; none if they can't be read now. */
 const bookedSubIds = async (gigId: string): Promise<string[]> => {
@@ -716,8 +717,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   // ── Drafts ──────────────────────────────────────────────────
-  // What the user typed (the roster and the duration fill in by themselves).
-  const snapshotOf = (d: RehearsalState, end: string) => JSON.stringify({ ...d, members: undefined, duration: undefined, endTime: end, newTaskText: newTaskText.trim() });
+  // What the user typed (the roster, the duration and the gig's subs fill in by themselves).
+  const [filledSubs, setFilledSubs] = useState<string | null>(null);
+  const subsKey = (ids?: string[]) => [...(ids ?? [])].sort().join();
+  const snapshotOf = (d: RehearsalState, end: string) => JSON.stringify({ ...d, members: undefined, duration: undefined, subIds: filledSubs !== null && subsKey(d.subIds) === filledSubs ? undefined : d.subIds, endTime: end, newTaskText: newTaskText.trim() });
   const typedSnapshot = snapshotOf(data, endTime);
   const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
@@ -908,6 +911,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   const handleTypeChange = (newType: RehearsalType) => {
+    // The one already lit (a lineup picked by hand reads Other): the picks stay.
+    if (newType === shownType) return;
     setData(prev => {
       // Focused sessions pick members by instrument (src/lib/sessionRoster.ts):
       // Rhythm is drums, bass and keys, as its card says.
@@ -979,7 +984,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       fixedGig={forGig ? { id: forGig.id, title: forGig.title, date: forGig.date } : null}
       forEventId={data.forEventId}
       subIds={data.subIds}
-      onChange={({ forEventId, subIds }) => setData(prev => ({ ...prev, forEventId, subIds }))}
+      onChange={({ forEventId, subIds, filled }) => {
+        if (filled) setFilledSubs(subsKey(subIds));
+        setData(prev => ({ ...prev, forEventId, subIds }));
+      }}
     />
   ) : null;
   const invitesSubs = !!data.forEventId && (data.subIds?.length ?? 0) > 0;
@@ -1189,7 +1197,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         value={seriesEndOf(data)}
         onChange={(end) => setData((prev) => ({ ...prev, seriesEnd: end }))}
         cadenceLabel={rehearsalCadence(true, cadence, data.date)}
-        countLabel={(count) => t('{count} rehearsals', { count })}
+        countLabel={(count) => (count === 1 ? t('1 rehearsal') : t('{count} rehearsals', { count }))}
         accentColor={activeAccentColor}
       />
     );
@@ -1219,6 +1227,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // Who comes: everyone (no picks), the people picked, or nobody yet (106).
   const inAudience = (id: string) => !data.audienceNone && (data.audienceIds.length === 0 || data.audienceIds.includes(id));
   const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
+  /** Somebody left out by hand: not the full band any more, a lineup of its own. */
+  const shownType: RehearsalType = data.type === 'full_band' && !data.members.every((m) => inAudience(m.id)) ? 'custom' : data.type;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
   const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
@@ -1243,7 +1253,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       </span>
       <div role="radiogroup" aria-labelledby="session-type-label" className="grid grid-cols-2 gap-3">
         {TYPE_OPTIONS.map((opt, idx) => {
-          const isSelected = data.type === opt.value;
+          const isSelected = shownType === opt.value;
           const isLastOdd = idx === TYPE_OPTIONS.length - 1 && TYPE_OPTIONS.length % 2 !== 0;
           return (
             <button
@@ -1296,8 +1306,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         >
           <DotCheck checked={isSelected} className={isSelected ? 'text-foreground' : 'text-muted-foreground'} />
           <Initials initials={member.initials} title={member.name} />
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className={cn('bw-label-md truncate', !isSelected && 'text-muted-foreground')}>
+          <span className={cn('flex-1 min-w-0 flex flex-col gap-0.5', tickWords(isSelected))}>
+            <span className="bw-label-md truncate">
               {member.id === currentUserId ? t('You') : member.name}
             </span>
             <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(member.role) || t('Member')}</span>
@@ -1602,7 +1612,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const typeChips = (
     <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Session type')}>
       {TYPE_OPTIONS.map(opt => (
-        <Selector key={opt.value} size="md" selected={data.type === opt.value} onClick={() => handleTypeChange(opt.value)}>
+        <Selector key={opt.value} size="md" selected={shownType === opt.value} onClick={() => handleTypeChange(opt.value)}>
           {typeText[opt.value]?.label ?? opt.label}
         </Selector>
       ))}
@@ -1903,7 +1913,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           onToggle={() => toggleEditSection('basics')}
           stepNumber="01"
           title={t('Session & recurrence')}
-          summary={`${(typeText[data.type]?.label || t('Full Band'))} · ${recurrenceOptions.find(o => o.value === data.recurrence)?.label || t('One time')}`}
+          summary={`${(typeText[shownType]?.label || t('Full Band'))} · ${recurrenceOptions.find(o => o.value === data.recurrence)?.label || t('One time')}`}
           hasWarning={!data.title.trim()}
           warningLabel={t('Missing title')}
         >
@@ -2152,7 +2162,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                     }
                   >
                     <DotCheck checked={checked} className={checked ? 'text-foreground' : 'text-muted-foreground'} />
-                    <span className={cn('bw-body-sm truncate', !checked && 'text-muted-foreground')}>{builtinText(item)}</span>
+                    <span className={cn('bw-body-sm truncate', tickWords(checked))}>{builtinText(item)}</span>
                   </button>
                 );
               })}
@@ -2275,7 +2285,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // ── MAIN RENDER ───────────────────────────────────────────
 
   if (isEditing) {
-    const typeLabel = typeText[data.type]?.label || t('Full Band');
+    const typeLabel = typeText[shownType]?.label || t('Full Band');
     return (
       <>
         <motion.div

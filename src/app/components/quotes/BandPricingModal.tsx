@@ -122,6 +122,7 @@ import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { pickerAccept } from '@/lib/filePick';
+import { tickWords } from '@/lib/tickWords';
 
 const UNIT_LABELS: Record<CustomServiceUnit, string> = {
   flat: 'Flat Fee',
@@ -1431,7 +1432,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     {settings.lineup_packages.map((pkg) => (
                       <div
                         key={pkg.id}
-                        className={cn('py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3 transition-opacity', !pkg.is_active && 'opacity-60')}
+                        className="py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3"
                       >
                         <div className="flex items-center gap-3">
                           <CheckDot
@@ -1445,7 +1446,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                             onChange={(e) => handleUpdatePackage(pkg.id, { name: e.target.value })}
                             placeholder={t('Lineup name')}
                             aria-label={t('Lineup name')}
-                            className="flex-1 min-w-0 bg-transparent outline-none bw-label-md text-foreground placeholder:text-muted-foreground/60 border-b border-transparent focus:border-foreground"
+                            className={cn('flex-1 min-w-0 bg-transparent outline-none bw-label-md text-foreground placeholder:text-muted-foreground/60 border-b border-transparent focus:border-foreground', tickWords(pkg.is_active))}
                           />
                           {settings.lineup_packages.length > 1 && (
                             <IconButton
@@ -1484,7 +1485,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                             }
                           />
                         </div>
-                        <span className="bw-body-sm text-muted-foreground">
+                        <span className={cn('bw-body-sm text-muted-foreground', tickWords(pkg.is_active))}>
                           {pkg.musiciansCount === 1 ? t('{count} musician', { count: pkg.musiciansCount }) : t('{count} musicians', { count: pkg.musiciansCount })}
                         </span>
                       </div>
@@ -1668,7 +1669,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   {settings.custom_services.map((srv) => (
                     <div
                       key={srv.id}
-                      className={cn('py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3 transition-opacity', !srv.is_active && 'opacity-60')}
+                      className="py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3"
                     >
                       <div data-large-stack className="flex items-start gap-3 min-w-0">
                         <CheckDot
@@ -1682,7 +1683,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           aria-haspopup="dialog"
                           data-testid="pricing-service-open"
                           onClick={() => openServiceEdit(srv)}
-                          className="flex-1 min-w-0 flex flex-col gap-1 text-left min-h-11 -my-1 py-1 rounded-[8px] focus-visible:outline-2 focus-visible:outline-foreground"
+                          className={cn('flex-1 min-w-0 flex flex-col gap-1 text-left min-h-11 -my-1 py-1 rounded-[8px] focus-visible:outline-2 focus-visible:outline-foreground', tickWords(srv.is_active))}
                         >
                           <span
                             className={cn(
@@ -1694,7 +1695,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           </span>
                           {srv.description && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{builtinText(srv.description)}</span>}
                         </button>
-                        <span className="mt-1.5 shrink-0 bw-label-xs text-muted-foreground">{categoryLabel(srv.category) || srv.category}</span>
+                        <span className={cn('mt-1.5 shrink-0 bw-label-xs text-muted-foreground', tickWords(srv.is_active))}>{categoryLabel(srv.category) || srv.category}</span>
                       </div>
                       <div className="flex items-center justify-end gap-2">
                         <NumberPill

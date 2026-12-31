@@ -3,7 +3,8 @@ import { demoComplete } from '../core/track';
 import { clock12 } from '../core/time';
 import {
   SETLIST, PEEK_MS, initialState, leaderGo, leaderStep, toggleStrike, setOnline, toggleClick, togglePlay, stop, endCountIn, endSong,
-  memberStep, memberFollow, memberOwn, memberStatus, memberButton, leaderStatus, clickOn, clickReaches, countInReaches, playingReaches, inSync, reachable,
+  memberStep, memberFollow, memberOwn, memberStatus, memberButton, leaderStatus, clickOn, countInReaches, playingReaches, inSync, reachable,
+  memberLight, toggleLight, leaderHeld, memberHeld, leaderOver, memberOver, LIGHT_SAYS, STEP_HOLD_MS,
   type StageState, type Member,
 } from './stageModel';
 
@@ -22,7 +23,13 @@ import {
  * The song itself is drawn as lines, not written: the line being sung is
  * tinted while the band plays, like in the app.
  *
- * The click is in Options, under For rehearsals, and is visual only: a glow
+ * While a song plays Prev and Next are held for half a second, on the leader's
+ * phone and on a member's: a tap only says so. A keyboard and a screen reader
+ * act at once, as in the app (StageStep.tsx). When the song is over the bar says
+ * "End of the song", the leader's Play is "From the top" and Next is a tap.
+ *
+ * The click is in Options, under For rehearsals (a member has it in the bar:
+ * one of their own, or a way to hide the leader's), and is visual only: a glow
  * around the screen edge, brighter on beat one. No sound. Play puts the
  * count-in on every phone the leader reaches: all of them with internet, the
  * phone apps without it (Bluetooth).
@@ -40,9 +47,13 @@ const LINE_COUNT = SONG_LINES.flat().length;
 const LINE_BEATS = 2;
 /** What the leader's phone shows between the strip and the buttons. */
 type View = 'song' | 'list' | 'opts';
-type Ui = { view: View; step: number; line: number; /** When Stop went down (ms since the page opened), or 0. */ held: number };
+/** The button held now: its `data-k`, the song it was pressed on, and since when (ms since the page opened). */
+type Held = { k: string; song: number; at: number };
+type Ui = { view: View; step: number; line: number; held: Held | null };
 /** How long Stop is held to end the song, as in the app (StageRegiaTransport.tsx). */
 const HOLD_MS = 700;
+/** How long a tap too short is told how it works, as in the app (StageStep.tsx). */
+const TOLD_MS = 2000;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** A key as the app writes it: E♭m, not Ebm. */
@@ -87,24 +98,49 @@ function optionsHtml(s: StageState) {
     `<p class="sdo__con"><span${s.online ? ' class="is-on"' : ''}><i></i>Internet</span><span class="is-on"><i></i>Bluetooth</span></p></div>`;
 }
 
+/** The class and the start of the fill of a button being held: the bar is drawn again at every line, the fill goes on. */
+const heldAt = (ui: Ui, k: string) => (ui.held?.k === k ? { cls: ' is-held', css: ` style="--held:${Math.round(ui.held.at - performance.now())}ms"` } : { cls: '', css: '' });
+
+/** Prev or Next. `held`: a song plays, a finger or a mouse holds it. */
+function stepHtml(ui: Ui, o: { k: string; act: string; icon: string; label: string; held: boolean; disabled?: boolean; member?: string }) {
+  const h = heldAt(ui, o.k);
+  return `<button type="button" class="sdp__b sdp__step${o.held ? ' is-hold' : ''}${h.cls}"${h.css} data-k="${o.k}" data-act="${o.act}"${o.member ? ` data-m="${o.member}"` : ''} aria-label="${o.label}"` +
+    `${o.held ? ' data-hold aria-describedby="sd-step-about"' : ''}${o.disabled ? ' disabled' : ''}>${ico(o.icon)}</button>`;
+}
+
 function leaderHtml(s: StageState, ui: Ui) {
   const st = leaderStatus(s);
   const song = SETLIST[s.leaderSong];
   const busy = s.count || s.playing;
+  const held = leaderHeld(s);
+  const over = leaderOver(s);
+  const last = nextOf(s, s.leaderSong) < 0;
+  const stopping = heldAt(ui, 'stop');
   return `<div class="sdp__screen">` +
     `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
     `<div class="sds"><button type="button" class="sds__go" data-k="list" data-act="list" aria-expanded="${ui.view === 'list'}">` +
     `<span class="sds__t"><b>${place(s.leaderSong)}</b><span>${esc(song.title)}</span></span><span class="sds__m"><i data-i18n-skip>${keyText(song.key)} ·</i><span>Count-in · ${song.bpm} BPM</span></span><span class="sds__n">${nextLine(s, s.leaderSong)}</span></button>` +
     `<button type="button" class="sds__opt${ui.view === 'opts' ? ' is-on' : ''}" data-k="opts" data-act="opts" aria-expanded="${ui.view === 'opts'}" aria-label="Options">${ico('sliders')}</button></div>` +
     sectionBar(s.playing ? ui.line : -1) +
-    `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1)}</div>` +
+    `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1) + (over && last ? '<p class="sdv__end" role="status">End of the setlist</p>' : '')}</div>` +
     `<div class="sdp__bar sdp__bar--v2">` +
-    `<button type="button" class="sdp__b" data-k="prev" data-act="prev" aria-label="Prev"${s.leaderSong ? '' : ' disabled'}>${ico('chevron-left')}</button>` +
+    stepHtml(ui, { k: 'prev', act: 'prev', icon: 'chevron-left', label: 'Prev', held, disabled: !s.leaderSong }) +
     (busy ? s.count ? countHtml(ui.step) : `<span class="sdp__going" role="status">Playing</span>`
-      : `<button type="button" class="sdp__b sdp__play" data-k="play" data-act="play">${ico('play')}<b data-i18n-skip>Play</b></button>`) +
-    `<button type="button" class="sdp__b sdp__stop${ui.held ? ' is-held' : ''}"${ui.held ? ` style="--held:${Math.round(ui.held - performance.now())}ms"` : ''} data-k="stop" data-act="stop" aria-label="${s.playing ? 'Hold to stop' : 'Stop'}"${busy ? '' : ' disabled'}><i></i></button>` +
-    `<button type="button" class="sdp__b" data-k="next" data-act="next" aria-label="Next"${nextOf(s, s.leaderSong) < 0 ? ' disabled' : ''}>${ico('chevron-right')}</button>` +
-    `</div></div>`;
+      // The last song played out: nothing left to start, the band is just led (transportState in the app).
+      : over && last ? `<span class="sdp__going">Leading</span>`
+        : over ? `<button type="button" class="sdp__b sdp__play sdp__play--top" data-k="play" data-act="play">${ico('play')}<b>From the top</b><span>End of the song</span></button>`
+          : `<button type="button" class="sdp__b sdp__play" data-k="play" data-act="play">${ico('play')}<b data-i18n-skip>Play</b></button>`) +
+    `<button type="button" class="sdp__b sdp__stop${stopping.cls}"${stopping.css} data-k="stop" data-act="stop" data-hold aria-label="${s.playing ? 'Hold to stop' : 'Stop'}"${busy ? '' : ' disabled'}><i></i></button>` +
+    stepHtml(ui, { k: 'next', act: 'next', icon: 'chevron-right', label: 'Next', held, disabled: last }) +
+    `</div><span id="sd-step-about" hidden>While a song plays, hold to change song, or pick it in the setlist.</span></div>`;
+}
+
+/** A member's beat light, within reach: the song's tempo and the word under it (StageClickButton in the app). */
+function lightHtml(s: StageState, m: Member) {
+  const light = memberLight(s, m);
+  const lit = light === 'own' || light === 'band';
+  const { bpm } = SETLIST[m.song];
+  return `<button type="button" class="sdp__b sdm__light${lit ? ' is-on' : ''}" data-k="l-${m.id}" data-act="light" data-m="${m.id}" aria-pressed="${lit}" aria-label="${LIGHT_SAYS[light]} · ${bpm} BPM"><b>${bpm}</b><span>${light === 'hidden' ? 'Hidden' : 'Light'}</span></button>`;
 }
 
 function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
@@ -113,8 +149,9 @@ function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
   const can = reachable(s, m);
   const label = memberButton(m);
   const playing = playingReaches(s, m);
+  const held = memberHeld(s, m);
   const mid = !can ? `<button type="button" class="sdp__b sdm__mid" disabled>Offline</button>`
-    : m.mode === 'following' ? `<button type="button" class="sdp__b sdm__mid is-on" role="switch" aria-checked="true" data-k="f-${m.id}" data-act="own" data-m="${m.id}">${label}</button>`
+    : m.mode === 'following' ? `<button type="button" class="sdp__b sdm__mid is-on" role="switch" aria-checked="true" data-k="f-${m.id}" data-act="own" data-m="${m.id}"><b>${label}</b>${memberOver(s, m) ? '<span>End of the song</span>' : ''}</button>`
       : m.mode === 'peeking' ? `<button type="button" class="sdp__b sdm__mid is-back" data-k="f-${m.id}" data-act="follow" data-m="${m.id}"><b>${label}</b><span data-sd-auto="${m.id}">${autoIn(secondsLeft)}</span></button>`
         : `<button type="button" class="sdp__b sdm__mid is-follow" role="switch" aria-checked="false" data-k="f-${m.id}" data-act="follow" data-m="${m.id}">${label}</button>`;
   return `<div class="sdp__screen">` +
@@ -128,9 +165,10 @@ function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
     `<div class="sds__bar sds__bar--sm" aria-hidden="true">${Array.from({ length: LINE_COUNT }, (_, i) => `<i${playing && i <= ui.line ? ' class="is-on"' : ''}></i>`).join('')}</div>` +
     `<p class="sdm__next">${nextLine(s, m.song)}</p>` +
     `<div class="sdp__bar sdp__bar--sm">` +
-    `<button type="button" class="sdp__b" data-k="mp-${m.id}" data-act="mprev" data-m="${m.id}" aria-label="${m.name}: previous song">${ico('chevron-left')}</button>` +
+    stepHtml(ui, { k: `mp-${m.id}`, act: 'mprev', icon: 'chevron-left', label: `${m.name}: previous song`, held, member: m.id }) +
     (countInReaches(s, m) ? countHtml(ui.step, ' sdm__mid') : mid) +
-    `<button type="button" class="sdp__b" data-k="mn-${m.id}" data-act="mnext" data-m="${m.id}" aria-label="${m.name}: next song">${ico('chevron-right')}</button>` +
+    lightHtml(s, m) +
+    stepHtml(ui, { k: `mn-${m.id}`, act: 'mnext', icon: 'chevron-right', label: `${m.name}: next song`, held, member: m.id }) +
     `</div></div>`;
 }
 
@@ -148,7 +186,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
   let s = initialState();
   let minute = 0;
   let touched = false;
-  const ui: Ui = { view: 'song', step: 0, line: 0, held: 0 };
+  const ui: Ui = { view: 'song', step: 0, line: 0, held: null };
   let countTimer = 0;
   let lineTimer = 0;
   /** When each member's look at another song ends (ms since the page opened). */
@@ -165,8 +203,25 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (!reduce) gsap.fromTo(li, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.4 });
   };
 
-  const phones = () => [leader, ...memberEls.values()].map((el) => el.querySelector<HTMLElement>('.sdp') ?? el);
+  const screen = (id: string) => { const el = id === 'leader' ? leader : memberEls.get(id); return el?.querySelector<HTMLElement>('.sdp') ?? null; };
+  /** The song a button of the bar is about: the leader's, or the one on that member's phone. */
+  const songUnder = (id: string) => s.members.find((m) => m.id === id)?.song ?? s.leaderSong;
   const secondsLeft = (id: string) => Math.max(1, Math.ceil(((peeks.get(id) ?? 0) - performance.now()) / 1000));
+
+  /* ── "Hold to change song", over the bar, for a moment ── */
+  let told: { id: string; el: HTMLElement } | null = null;
+  let toldTimer = 0;
+  const untell = () => { window.clearTimeout(toldTimer); told?.el.remove(); told = null; };
+  const tell = (id: string) => {
+    untell();
+    const el = document.createElement('p');
+    el.className = 'sdp__told';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span>Hold to change song</span>';
+    told = { id, el };
+    screen(id)?.querySelector('.sdp__bar')?.append(el);
+    toldTimer = window.setTimeout(untell, TOLD_MS);
+  };
 
   const render = () => {
     const focusKey = (document.activeElement as HTMLElement | null)?.dataset?.k;
@@ -193,12 +248,22 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (wifi) { wifi.setAttribute('aria-checked', String(s.online)); wifi.classList.toggle('is-off', !s.online); }
     if (note) note.textContent = s.online ? '' : 'No internet: the phone apps keep following, with the beat light and the count-in, over Bluetooth. The web app has no Bluetooth: it catches up when the internet is back.';
     root.classList.toggle('is-click', clickOn(s));
+    // A hold under way goes on through a new line of the song; it ends when the song changed by itself, or nothing is left to hold.
+    if (ui.held) {
+      const b = root.querySelector<HTMLButtonElement>(`[data-k="${ui.held.k}"]`);
+      if (!b || b.disabled || !b.hasAttribute('data-hold') || songUnder(b.dataset.m ?? '') !== ui.held.song) endHold();
+    }
+    if (told) {
+      const m = s.members.find((x) => x.id === told!.id);
+      if (m ? memberHeld(s, m) : leaderHeld(s)) screen(told.id)?.querySelector('.sdp__bar')?.append(told.el);
+      else untell();
+    }
     // Play and Stop take each other's place under the fingers of who uses a keyboard.
     if (focusKey) {
       const at = (k: string) => root.querySelector<HTMLElement>(`[data-k="${k}"]:not([disabled])`);
       (at(focusKey) ?? (focusKey === 'play' ? at('stop') : focusKey === 'stop' ? at('play') : null))?.focus({ preventScroll: true });
     }
-    restartBeat();
+    beatLights();
   };
 
   /* ── Play: 1 2 3 4 on the song's beat, on every phone that gets it; then the song, line by line ── */
@@ -208,7 +273,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     stopLines();
     lineTimer = window.setInterval(() => {
       ui.line++;
-      if (ui.line >= LINE_COUNT) { stopLines(); s = endSong(s); }
+      if (ui.line >= LINE_COUNT) { stopLines(); s = endSong(s); say(nextOf(s, s.leaderSong) < 0 ? 'End of the setlist' : 'The song is over · Next is a tap again'); }
       render();
     }, (60000 / SETLIST[s.leaderSong].bpm) * LINE_BEATS);
   }
@@ -252,40 +317,60 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
   }
   const endPeek = (id: string) => { peeks.delete(id); if (!peeks.size) { window.clearInterval(peekTimer); peekTimer = 0; } };
 
-  /* ── Click: a glow around every screen the leader reaches, brighter on beat one ── */
-  let beatTimer = 0;
-  let beat = 0;
-  function restartBeat() {
-    window.clearInterval(beatTimer);
-    phones().forEach((p) => p.classList.remove('beat', 'beat1'));
-    if (!clickOn(s)) return;
-    // The leader's own phone, and every phone the click reaches (not the web app without internet).
-    const hosts = [leader, ...s.members.filter((m) => clickReaches(s, m)).map((m) => memberEls.get(m.id))].filter((el): el is HTMLElement => !!el);
-    const visible = hosts.map((el) => el.querySelector<HTMLElement>('.sdp') ?? el);
-    if (reduce) { visible.forEach((p) => p.classList.add('beat')); return; }
-    beat = 0;
-    const tick = () => {
-      const one = beat % 4 === 0;
-      visible.forEach((p) => {
-        p.classList.remove('beat', 'beat1');
-        void p.offsetWidth; // restart the CSS flash
-        p.classList.add(one ? 'beat1' : 'beat');
-      });
-      beat++;
-    };
-    tick();
-    beatTimer = window.setInterval(tick, 60000 / SETLIST[s.leaderSong].bpm);
+  /* ── The beat light: a glow around the screen, brighter on beat one. The leader's is on every phone it reaches, a member's own on theirs alone. ── */
+  const lights = new Map<string, { timer: number; bpm: number; beat: number; on: Set<HTMLElement> }>();
+  const dark = (p: HTMLElement) => p.classList.remove('beat', 'beat1');
+  function flash(p: HTMLElement, one: boolean) {
+    dark(p);
+    if (!reduce) void p.offsetWidth; // restart the CSS flash
+    p.classList.add(one && !reduce ? 'beat1' : 'beat');
+  }
+  function beatLights() {
+    /** Who beats, at what tempo, on which phones. */
+    const want = new Map<string, { bpm: number; on: string[] }>();
+    if (!document.hidden) {
+      if (clickOn(s)) want.set('leader', { bpm: SETLIST[s.leaderSong].bpm, on: ['leader', ...s.members.filter((m) => memberLight(s, m) === 'band').map((m) => m.id)] });
+      s.members.forEach((m) => { if (memberLight(s, m) === 'own') want.set(m.id, { bpm: SETLIST[m.song].bpm, on: [m.id] }); });
+    }
+    for (const [who, l] of [...lights]) if (want.get(who)?.bpm !== l.bpm) { window.clearInterval(l.timer); l.on.forEach(dark); lights.delete(who); }
+    want.forEach((w, who) => {
+      const on = new Set(w.on.map(screen).filter((p): p is HTMLElement => !!p));
+      const l = lights.get(who);
+      if (l) {
+        // Goes on in time: a phone that joins lights up on the next beat.
+        l.on.forEach((p) => { if (!on.has(p)) dark(p); });
+        if (reduce) on.forEach((p) => p.classList.add('beat'));
+        l.on = on;
+        return;
+      }
+      const fresh = { timer: 0, bpm: w.bpm, beat: 0, on };
+      const tick = () => { fresh.on.forEach((p) => flash(p, fresh.beat % 4 === 0)); fresh.beat++; };
+      tick();
+      // Less motion: lit, and still.
+      if (!reduce) fresh.timer = window.setInterval(tick, 60000 / w.bpm);
+      lights.set(who, fresh);
+    });
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { restartBeat(); return; }
-    window.clearInterval(beatTimer);
+    beatLights();
+    if (!document.hidden) return;
+    endHold();
     if (s.count || s.playing) { stopCount(); stopLines(); s = stop(s); render(); }
   });
 
-  // Stop, held: the song ends for everyone. A short tap changes nothing, and says so; in the count-in a tap is enough.
+  // Held: Stop ends the song for everyone, Prev and Next change it. A short tap changes nothing, and says so; in the count-in a tap on Stop is enough.
   let holdTimer = 0;
   let startedAt = 0;
-  const endHold = () => { window.clearTimeout(holdTimer); holdTimer = 0; ui.held = 0; leader.querySelector('.sdp__stop')?.classList.remove('is-held'); };
+  /** When a finger or a mouse last pressed: some browsers give the click of a tap `detail` 0 too. */
+  let pressedAt = -Infinity;
+  /** The press under way was a screen reader's, a pointer of no kind and no size: its click acts. */
+  let virtual = false;
+  function endHold() {
+    window.clearTimeout(holdTimer);
+    holdTimer = 0;
+    ui.held = null;
+    root!.querySelector('.is-held')?.classList.remove('is-held');
+  }
   const stopForAll = () => {
     endHold();
     if (!s.count && !s.playing) return;
@@ -295,23 +380,35 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     say('Stop · for the whole band');
     render();
   };
-  const onStop = (e: Event) => { const b = (e.target as HTMLElement).closest?.<HTMLButtonElement>('[data-act="stop"]'); return b && !b.disabled ? b : null; };
+  const onHold = (e: Event) => { const b = (e.target as HTMLElement).closest?.<HTMLButtonElement>('[data-hold]'); return b && !b.disabled ? b : null; };
   root.addEventListener('pointerdown', (e) => {
-    const b = onStop(e);
-    if (!b || e.button) return;
+    pressedAt = performance.now();
+    virtual = e.width === 0 && e.height === 0 && !['touch', 'mouse', 'pen'].includes(e.pointerType);
+    const b = onHold(e);
+    if (!b || e.button || virtual) return;
+    endHold();
     touched = true;
-    ui.held = performance.now();
+    const { k = '', act = '', m = '' } = b.dataset;
+    ui.held = { k, song: songUnder(m), at: pressedAt };
     b.style.setProperty('--held', '0ms');
     b.classList.add('is-held');
-    holdTimer = window.setTimeout(stopForAll, HOLD_MS);
+    holdTimer = window.setTimeout(() => {
+      if (act === 'stop') { stopForAll(); return; }
+      endHold();
+      untell();
+      press(act, m, 0);
+    }, act === 'stop' ? HOLD_MS : STEP_HOLD_MS);
   });
   window.addEventListener('pointerup', () => {
-    if (!holdTimer) return;
-    if (s.count) stopForAll();
+    if (!virtual) pressedAt = performance.now();
+    const k = ui.held?.k;
+    if (!k) return;
+    if (k !== 'stop') { endHold(); tell(k.includes('-') ? k.slice(k.indexOf('-') + 1) : 'leader'); }
+    else if (s.count) stopForAll();
     else { endHold(); say('Hold Stop to end the song for everyone'); }
   });
-  window.addEventListener('pointercancel', () => { if (holdTimer) endHold(); });
-  root.addEventListener('contextmenu', (e) => { if (onStop(e)) e.preventDefault(); });
+  window.addEventListener('pointercancel', endHold);
+  root.addEventListener('contextmenu', (e) => { if (onHold(e)) e.preventDefault(); });
 
   const syncLine = () => `${inSync(s)} of ${s.members.length} phones on it`;
 
@@ -320,11 +417,19 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (!b || (b as HTMLButtonElement).disabled) return;
     touched = true;
     root.classList.remove('is-hint');
-    const i = Number(b.dataset.i);
-    const id = b.dataset.m ?? '';
-    const act = b.dataset.act;
-    // From a keyboard or a screen reader one press stops (in the app: Options, "Stop the song for everyone"); not the tail of the press on Play.
-    if (act === 'stop') { if (e.detail === 0 && performance.now() - startedAt > HOLD_MS) stopForAll(); return; }
+    const act = b.dataset.act!;
+    if (b.hasAttribute('data-hold')) {
+      // A finger or a mouse holds; a keyboard or a screen reader acts at once (Stop: in the app from Options, "Stop the song for everyone").
+      const byHand = !virtual && (e.detail !== 0 || performance.now() - pressedAt < HOLD_MS);
+      virtual = false;
+      if (byHand) return;
+      // Not the tail of the press on Play.
+      if (act === 'stop') { if (performance.now() - startedAt > HOLD_MS) stopForAll(); return; }
+    }
+    press(act, b.dataset.m ?? '', Number(b.dataset.i));
+  });
+
+  function press(act: string, id: string, i: number) {
     // The strip and Options change only what the leader's phone shows.
     if (act === 'list' || act === 'opts') { ui.view = ui.view === act ? 'song' : act; render(); return; }
     const before = s;
@@ -339,6 +444,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
       case 'mnext': s = memberStep(s, id, 1); break;
       case 'follow': s = memberFollow(s, id); break;
       case 'own': case 'stay': s = memberOwn(s, id); break;
+      case 'light': s = toggleLight(s, id); break;
     }
     if (s === before) return;
     // The count-in and the song run on their own clocks: started by Play, ended by Stop or by another song.
@@ -352,13 +458,19 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
       if (act === 'go') ui.view = 'song';
       say(`Leo → <b>${n2(s.leaderSong)} ${esc(SETLIST[s.leaderSong].title)}</b> · ${syncLine()}`);
       // The point of the demo: the leader moved and the band came along.
-      if (inSync(s) > 0) demoComplete(root);
+      if (inSync(s) > 0) demoComplete(root!);
     }
     else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} skipped tonight, for everyone` : `${esc(SETLIST[i].title)} is back in the set`);
     else if (act === 'click') say(!s.click ? 'Beat light off' : s.online ? `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
     else if (act === 'play') {
       say(s.online ? 'Play · 1 2 3 4 on every phone, then the song' : 'Play · 1 2 3 4 over Bluetooth · the web app misses it');
-      if (s.count) demoComplete(root);
+      if (s.count) demoComplete(root!);
+    }
+    else if (act === 'light') {
+      const light = memberLight(s, s.members.find((m) => m.id === id)!);
+      say(light === 'own' ? `${name(id)} turns on a beat light · only on that screen`
+        : light === 'hidden' ? `${name(id)} hides the beat light · the band keeps it`
+          : light === 'band' ? `${name(id)} shows the beat light again` : `${name(id)} turns the beat light off · only on that screen`);
     }
     else if (act === 'follow') { endPeek(id); say(`${name(id)} follows the leader again`); }
     else if (act === 'own' || act === 'stay') { endPeek(id); say(`${name(id)} stays on another song · nothing moves that screen`); }
@@ -368,7 +480,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
       if (m?.mode === 'peeking') { const fresh = !peeks.has(id); peeks.set(id, performance.now() + PEEK_MS); watchPeeks(); if (fresh) say(`${name(id)} looks at another song · back with the band in 8 s`); }
     }
     render();
-  });
+  }
 
   wifi?.addEventListener('click', () => {
     touched = true;
@@ -377,6 +489,8 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     render();
   });
   reset?.addEventListener('click', () => {
+    endHold();
+    untell();
     stopCount();
     stopLines();
     peeks.clear();

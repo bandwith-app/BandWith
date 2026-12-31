@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -131,9 +131,17 @@ describe('Live mode on a rehearsal: the session timer (A1b)', () => {
     expect(screen.queryByRole('button', { name: 'End' })).toBeNull();
   });
 
-  it('offline: the admin is told it is saved later', () => {
+  it('offline: the admin is told it is saved later; with internet, only once the save clearly doesn’t go through', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: Date.now() });
+    renderLive(session(startSession(T0), { unsaved: true }));
+    expect(screen.queryByText(/Saved when back online/)).toBeNull();
+    act(() => void vi.advanceTimersByTime(7000));
+    expect(screen.getByText(/Saved when back online/)).toBeInTheDocument();
+    cleanup();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     renderLive(session(startSession(T0), { unsaved: true }));
     expect(screen.getByText(/Saved when back online/)).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 
   it('ended: the summary with the time rehearsed and the songs played', () => {

@@ -16,7 +16,7 @@ test('an Apple account: told where to remove BandWith, everything in reach, then
   await app.editDb((db, { me }) => {
     db.band_members.find((m) => m.user_id !== me)!.role = 'admin';
   });
-  await openHub(app);
+  await openHub(app, 'you');
   await hubRow(app, 'Settings & account').click();
   await app.settle();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();

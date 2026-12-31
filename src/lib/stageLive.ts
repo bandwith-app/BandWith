@@ -196,18 +196,49 @@ export const indexOf = (songs: { id?: string }[], songId: string | null) => {
   return i < 0 ? 0 : i;
 };
 
+type Marked = { setNumber?: number; setName?: string; spare?: boolean };
+
+/**
+ * A live order is cut in sets by place (reorderRows): the song moved across takes the set of its new place, so its
+ * name too, and a spare moved into a set is a song of the set, and back (366). The Spares are the last places.
+ */
+export function marksBySlot<S extends Marked>(songs: S[]): S[] {
+  if (!songs.some((s) => s.spare || s.setName)) return songs;
+  const slots = songs
+    .map((s): Marked => ({ setNumber: s.setNumber, setName: s.setName, spare: s.spare }))
+    .sort((a, b) => Number(!!a.spare) - Number(!!b.spare) || (a.setNumber ?? 1) - (b.setNumber ?? 1));
+  return songs.map((s, i) => {
+    const at = slots[i];
+    return (s.setNumber ?? 1) === (at.setNumber ?? 1) && s.setName === at.setName && !!s.spare === !!at.spare ? s : { ...s, ...at };
+  });
+}
+
+/** How many songs the setlist plays: the Spares aside (366). */
+export const inSetCount = (songs: readonly { spare?: boolean }[]): number => songs.reduce((n, s) => n + (s.spare ? 0 : 1), 0);
+
+/** A song's number in Live's lists ("05"); a spare has none ("+"). */
+export const liveNumber = (song: { spare?: boolean } | null | undefined, index: number): string => (song?.spare ? '+' : String(index + 1).padStart(2, '0'));
+
 /**
  * The next song from `from` in direction `delta` that isn't struck off; `from`
- * itself when there is none (the end of the set, or all the rest struck).
+ * itself when there is none (the end of the set, or all the rest struck). The
+ * setlist stops before its Spares; from a spare, either way goes back to the
+ * song it was left from (`back`, else the last one).
  */
-export function stepOver(songs: { id?: string }[], from: number, delta: number, skipped: ReadonlySet<string>): number {
+export function stepOver(songs: { id?: string; spare?: boolean; back?: boolean }[], from: number, delta: number, skipped: ReadonlySet<string>): number {
+  if (songs[from]?.spare) {
+    const back = songs.findIndex((s) => s.back && !s.spare);
+    if (back >= 0) return back;
+    for (let i = songs.length - 1; i >= 0; i--) if (!songs[i].spare) return i;
+    return from;
+  }
   const dir = delta < 0 ? -1 : 1;
   let steps = Math.abs(delta) || 1;
   let i = from;
   let last = from;
   while (steps > 0) {
     i += dir;
-    if (i < 0 || i >= songs.length) return last;
+    if (i < 0 || i >= songs.length || songs[i]?.spare) return last;
     const id = songs[i]?.id;
     if (id && skipped.has(id)) continue;
     last = i;

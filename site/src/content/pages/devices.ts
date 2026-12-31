@@ -50,7 +50,7 @@ export const page: ChannelPage = {
       {
         title: 'Works without a connection',
         tag: 'Phone apps',
-        body: 'In Band › App settings › Offline & sync, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
+        body: 'Band › You & settings › App settings › Offline & sync: all the setlists of your next 7 days, on Wi-Fi only if you like. Offline: 2 changes waiting for signal.',
         ui: { shot: 'settings-offline-live', region: [0.07, 0.68], alt: 'Offline & sync: what is ready with no signal in your next 7 days, Download what’s missing, Automatic download and Wi-Fi only' },
       },
       {

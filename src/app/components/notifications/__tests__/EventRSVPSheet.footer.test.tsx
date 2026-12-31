@@ -75,6 +75,18 @@ describe('EventRSVPSheet footer', () => {
     expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm free", "I can't"]);
   });
 
+  it('a gig still to be confirmed asks the same, whatever kind the invite says', () => {
+    const possible = { ...invite, data: { ...invite.data, tentative: true } } as Notification;
+    render(<EventRSVPSheet notification={possible} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm free", "I can't"]);
+  });
+
+  it('once the date is booked it is a gig, however the invite was sent', () => {
+    const sent = { ...invite, data: { ...invite.data, tentative: true } } as Notification;
+    render(<EventRSVPSheet notification={sent} inviteEvents={[{ id: 'e1', eventId: 'e1', status: 'CONFIRMED', title: 'Rooftop Session', date: '2026-12-05' }] as never} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm in", "I can't"]);
+  });
+
   it('shows the two answers side by side', () => {
     open();
     expect(screen.getByRole('radiogroup', { name: 'Your answer' }).className).toMatch(/grid-cols-2/);

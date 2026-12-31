@@ -1,3 +1,4 @@
+import { lockGate } from '@/lib/liveLock';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet, PillButton, Selector, FormError } from '@/app/components/bw';
 import { Check, Flag, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
@@ -16,6 +17,7 @@ import {
   canEditNote,
   canMarkOk,
   groupBySong,
+  isAsk,
   isForMe,
   linePart,
   myNoteState,
@@ -81,6 +83,7 @@ export function noteWhere(n: Pick<RehearsalNote, 'section' | 'line'>, t: T, lyri
 /** "Tempo · Verse 3", "Chorus · “Hold on”: too fast", "Bridge too fast", "Marked at 12:34". */
 export function noteHeadline(n: RehearsalNote, t: T, lyrics?: string | null): string {
   if (n.status === 'marked') return n.markedAtS != null ? t('Marked at {time}', { time: formatClock(n.markedAtS) }) : t('Marked');
+  if (isAsk(n)) return n.body || t('Practice this song');
   const where = noteWhere(n, t, lyrics);
   if (n.preset) return [presetLabel(n.preset, t), where].filter(Boolean).join(' · ');
   if (where) return n.body ? `${where}: ${n.body}` : where;
@@ -163,6 +166,7 @@ export const NoteEditorSheet: React.FC<{
     return list;
   }, [songs, draft?.songId, draft?.songTitle, t]);
 
+  const saveLater = useRef<() => void>(() => {});
   if (!draft) return <BwSheet open={false} onClose={onClose} title="" />;
   const lyrics = songs.find((s) => s.songId === draft.songId)?.lyrics ?? null;
   const presets = draft.songId ? presetsFor(lyrics) : presetsFor(null).filter((p) => p !== 'nailed');
@@ -186,6 +190,8 @@ export const NoteEditorSheet: React.FC<{
   };
   const commit = (): true | Promise<boolean> => {
     if (sending.current) return sending.current;
+    // Open when the lock came: the words stay, saved after the unlock.
+    if (lockGate(() => void saveLater.current())) return Promise.resolve(false);
     if (!draft.id) newIdRef.current ||= newNoteId();
     // "For members" with nobody picked is a note for the band.
     const scope = draft.scope === 'members' && assigned.length > 0 ? 'members' : 'band';
@@ -214,6 +220,7 @@ export const NoteEditorSheet: React.FC<{
     return sending.current;
   };
   const save = () => {
+    saveLater.current = save;
     setTried(true);
     if (problem || busy) return;
     const mine = opening.current;
@@ -228,6 +235,7 @@ export const NoteEditorSheet: React.FC<{
   // Case 62: the note leaves every list at once, "Note deleted · Undo"; it is
   // deleted for the band when the Undo time is up.
   const remove = () => {
+    if (lockGate(remove)) return;
     const id = draft.id;
     const was = controls.noteSeen?.(id);
     haptic.tap();
@@ -477,7 +485,7 @@ export const NoteItem: React.FC<{
               controls.practised(note.id, state !== 'practised');
             }}
           >
-            <Check className="w-4 h-4" aria-hidden /> {t('Practiced')}
+            {state === 'practised' && <Check className="w-4 h-4" aria-hidden />} {state === 'practised' ? t('Practiced') : t('Mark practiced')}
           </button>
         )}
         {canMarkOk(note, me, controls.isAdmin) && (
@@ -547,6 +555,7 @@ export const NoteGroups: React.FC<{
 
 /** The words of a note the band couldn't take, to copy: its lyric line too (#296 round 8). */
 const rejectedText = (n: RehearsalNote, t: T) =>
+  isAsk(n) ? [t('Ask to practice'), n.songTitle, n.body].filter(Boolean).join(' · ') :
   [n.songTitle, n.preset ? presetLabel(n.preset, t) : '', n.section ? sectionLabel(n.section, t) : '', n.line ? `“${n.line}”` : '', n.body]
     .filter(Boolean)
     .join(' · ') || noteHeadline(n, t);
@@ -624,7 +633,7 @@ const RejectedNotesList: React.FC<{ notes: RejectedNote[]; onRemove: (id: string
                 >
                   {copied === n.id ? t('Copied') : t('Copy')}
                 </button>
-                <button type="button" className={pill} aria-label={t('Remove note: {note}', { note: short })} onClick={() => onRemove(n.id)}>
+                <button type="button" className={pill} aria-label={t('Remove note: {note}', { note: short })} onClick={() => { const gone = () => onRemove(n.id); if (!lockGate(gone)) gone(); }}>
                   {t('Remove')}
                 </button>
               </span>
@@ -700,7 +709,12 @@ export interface LiveNotes {
 /** Which sheet is up: the list, or a note being written. */
 export function useNoteSheets(controls: RehearsalNotesControls | undefined) {
   const [listOpen, setListOpen] = useState(false);
-  const [editing, setEditing] = useState<RehearsalNote | null>(null);
+  const [editing, setEdited] = useState<RehearsalNote | null>(null);
+  // Locked in Live, writing or changing a note asks for the unlock.
+  const setEditing = (n: RehearsalNote | null) => {
+    if (n && lockGate(() => setEdited(n))) return;
+    setEdited(n);
+  };
   const newNote = (m: Partial<RehearsalNote> = {}) => {
     const d = controls?.draft(m);
     if (d) setEditing(d);
@@ -787,7 +801,7 @@ export const RehearsalNotesBar: React.FC<{
         }}
         className={cn(pill, 'border border-white text-white')}
       >
-        {compact && flash ? <Check className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />} {t('Mark', { context: 'note' })}
+        {flash ? <Check className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />} {t('Mark', { context: 'note' })}
       </button>
       <button
         type="button"
@@ -802,7 +816,8 @@ export const RehearsalNotesBar: React.FC<{
         <StickyNote className="w-4 h-4" aria-hidden />
         {!compact ? count : controls.rejected?.length ? t('Not saved') : toWrite > 0 ? toWrite : controls.notes.length}
       </button>
-      <span className={compact ? 'sr-only' : 'bw-label-xs text-white/70 truncate min-w-0'} role="status" aria-live="polite">
+      {/* "Marked" is seen in the button's own sign and in the count beside it: in words there was no room ("MARK…"). */}
+      <span className={compact || flash ? 'sr-only' : 'bw-label-xs text-white/70 truncate min-w-0'} role="status" aria-live="polite">
         {flash ? t('Marked') : status}
       </span>
     </section>

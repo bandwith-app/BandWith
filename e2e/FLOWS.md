@@ -91,7 +91,7 @@ check (`app.check`) on each screen it reaches.
 | Playback, full screen: swipe / arrows / pedal cue without touching the audio, no row starts a song, number keys switch the view, Back to Live asks only while something plays, the card reopens it, turning on opens it again; the same row, title, bar and Options as Live | vitest `StageRegiaFull`, `oneStage` | unit |
 | Stage manager for one event, given to a member (L4, 219): the admin names a member on the gig page and takes it back (saved on that event only); the member named is told, turns the stage manager on in Live like an admin and leaves with Back to Live, with no "song off the setlist"; on another gig, or not named, no row and no control | `stage-manager-member` | all (Live parts skipped on laptop: the floor wedge has no Regia) |
 | Stage manager for one event, on the server: who can be named and by whom, leads that event only (Realtime policy + Bluetooth signing key), the key changes when it is taken away or the member leaves; a gig copied or moved to another band keeps nobody who is not in the band; someone deleting their account cannot be named (180's guard) | PGlite `event_stage_manager` | unit |
-| Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Live with its songs and "Offline · content from …" (admin and member) | `stage-offline` | all |
+| Offline (live pack): a gig opened online shows "Offline ready"; with no network it still opens Live with its songs and "Offline · …" with the time they were saved (admin and member) | `stage-offline` | all |
 | Offline with no pack: Live says the setlist couldn't be loaded | `stage-offline` | all |
 | Offline consent: the "setlist ready without signal" push opens the gig with the sheet (what, where, size); "Only this gig" keeps just that one (member) | `live-pack-consent` | all |
 | Offline consent: "Not now" downloads nothing and is remembered | `live-pack-consent` | full |
@@ -152,6 +152,7 @@ check (`app.check`) on each screen it reaches.
 | Flow | Spec | Profiles |
 | --- | --- | --- |
 | Song → Options → Edit song: one editor, Details / Lyrics / Chart, nothing out of it; closed without saving, the change is back at the next opening; Save | `song-editor-one` | all (the draft: `phone-portrait`) |
+| Admin: the pencil at the top writes For the band or Only me; Edit song under it in Options; each side its own eraser and Undo; members read the band's; open, Done, Esc, a word half typed, a turn; larger text and German | `band-pencil` | all, `desktop` |
 | Add song: a title is enough; a song the band has is said while typing | `song-editor-one` | `phone-portrait` |
 | Lyrics: words written with every chord on its word | `song-editor-one` | `phone-portrait` |
 | Chart: one bar corrected, the others stay; opened and closed, nothing to save | `song-editor-one` | `phone-portrait` |

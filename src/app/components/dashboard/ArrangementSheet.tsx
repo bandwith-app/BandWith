@@ -20,6 +20,7 @@ import { BwSheet, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { arrangementOf, type Arrangement } from '@/lib/arrangement';
+import { sectionLabel } from '@/lib/songFormat';
 import type { Timeline } from '@/lib/playhead';
 
 export type ArrangementScope = 'gig' | 'song';
@@ -70,7 +71,7 @@ export const ArrangementSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const label = (k: number) => sections[k]?.label || t('Section {n}', { n: k + 1 });
+  const label = (k: number) => (sections[k]?.label ? sectionLabel(sections[k].label!, t) : t('Section {n}', { n: k + 1 }));
   const move = (i: number, d: -1 | 1) => {
     const j = i + d;
     if (j < 0 || j >= list.length) return;

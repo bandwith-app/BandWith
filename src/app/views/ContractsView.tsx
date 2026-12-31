@@ -60,11 +60,11 @@ import {
 } from '@/lib/contractForm';
 import { ContractSendSheet, type SendCheck } from '@/app/components/contracts/ContractSendSheet';
 import { ContractGigPicker, type UnfinishedDraft } from '@/app/components/contracts/ContractGigPicker';
-import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, whatClientGets } from '@/app/components/contracts/ContractGets';
+import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, textStaleWords, whatClientGets } from '@/app/components/contracts/ContractGets';
 import { useGigNow } from '@/app/components/contracts/useGigNow';
 import { placeIn } from '@/lib/contractPlace';
 import { dropOver, keepOver, readOver } from '@/lib/contractOver';
-import { apartIn, factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
+import { apartIn, factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, stillAsksPaid, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
 import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
 import { quoteTermsByGig } from '@/lib/services/contractStart';
 import { apartText } from '@/lib/services/quoteVersion';
@@ -83,6 +83,7 @@ import {
   createContract,
   deleteContract,
   effectiveStatus,
+  waitsForSignature,
   fetchBandName,
   formatContractDate,
   isRider,
@@ -131,6 +132,7 @@ import { bandWithFooter } from '@/lib/planText';
 import { notePlanUse } from '@/lib/planNudge';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
@@ -432,7 +434,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const status = effectiveStatus(timed(c), now);
     if (!movedTo(c) && riderDone(timed(c), now)) return 'done';
     if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
-    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
+    return waitsForSignature(timed(c), now) ? 'waiting' : 'done';
   };
 
   const hubShell = useHubShell();
@@ -1138,6 +1140,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   // Escape, the Duo rail) leaves the form like its own Back, not the screen,
   // and asks first when something was typed.
   useSystemBack(!!picking && !showCreateModal, () => setPicking(null));
+  // Both: the picker waits under the form it started.
+  useLeavesForNotice(!!picking || showCreateModal, () => { setPicking(null); closeForm(); });
   useSystemBack(showCreateModal, () => formGuard.leave(closeForm));
 
   /** The documents on screen are the copy kept on this device, from then (no signal). */
@@ -1672,10 +1676,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     const terms = text.trim() ? gigNow.terms : null;
     const moved = !!terms && (known?.fee ? !sameMoney({ fee: known.fee, deposit: known.deposit ?? '' }, terms) : neverSent(c));
     const money = !terms || !moved ? [] : !saysAmount(text, terms.fee) ? [moneyWords('fee', terms.fee, t)] : !saysDeposit(text, terms.deposit) ? [moneyWords('deposit', terms.deposit, t)] : [];
+    if (stillAsksPaid(text, gigNow.terms)) money.push(textStaleWords('paid', '', !neverSent(c), t));
     const older = olderDateIn(text, known);
-    if (older && !all.some((x) => x.what === 'date')) money.push(otherDateWords(older));
+    if (older && !all.some((x) => x.what === 'date')) money.push(textStaleWords('otherDate', formatContractDate(older, intlLocale()), !neverSent(c), t));
     const other = otherFeeIn(text, known, c.event_id ?? null, gigNow.terms);
-    if (other) money.push(t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: other }));
+    if (other) money.push(textStaleWords('otherFee', other, !neverSent(c), t));
     return !money.length && !older && all.every((x) => x.what === 'date') ? [] : [...all.map((x) => changeWords(x, t)), ...money];
   };
   const changesCard = (c: Contract, light: boolean) => {

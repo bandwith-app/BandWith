@@ -129,20 +129,17 @@ test('@smoke iPad composer: Rider & stage → Edit list from the keyboard opens 
  * the band switcher (the header's "Switch band"), where it docks beside the
  * switcher on the Duo. In the Duo's Laptop pose the Band desk covers Home and
  * its header (HomeView: "the Home under it is out of reach"), so the switcher
- * has no button on screen there: Create band opens from the Account hub's
- * "New band".
+ * is opened from the Band page there.
  */
 async function openCreateBand(app: App): Promise<Locator> {
   let add: Locator;
-  if (isLaptop()) {
-    await openHub(app);
-    add = app.page.getByRole('button', { name: app.t('New band') }).filter({ visible: true }).first();
-  } else {
-    await app.page.getByRole('button', { name: new RegExp(app.t('Switch band')) }).first().click();
-    const switcher = app.page.getByRole('dialog', { name: app.t('Your bands') });
-    await expect(switcher).toBeVisible();
-    add = switcher.getByRole('button', { name: app.t('New band') });
-  }
+  if (isLaptop()) await openHub(app);
+  // On the Band page its own: Home's, under it, is out of reach.
+  const from = isLaptop() ? app.page.locator('.bw-pane-hub') : app.page;
+  await from.getByRole('button', { name: new RegExp(app.t('Switch band')) }).filter({ visible: true }).first().click();
+  const switcher = app.page.getByRole('dialog', { name: app.t('Your bands') });
+  await expect(switcher).toBeVisible();
+  add = switcher.getByRole('button', { name: app.t('New band') });
   await add.focus();
   await app.page.keyboard.press('Enter');
   const create = app.page.getByRole('dialog', { name: app.t('New band') }).last();

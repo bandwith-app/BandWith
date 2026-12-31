@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp } from '@/lib/rehearsalNotesOutbox';
+import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, sentMark, takeHidden, takeSentAfter, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
-import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { oneAskEach, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { tellIfLost, type Kept } from './useRehearsalNotes';
 import { accountEpoch, isDeviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { openBandNotesFromPacks } from '@/lib/livePackStore';
@@ -14,7 +14,40 @@ const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: s
 const cache = new Map<string, { at: number; notes: RehearsalNote[] }>();
 const FRESH_MS = 60_000;
 // Another account on the device reads its own.
-onDeviceAccountChange(() => cache.clear());
+onDeviceAccountChange(() => {
+  cache.clear();
+  reading.clear();
+});
+/** The read under way for a band: the screens open share it, and one overtaken by something new writes nothing. */
+const reading = new Map<string, Promise<RehearsalNote[] | null>>();
+function readBand(bandId: string): Promise<RehearsalNote[] | null> {
+  const now = reading.get(bandId);
+  if (now) return now;
+  const epoch = accountEpoch();
+  const mine: Promise<RehearsalNote[] | null> = fetchOpenBandNotes(bandId)
+    .catch(() => null)
+    .then((rows) => {
+      if (reading.get(bandId) !== mine) return rows;
+      reading.delete(bandId);
+      if (rows && epoch === accountEpoch()) cache.set(bandId, { at: Date.now(), notes: rows });
+      return rows;
+    });
+  reading.set(bandId, mine);
+  return mine;
+}
+
+/** A change that just went, whoever sent it (the app itself when the signal is back): part of what was read before it. */
+const withSent = (notes: RehearsalNote[], { op, userId }: NoteSent, bandId: string) =>
+  op.kind === 'save' && op.note.bandId !== bandId ? notes : applyOps(notes, [op], userId);
+if (typeof window !== 'undefined')
+  window.addEventListener(NOTE_SENT, (e) => {
+    const sent = (e as CustomEvent<NoteSent>).detail;
+    // Another account's, as it signed out: not in what this one reads.
+    if (!isDeviceAccount(sent.userId)) return;
+    // A read on its way may be older than it. What is kept is read again when asked for.
+    reading.clear();
+    for (const [bandId, hit] of cache) cache.set(bandId, { at: 0, notes: withSent(hit.notes, sent, bandId) });
+  });
 
 /**
  * The notes I hid from Home (200), as last read, kept on this device: shown
@@ -46,6 +79,14 @@ function writeHiddenCopy(userId: string, ids: Set<string>, at = 0) {
 
 /** Window event after notes changed here (Practised, OK): band-wide lists read again. */
 export const BAND_NOTES_CHANGED = 'bw:band-notes-changed';
+/** Something new for this band (an ask that just arrived): every screen reads its notes again, one opened right after too. */
+export const bandNotesChanged = (bandId: string | null | undefined) => {
+  if (bandId) {
+    cache.delete(bandId);
+    reading.delete(bandId);
+  }
+  window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
+};
 
 export interface BandNotes {
   /** The band's notes that weren't OK when read, with this device's waiting changes (an OK just given stays, to take back). */
@@ -55,6 +96,8 @@ export interface BandNotes {
   unread?: boolean;
   /** Notes I hid from Home (200, plan live v2 Q4), with this device's waiting changes. */
   hidden: ReadonlySet<string>;
+  /** A new note, kept on this device until it can be sent. */
+  add: (note: RehearsalNote) => Kept;
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
   /** Hide notes from my Home (a song's open notes), or show them there again. */
@@ -83,20 +126,22 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   // The effect run this screen is on; 0 once it is gone (A7: no state, no live packs after that).
   const run = useRef(0);
   const runs = useRef(0);
+  const asks = useRef(0);
 
   const load = useCallback(
-    async (force = false) => {
+    async (force = false, withHidden = force) => {
       if (!on) return;
       const mine = run.current;
       const here = () => mine !== 0 && run.current === mine;
       const hit = cache.get(bandId!);
       const hiddenHit = hiddenCache.get(userId!);
-      if (force || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
+      if (withHidden || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
         // A read that fails (throws) is no signal, like one that answers null.
+        const mark = sentMark();
         void fetchMyHiddenNotes(userId!)
           .catch(() => null)
           .then((ids) => {
-            if (ids && isDeviceAccount(userId)) writeHiddenCopy(userId!, ids, Date.now());
+            if (ids && isDeviceAccount(userId)) writeHiddenCopy(userId!, takeHidden(ids, userId!, mark), Date.now());
             if (here()) setSavedHidden(readHiddenCopy(userId));
           });
       } else setSavedHidden(new Set(hiddenHit.ids));
@@ -106,15 +151,15 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         setLoaded(true);
         return;
       }
-      const asked = accountEpoch();
-      const rows = await fetchOpenBandNotes(bandId!).catch(() => null);
-      if (rows && asked === accountEpoch()) cache.set(bandId!, { at: Date.now(), notes: rows });
-      if (!here()) return;
+      const asked = ++asks.current;
+      const rows = await readBand(bandId!);
+      // Overtaken by a later read: that one says it.
+      if (!here() || asked !== asks.current) return;
       if (rows) {
         setSaved(withOkHere(rows));
       } else if (!hit) {
         // No signal: the band's notes kept in its live packs (plan §3.1).
-        const kept = await openBandNotesFromPacks(userId, bandId!).catch(() => null);
+        const kept = await openBandNotesFromPacks(userId, bandId!, takeSentAfter(userId, bandId)).catch(() => null);
         if (!here()) return;
         if (kept) setSaved(withOkHere(kept));
         setUnread(!kept);
@@ -143,19 +188,34 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       setSavedHidden(readHiddenCopy(userId));
     };
     sync();
+    // Back to the app: what came meanwhile (read at most once a minute).
+    const back = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', back);
     window.addEventListener(BAND_NOTES_CHANGED, reread);
+    const sent = (e: Event) => {
+      const { detail } = e as CustomEvent<NoteSent>;
+      if (detail.userId !== userId) return;
+      setSaved((rows) => withSent(rows, detail, bandId!));
+      // (What I hid is this device's own copy already.)
+      if (detail.op.kind !== 'hide') void load(true, false);
+    };
     window.addEventListener(OUTBOX_EVENT, sync);
+    window.addEventListener(NOTE_SENT, sent);
     return () => {
       run.current = 0;
+      window.removeEventListener(NOTE_SENT, sent);
+      document.removeEventListener('visibilitychange', back);
       window.removeEventListener(BAND_NOTES_CHANGED, reread);
       window.removeEventListener(OUTBOX_EVENT, sync);
     };
-  }, [on, load, userId]);
+  }, [on, load, userId, bandId]);
 
   // A note deleted with Undo still open (case 62) is off the list already.
   const hiddenV = useHiddenNotesVersion();
   const notes = useMemo(
-    () => (on ? withoutHidden(applyOps(saved, ops, userId).filter((n) => n.bandId === bandId)) : []),
+    () => (on ? oneAskEach(withoutHidden(applyOps(saved, ops, userId).filter((n) => n.bandId === bandId))) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hiddenV: the hidden notes changed
     [on, saved, ops, userId, bandId, hiddenV],
   );
@@ -164,10 +224,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const queue = useCallback(
     (op: NoteOp): Kept => {
       if (!on) return Promise.resolve(false);
-      const again = () => {
-        cache.delete(bandId!);
-        window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
-      };
+      const again = () => bandNotesChanged(bandId);
       if (!queueNoteOp(userId!, op)) {
         // The device had no room: sent now, or said as not saved (final audit M7).
         return sendUnkept(userId!, op, api).then((sent) => {
@@ -185,6 +242,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
 
   return {
     notes,
+    add: (note) => queue({ kind: 'save', note, before: [], isNew: true }),
     loaded,
     unread,
     hidden,

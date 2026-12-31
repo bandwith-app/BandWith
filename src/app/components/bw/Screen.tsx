@@ -15,10 +15,13 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
+import { useLeavesForNotice } from '@/app/nav/useLeavesWithList';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
 import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
 import { useSheetUp } from '@/lib/sheetsUp';
+import { useLockOk } from '@/lib/liveLockLayer';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -242,8 +245,12 @@ export const ContextLine: React.FC<{ children: React.ReactNode; tone?: ContextTo
   className,
 }) => (
   <p className={cn('flex items-baseline gap-2 bw-label-sm text-muted-foreground', className)}>
-    <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0 self-center', CONTEXT_DOT[tone])} />
-    <span className="min-w-0">{children}</span>
+    {/* On the first line, however many there are (the empty character makes its box one line high). */}
+    <span aria-hidden className="shrink-0 flex items-center before:content-['\200b']">
+      <span className={cn('w-2 h-2 rounded-full', CONTEXT_DOT[tone])} />
+    </span>
+    {/* Facts break between one and the next, never inside one or with a "·" first on a line. */}
+    {typeof children === 'string' && children.includes(' · ') ? <MetaLine text={children} /> : <span className="min-w-0">{children}</span>}
   </p>
 );
 
@@ -412,7 +419,8 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     // can stick to the top of the page while the title scrolls under it.
     className={cn(
       collapse ? 'contents' : 'px-4 flex flex-col gap-3 bg-background',
-      sticky && !collapse && room && 'sticky top-0 z-30',
+      // (What scrolls under it stops a little below its words, not at their feet.)
+      sticky && !collapse && room && 'sticky top-0 z-30 shadow-[0_8px_0_0_var(--color-background)]',
       !collapse && className,
     )}
     style={collapse ? undefined : { paddingTop: 'calc(var(--safe-top) + 8px)' }}
@@ -574,7 +582,8 @@ export const ListRow: React.FC<ListRowProps> = ({ title, subtitle, icon, trailin
       )}
       <span className="flex-1 min-w-0 flex flex-col gap-1 text-left">
         <span className="bw-body-lg text-foreground truncate">{title}</span>
-        {subtitle && <span className="bw-body-sm text-muted-foreground truncate">{subtitle}</span>}
+        {/* Said whole: a line cut in the middle of what it does says nothing. */}
+        {subtitle && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{subtitle}</span>}
       </span>
       {trailing ?? (onClick ? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden /> : null)}
     </>
@@ -678,6 +687,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   appear = true,
   scrolls,
 }) => {
+  const lockOk = useLockOk();
   const titleId = React.useId();
   const live = useSheetTone();
   const [onDark, setOnDark] = React.useState(false);
@@ -714,6 +724,8 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   const guardRef = React.useRef(guard.leave);
   guardRef.current = guard.leave;
   const onClose = React.useCallback(() => guardRef.current(() => closeRef.current()), []);
+  // A form's sheet goes when a notification opens its page (asked first, when something was typed).
+  useLeavesForNotice(open && !!leaveGuard, () => closeRef.current());
   // Tablet-sized window: a centred card (or a popover above the nav) that
   // fades in, instead of a sheet rising from the bottom edge.
   const { wide, rail } = useRailLayout();
@@ -738,20 +750,22 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   useSheetUp(open);
   const errorInView = useErrorInView();
 
+  // Over Live nothing else can be tapped: its Next stood beside the sheet, where the rail is on other pages.
+  const overLive = open && !!document.querySelector('[data-bw-stage]');
   const sheet = (
     <AnimatePresence initial={appear}>
       {open && (
         <>
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', closesAnywhere && 'bw-scrim-whole')}
+            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', (closesAnywhere || overLive) && 'bw-scrim-whole', overLive && 'bw-scrim-live')}
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />
-          <motion.div
+          <motion.div {...lockOk}
             key="bw-sheet"
             ref={sheetRef}
             role="dialog"

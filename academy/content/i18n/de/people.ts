@@ -35,7 +35,7 @@ const people: AreaText = {
             "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
             "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Schreiben**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**. Siehe [[member-detail]].",
-            "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
+            "Admins sehen außerdem unten den Button **Lade die Band ein** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
         {
@@ -45,17 +45,17 @@ const people: AreaText = {
             { role: "member", text: "Sieht alle und ihre Kontaktdaten und kann ihnen mailen. Kein Einladungs-Button, keine Rollenänderungen, keine Liste der Vertretungen." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Mitglieder aus Sicht eines Admins: die Größe der Band, die Besetzung und der Button Mitglied einladen." },
+        { type: "shot", id: "people-band-members", caption: "Mitglieder aus Sicht eines Admins: die Größe der Band, die Besetzung und der Button Band einladen." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Die drei Zähler stehen in der oberen Hälfte, die Liste der Personen in der unteren." },
-            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins), die Liste und unten **Mitglied einladen**. Daneben ist immer die Seite einer Person offen. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
-            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche, **Mitglied einladen** daneben und denselben Tabs. Rechts ist von Anfang an die Seite einer Person offen; tippe auf eine Zeile, um sie zu wechseln." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins), die Liste und unten **Lade die Band ein**. Daneben ist immer die Seite einer Person offen. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche, **Lade die Band ein** daneben und denselben Tabs. Rechts ist von Anfang an die Seite einer Person offen; tippe auf eine Zeile, um sie zu wechseln." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Mitglieder." },
           ],
         },
-        { type: "note", tone: "tip", text: "Eine leere Band zeigt **Noch keine Mitglieder** und für Admins **Mitglied einladen**." },
+        { type: "note", tone: "tip", text: "Eine leere Band zeigt **Noch keine Mitglieder** und für Admins **Lade die Band ein**." },
       ],
     },
     {
@@ -67,11 +67,34 @@ const people: AreaText = {
       keywords: ["einladen", "Mitglied hinzufügen", "Einladungscode", "Einladungslink", "beitreten"],
       related: ["accept-an-invite", "member-roles", "band-members"],
       body: [
-        { type: "p", text: "Niemand kommt ohne Zustimmung in eine Band. Du schickst eine Einladung, die Person nimmt sie an." },
+        { type: "p", text: "Niemand kommt ohne sein Ja in eine Band. Ein Link holt alle rein: Sie fragen den Beitritt an und ein Admin lässt sie rein. Oder du lädst eine Person per E-Mail ein." },
         {
           type: "steps",
+          title: "Ein Link für alle",
           items: [
-            "Tippe bei **Mitglieder** unten auf **Mitglied einladen**.",
+            "Tippe bei **Mitglieder** unten auf **Lade die Band ein**. Der Link der Band ist fertig.",
+            "Tippe auf **Teilen** und wähle den Chat der Band. Wo das Gerät nicht teilen kann, heißt der Button **Kopieren**.",
+            "Jede Person öffnet den Link im Browser, registriert sich mit einer beliebigen E-Mail, sagt, wie sie heißt und was sie spielt, und fragt den Beitritt an. Wer schon bei BandWith ist, tippt auf **Anmelden** und nimmt dieselbe E-Mail: Die Band erscheint auch in der App, sobald ein Admin Ja sagt. Die App kann später kommen.",
+            "Du bekommst eine Mitteilung und eine Karte **Beitrittsanfrage**. Tippe auf **Annehmen** und die Person ist als Mitglied dabei. Die Anfragen warten auch bei **Mitglieder** unter **Möchten beitreten**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Gut zu wissen über den Link",
+          items: [
+            "Er funktioniert 30 Tage, und das Fenster sagt, bis wann. Bevor ein Admin zusagt, sieht man nur den Namen der Band, ihr Logo und wer den Link geteilt hat.",
+            "Mit einem Link können 20 Personen am Tag anfragen. Wenn er voll ist, sagt es das Fenster und du bekommst eine Mitteilung: **Neuen Link erstellen** und es geht neu los.",
+            "**Neuen Link erstellen** und **Link deaktivieren** stoppen den geteilten Link. Wer ihn öffnet, erfährt, dass er nicht mehr funktioniert; wer schon angefragt hat, bleibt auf der Liste.",
+            "Wen du ablehnst, der kann 30 Tage lang nicht noch mal anfragen. Wer schon einmal in der Band war, ist in der Anfrage markiert.",
+            "Mit dem Link wird niemand Admin: Dafür gibt es **Eine Person per E-Mail**.",
+            "Mitglieder sehen am Ende der Liste **Fehlt jemand?** mit dem Admin, den sie fragen können.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Eine Person per E-Mail",
+          items: [
+            "Tippe bei **Mitglieder** auf **Lade die Band ein** und dann auf **Eine Person per E-Mail**.",
             "Wähle zuerst unter **Zugriff** den Zugriff: **Mitglied** („Sieht Gigs, Proben und Songs und nur die eigene Gage“) oder **Admin** („Bearbeitet alles, sieht Kunden und Geld“). Mitglied ist vorausgewählt.",
             "Gib im Suchfeld mindestens 3 Zeichen eines Namens oder einer E-Mail-Adresse ein.",
             "Ist die Person schon auf BandWith, erscheint sie unter **Auf BandWith gefunden**. Bei mehreren Namen tippe auf den richtigen und dann unten auf **{name} einladen**.",
@@ -101,7 +124,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Suchergebnisse zeigen E-Mails teilweise verdeckt (zum Beispiel gi•••@…), außer du gibst die genaue Adresse ein. Wer schon in der Band ist, erscheint nicht." },
-        { type: "shot", id: "people-invite", caption: "Das Fenster Mitglied einladen mit Suche, Ergebnissen und Rollenwahl." },
+        { type: "shot", id: "people-invite", caption: "Das Fenster Eine Person per E-Mail mit Suche, Ergebnissen und Rollenwahl." },
         { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen. Solange niemand antwortet, wartet die Anfrage in **Mitglieder** unter **Möchten beitreten**." },
       ],
     },
@@ -242,7 +265,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zu deinem eigenen Start. Eine Zeile sagt dort, was geblieben ist: Deine Songs gehören weiter dir, die Songs, Gigs, Aufnahmen und Noten der Band sind weg. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
-        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
+        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Du & Einstellungen › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
     {
@@ -303,7 +326,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Ein Mitglied, das die eigene Zeile öffnet, sieht „Deine Standardgage in dieser Band: {fee}“, wenn es eine gibt." },
-        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Nur du** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
+        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Du & Einstellungen** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
         { type: "p", text: "Das Instrument neben jedem Namen bei **Mitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
         { type: "note", tone: "privacy", text: "Standardgagen folgen der Geld-Regel: Admins sehen die aller, ein Mitglied nur die eigene." },
       ],
@@ -538,7 +561,7 @@ const people: AreaText = {
           items: [
             "Ohne Band und noch ohne eigene Songs oder Termine: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
             "Auf deinem eigenen Start ist eine Anfrage die erste Zeile unter **Du bist dran**: **Antworten** öffnet sie hier. Ein Gig, dem du zugesagt hast, steht unter **Als Nächstes** und **Demnächst**. Auch dein **Kalender** zeigt beides, mit dem Namen der Band und deiner Gage: einen Gig oder eine Probe, der du zugesagt hast, und eine noch nicht beantwortete Anfrage, mit **Antworten**. Ein Tag mit Zusage gilt als belegt, wenn du andere Termine ansiehst; das siehst nur du.",
-            "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Nur du**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
+            "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Du & Einstellungen**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
             "Ein Tippen auf eine Vertretungsmitteilung öffnet sie bei dieser Anfrage.",
           ],
         },

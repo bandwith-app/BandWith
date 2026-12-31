@@ -38,7 +38,8 @@ import type { Song } from '@/lib/services/songs';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { flushDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { handleBackFromStack } from '@/lib/backStack';
-import { __resetMyMarks, marksOf, writeMarks } from '@/lib/songPage/myMarks';
+import { __resetMyMarks, bandMarksOf, marksOf, sendMarks, writeMarks } from '@/lib/songPage/myMarks';
+import { keepRefused } from '@/lib/liveOutbox';
 import { MARKS_MAX, type PencilMark } from '@/lib/songPage/pencil';
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'G', bpm: 88, status: 'ready', priority: 'normal', lyrics: 'Harbor lights are low\nEvery boat is home' } as unknown as Song;
@@ -236,12 +237,14 @@ describe('my pencil in hand', () => {
     expect(page().querySelector('[data-pencil-bar]')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
-  it('an admin has it first in Options: the pencil at the top edits the band’s song; the keyboard goes to the page, which stays where it was', async () => {
+  it('an admin has the same pencil at the top, with Edit song under it in Options; the keyboard goes to the page, which stays where it was', async () => {
     show({ isAdmin: true });
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
-    expect(within(page()).queryByRole('button', { name: 'My pencil' })).toBeNull();
+    expect(within(page()).queryByRole('button', { name: 'Edit song' })).toBeNull();
     fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-    fireEvent.click(screen.getByText('Write on the song. Only you see it'));
+    expect([...document.querySelectorAll<HTMLElement>('[data-action]')].slice(0, 2).map((x) => x.dataset.action)).toEqual(['pencil', 'edit']);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    fireEvent.click(within(page()).getByRole('button', { name: 'My pencil' }), { detail: 1 });
     expect(bar()).toBeTruthy();
     await waitFor(() => expect(hand()).toHaveFocus());
   });
@@ -251,7 +254,7 @@ describe('my pencil in hand', () => {
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
     const offered = () => {
       fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
-      const is = !!screen.queryByText('Write on the song. Only you see it');
+      const is = !!screen.queryByText('For the band, or only for you');
       fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
       return is;
     };
@@ -263,6 +266,30 @@ describe('my pencil in hand', () => {
 });
 
 describe('nothing is lost, and what went wrong is said', () => {
+  it('made an admin with the pencil already in hand: what I am writing stays mine, the band’s list only from the next time', () => {
+    const page_ = (isAdmin: boolean) => <><SongPage {...({ song, isAdmin, pane: false, onClose: vi.fn(), onPlay: vi.fn(), onOpenChart: vi.fn(), onEdit: vi.fn(), onSuggestChange: vi.fn(), onSetStatus: vi.fn(), onDelete: vi.fn(), onOpenExternal: vi.fn() } as SongPageProps)} /><PersonalLayerSheets /></>;
+    const view = render(page_(false));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.rerender(page_(true));
+    expect(within(bar()).queryByRole('tab', { name: 'For the band' })).toBeNull();
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Done' }));
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('the page goes away under a word half typed (the editor, another song): the word is kept', () => {
+    const view = show();
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    fireEvent.change(within(bar()).getByRole('textbox'), { target: { value: 'softly' } });
+    view.unmount();
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+  });
+
   it('no room on the device: said, and what was typed is still there to keep', () => {
     show();
     take();
@@ -310,6 +337,96 @@ describe('nothing is lost, and what went wrong is said', () => {
     expect(kinds()).toEqual(['circle']);
     fireEvent.click(within(bar()).getByRole('button', { name: 'Rub out' }));
     expect(kinds()).toEqual([]);
+  });
+});
+
+describe('the band’s pencil, and who I am by the time it is written', () => {
+  const as = (isAdmin: boolean) => <><SongPage {...({ song, isAdmin, pane: false, onClose: vi.fn(), onPlay: vi.fn(), onOpenChart: vi.fn(), onEdit: vi.fn(), onSuggestChange: vi.fn(), onSetStatus: vi.fn(), onDelete: vi.fn(), onOpenExternal: vi.fn() } as SongPageProps)} /><PersonalLayerSheets /></>;
+  const field = () => within(bar()).getByRole('textbox', { name: 'What to write' });
+  const type = (value: string) => fireEvent.change(field(), { target: { value } });
+  const word: PencilMark = { id: '11111111-0000-4000-8000-000000000001', a: 'harbor lights are low|0|1', k: 'text', t: 'soft' };
+
+  it('a word begun for the band by an admin demoted before Write goes to the band’s list; refused, it is said and can be made mine', async () => {
+    const view = render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('softly');
+    db.write = { code: '42501', message: 'row-level security' };
+    view.rerender(as(false));
+    tool('Write');
+    expect(marksOf('song-1')).toEqual([]);
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    await act(() => sendMarks());
+    await waitFor(() => expect(help()).toBe('1 mark wasn’t sent to the band: only an admin writes for it.'));
+    // Not in the band's color, as nothing of the band's has it.
+    expect(page().querySelector('[data-unsent-ink]')).toHaveTextContent('softly');
+    expect(page().querySelector('[data-band-ink]')).not.toHaveTextContent('softly');
+    tool('Copy to mine');
+    expect(marksOf('song-1').map((m) => m.t)).toEqual(['softly']);
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('a correction to a band word by an admin demoted meanwhile is not dropped; Remove gives back the band’s', async () => {
+    writeMarks('song-1', [word], true);
+    const view = render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('loud');
+    db.write = { code: '42501', message: 'row-level security' };
+    view.rerender(as(false));
+    tool('Write');
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['loud']);
+    await act(() => sendMarks());
+    await waitFor(() => expect(bandMarksOf('song-1')[0]?.unsent).toBe(true));
+    tool('Remove');
+    expect(bandMarksOf('song-1')).toEqual([]);
+  });
+
+  it('the word being corrected is rubbed out by the other admin: said, the words stay, and Write puts them back', () => {
+    writeMarks('song-1', [word], true);
+    render(as(true));
+    take();
+    tool('Text');
+    tap(at(0, 1));
+    type('loud');
+    act(() => void writeMarks('song-1', [], true));
+    tool('Write');
+    expect(within(bar()).getByRole('alert')).toHaveTextContent('Somebody rubbed that word out. Write puts yours back.');
+    expect(field()).toHaveValue('loud');
+    tool('Write');
+    expect(bandMarksOf('song-1').map((m) => m.t)).toEqual(['loud']);
+  });
+
+  it('every mark of the band’s has a line under it, not the color alone; what it didn’t take, a broken one; mine none', async () => {
+    writeMarks('song-1', [word, { a: 'harbor lights are low|0|0', k: 'circle' }, { a: 'harbor lights are low|0|0', k: 'draw', d: '0,0,5,1;0,1.5 4,1.5' }], true);
+    writeMarks('song-1', [{ a: 'every boat is home|0|0', k: 'breath' }]);
+    keepRefused('me', { kind: 'marks', songId: 'song-1', band: true, set: { x: { a: 'every boat is home|0|2', k: 'stop' } } }, 'refused');
+    render(as(true));
+    const lines = (which: string) => [...page().querySelectorAll<HTMLElement>(`[data-song-body] [data-${which}-line]`)];
+    await waitFor(() => expect(lines('band')).toHaveLength(3));
+    for (const l of lines('band')) expect(l.style.borderTopStyle || l.style.borderBottomStyle).toBe('solid');
+    // Under written words the line is theirs: it follows them at any size of text.
+    expect(lines('band').filter((l) => l.textContent)).toHaveLength(1);
+    expect(lines('unsent')).toHaveLength(1);
+    expect(lines('unsent')[0].style.borderTopStyle).toBe('dashed');
+    expect(lines('mine')).toHaveLength(0);
+  });
+
+  it('a band word pulled somewhere else stays in the band’s color while it moves', () => {
+    writeMarks('song-1', [word], true);
+    render(as(true));
+    take();
+    tool('Text');
+    // On the word written under the line's word.
+    const from = { clientX: 16, clientY: 31 };
+    const to = { clientX: 122, clientY: 91 };
+    fireEvent.pointerDown(hand(), { ...finger, ...from });
+    fireEvent.pointerMove(hand(), { ...finger, ...to });
+    expect(page().querySelector('[data-band-ink]')).toHaveTextContent('soft');
+    fireEvent.pointerUp(hand(), { ...finger, ...to });
+    expect(bandMarksOf('song-1')[0].a).toContain('every boat');
   });
 });
 

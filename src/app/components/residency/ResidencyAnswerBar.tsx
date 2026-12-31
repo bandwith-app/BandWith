@@ -14,6 +14,8 @@ import { dateName, useT } from '@/lib/i18n';
 import { todayLocal } from '@/lib/dates';
 import { bandToday, residencyErrorText } from '@/lib/residency';
 import { answerResidency, answerResidencyInvite, loadResidency, type ResidencyMovedNight, type ResidencyNightRow } from '@/lib/services/residency';
+import { cn } from '@/app/components/ui/utils';
+import { tickWords } from '@/lib/tickWords';
 
 export interface ResidencyAnswerBarProps {
   seriesId: string;
@@ -148,7 +150,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
                   <li key={n.id}>
                     <button type="button" onClick={() => toggle(n.id)} className="w-full min-h-[52px] flex items-center gap-3 text-left" aria-pressed={cant.has(n.id)}>
                       <DotCheckbox checked={cant.has(n.id)} inactiveColor="var(--dot-mid)" />
-                      <span className="bw-label-md">{dateName(day(n.date), { weekday: 'long', month: 'short', day: 'numeric' })}</span>
+                      <span className={cn('bw-label-md', tickWords(cant.has(n.id)))}>{dateName(day(n.date), { weekday: 'long', month: 'short', day: 'numeric' })}</span>
                     </button>
                   </li>
                 ))}

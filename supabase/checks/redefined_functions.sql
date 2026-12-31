@@ -40,6 +40,7 @@
 -- 078 → 338, 207 → 338, 212 → 338,
 -- 170 → 339, 178 → 339, 198 → 339, 223 → 339, 235 → 339,
 -- 188 → 340, 330 → 340,
+-- 188 → 366, 340 → 366, 291 → 366, 298 → 366, 326 → 366,
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
 -- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
 -- 187 → 344, 209 → 344, 297 → 344.
@@ -48,10 +49,13 @@
 -- 088 → 351, 089 → 351, 270 → 351, 273 → 351, 288 → 351, 341 → 351.
 -- 183 → 352, 246 → 352, 258 → 352, 265 → 352, 294 → 352, 302 → 352, 344 → 352, 350 → 352, 351 → 352.
 -- 233 → 354.
+-- 256 → 368, 264 → 368 (one line each in four live bodies).
+-- 183 → 367 (367 re-creates 183's recipient trigger with a new client name in it; its guard raises without 183).
 -- 195 → 355, 261 → 355, 269 → 355, 288 → 355, 301 → 355, 339 → 355, 350 → 355, 354 → 355.
 -- 131 → 356, 132 → 356, 195 → 356, 291 → 356, 298 → 356, 339 → 356, 350 → 356.
 -- 195 → 357 (355 and 356 change other lines of bw_move_rehearsal_date: any order).
 -- 259 → 358 (341 changes other lines of bw_trg_stage_manager_notify: any order). Run 257 or 259 again: the whole order is in docs/release-checklist.md, step 1.
+-- 288 → 369, 358 → 369 (one line each in two live bodies; its guard raises without them).
 -- 298 → 359 (bw_trg_deputy_gig_changed; 341 and 350 change other lines of it: any order).
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
@@ -72,6 +76,15 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
+  -- 366: set names and Spares, a line in each. False: run 366 again.
+  ('bw_save_setlist_songs', '366', '188, 340', 'its song in its own set'),
+  -- 369: a line each in two live bodies (a club or pub gig reads as a gig; a draft confirmed tells who runs playback). False: run 369 again.
+  ('bw_trg_app_notification_text', '369', '288', 'IF v_type IN (''club'', ''pub'') THEN v_type := ''gig''; END IF; -- 369'),
+  ('bw_trg_stage_manager_notify', '369', '358', '<> ''draft'') THEN RETURN NEW; END IF; -- 369'),
+  ('bw_save_setlist_songs', '366', '188, 340', 'PERFORM public.bw_setlist_set_marks(p_setlist_id, v_plan, v_prev);'),
+  ('bw_deputy_request_extras', '366', '298, 359', '''set_name'', ss.set_name, ''spare'', ss.spare'),
+  ('bw_deputy_request_rehearsal', '366', '291', '''set_name'', ss.set_name, ''spare'', ss.spare'),
+  ('bw_bring_songs', '366', '326, 333, 334', '''key'', ''set_name'', ''spare'''),
   -- 355: "I can't" on one date of a repeating rehearsal, wherever the next night is counted. One of these false: run 355 again.
   ('bw_event_remind', '355', '301, 341', 'AND NOT public.bw_cant_on(p_event, em.user_id, p_day)'),
   ('bw_unanswered', '355', '350', 'AND NOT public.bw_cant_on(p_id, em.user_id, public.bw_remind_day(p_id))'),
@@ -90,6 +103,9 @@ FROM (VALUES
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
+  -- 365: the band's pencil marks go with a copy. One of these false: run 365 again.
+  ('bw_bring_songs', '365', '326, 333, 334', 'FROM song_band_pencil_marks b WHERE b.song_id = v_id'),
+  ('bw_copy_song_to_band', '365', '284, 333, 360', 'FROM public.song_band_pencil_marks b WHERE b.song_id = p_song_id'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),
   ('bw_bring_songs', '333', '326', 'v_id, public.bw_link_base(src, v_mine), src.'),
   ('bw_copy_song_row', '360', '326, 333, 335', 'track_arrangement, band_marks, track_plan'),
@@ -103,6 +119,18 @@ FROM (VALUES
   ('bw_personal_band_tables', '336', '325', '''song_scores'', ''song_pages'','),
   ('bw_place_upload_ok', '336', '325', '(''song-files'', ''song-scores'', ''song-pages'')'),
   ('bw_propose_song', '333', '327', 's.id, public.bw_link_base(s, m.id))'),
+  ('bw_report_content', '371', '314', 'AND (NOT n.only_me OR n.created_by = v_me);'),
+  -- 372: a deleted account leaves no name in the notice of its request to join. False: run 372 again.
+  ('bw_account_deletion_notifications', '372', '180', 'PERFORM public.bw_join_request_name_gone(p_uid); -- 372'),
+  ('bw_account_deletion_notifications', '371', '180', 'PERFORM public.bw_practice_name_gone(p_uid); -- 371'),
+  ('bw_trg_practice_asked', '371', '370', 'AND o.only_me = n.only_me AND a.user_id = NEW.user_id'),
+  ('bw_trg_note_kind_stays', '371', '370', 'NEW.idea_by := '),
+  ('bw_trg_song_suggestion_fill', '371', '108, 327', 'PERFORM public.bw_practice_ideas_off(NEW.song_id, NEW.created_by, NEW.id);'),
+  ('bw_trg_song_suggestion_close', '371', '108, 180', 'PERFORM public.bw_practice_ideas_off(OLD.id); -- 371'),
+  ('bw_trg_song_suggestion_notify', '371', '108, 180', '''{"skip_push": true}'''),
+  ('bw_song_suggestion_text', '371', '108', 'WHEN ''practice_no.title'''),
+  ('bw_notify_song_suggestion_outcome', '371', '108, 337', '''practice_no'''),
+  ('bw_review_song_suggestion', '371', '197, 267, 327, 333', 'g.kind = ''practice'' AND p_decision = ''accept'''),
   ('bw_review_song_suggestion', '333', '267, 327', 'THEN PERFORM public.bw_keep_bar_marks(s.id, false); END IF;'),
   ('bw_review_song_suggestion', '327', '197, 267', 'IF g.kind = ''version'' THEN'),
   ('bw_song_fields', '333', '326', '''notes'', s.notes, ''band_marks'', s.band_marks)'),
@@ -441,6 +469,9 @@ FROM (VALUES
   ('bw_delete_chat_history', '252', '175', '252: remove from my list only'),
   ('bw_mark_chat_read', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
   ('bw_mark_chats_delivered', '180', '175', 'to_regprocedure(''public.bw_chat_scope_ok_for(uuid,uuid)'') IS NOT NULL'),
+  -- 368: the band's link, one line. False: run 368 again (after 256: 264 first).
+  ('bw_decide_join_request', '368', '256, 264', 'THEN RETURN public.bw_band_link_decide(p_request_id, p_approve); END IF;'),
+  ('bw_trg_quote_recipient_changed', '367', '183', 'OR (v_renamed AND NOT v_no_name AND v_sent AND NOT v_accepted);'),
   ('bw_quote_link_view', '187', '183', '''balance'', CASE WHEN v_show_balance THEN v_link.balance_sent END,'),
   -- 245 adds a six-argument respond with p_option from 187's body and keeps 187's five-argument
   -- one as its wrapper (187 → 245, hard: its guard raises without 187). 261 re-creates both from

@@ -47,7 +47,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
 }) => {
   const t = useT();
   const { signIn, signUp, signInWithGoogle, signInWithApple, authError, clearAuthError } = useAuth();
-  const { setAccountData, path, inviteToken } = useOnboarding();
+  const { setAccountData, path, inviteToken, bandLink } = useOnboarding();
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -207,7 +207,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
       <ConfirmEmailCode
         email={confirmEmail}
         from="sign-up"
-        keep={{ path, invite: inviteToken ?? null }}
+        keep={bandLink?.token ? { path, invite: bandLink.token, link: true } : { path, invite: inviteToken ?? null }}
         step={step}
         total={total}
         onBack={() => { setConfirmEmail(null); setError(null); }}
@@ -235,9 +235,9 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
           <WizardTop onBack={onBack} step={step} total={total} />
         </div>
         <div className="flex flex-col px-4 pt-2 gap-5">
-          <Kicker overline={t('Account')} title={isJoiner ? t('Join a band') : t('Create account')} className={CLOCK_CLEAR_END} />
+          <Kicker overline={t('Account')} title={bandLink ? t('Join {band}', { band: bandLink.bandName }) : isJoiner ? t('Join a band') : t('Create account')} className={CLOCK_CLEAR_END} />
           <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground -mt-1">
-            {isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
+            {bandLink ? t('Already on BandWith? Sign in with the same email.') : isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
           </p>
 
           {/* OAuth */}

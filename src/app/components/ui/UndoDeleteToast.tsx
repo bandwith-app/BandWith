@@ -17,6 +17,9 @@ import {
   useDeferredDeletes,
 } from '@/lib/deferredDelete';
 import { NoteText } from '@/app/components/ui/Accidentals';
+import { LOCK_OK } from '@/lib/liveLockLayer';
+import { lockGate } from '@/lib/liveLock';
+import { onStageNow } from '@/lib/onStage';
 
 const FAILURE_MS = 8_000;
 
@@ -52,11 +55,14 @@ export const UndoDeleteToast: React.FC = () => {
 
   const seconds = latest ? Math.max(0, Math.ceil((latest.dueAt - now) / 1000)) : 0;
   const more = pending.length - 1;
+  // A note of mine deleted on stage can be taken back while BandWith is locked in Live too.
+  const lockOk = /^(personal|rehearsal)-note:/.test(latest?.key ?? '') && onStageNow() ? LOCK_OK : {};
 
   return (
     <>
       {latest ? (
         <div
+          {...lockOk}
           key="undo"
           role="status"
           data-testid="undo-delete-toast"
@@ -73,6 +79,8 @@ export const UndoDeleteToast: React.FC = () => {
             aria-label={t('Undo')}
             onClick={() => {
               haptic.tap();
+              // Locked in Live, a note of mine comes back after the unlock.
+              if (/^(personal|rehearsal)-note:/.test(latest.key) && lockGate(() => void undoDelete(latest.key))) return;
               undoDelete(latest.key);
             }}
             className="shrink-0 h-11 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"

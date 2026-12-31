@@ -170,16 +170,16 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 });
 
 /**
- * The app sends error reports by default (Band › Privacy & account ›
+ * The app sends error reports by default (Band › You & settings › Privacy & account ›
  * Send crash reports) and, with consent, native crashes to Firebase
  * Crashlytics. The policy said nothing about either until 11-23.
  */
 describe('Privacy Policy covers error reports', () => {
   const LEGAL = path.resolve(SITE, '../public/legal');
   const policies: Record<string, { file: string; setting: string; days: string; updated: string }> = {
-    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 28 December 2026' },
-    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 28 dicembre 2026' },
-    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 28 de diciembre de 2026' },
+    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 31 December 2026' },
+    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 31 dicembre 2026' },
+    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 31 de diciembre de 2026' },
   };
 
   for (const [lang, p] of Object.entries(policies)) {

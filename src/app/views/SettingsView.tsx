@@ -230,6 +230,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   useLayoutEffect(() => {
     if (detailRef.current) detailRef.current.scrollTop = 0;
   }, [selectedSection]);
+  // Beside its page, the row that is lit is also seen: one low in the list, asked for by the search, was under its foot.
+  useLayoutEffect(() => {
+    if (twoPane) layerRef.current?.querySelector('nav [aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedSection, twoPane]);
 
   const handleBack = () => {
     if (twoPane) {

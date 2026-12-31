@@ -27,6 +27,7 @@ vi.mock('@/lib/services/chats', async () => {
   real.readersOf = actual.readersOf;
   return ({
   getMessages: svc.getMessages,
+  getQuotedNow: vi.fn(async () => null),
   getChat: svc.getChat,
   getChatParticipants: svc.getChatParticipants,
   sendMessage: svc.sendMessage,
@@ -219,6 +220,134 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle(50);
     expect(svc.sendMessage).toHaveBeenCalled();
     expect(JSON.stringify(svc.sendMessage.mock.calls[0])).toContain('Load-in 5 PM\\nPark on Wythe Ave');
+  });
+
+  // Owner 12-30, on an iPad with a keyboard of its own: Enter went to a new line.
+  it('a touch screen: Enter sends from a keyboard of its own, and adds a line from the keys on the screen', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
+    const viewport = { height: window.innerHeight, scale: 1, addEventListener: () => {}, removeEventListener: () => {} };
+    vi.stubGlobal('visualViewport', viewport);
+    try {
+      render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+      await settle();
+      const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+      fireEvent.change(box, { target: { value: 'On my way' } });
+      viewport.height = window.innerHeight - 330;
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      // Android's own keys say no code.
+      viewport.height = window.innerHeight;
+      fireEvent.keyDown(box, { key: 'Enter', code: '' });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      // An iPad's own keyboard: at most a low bar at the foot.
+      viewport.height = window.innerHeight - 69;
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', shiftKey: true });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+      await settle(50);
+      expect(svc.sendMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the next message can go at once: both leave, in the order they were written', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementation(() => new Promise((done) => answers.push(done)));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+    const button = () => screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement;
+    fireEvent.change(box, { target: { value: 'First' } });
+    fireEvent.click(button());
+    await settle(20);
+    fireEvent.change(box, { target: { value: 'Second' } });
+    expect(button().disabled).toBe(false);
+    fireEvent.click(button());
+    await settle(20);
+    expect(box.value).toBe('');
+    expect(svc.sendMessage.mock.calls.map((c: unknown[]) => c[1])).toEqual(['First']);
+    answers[0]({ data: { id: 's1', chat_id: 'c1', sender_id: 'me', content: 'First', created_at: new Date().toISOString() }, error: null });
+    await settle(50);
+    expect(svc.sendMessage.mock.calls.map((c: unknown[]) => c[1])).toEqual(['First', 'Second']);
+    answers[1]({ data: { id: 's2', chat_id: 'c1', sender_id: 'me', content: 'Second', created_at: new Date().toISOString() }, error: null });
+    await settle(50);
+  });
+
+  /** Writes and sends without waiting for the answer. */
+  const write = async (text: string) => {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await settle(20);
+  };
+  const sentWords = () => svc.sendMessage.mock.calls.map((c: unknown[]) => c[1]);
+  const saved = (id: string, content: string, clientId?: unknown) => ({ data: { id, chat_id: 'c1', sender_id: 'me', content, client_id: clientId, created_at: new Date().toISOString() }, error: null });
+
+  it('a message deleted while it waits behind another never goes out', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementation(() => new Promise((done) => answers.push(done)));
+    const first = render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await write('Second');
+    first.unmount();
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle(50);
+    const deletes = screen.getAllByRole('button', { name: /^Delete/ });
+    fireEvent.click(deletes[deletes.length - 1]);
+    await settle(50);
+    answers[0](saved('s1', 'First'));
+    await settle(100);
+    expect(sentWords()).toEqual(['First']);
+  });
+
+  it('a message with no answer is never overtaken by the ones written after it', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementationOnce(() => new Promise((done) => answers.push(done)));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await write('Second');
+    await write('Third');
+    answers[0]({ data: null, error: new TypeError('Failed to fetch') });
+    await settle(5000);
+    // The network never went away for the phone: they leave by themselves, in order.
+    expect(sentWords()).toEqual(['First', 'First', 'Second', 'Third']);
+    expect(screen.queryByText(/Waiting for connection/)).toBeNull();
+  });
+
+  it('one still waiting from before goes first, then the new one', async () => {
+    svc.sendMessage.mockImplementationOnce(async () => ({ data: null, error: new TypeError('Failed to fetch') }));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await settle(200);
+    expect(sentWords()).toEqual(['First']);
+    await write('Second');
+    await settle(5000);
+    expect(sentWords()).toEqual(['First', 'First', 'Second']);
+    expect(screen.queryByText(/Waiting for connection/)).toBeNull();
+  });
+
+  it('a hiccup after the chat was closed and opened again: the one written next still waits for it', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementationOnce(() => new Promise((done) => answers.push(done)));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    const first = render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    first.unmount();
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle(50);
+    await write('Second');
+    answers[0]({ data: null, error: { message: 'hiccup', code: 'XX000' } });
+    await settle(5000);
+    expect(sentWords()).toEqual(['First', 'First', 'Second']);
   });
 
   it('B-10: Options can mute this chat (mine only), then unmute it', async () => {

@@ -1,8 +1,7 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { leftScroll } from '@/app/nav/leftOpen';
-import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { motion } from 'motion/react';
-import { BarChart3, ChevronRight, Download } from '@/app/components/icons';
+import { Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BarChart3, Calendar, ChevronRight, Download, TrendingUp, User, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useDashboardData } from '@/app/hooks/useData';
@@ -23,24 +22,40 @@ import { limitFor } from '@/lib/plans';
 import { openPlanScreen } from '@/lib/planLimit';
 import { analyticsWindowStart, inAnalyticsWindow, monthBeforeWindow, windowCutsInto } from '@/lib/analyticsWindow';
 import { MemberStatsCard } from '@/app/components/dashboard/MemberStatsCard';
-import { AnalyticsPayoutsCard, type PayoutPerson } from '@/app/components/dashboard/AnalyticsPayoutsCard';
+import { musiciansTotal } from '@/app/components/money/MoneyOverviewCards';
+import { AnalyticsPayoutsCard, payoutsTotal, usePayoutsSheet, type PayoutPerson } from '@/app/components/dashboard/AnalyticsPayoutsCard';
 import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
-import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { watchSize } from '@/lib/watchSize';
 import { personName, personInitials } from '@/lib/personName';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColumn';
 import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
-import { MyEarningsCard } from '@/app/components/money/MyEarningsCard';
+import { MyEarningsCard, useMyEarnings } from '@/app/components/money/MyEarningsCard';
+import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
+import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
+import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
+import { BesidePane } from '@/app/components/bw/BesidePane';
+import { PaneHead } from '@/app/components/bw/PaneHead';
+import { BottomAction } from '@/app/components/bw/BottomAction';
+import { InPageAction } from '@/app/components/bw/PageAction';
+import { usePickBeside, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
-import { canAsk } from '@/app/components/money/useAskClient';
-import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { canAsk, useAskClient } from '@/app/components/money/useAskClient';
+import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, OnItsPage, ReadCard, WasBeside, ProfitPerGigCard, overviewMoney, yearLine } from '@/app/components/money/MoneyOverviewCards';
 import { anyCents } from '@/lib/moneyTogether';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+
+/** What Money's list opens beside it, on two columns. */
+/** Each part's card in one column, by its testId, an admin's and a member's (My money and Money flow stand over the page by themselves). */
+/** Six months in one row: at a large text their names keep to their room ("JUINJUIL"). */
+const MONTH = { 'data-held-size': '', style: { '--held-size': '12.5px' } as React.CSSProperties };
+const CARD_OF: Partial<Record<MoneyPart, string[]>> = { owing: ['money-owing'], payouts: ['money-payouts'], year: ['money-overview', 'money-year'], months: ['money-cash-chart', 'money-booked-chart'], profit: ['money-profit'], types: ['money-by-type'], musicians: ['money-musicians', 'money-members'], exports: ['money-exports'] };
+
+export type MoneyPart = 'owing' | 'payouts' | 'mine' | 'year' | 'months' | 'flow' | 'profit' | 'types' | 'musicians' | 'exports';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -51,9 +66,8 @@ interface AnalyticsViewProps {
   dashboardData?: ReturnType<typeof useDashboardData>['data'];
   isAdmin?: boolean;
   /**
-   * iPhone Duo book layout (Figma "Analytics → Calendar"): tapping a month bar
-   * opens that month in the calendar on the other page. When passed, the bars
-   * are buttons; the value is "YYYY-MM".
+   * Two columns (Figma "Analytics → Calendar"): tapping a month bar opens that
+   * month in the calendar. When passed, the bars are buttons; the value is "YYYY-MM".
    */
   onSelectMonth?: (yyyyMm: string) => void;
   /** Opens a gig (178): a client who owes, a profit row. */
@@ -62,6 +76,15 @@ interface AnalyticsViewProps {
   onOpenPayouts?: (eventId: string) => void;
   /** Money flow, where income and expenses are typed: the same money in and out. */
   onOpenMoneyFlow?: () => void;
+  /**
+   * Two columns (admins): Money flow is picked in the list, or no more. The app draws it, the same one on every
+   * shape: what is typed in it stays when the tablet is turned or the Duo folded.
+   */
+  onFlow?: (beside: boolean) => void;
+  /** Two columns: the part asked for (Money flow, from a notice). A new object asks again. */
+  ask?: { part: MoneyPart } | null;
+  /** It was shown: it doesn't ask again. */
+  onAsked?: () => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178); `afterClose` reopens the sheet (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
   /**
@@ -132,7 +155,7 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   </motion.div>
 );
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenPayouts, onOpenMoneyFlow, onOpenBandSettings, dashboardLoad }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenPayouts, onOpenMoneyFlow, onFlow, ask, onAsked, onOpenBandSettings, dashboardLoad }) => {
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   const { selectedBand } = useBand();
@@ -282,7 +305,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const overview = isAdmin ? mo.overview : null;
 
   // Payouts still due after a show (admins only; Figma "Phone · Next / Analytics").
-  const { due: payoutsRaw, awaiting } = usePayoutsStatus(isAdmin ? bandId : null, user?.id, isAdmin);
+  const { due: payoutsRaw, awaiting, failed: payoutsFailed } = usePayoutsStatus(isAdmin ? bandId : null, user?.id, isAdmin);
   // Sent, and the musician says it hasn't arrived: it waits for an admin like a payout still to send.
   const notArrived = isAdmin ? awaiting.filter((a) => a.flaggedAt) : [];
   const payoutGigs = isAdmin ? payoutsRaw ?? [] : [];
@@ -296,28 +319,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     return map;
   }, [bandMembers]);
 
-  // iPhone Duo open (Figma "Duo · Next / Analytics"): revenue by type and
-  // payouts get their own page beside the totals. Tablets keep one column.
-  const { twoPane, wide } = useRailLayout();
+  // Two columns (tablet on its side, computer, the open Duo): the parts of the page are the list, and the one
+  // picked stands beside it, as on every other page of the band. Never one centred block (owner, Dec 30).
+  const shell = useHubShell();
+  const two = shell === 'rail' || shell === 'book';
   const laptop = useLaptopPose();
-  const splitPages = twoPane && !wide && isAdmin;
-  // iPad (plan F6): the overview in two columns; phone and Duo stay stacked.
-  // Beside an open gig Money is a narrow page: one column, as on a phone.
-  const pageRef = useRef<HTMLDivElement | null>(null);
-  const [roomy, setRoomy] = useState(true);
-  useLayoutEffect(
-    () =>
-      watchSize(pageRef.current, () => {
-        const w = pageRef.current?.clientWidth ?? 0;
-        // 0: not drawn yet.
-        if (w > 0) setRoomy(w >= 680);
-      }),
-    [loading, wide],
-  );
-  const twoColumns = wide && roomy && !!overview;
-  // 2.0, one column (phone): what is owed first; the rest folds under "More tools".
-  // Larger screens have the room: every part is open.
-  const fold = !!overview && !twoColumns && !splitPages && !laptop;
+  // 2.0, one column: what is owed first; the rest folds under "More tools".
+  const fold = !!overview && !two && !laptop;
 
   const fees = monthlyFees ?? Array<number>(MONTH_SPAN).fill(0);
   const maxFee = Math.max(0, ...fees);
@@ -427,9 +435,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     </MoneyCard>
   ) : null;
 
+  // The sheets of the cards are held here: a card changes place as the tablet is turned, what is typed stays.
+  const payoutsSheet = usePayoutsSheet(payoutGigs, payoutPeople);
+  const askClient = useAskClient({ bandId: String(bandId ?? ''), bandName: selectedBand?.name || '', wayBack: 'owing', onChanged: mo.reload, onOpenEvent, onOpenBandSettings });
   const payoutsCard =
     payoutGigs.length > 0 || notArrived.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} notArrived={notArrived} onOpenPayouts={onOpenPayouts ?? onOpenEvent} people={payoutPeople} leads={!overview?.owing.length} first={!overview?.owing.some(canAsk)} />
+      <AnalyticsPayoutsCard gigs={payoutGigs} notArrived={notArrived} onOpenPayouts={onOpenPayouts ?? onOpenEvent} people={payoutPeople} page={payoutsSheet} leads={!overview?.owing.length} first={!overview?.owing.some(canAsk)} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
@@ -450,6 +461,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         onChanged={mo.reload}
         onOpenEvent={onOpenEvent}
         onOpenBandSettings={onOpenBandSettings}
+        onAsk={askClient.ask}
       />
     ) : null;
   // Plan F7 (admins): CSV exports and the year-end pack, in their own sheet.
@@ -473,8 +485,16 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
   const [mineRetry, setMineRetry] = useState(0);
+  const mine = useMyEarnings({ bandId: bandId ? String(bandId) : '', userId: userId ?? '', today: toLocalDateString(now), retry: mineRetry });
   // Nothing of the band's money loaded: said once, and one Try again reads it all.
   const allFailed = moFailed && !overview && dashFailed && feesFailed;
+  const retryAll = () => {
+    mo.reload();
+    if (!allFailed) return;
+    dash?.retry();
+    retryFees();
+    setMineRetry((n) => n + 1);
+  };
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
   const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={dash.retry} /> : null;
   const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
@@ -509,19 +529,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       {/* Three across only on the Duo as a laptop (full width); a column of the iPad layout fits two. */}
       {overview ? (
         <div className={fold ? 'rounded-[24px] bg-card text-card-foreground' : 'contents'}>
-          {tilesUp ? <Card className="p-5 gap-4">{yearFacts}</Card> : <MoneyTilesCard overview={overview} threeAcross={laptop && !twoColumns} fold={fold}>{yearFacts}</MoneyTilesCard>}
+          {tilesUp ? <Card className="p-5 gap-4">{yearFacts}</Card> : <MoneyTilesCard overview={overview} threeAcross={laptop} fold={fold}>{yearFacts}</MoneyTilesCard>}
         </div>
       ) : (
         <>
           <LoadFailed
             message={t('Couldn’t load the money overview')}
-            onRetry={() => {
-              mo.reload();
-              if (!allFailed) return;
-              dash?.retry();
-              retryFees();
-              setMineRetry((n) => n + 1);
-            }}
+            onRetry={retryAll}
             retrying={mo.retrying}
           />
           {!allFailed && yearFacts}
@@ -534,7 +548,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   ) : dashFailedNote ? (
     <div className="flex flex-col gap-2">{dashFailedNote}</div>
   ) : (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2" data-testid="money-year">
       <div data-large-stack className="flex gap-2">
         <StatCard label={isAdmin ? t('Total revenue') : t('Total earned')} value={fmt(totalRevenue)} accent delay={0.05} />
         <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
@@ -550,8 +564,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   // Monthly breakdown: booked fees by gig date (members, and admins before 212).
   const bookedMonthCard = (
-    <Card className="p-5 gap-4">
-      <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
+    <Card className="p-5 gap-4" data-testid="money-booked-chart">
+      {!two && <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>}
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={retryFees} />
       ) : monthlyFees === null && bandId ? (
@@ -572,7 +586,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 <LedColumn lit={lit} current={current} index={i * 2} />
                 <LedColumn lit={lit} current={current} index={i * 2 + 1} />
               </span>
-              <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')}>{month}</span>
+              <span className={cn('bw-label-sm', current ? 'text-foreground' : 'text-muted-foreground')} {...MONTH}>{month}</span>
             </span>
           );
           const motionProps = {
@@ -610,7 +624,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       {/* Review L7: without the overview the headline already says it, under its total; once is enough
           (an overview that did not load has no total there: said here). */}
       {!feesFailed && !dashFailed && (overview || moFailed) ? otherTotalNote : null}
-      {windowNote}
+      {!two && windowNote}
     </Card>
   );
 
@@ -644,7 +658,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                   <LedColumn lit={x.litIn} current={x.current} index={i * 2} />
                   <LedColumn lit={x.litOut} current={x.current} index={i * 2 + 1} soft />
                 </span>
-                <span className={cn('bw-label-sm', x.current ? 'text-foreground' : 'text-muted-foreground')}>{x.month}</span>
+                <span className={cn('bw-label-sm', x.current ? 'text-foreground' : 'text-muted-foreground')} {...MONTH}>{x.month}</span>
               </span>
             );
             const label = t('{month} in {in}, out {out}', { month: x.longLabel, in: overviewMoney(x.in), out: overviewMoney(x.out) });
@@ -702,20 +716,30 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             .filter(Boolean)
             .join(' ')}
         </p>
-        {onOpenMoneyFlow && (
+        {/* On two columns it is the row under this one. */}
+        {onOpenMoneyFlow && !two && (
           <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" onClick={onOpenMoneyFlow}>
             {t('Open Money flow')}
           </PillButton>
         )}
-        {!fold && windowNote}
+        {!fold && !two && windowNote}
       </MoneyCard>
     ) : null;
   const monthCard = cashMonthCard ?? bookedMonthCard;
 
   // The viewer's own: what they are owed and what they earned (2.0).
+  const myName = (userId && payoutPeople[userId]?.name) || t('Member');
+  const [picked, setPicked] = useState<MoneyPart | null>(ask?.part ?? null);
+  /** One column: My money stands over the page. On two it is a page beside the list (`picked`): turned, it stays open. */
+  const [mineOver, setMineOver] = useState(false);
+  useEffect(() => setMineOver(false), [bandId]);
+  const openMine = () => {
+    setPicked('mine');
+    setMineOver(true);
+  };
   const mineCard =
     bandId && userId ? (
-      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} failureSaid={allFailed} retry={mineRetry} />
+      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={myName} today={toLocalDateString(now)} mine={mine} failureSaid={allFailed} onOpen={openMine} />
     ) : null;
 
   // The Duo as a laptop keeps the same order: the first part of the page is on the upright half. The clients'
@@ -741,138 +765,287 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       fold={fold}
       totals={overview?.musicians}
       nameOf={(id) => payoutPeople[id]?.name ?? null}
+      onMyMoney={two || mine.ready ? openMine : undefined}
     />
   ) : null;
 
-  // Figma "Duo · Next / Analytics": the trailing page, "Where it comes from".
-  const moneyPage =
-    splitPages && !loading
-      ? createPortal(
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="bw-pane-detail fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
-            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-            aria-label={t('Where it comes from')}
-          >
-            <ScreenHeader
-              overline={t('Money')}
-              title={t('Where it comes from')}
-              titleSize="h1"
-            />
-            <div className="px-4 pt-4 flex flex-col gap-4 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-              {monthCard}
-              {profitCard}
-              {byTypeCard}
-              {overview && memberStatsCard}
-              {exportsCard}
+  // Two columns: the parts of the page, in the order the phone has them.
+  const parts: { id: MoneyPart; tool?: boolean; icon: React.ReactNode; title: string; line?: React.ReactNode; attention?: boolean; page?: React.ReactNode }[] = [];
+  if (two && !allFailed) {
+    const year = String(now.getFullYear());
+    const mineLost = !mine.ready && mine.state === 'failed';
+    const mineRow = userId && (mine.ready || mineLost) ? [{ id: 'mine' as const, icon: <Wallet />, title: t('My money'), line: mineLost ? t('Not loaded') : mine.owed ? `${t('Owed to you')} · ${mine.due}` : mine.line, page: mineLost ? mineCard : undefined }] : [];
+    if (!isAdmin) parts.push(...mineRow);
+    if (owingCard && overview) parts.push({ id: 'owing', icon: <ArrowDownLeft />, title: t('Clients owe you'), line: overview.owing.length > 0 ? owingTotal(overview.owing) : t('Nobody owes the band right now.'), page: owingCard });
+    if (payoutsCard) parts.push({ id: 'payouts', icon: <ArrowUpRight />, title: t('You owe musicians'), line: payoutGigs.length > 0 ? payoutsTotal(payoutGigs) : notArrived.length > 0 ? t('Says it hasn’t arrived · {date}', { date: dateName(new Date(notArrived[0].flaggedAt || notArrived[0].paidAt), { month: 'short', day: 'numeric' }) }) : t('Nothing to send for the gigs you played.'), attention: notArrived.length > 0, page: payoutsCard });
+    if (isAdmin) parts.push(...mineRow);
+    parts.push({
+      id: 'year',
+      icon: <Calendar />,
+      title: t('This year'),
+      line: overview ? yearLine(overview) : dashFailed || moFailed ? t('Not loaded') : `${isAdmin ? t('Total revenue') : t('Total earned')} · ${fmt(totalRevenue)}`,
+      page: overview ? headline : <>{headline}{!moFailed && changeCard}</>,
+    });
+    if (!isAdmin && memberStatsCard) parts.push({ id: 'musicians', icon: <User />, title: t('Your year'), line: year, page: memberStatsCard });
+    parts.push({ id: 'months', tool: isAdmin, icon: <BarChart3 />, title: flow ? t('Money in and out') : t('Monthly breakdown'), line: flow ? t('{in} in · {out} out', { in: flowMoney(flow.in), out: flowMoney(flow.out) }) : feesFailed ? t('Not loaded') : year, page: monthCard });
+    if (onFlow) parts.push({ id: 'flow', tool: true, icon: <ArrowLeftRight />, title: t('Money flow'), line: t('Every payment and expense, one by one') });
+    if (profitCard && overview) parts.push({ id: 'profit', tool: true, icon: <TrendingUp />, title: t('Profit per gig'), line: gigsText(overview.gigs.length), page: profitCard });
+    if (byTypeCard) parts.push({ id: 'types', tool: true, icon: <Activity />, title: t('Revenue by event type'), line: feesFailed ? t('Not loaded') : yearGigs === null && bandId ? undefined : byType.rows.length > 0 ? `${typeLabels[byType.rows[0].type]} ${Math.round(byType.rows[0].share * 100)}%` : t('No booked gigs this year yet.'), page: byTypeCard });
+    if (isAdmin && memberStatsCard) parts.push({ id: 'musicians', tool: true, icon: <Users />, title: overview ? t('Musicians') : t('Members'), line: overview?.musicians.length ? musiciansTotal(overview.musicians) : year, page: memberStatsCard });
+    if (exportsCard) parts.push({ id: 'exports', tool: true, icon: <Download />, title: t('Exports & year-end'), line: t('CSV files to keep or send to your accountant') });
+  }
+  // It opens on what asks for something, once that is known: a client who owes, then who is to be paid.
+  const known = !loading && (isAdmin ? mo.status !== 'loading' && (!bandId || payoutsRaw !== null || !!payoutsFailed) : mine.state !== 'loading' || !bandId);
+  // Numbers that did not load come first: said there, with Try again.
+  const first: MoneyPart = moFailed && !overview ? 'year' : overview?.owing.length ? 'owing' : payoutGigs.length > 0 || notArrived.length > 0 ? 'payouts' : !isAdmin && mine.owed ? 'mine' : 'year';
+  const ids = parts.map((p) => p.id);
+  const scope = String(bandId ?? '');
+  const resting = useRestingId({ on: two && known && !allFailed, open: picked, ids, first, scope, folds: !two }) as MoneyPart | null;
+  const litId = resting ?? picked;
+  const shown = parts.find((p) => p.id === litId) ?? null;
+  useRestingTouch(!!resting, () => setPicked(resting));
+  useLeftOpen('analytics', 'picked', picked, setPicked, { scope, ready: known, inList: true });
+  const pickBeside = usePickBeside();
+  /** One column: a card opened is the part being read, beside the list once the screen has two. */
+  const openParts = useRef<MoneyPart[]>([]);
+  const onReadCard = useCallback((testId: string, open: boolean) => {
+    const part = (Object.keys(CARD_OF) as MoneyPart[]).find((id) => CARD_OF[id]?.includes(testId));
+    if (!part) return;
+    // Several can be open: folding the last one leaves the one opened before it.
+    openParts.current = [...openParts.current.filter((x) => x !== part), ...(open ? [part] : [])];
+    setPicked((was) => (open ? part : was === part ? openParts.current[openParts.current.length - 1] ?? null : was));
+  }, []);
+  // One column again with a part read beside the list: that one is open, and in sight.
+  const wasTwo = useRef(two);
+  const read = useRef<string[] | null>(null);
+  if (wasTwo.current !== two) {
+    wasTwo.current = two;
+    read.current = two || !picked ? null : CARD_OF[picked] ?? null;
+    openParts.current = read.current && picked ? [picked] : [];
+  }
+  useLayoutEffect(() => {
+    const card = !two && read.current ? document.querySelector<HTMLElement>(read.current.map((id) => `[data-testid="${id}"]`).join()) : null;
+    // Its name: the page's place after a turn puts it in sight (useScrollOnTurn).
+    const name = card?.querySelector('h2, h3') ?? card;
+    if (!name) return;
+    name.setAttribute('data-was-beside', '');
+    const at = window.setTimeout(() => name.removeAttribute('data-was-beside'), 1000);
+    return () => {
+      window.clearTimeout(at);
+      name.removeAttribute('data-was-beside');
+    };
+  }, [two]);
+  const latest = useRef({ onFlow, onAsked });
+  latest.current = { onFlow, onAsked };
+  useEffect(() => {
+    if (!ask) return;
+    setPicked(ask.part);
+    latest.current.onAsked?.();
+  }, [ask]);
+  const flowBeside = two && known && !ask ? litId === 'flow' : null;
+  useLayoutEffect(() => {
+    if (flowBeside !== null) latest.current.onFlow?.(flowBeside);
+  }, [flowBeside]);
+  const [exportsFoot, setExportsFoot] = useState<HTMLElement | null>(null);
+
+  const yearEnd = isAdmin && overview && bandId && (
+    <YearEndSheet
+      open={exportsOpen}
+      onClose={() => setExportsOpen(false)}
+      bandId={String(bandId)}
+      bandName={selectedBand?.name || ''}
+      currency={(selectedBand as { pricing_currency?: string } | null)?.pricing_currency ?? null}
+      timeZone={(selectedBand as { time_zone?: string | null } | null)?.time_zone ?? null}
+    />
+  );
+  const mineBeside = shown?.id === 'mine' && !shown.page;
+  useLayoutEffect(() => {
+    if (two && known) setMineOver(picked === 'mine' && mineBeside);
+  }, [two, known, picked, mineBeside]);
+  const myMoney = bandId && userId && mine.ready && (
+    <MyMoneySheet
+      beside={two}
+      open={two ? mineBeside : mineOver}
+      onClose={() => {
+        setMineOver(false);
+        setPicked((p) => (p === 'mine' ? null : p));
+      }}
+      bandId={String(bandId)}
+      bandName={selectedBand?.name}
+      userId={userId}
+      name={myName}
+      today={toLocalDateString(now)}
+      formatMoney={(n, cents) => moneyWithCents(n, sym(), intlLocale(), cents)}
+    />
+  );
+  /** Always in the same place of the page, whatever its shape: open and half typed, they stay as they are. */
+  const sheets = (
+    <React.Fragment key="sheets">
+      {yearEnd}
+      {askClient.layer}
+      {payoutsSheet.layer}
+      {myMoney}
+    </React.Fragment>
+  );
+  const help = <AcademyHelpButton article="analytics" />;
+
+  /** What stands beside the list for the row picked. */
+  const beside = () => {
+    if (!shown) return null;
+    // (Money flow stands there too, drawn by the app: `onFlow`.)
+    // My money is held by the page (`myMoney`).
+    if (shown.id === 'flow' || (shown.id === 'mine' && !shown.page)) return null;
+    const head = <PaneHead title={shown.title} facts={overline} />;
+    if (shown.id === 'exports')
+      return (
+        <BesidePane key={shown.id} label={shown.title} head={head} foot={setExportsFoot} testId="money-pane">
+          <p className="bw-body-md text-muted-foreground">{t('Income, expenses and payouts as CSV by payment date, and the year’s totals per musician.')}</p>
+          <InPageAction slot={exportsFoot}>
+            <BottomAction words={t('Open exports')} icon={<Download />} onClick={() => setExportsOpen(true)} />
+          </InPageAction>
+        </BesidePane>
+      );
+    return (
+      <BesidePane key={shown.id} label={shown.title} head={head} testId="money-pane">
+        <OnItsPage.Provider value>{shown.page}</OnItsPage.Provider>
+      </BesidePane>
+    );
+  };
+
+  if (two) {
+    const row = ({ id, icon, title, line, attention }: (typeof parts)[number]) => (
+      <HubRow key={id} icon={icon} title={title} line={line} attention={attention} open={litId === id} testId={`money-row-${id}`} onClick={() => pickBeside(() => setPicked(id))} />
+    );
+    const tools = parts.filter((p) => p.tool);
+    return (
+      <>
+        <HubLayout
+          hub="analytics"
+          title={t('Money')}
+          overline={overline}
+          onBack={onClose}
+          actions={help}
+          detailOpen={!!shown}
+          waiting={!known}
+          start={
+            allFailed
+              ? {
+                  failed: {
+                    message: t('Couldn’t load your numbers'),
+                    noSignal: t('Not loaded'),
+                    retrying: mo.retrying,
+                    onRetry: retryAll,
+                  },
+                }
+              : undefined
+          }
+          data-testid="money-page"
+        >
+          {!known ? (
+            <SkeletonRows look="cards" label={t('Loading your numbers')} />
+          ) : (
+            <div className="flex flex-col gap-8">
+              {parts.length > 0 && <HubGroup title={t('Overview')}>{parts.filter((p) => !p.tool).map(row)}</HubGroup>}
+              {tools.length > 0 && <HubGroup title={t('More tools')}>{tools.map(row)}</HubGroup>}
+              {/* Why the numbers stop there: under the list, since it is true of every part. */}
+              {windowNote}
             </div>
-          </motion.div>,
-          document.body,
-        )
-      : null;
+          )}
+        </HubLayout>
+        {beside()}
+        {sheets}
+      </>
+    );
+  }
 
+  const page = loading ? (
+    <SkeletonRows look="cards" label={t('Loading your numbers')} />
+  ) : overview ? (
+    <>
+      <div className="flex flex-col gap-8">
+        {laptop && overview.owing.length === 0 ? null : owingCard}
+        {payoutsCard}
+        {mineCard}
+        {headline}
+        {/* Folded, the months would hide it: why the numbers stop there is said with them. */}
+        {fold && windowNote}
+      </div>
+      {fold ? (
+        <div className="mt-4 flex flex-col gap-3">
+          <HomeLabel>{t('More tools')}</HomeLabel>
+          <div className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+            {monthCard}
+            {onOpenMoneyFlow && (
+              <ToolRow title={t('Money flow')} line={t('Every payment and expense, one by one')} onOpen={onOpenMoneyFlow} testId="money-open-flow" />
+            )}
+            {profitCard}
+            {byTypeCard}
+            {memberStatsCard}
+            {exportsCard}
+          </div>
+        </div>
+      ) : (
+        <>
+          {monthCard}
+          {profitCard}
+          {byTypeCard}
+          {memberStatsCard}
+          {exportsCard}
+        </>
+      )}
+    </>
+  ) : (
+    // A member, or an overview that did not load.
+    <>
+      {mineFirst && !laptop && mineCard}
+      {(!laptop || upright !== headline) && headline}
+      {payoutsCard}
+      {isAdmin && mineCard}
+      {!isAdmin && memberStatsCard}
+      {changeCard}
+      {!allFailed && monthCard}
+      {!allFailed && byTypeCard}
+      {isAdmin && !allFailed && memberStatsCard}
+    </>
+  );
 
+  // Upright on a tablet: the same column as every page of the band, as wide as the window.
+  if (shell === 'top')
+    return (
+      <>
+        <HubLayout hub="analytics" title={t('Money')} overline={overline} onBack={onClose} actions={help} data-testid="money-page">
+          <WasBeside.Provider value={read.current}>
+            <ReadCard.Provider value={onReadCard}>
+              <div className="flex flex-col gap-4">{page}</div>
+            </ReadCard.Provider>
+          </WasBeside.Provider>
+        </HubLayout>
+        {sheets}
+      </>
+    );
 
   return (
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      {...leftScroll('analytics', 'page')}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
-      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-    >
-      <ScreenHeader sticky collapseTitle={t('Money')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={t('Money')}>
-        {laptop && !loading && <div className="bw-hub-fold" data-full="">{upright}</div>}
-      </ScreenHeader>
+    <>
+      <motion.div
+        initial={{ x: '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '100%' }}
+        transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+        {...leftScroll('analytics', 'page')}
+        className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
+        style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+      >
+        <ScreenHeader sticky collapseTitle={t('Money')} onBack={onClose} overline={overline} actions={help} title={t('Money')}>
+          {laptop && !loading && <div className="bw-hub-fold" data-full="">{upright}</div>}
+        </ScreenHeader>
 
-      <div ref={pageRef} className="w-full" aria-hidden />
-      <div className={cn('px-4 pt-4 flex flex-col gap-4 mx-auto w-full', twoColumns ? 'max-w-5xl' : 'max-w-2xl')} style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-        {loading ? (
-          <SkeletonRows look="cards" label={t('Loading your numbers')} />
-        ) : (
-          twoColumns ? (
-            // iPad: what is owed and the year on the left, the details on the right.
-            <div className="grid grid-cols-2 gap-4 items-start" data-testid="analytics-columns">
-              <div className="flex flex-col gap-6 min-w-0">
-                {laptop && overview && overview.owing.length === 0 ? null : owingCard}
-                {payoutsCard}
-                {mineCard}
-                {headline}
-              </div>
-              <div className="flex flex-col gap-4 min-w-0">
-                {monthCard}
-                {profitCard}
-                {byTypeCard}
-                {memberStatsCard}
-                {exportsCard}
-              </div>
-            </div>
-          ) : overview ? (
-            <>
-              <div className="flex flex-col gap-8">
-                {laptop && overview && overview.owing.length === 0 ? null : owingCard}
-                {payoutsCard}
-                {mineCard}
-                {headline}
-                {/* Folded, the months would hide it: why the numbers stop there is said with them. */}
-                {fold && windowNote}
-              </div>
-              {fold ? (
-                <div className="mt-4 flex flex-col gap-3">
-                  <HomeLabel>{t('More tools')}</HomeLabel>
-                  <div className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
-                    {monthCard}
-                    {onOpenMoneyFlow && (
-                      <ToolRow title={t('Money flow')} line={t('Every payment and expense, one by one')} onOpen={onOpenMoneyFlow} testId="money-open-flow" />
-                    )}
-                    {profitCard}
-                    {byTypeCard}
-                    {memberStatsCard}
-                    {exportsCard}
-                  </div>
-                </div>
-              ) : (
-                <>
-                  {/* On the open Duo these are the other page. */}
-                  {!splitPages && monthCard}
-                  {!splitPages && profitCard}
-                  {!splitPages && byTypeCard}
-                  {!splitPages && memberStatsCard}
-                  {!splitPages && exportsCard}
-                </>
-              )}
-            </>
-          ) : (
-            // A member, or an overview that did not load.
-            <>
-              {mineFirst && !laptop && mineCard}
-              {(!laptop || upright !== headline) && headline}
-              {payoutsCard}
-              {isAdmin && mineCard}
-              {!isAdmin && memberStatsCard}
-              {changeCard}
-              {!splitPages && !allFailed && monthCard}
-              {!splitPages && !allFailed && byTypeCard}
-              {isAdmin && !allFailed && memberStatsCard}
-            </>
-          )
-        )}
-      </div>
-      {moneyPage}
-      {isAdmin && overview && bandId && (
-        <YearEndSheet
-          open={exportsOpen}
-          onClose={() => setExportsOpen(false)}
-          bandId={String(bandId)}
-          bandName={selectedBand?.name || ''}
-          currency={(selectedBand as { pricing_currency?: string } | null)?.pricing_currency ?? null}
-          timeZone={(selectedBand as { time_zone?: string | null } | null)?.time_zone ?? null}
-        />
-      )}
-    </motion.div>
+        <div className="px-4 pt-4 flex flex-col gap-4 mx-auto w-full max-w-2xl" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+          <WasBeside.Provider value={read.current}>
+            <ReadCard.Provider value={onReadCard}>{page}</ReadCard.Provider>
+          </WasBeside.Provider>
+        </div>
+      </motion.div>
+      {sheets}
+    </>
   );
 };

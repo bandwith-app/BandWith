@@ -57,7 +57,8 @@ const StatsRow: React.FC<{ i: number; onOpen?: () => void; children: React.React
  * `totals` (2.0, admins): the money overview's year per musician. One row a person then says
  * both: what their gigs are worth, paid and still to pay, and what they played.
  */
-export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null; fold?: boolean; totals?: MusicianYear[]; nameOf?: (userId: string) => string | null }> = ({
+export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null; fold?: boolean; totals?: MusicianYear[]; nameOf?: (userId: string) => string | null; /** My money has a page of its own beside the list: it opens there. */ onMyMoney?: () => void }> = ({
+  onMyMoney,
   fold,
   totals,
   nameOf,
@@ -134,7 +135,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
     : fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed', { ...(isAdmin && { context: 'toPay' }) }) : year;
 
   return (
-    <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : undefined}>
+    <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : 'money-members'}>
 
       {people === null || (rows === null && people.length === 0) ? (
         <div className="flex justify-center py-4">
@@ -170,7 +171,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                   <StatsRow
                     key={s.user_id}
                     i={i}
-                    onOpen={s.user_id === currentUserId && s.is_active ? () => setMyMoneyOpen(true) : undefined}
+                    onOpen={s.user_id === currentUserId && s.is_active ? onMyMoney ?? (() => setMyMoneyOpen(true)) : undefined}
                   >
                     <span
                       aria-hidden
@@ -207,7 +208,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                           className="self-start mt-1"
                           icon={<Wallet className="w-4 h-4" />}
                           data-card-primary
-                          onClick={() => setMyMoneyOpen(true)}
+                          onClick={onMyMoney ?? (() => setMyMoneyOpen(true))}
                         >
                           {t('My money')}
                         </PillButton>

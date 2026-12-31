@@ -143,24 +143,6 @@
 342 #814 integration/2.0 66db9889
 343 #814 integration/2.0 c9f3723f
 344 #814 integration/2.0 c593baa9
-# == first half: before the builds go to the stores (checklist, step 1)
-# What the new app asks for that is not there before this half (346, 347, 348, 350, 352, 353, 355, 356, 357, 359, 360, 361, 362, 363, 364; the dry run
-# checks that nothing else is missing). The app stays up without them, but what they are for doesn't work: it goes out after.
-# In production already (Dec 28): everything above this line.
-# until then: col song_scores.anchor
-# until then: rpc bw_my_subscriptions, rpc bw_payment_sent, rpc bw_send_counts
-# until then: rpc bw_invitation_state, rpc bw_undecline_invitation
-# until then: rpc bw_lineup_waiting, rpc bw_remind_unanswered
-# until then: col quote_links.change, rpc bw_contract_message, rpc bw_quote_change_ask, rpc bw_quote_change_respond, rpc bw_quote_change_settle, rpc bw_quote_replace
-# until then: rpc bw_my_former_band_money
-# until then: rpc bw_answer_night, col event_night_answers., col event_night_answers.answer, col event_night_answers.answered_at, col event_night_answers.event_id, col event_night_answers.night, col event_night_answers.start_time, col event_night_answers.user_id
-# 356 names nothing new. Until then a past date can't be changed on its own: the app says so (hint bw:date_past).
-# until then: col events.moved_from
-# 359 is listed for the dry run alone, it can NOT come after: the new app names its columns in every read of a gig, and
-# without them no gig opens. It goes in before the web app.
-# until then: col events.arrival_notes, col events.meal_included, col events.meal_place, col events.meal_time, col events.on_site, col events.set_count
-# Until 360, a song with a Track page can't be saved: it goes in before the app too.
-# until then: col songs.track_plan
 345 #820 feat/owner-bands-bandleader 0d7f5166
 346 #825 fix/people-walk 9641aabc
 347 #825 fix/people-walk 9641aabc
@@ -176,18 +158,24 @@
 358 #825 fix/people-walk 9641aabc
 359 #825 fix/people-walk 9641aabc
 360 #825 fix/people-walk 9641aabc
-# Until 361 the app shows nothing of how everyone plugs in.
-# until then: col band_plug_asks., col band_plug_asks.asked_at, col band_plug_asks.band_id, col band_plug_asks.user_id
-# until then: col band_plug_ins., col band_plug_ins.band_id, col band_plug_ins.instrument, col band_plug_ins.picks, col band_plug_ins.set_by, col band_plug_ins.updated_at, col band_plug_ins.user_id
-# until then: rpc bw_ask_plug_in, rpc bw_set_plug_in
 361 #825 fix/people-walk 9641aabc
-# Until 362 the app and the venue read feet or meters as before.
-# until then: rpc bw_my_stage_units
 362 #825 fix/people-walk 9641aabc
-# Until 363 the choice of who counts in isn't saved: the app counts.
-# until then: col bands.count_in_by
 363 #825 fix/people-walk 9641aabc
-# Until 364 what a kind of gig goes without stays on each device.
-# until then: col bands.gig_not_needed
 364 #825 fix/people-walk 9641aabc
+365 #833 feat/md-pencil 0a8b035d
+366 #833 feat/set-names 19c0de7b
+367 #833 feat/next-points da4a84f5
+368 #833 feat/next-points 9ad5b09f
+369 #833 fix/small-known 734680e9
+370 #833 feat/song-to-band 92d78c05
+371 #833 feat/practice-member 3ba1aa43
+# == first half: before the builds go to the stores (checklist, step 1)
+# What the new app asks for that is not there before this half (372; the dry run checks that nothing else is missing). The app
+# stays up without it: it can go in before or after the app.
+# In production already (Dec 30, 2026: up to 364 for release 2.1.0, 365 to 371 the same evening, ahead of 2.2): everything above this line.
+# Until 372 Export my data leaves out the bands left, any member can read who practiced a song, and an account deleted leaves its
+# name in the notice of its request to join. Its header has a data step apart, for the notices of before: NOT run with it, its own yes.
+# 372 went in on Dec 31, 2026, 7:04 AM ET, its check all true: nothing of 2.2 is left to apply.
+# until then: rpc bw_my_past_bands
+372 #833 feat/words-2-2 c4485119
 # == second half: release day (checklist, step 5): nothing in this release

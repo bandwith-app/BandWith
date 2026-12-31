@@ -12,12 +12,17 @@ vi.mock('@/lib/services/countsIn', () => ({
 const music = vi.hoisted(() => ({ stop: vi.fn() }));
 vi.mock('@/lib/musicPlace', async (orig) => ({ ...(await orig<object>()), stopMusicForGood: music.stop }));
 
+const lockNow = vi.hoisted(() => ({ on: false, waiting: null as (() => unknown) | null }));
+vi.mock('@/lib/liveLock', async (orig) => ({
+  ...(await orig<object>()),
+  lockGate: (proceed?: () => unknown) => (lockNow.on && (lockNow.waiting = proceed ?? null), lockNow.on),
+}));
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { __resetCountsIn } from '../StageCountIn';
 import { COUNTIN_LEAD_MS, startCountIn, type CountInState } from '@/lib/countIn';
 import { meterOf } from '@/lib/meter';
 import { startPlayhead } from '@/lib/playhead';
-import { getCountsIn } from '@/lib/services/countsIn';
+import { getCountsIn, setCountsIn } from '@/lib/services/countsIn';
 
 // The count in the bar, and "Someone in the band" (walk of 12-28).
 
@@ -123,6 +128,19 @@ describe('somebody in the band counts', () => {
       __resetCountsIn();
       localStorage.clear();
     }
+  });
+
+  it('locked in Live, the sheet already open: who counts is not changed until the unlock', async () => {
+    render(page(live().controls));
+    await act(async () => {});
+    openCountIn();
+    lockNow.on = true;
+    fireEvent.click(within(screen.getByRole('region', { name: 'For the whole band' })).getByText('Someone in the band'));
+    await act(async () => {});
+    expect(setCountsIn).not.toHaveBeenCalled();
+    lockNow.on = false;
+    await act(async () => void lockNow.waiting!());
+    expect(setCountsIn).toHaveBeenCalledWith('band-1', 'band');
   });
 
   it('never read in the middle of a count; after it, it is', async () => {

@@ -49,6 +49,8 @@ interface PastEventsViewProps {
   onRetry?: () => void;
   /** Nothing is open over the list. */
   resting?: boolean;
+  /** The event open beside the list (a series: the night). */
+  openEvent?: Pick<EventData, 'eventId' | 'date'> | null;
 }
 
 const parseFee = (price?: string) => {
@@ -78,6 +80,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   loadFailed,
   onRetry,
   resting = false,
+  openEvent,
 }) => {
   const t = useT();
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
@@ -347,6 +350,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // (as "Received" above counts it, My money's rule), so not "Received" either.
                 const sentOnly = !!pay?.sentOnly;
                 const norm = normalizeDateStr(event.date);
+                const isOpen = (e: EventData) => !!openEvent?.eventId && e.eventId === openEvent.eventId && normalizeDateStr(e.date) === normalizeDateStr(openEvent.date);
                 // People in several bands: the band's mark and its name (lib/bandColor).
                 const band = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id) : undefined;
                 const bandName = event.band_name || band?.name;
@@ -358,9 +362,10 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     kind: isRehearsal ? 'rehearsal' : isGig ? 'gig' : 'past',
                     title: series.row.title,
                     band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
-                    meta: [cadence, t('{count} nights', { count: series.nights.length, context: 'series' })].join(' · '),
+                    meta: [cadence, (series.nights.length === 1 ? t('1 night') : t('{count} nights', { count: series.nights.length, context: 'series' }))].join(' · '),
                     value: '',
                     date: norm ?? undefined,
+                    open: series.nights.some(isOpen),
                     onOpen: () => setNightsOf(series),
                   };
                 }
@@ -383,6 +388,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     ) : statusLabel ? (
                       <span className="text-muted-foreground">{statusLabel}</span>
                     ) : undefined,
+                  open: isOpen(event),
                   onOpen: () => onEventClick(event),
                 };
               })} />
@@ -407,7 +413,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 line: t('Your latest past date.'),
                 rows: [
                   ...(latest.event.location ? [{ icon: <MapPin />, title: latest.event.location }] : []),
-                  ...(latest.series ? [{ icon: <Clock />, title: [rehearsalCadence(true, latest.series.row.recurrence_rule, latest.series.row.date), t('{count} nights', { count: latest.series.nights.length, context: 'series' })].join(' · ') }] : []),
+                  ...(latest.series ? [{ icon: <Clock />, title: [rehearsalCadence(true, latest.series.row.recurrence_rule, latest.series.row.date), (latest.series.nights.length === 1 ? t('1 night') : t('{count} nights', { count: latest.series.nights.length, context: 'series' }))].join(' · ') }] : []),
                   ...(latestSaid?.feeText ? [{ icon: <Wallet />, title: latestSaid.feeText }] : []),
                   ...(latestSaid?.statusLabel ? [{ icon: isCancelledGig(latest.event) ? <AlertCircle /> : <CheckCircle />, title: latestSaid.statusLabel }] : []),
                 ],

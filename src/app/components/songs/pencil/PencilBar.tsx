@@ -11,15 +11,31 @@ import { useToolName } from './toolName';
 import type { Pencil } from './usePencil';
 
 /** The one line that says what a finger does now, or what needs a look; `act`: what to do about it, right there. */
-const useHelp = (p: Pencil): { text: string; bad?: boolean; act?: { label: string; go: () => void } } => {
+type Act = { label: string; go: () => void };
+type Help = { text: string; bad?: boolean; act?: Act; also?: Act };
+const useHelp = (p: Pencil): Help => {
+  const t = useT();
+  const help = useToolHelp(p);
+  // While it is for the band, always: whose eyes it is for.
+  return p.forBand && !help.bad ? { ...help, text: `${help.text} ${t('Everyone in the band sees it.')}` } : help;
+};
+const useToolHelp = (p: Pencil): Help => {
   const t = useT();
   const u = p.under;
   const { tool } = p;
   if (p.no === 'full') return { bad: true, text: t('This device has no room left, so that wasn’t kept. Free some space, then try again.') };
   if (p.no === 'many') return { bad: true, text: t('A song holds {n} marks. Rub some out to write more.', { n: MARKS_MAX }) };
+  if (p.no === 'gone') return { bad: true, text: t('Somebody rubbed that word out. Write puts yours back.') };
   if (p.ask) return { text: t('A word or two. Tap the page when it’s done.') };
   const paper = u?.on === 'pages';
   if (p.rub) return { text: u?.drawn ? (paper ? t('Tap a mark, or pull over several. Two fingers move the page.') : t('Tap a mark, or pull over several.')) : t('Nothing left to rub out here.') };
+  if (p.unsent) {
+    return {
+      text: p.unsent === 1 ? t('1 mark wasn’t sent to the band: only an admin writes for it.') : t('{n} marks weren’t sent to the band: only an admin writes for it.', { n: p.unsent }),
+      act: { label: t('Copy to mine'), go: p.toMine },
+      also: { label: t('Remove'), go: p.dropUnsent },
+    };
+  }
   // Not taken by the account: said, and never taken off the page.
   if (p.onlyHere) return { text: p.onlyHere === 1 ? t('1 mark is only on this device: your account didn’t take it.') : t('{n} marks are only on this device: your account didn’t take them.', { n: p.onlyHere }), act: { label: t('Try again'), go: p.again } };
   if (!u || (!u.places && !u.notes)) return { text: t('Nothing to write on here. Try the lyrics, the chart, or one part.') };
@@ -37,7 +53,7 @@ const useHelp = (p: Pencil): { text: string; bad?: boolean; act?: { label: strin
   if (tool === 'text') return { text: t('Tap anywhere, pull to move it.') + later };
   const pulled = RANGE.includes(tool);
   // The first time on a song: whose eyes it is for.
-  const more = `${p.marks.length ? '' : ` ${t('Only you see it.')}`}${later}`;
+  const more = `${p.marks.length || p.forBand ? '' : ` ${t('Only you see it.')}`}${later}`;
   if (paper) return { text: (pulled ? t('Pull over it. Two fingers move the page.') : t('Tap where it goes.')) + more };
   if (u.on === 'words') return { text: (pulled ? t('Tap a word, or pull over several.') : t('Tap a word.')) + more };
   if (u.on === 'score') {
@@ -78,12 +94,27 @@ export const PencilBar: React.FC<{
       <p role={help.bad ? 'alert' : 'status'} data-pencil-help className={cn('bw-body-sm', help.bad ? 'text-destructive' : 'text-muted-foreground')}>
         {help.text}
       </p>
-      {help.act && (
-        <button type="button" className="min-h-11 px-2 bw-body-sm underline underline-offset-2 text-foreground" onClick={help.act.go}>
-          {help.act.label}
+      {[help.act, help.also].map((act) => act && (
+        <button key={act.label} type="button" className="min-h-11 px-2 bw-body-sm underline underline-offset-2 text-foreground" onClick={act.go}>
+          {act.label}
         </button>
-      )}
+      ))}
     </div>
+  );
+  // Admins only: for everyone, or for me. A plain dot of the color it is written in; lighter or darker on the chosen pill, to show there.
+  const dot = (ink: string, on: boolean) => <span aria-hidden data-dot className="inline-block w-2.5 h-2.5 mr-2 rounded-full" style={{ verticalAlign: 'calc(0.355em - 0.3125rem)', background: `var(--accent-${ink}-ink${on ? '-inverse' : ''})` }} />;
+  const whose = p.canBand && !p.ask && (
+    <SegmentedTabs
+      label={t('Who sees it')}
+      value={p.who}
+      onChange={p.setWho}
+      // On a phone on its side the two share a row with other things: each is as wide as its words, never cut.
+      className={short ? '[&>button]:flex-auto [&>button]:shrink-0' : undefined}
+      tabs={[
+        { value: 'band', label: <>{dot('rehearsal', p.who === 'band')}{t('For the band')}</> },
+        { value: 'me', label: <>{dot('personal', p.who === 'me')}{t('Only me')}</> },
+      ]}
+    />
   );
   const buttons = (
     <span className="shrink-0 flex items-center gap-3">
@@ -114,7 +145,7 @@ export const PencilBar: React.FC<{
   // Two rows of four where eight names side by side would need a size nobody reads: by the bar's own width, which is
   // half the window beside a list or on an open Duo.
   const grid = (
-    <div role="group" aria-label={t('My pencil')} data-pencil-tools={short ? 'short' : 'named'} className={cn('grid gap-0.5', short ? 'grid-cols-8 flex-1 min-w-[338px]' : 'grid-cols-4 @[560px]/pencil:grid-cols-8')}>
+    <div role="group" aria-label={p.forBand ? t('The pencil for the band') : t('My pencil')} data-pencil-tools={short ? 'short' : 'named'} className={cn('grid gap-0.5', short ? 'grid-cols-8 flex-1 min-w-[338px]' : 'grid-cols-4 @[560px]/pencil:grid-cols-8')}>
       {tools.map((k) => {
         const is = p.tool === k && !p.rub;
         return (
@@ -186,7 +217,8 @@ export const PencilBar: React.FC<{
             {buttons}
           </div>
           {/* Under the tools: a phone on its side has no room beside them. */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {whose && <div className="shrink-0 min-w-[240px]">{whose}</div>}
             {said}
             {where && <div className="shrink-0">{where}</div>}
             {!p.ask && colors}
@@ -196,12 +228,14 @@ export const PencilBar: React.FC<{
       ) : (
         <>
           <div data-pencil-head className="flex items-center gap-3 min-h-11">
-            {where ? <div className="flex-1 min-w-0">{where}</div> : said}
+            {where && !whose ? <div className="flex-1 min-w-0">{where}</div> : said}
             {buttons}
           </div>
           {/* As wide as the words are at most; Done stays where Play is. */}
           <div className="w-full max-w-3xl flex flex-col gap-2 [[data-whole-window]_&]:mx-auto">
-            {where && said}
+            {where && !whose && said}
+            {whose}
+            {whose && where}
             {typing}
             {longer}
             {!p.ask && colors}

@@ -24,7 +24,7 @@ import { sessionUserId } from '../sessionUser';
 import { saveMarks } from '../songPage/myMarks';
 import { keySettled, waitingKeys, type SetKeyOp } from '../songPage/setKeyOutbox';
 import { saveSetlistKey } from './setlistKeys';
-import { deleteSetlist, deleteSong, replaceSetlistSongs, type SetlistExpected } from './songs';
+import { deleteSetlist, deleteSong, replaceSetlistSongs, type SetlistExpected, orderEntry } from './songs';
 import { deleteKit } from './gearKits';
 import { deleteInventoryItem } from './inventory';
 import { deleteTemplate } from './taskTemplates';
@@ -100,7 +100,7 @@ export const liveOutboxApi: LiveOutboxApi = {
     const inOrder = [...op.rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position);
     const res = await overMine(
       // Each entry names its row: the same song twice keeps each row's singers.
-      (expected: SetlistExpected) => replaceSetlistSongs(op.setlistId, inOrder.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })), { expected }),
+      (expected: SetlistExpected) => replaceSetlistSongs(op.setlistId, inOrder.map(orderEntry), { expected }),
       { songs: seenRows(op.before) },
       op.tried?.map(seenRows),
       inOrder,
@@ -294,23 +294,39 @@ export async function applyMyOrder(
 ): Promise<{ error: unknown }> {
   const { data, error } = await supabase
     .from('setlist_songs')
-    .select('id, song_id, set_number, position')
+    .select('id, song_id, set_number, position, set_name, spare')
     .eq('setlist_id', op.setlistId)
     .order('set_number', { ascending: true })
     .order('position', { ascending: true });
   if (error) return { error };
-  const now = (data ?? []) as { id: string; song_id: string; set_number: number | null; position: number | null }[];
+  const now = (data ?? []) as { id: string; song_id: string; set_number: number | null; position: number | null; set_name?: string | null; spare?: boolean | null }[];
   const there = new Map(now.map((r) => [r.id, r]));
   const mine = [...op.rows]
     .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position)
     .filter((r) => there.has(r.id));
   const taken = new Set(mine.map((r) => r.id));
+  // A plain order change writes over no set name or Spares (366): each set's are what the setlist has now.
+  const marked = now.some((r) => r.set_name || r.spare);
+  const marksOf = (list: { set_number?: number | null; set_name?: string | null; spare?: boolean | null }[]) =>
+    new Map(list.map((r) => [r.set_number ?? 1, { set_name: r.set_name ?? null, spare: !!r.spare }]));
+  const theirs = marksOf(now);
+  // A set the setlist no longer has: its name comes along, its Spares don't (in doubt a song is played).
+  const own = marksOf(mine.map((r) => ({ ...r, spare: false })));
+  const none = { set_name: null, spare: false };
   const added = now.filter((r) => !taken.has(r.id)).map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 }));
-  const merged = [...mine.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 })), ...added].sort(
-    (a, b) => a.set_number - b.set_number,
-  );
-  const rows: OrderRow[] = merged.map((r, i) => ({ ...r, setlist_id: op.setlistId, position: i + 1 }));
-  const before = now.map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
+  const merged = [...mine.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number ?? 1 })), ...added].sort((a, b) => a.set_number - b.set_number);
+  const rows: OrderRow[] = merged.map((r, i) => ({
+    ...r,
+    ...(marked ? theirs.get(r.set_number) ?? own.get(r.set_number) ?? none : {}),
+    setlist_id: op.setlistId,
+    position: i + 1,
+  }));
+  const before = now.map((r) => ({
+    id: r.id,
+    songId: r.song_id,
+    setNumber: r.set_number ?? 1,
+    ...(marked ? { setName: r.set_name ?? undefined, spare: !!r.spare } : {}),
+  }));
   if (!queueLiveOp(userId, { kind: 'order', setlistId: op.setlistId, ...(op.eventId ? { eventId: op.eventId } : {}), rows, before })) {
     return { error: new Error('not kept on this device') };
   }

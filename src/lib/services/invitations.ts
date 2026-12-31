@@ -19,10 +19,21 @@ import { invitesChanged } from '@/lib/inviteEvents';
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
+/**
+ * The token in the band's link (`<app>/join?band=`, 368), written without dashes: 2.0.2 and 2.1.0 look for `?invite=` and a
+ * token with dashes, so they neither open nor read it. Also on the address a confirmation email comes back to.
+ */
+function bandTokenIn(input: string): string | null {
+  const m = input.match(/\/join\?(?:[^\s#]*&)?band=([0-9a-f]{32})(?![0-9a-f])/i);
+  return m ? m[1].toLowerCase().replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-') : null;
+}
+
 /** Extracts the invitation token from a pasted code or invite link. */
 export function parseInviteCode(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
+  const band = bandTokenIn(trimmed);
+  if (band) return band;
   try {
     const url = new URL(trimmed);
     const fromQuery = url.searchParams.get('invite');
@@ -36,6 +47,8 @@ export function parseInviteCode(input: string): string | null {
 
 /** Reads `?invite=<token>` from a URL (web location or native deep link). */
 export function inviteTokenFromUrl(href: string): string | null {
+  const band = bandTokenIn(href);
+  if (band) return band;
   try {
     const url = new URL(href);
     const raw = url.searchParams.get('invite');
@@ -52,6 +65,7 @@ export type InviteErrorCode =
   | 'invite_email_mismatch'
   | 'join_request_exists'
   | 'join_request_not_found'
+  | 'too_many_requests'
   | 'not_band_admin'
   | 'not_authenticated'
   | 'invalid_code'
@@ -82,6 +96,8 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
     case 'join_request_not_found':
       // Run-4 #7: its invitation was cancelled (deleted with its requests).
       return t('This request ended: its invite was used or canceled.');
+    case 'too_many_requests':
+      return t('Too many requests for now. Try again tomorrow, or ask an admin to invite you by email.');
     case 'not_band_admin':
       return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':
@@ -93,7 +109,7 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
   }
 }
 
-function toInviteError(error: { message?: string } | null | undefined): InviteError {
+export function toInviteError(error: { message?: string } | null | undefined): InviteError {
   const msg = error?.message ?? '';
   const known: InviteErrorCode[] = [
     'invite_not_found',
@@ -101,6 +117,7 @@ function toInviteError(error: { message?: string } | null | undefined): InviteEr
     'invite_email_mismatch',
     'join_request_exists',
     'join_request_not_found',
+    'too_many_requests',
     'not_band_admin',
     'not_authenticated',
   ];
@@ -209,7 +226,7 @@ export async function acceptInvitation(
   return data as string;
 }
 
-export type JoinRequestStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled' | 'member';
+export type JoinRequestStatus = 'pending' | 'approved' | 'declined' | 'expired' | 'cancelled' | 'member' | 'closed';
 
 /**
  * UX audit E-14 (migration 256): an invite link opened while signed in with
@@ -257,7 +274,10 @@ export async function askedToJoin(invitationId: string, userId: string): Promise
 export async function decideJoinRequest(requestId: string, approve: boolean): Promise<JoinRequestStatus> {
   const { data, error } = await supabase.rpc('bw_decide_join_request', { p_request_id: requestId, p_approve: approve });
   if (error) throw toInviteError(error);
-  return ((data ?? {}) as { status?: JoinRequestStatus }).status ?? (approve ? 'approved' : 'declined');
+  const d = (data ?? {}) as { status?: JoinRequestStatus; by_itself?: boolean };
+  // 368: it was over before this tap, and nobody answered it.
+  if (d.by_itself) return 'closed';
+  return d.status ?? (approve ? 'approved' : 'declined');
 }
 
 export async function declineInvitation(invitationId: string): Promise<void> {
@@ -333,6 +353,8 @@ export interface BandInvitation {
  * for an invite and for nothing else (docs/release-checklist.md); the token stays in `?invite=`, which every app version reads.
  */
 export const inviteLink = (token: string) => `${APP_URL}/invite?invite=${token}`;
+/** The band's one link: an address of its own (see bandTokenIn). */
+export const bandLinkUrl = (token: string) => `${APP_URL}/join?band=${token.replace(/-/g, '')}`;
 
 const missingFunction = (error: { code?: string; message?: string }) =>
   error.code === 'PGRST202' || error.code === '42883' || /could not find the function/i.test(error.message ?? '');

@@ -1,3 +1,4 @@
+import { invitePossible } from '@/lib/inboxAsk';
 import { TravelLine } from '@/app/components/travel/Travel';
 import { placeToReach } from '@/lib/placeToReach';
 import React, { useState, useMemo, useEffect } from 'react';
@@ -325,7 +326,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const conflictEvent = conflict?.event ?? null;
 
   const isRehearsal = eventType === 'rehearsal';
-  const isQuote = eventType === 'quote';
+  const isQuote = !isRehearsal && invitePossible(data.tentative === true || eventType === 'quote', matchedStatus);
   // The same two answers as everywhere: a booked date, or a possible one.
   const CHOICES: { value: RsvpStatus; label: string }[] = [
     { value: 'confirmed', label: isQuote ? t("I'm free") : t("I'm in") },

@@ -21,6 +21,7 @@ import { subForBandRows, type SubForBand } from './lib/forBand';
 import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 import { pageLargeText } from './lib/pageLargeText';
+import { subOver } from './lib/subOver';
 import { isPollDatePassed } from './lib/pollDates';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -96,6 +97,9 @@ interface SetlistSong {
   own_key?: string | null;
   bpm: number | null;
   set: number | null;
+  /** 366: the set's own name, and whether these are the Spares. */
+  set_name?: string | null;
+  spare?: boolean | null;
 }
 
 const params = new URL(window.location.href).searchParams;
@@ -170,6 +174,8 @@ let offline = false;
 
 async function answer(a: Answer) {
   if (busy || !view) return;
+  // Left open until after the gig: drawn again as past, and nothing is sent.
+  if (subOver(view)) return render();
   // Read the note before re-rendering replaces the field.
   const note = (document.getElementById('note') as HTMLTextAreaElement | null)?.value ?? view.reply_note ?? '';
   busy = true;
@@ -416,9 +422,11 @@ function setlistCard(songs: SetlistSong[], title: string) {
   let current: number | null = null;
   for (const song of songs) {
     const n = song.set ?? 1;
-    if (sets.size > 1 && n !== current) {
+    if (n !== current) {
       current = n;
-      list.append(h('li', { class: 'kicker set' }, fill(S.setNumber, { n: String(n) })));
+      // One set has a head only when it has a name; the Spares are always said, and aren't counted as a set.
+      const said = song.spare ? S.spares : song.set_name || (sets.size > 1 ? fill(S.setNumber, { n: String(1 + new Set(songs.filter((x) => !x.spare && (x.set ?? 1) < n).map((x) => x.set ?? 1)).size) }) : '');
+      if (said) list.append(h('li', { class: 'kicker set' }, said));
     }
     // The order of every list of songs: title, artist, then the key with its tempo.
     const key = playedKey(song, S);
@@ -510,7 +518,8 @@ function render() {
   const street = addressWithoutCity(view.venue_address, view.venue_city);
   const v: View = { ...view, venue_address: street && street.toLocaleLowerCase() !== (view.venue_city ?? '').toLocaleLowerCase() ? street : null };
   const rehearsal = v.event_type === 'rehearsal';
-  if (v.closed) {
+  // Played is past, before the server says so (subOver.ts).
+  if (v.closed || subOver(v)) {
     const [t, b] = rehearsal && (v.event_cancelled || v.status !== 'cancelled') && v.covered !== true && v.removed !== true
       ? v.event_cancelled ? [S.rhCancelledTitle, S.rhCancelledBody] : [S.rhPastTitle, '']
       : closedCopy(v, S);

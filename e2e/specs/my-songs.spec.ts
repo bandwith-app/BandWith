@@ -115,8 +115,7 @@ test('my version saved: no band changes until I say so', async ({ app, profileId
   await open(app);
   await mine(app);
   await openSong(app, 'Porch Song');
-  await songPage(app).locator('[data-way-in]').click();
-  await songPage(app).getByRole('button', { name: app.t('Edit song'), exact: true }).click();
+  await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
   const editor = app.page.getByTestId('song-editor').filter({ visible: true });
   // It opens on the words that were being read.
   await editorPart(app, 'details');

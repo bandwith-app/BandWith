@@ -16,12 +16,14 @@ const mocks = vi.hoisted(() => ({
   markSent: vi.fn(),
   email: vi.fn(),
   plan: { now: null as unknown },
+  shell: { now: null as null | 'rail' },
 }));
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = { select: () => chain, eq: () => chain, gte: () => chain, lte: () => chain, in: () => chain, or: () => chain, order: () => chain, limit: () => chain, then: (f: any) => Promise.resolve({ data: [], error: null }).then(f) };
   return { supabase: { from: () => chain, rpc: mocks.rpc, functions: { invoke: vi.fn() } } };
 });
+vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => mocks.shell.now }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'leo', instrument: 'Guitar', profile: { full_name: 'Leo M.' } }] } }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => mocks.plan.now }));
@@ -250,19 +252,22 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(screen.getByText('Monthly breakdown')).toBeTruthy();
   });
 
-  it('iPad: two columns; phone: one', async () => {
-    document.documentElement.setAttribute('data-bw-wide', '');
+  it('two columns: the parts are a list, the one picked stands beside it; a phone has one page', async () => {
+    mocks.shell.now = 'rail';
     open(true);
-    await screen.findByTestId('money-overview');
-    const cols = screen.getByTestId('analytics-columns');
-    expect(cols.children).toHaveLength(2);
-    expect(within(cols.children[0] as HTMLElement).getByTestId('money-owing')).toBeTruthy();
-    expect(within(cols.children[1] as HTMLElement).getByTestId('money-profit')).toBeTruthy();
+    // A client owes: it is what stands beside the list from the start.
+    const owing = await screen.findByTestId('money-row-owing');
+    await waitFor(() => expect(owing.getAttribute('aria-current')).toBe('true'));
+    expect(within(screen.getByTestId('money-pane')).getByTestId('money-owing')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('money-row-profit'));
+    await waitFor(() => expect(within(screen.getByTestId('money-pane')).getByTestId('money-profit')).toBeTruthy());
+    expect(screen.queryByTestId('money-owing')).toBeNull();
+    expect(screen.getAllByRole('button').filter((b) => b.getAttribute('aria-current') === 'true')).toHaveLength(1);
     cleanup();
-    document.documentElement.removeAttribute('data-bw-wide');
+    mocks.shell.now = null;
     open(true);
     await screen.findByTestId('money-overview');
-    expect(screen.queryByTestId('analytics-columns')).toBeNull();
+    expect(screen.queryByTestId('money-row-owing')).toBeNull();
   });
 });
 

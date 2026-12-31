@@ -52,5 +52,5 @@ export const guidesHub = () => hero({
 }) +
   sheet('b', 'answers', 'Start with the answer', 'The short one is here. Open the page for the numbers.', list(ANSWERS)) +
   sheet('c', 'choose', 'Choosing an app', 'What we found, and when you’re better off with another one.', list(CHOOSE)) +
-  sheet('k', 'academy', 'Already using BandWith?', '', `<div class="gtx"><p class="big">The Academy shows every screen of the app, step by step, for admins, members and subs.</p><p>${more('/whats-new/', 'What’s new in 2.0')} ${more('https://app.bandwith.fun/academy/en/', 'Open the Academy')}</p></div>`) +
+  sheet('k', 'academy', 'Already using BandWith?', '', `<div class="gtx"><p class="big">The Academy shows every screen of the app, step by step, for admins, members and subs.</p><p>${more('/whats-new/', 'What’s new in 2.2')} ${more('https://app.bandwith.fun/academy/en/', 'Open the Academy')}</p></div>`) +
   nextPage('/free-tools/', 'Free tools', 'A setlist, a stage plot, a rider, a contract, an invoice. No account.');

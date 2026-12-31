@@ -190,7 +190,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Activa o desactiva el bloqueo",
           items: [
-            "Abre **Banda** (la última pestaña) y toca **Ajustes**.",
+            "Abre **Banda** (la última pestaña) › **Tú y ajustes** y toca **Ajustes**.",
             "Toca **Privacidad y cuenta**.",
             "Activa o desactiva **Bloqueo de la app**. Para desactivarlo, primero pide la misma comprobación de Face ID / huella.",
           ],
@@ -232,7 +232,7 @@ const basics: AreaText = {
           title: "Lo que sigue, en Inicio",
           items: [
             "**Añade tus canciones**: importa una lista o empieza con unas pocas ([[import-a-song-list]]).",
-            "**Invita a la banda**: envía una invitación al correo de cada uno ([[invite-members]]).",
+            "**Invita a la banda**: comparte un solo enlace con todos ([[invite-members]]).",
             "**Añade tu primera fecha**: un concierto o un ensayo ([[create-a-gig]]).",
           ],
         },
@@ -278,13 +278,18 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
-            "**La letra sigue la pista**: Para admins: añade una pista y toca Haz que la letra siga. Di en qué tonalidad está el archivo, y la pista cambia de tonalidad con la canción. Con Pro puedes tener el clic aparte, en un lado (consulta [[song-live-settings]]).",
-            "**Una entrada como la del batería**: La cuenta ahora es 1 2 3 4. Entras después del 4. El admin que dirige elige quién da la entrada: la app o alguien de la banda (consulta [[count-in]]).",
-            "**Plano de escenario y lista de canales**: Para admins: dibuja dónde va cada uno, o toca Sugerir posiciones. Cada músico responde a ¿Cómo te conectas?, y la lista de canales se escribe sola (consulta [[input-list-for-the-engineer]]).",
-            "**Un rider de la banda, listo para compartir**: Para admins: guarda el escenario de siempre en el rider de la banda y compártelo. Un concierto nuevo pide rider y contrato según el tipo, y recuerda lo que cambias (consulta [[band-rider]]).",
-            "**Tu parte del concierto, de un vistazo**: Para miembros: cuando dices que sí a un concierto, su página dice qué tocas, tu caché y qué llevar, a qué distancia está y cuándo salir. Puertas y hora límite las ve toda la banda, si el concierto las tiene (consulta [[gig-workspace]]).",
-            "**Quién está libre, en el Calendario**: El Calendario se abre en el mes, con Quién está libre y tus próximas fechas. ¿Fuera varios días? Márcalos todos a la vez (consulta [[calendar-overview]]).",
-            "**Una fecha que no puedes**: Puedes decir que no a una sola fecha de un ensayo semanal y seguir en las demás (consulta [[answer-a-rehearsal-invite]]).",
+            "**Una nueva página Banda**: La última pestaña es la banda: canciones, tareas, riders, equipo, miembros y archivos, cada uno con una línea que dice cómo está. Al lado, en Tú y ajustes, están tus cosas y los ajustes (consulta [[account-menu]]).",
+            "**Pedir que la practiquen**: Está en las Opciones de una canción. Los admins mandan la canción a toda la banda o a algunos, y ven quién la ha practicado. Los miembros la guardan para sí o la sugieren a la banda (consulta [[stage-mode]]).",
+            "**Escribe en una canción para todos**: Para admins: abre Mi lápiz y elige Para la banda. Lo que marcas lo ven todos en la canción. Con Solo yo, sigue siendo tuyo (consulta [[my-pencil]]).",
+            "**Un solo enlace para toda la banda**: Para admins: compártelo en el chat de la banda. Cada persona pide entrar, y tú la dejas pasar. Vale 30 días, y puedes desactivarlo o crear uno nuevo (consulta [[invite-members]]).",
+            "**Un bloqueo para el atril**: En el móvil o la tablet, tras un minuto sin tocar la pantalla mientras tocas, solo queda abierta la música: la canción, la setlist y el repertorio. Lo demás pide el desbloqueo de tu dispositivo (consulta [[live-lock]]).",
+            "**Mantén pulsado para cambiar de canción**: Mientras suena una canción, mantén pulsado Siguiente o Anterior para cambiarla: un toque sin querer no hace nada. Cuando termina, la pantalla dice Fin de la canción (consulta [[stage-mode]]).",
+            "**Sets con nombre, y Reservas**: Para admins: ponle nombre a un set y guarda algunas Reservas. No cuentan en las canciones ni en el tiempo (consulta [[setlists-and-sets]]).",
+            "**La Luz del pulso, en la barra**: Para miembros: está abajo en la pantalla de la canción, solo para tu pantalla (consulta [[stage-click]]).",
+            "**Dinero también tiene su lista**: Para admins: en una pantalla ancha, el año, los clientes que deben y las exportaciones se abren al lado de la lista (consulta [[analytics]]).",
+            "**Una canción nueva, desde + o desde Inicio**: Para admins: apúntala en cuanto la tengas, sin abrir el Repertorio (consulta [[add-a-song]]).",
+            "**A qué distancia está el concierto, también para admins**: Si tocas en él, su página también dice cuándo salir (consulta [[gig-workspace]]).",
+            "**Intro envía el mensaje**: Con un teclado conectado, en el chat ya no hace falta tocar la pantalla (consulta [[send-and-reply-to-messages]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Las cuentas nuevas reciben en su lugar el recorrido guiado: para ellas todo es nuevo." },
@@ -305,7 +310,7 @@ const basics: AreaText = {
           head: ["Pantalla", "Agenda solista", "En una banda"],
           rows: [
             ["Inicio", "Tus conciertos personales, sin accesos rápidos de banda", "Tarjetas de la banda, Te toca, accesos rápidos"],
-            ["Menú de crear", "**Nuevo concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Nuevo presupuesto**, **Nuevo concierto personal**. Miembro: **Nuevo concierto personal**, **Proponer ensayo**"],
+            ["Menú de crear", "**Nuevo concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Nuevo presupuesto**, **Nuevo concierto personal**. Miembro: **Nuevo concierto personal**, **Proponer ensayo** En ambos: **Nueva canción** (un miembro: **Sugerir una canción**)."],
             ["Última pestaña", "**Mi calendario** con la etiqueta **Agenda solista**", "Tu banda, sus miembros y sus recursos"],
             ["Pestaña Chat", "Solo si aún tienes un chat (no hay banda con la que chatear)", "Chats de la banda y privados"],
           ],
@@ -416,7 +421,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Crea otra banda",
           items: [
-            "Abre **Cambiar banda** y toca **Nueva banda**, o en la página **Banda** toca **Nueva banda** («¿Tocas en otro proyecto?»).",
+            "Abre **Cambiar banda** y toca **Nueva banda**.",
             "Escribe el **Nombre de la banda** y elige qué tocas en ella: lo que dice tu perfil ya está elegido.",
             "**Foto y moneda** abre la foto de la banda y su moneda, ya elegida según dónde está tu dispositivo. La ciudad y la bio están en **Banda** › **Datos de la banda**.",
             "Toca **Crear banda**. Eres el admin de la banda nueva, que empieza con el plan **Free**, y la app cambia a ella.",
@@ -475,17 +480,17 @@ const basics: AreaText = {
             ["**Calendario**", "Todos los conciertos, ensayos, presupuestos y conciertos personales, con búsqueda y filtros."],
             ["**+** (**Crear**)", "Abre el menú **Crear**."],
             ["**Chat**", "El chat de la banda, los chats de los eventos y los mensajes privados. Un globo cuenta los mensajes sin leer."],
-            ["**Banda** (la última pestaña)", "Abre la página de la banda: su gente y sus herramientas, luego tus cosas, los ajustes de la app y cerrar sesión ([[account-menu]])."],
+            ["**Banda** (la última pestaña)", "Abre la página de la banda, con dos pestañas: **La banda** (música, gente y herramientas) y **Tú y ajustes** (tus cosas, los ajustes de la app y cerrar sesión) ([[account-menu]])."],
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Nuevo presupuesto** y **Nuevo concierto personal**." },
-            { role: "member", text: "**Crear** ofrece **Nuevo concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda)." },
+            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Nuevo presupuesto** y **Nuevo concierto personal**. Y **Nueva canción**." },
+            { role: "member", text: "**Crear** ofrece **Nuevo concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda). Y **Sugerir una canción**." },
           ],
         },
-        { type: "p", text: "La cabecera de Inicio muestra tu rol, el nombre de la banda y, para todos los que están en una banda, **Cambiar banda**. A la derecha están la campana (**Notificaciones**, con el número de no leídas) y tu foto o tus iniciales, que también abren la página **Banda**. La cabecera del Calendario tiene **Buscar eventos**; la del Chat tiene **Nuevo chat**." },
+        { type: "p", text: "La cabecera de Inicio muestra tu rol, el nombre de la banda y, para todos los que están en una banda, **Cambiar banda**. A la derecha están la campana (**Notificaciones**, con el número de no leídas) y tu foto o tus iniciales, que abren la página **Banda** en **Tú y ajustes**. La cabecera del Calendario tiene **Buscar eventos**; la del Chat tiene **Nuevo chat**." },
         { type: "p", text: "La barra de pestañas se encoge al bajar y vuelve al subir. Se oculta mientras el teclado está abierto." },
         {
           type: "devices",
@@ -590,17 +595,16 @@ const basics: AreaText = {
       keywords: ["menú", "identidad", "perfil y cuenta", "quién eres", "más", "pestaña ajustes"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "La página **Banda**: primero la gente y las herramientas de la banda, luego tus cosas y la app." },
+        { type: "shot", id: "basics-menu", caption: "La página **Banda**: **La banda** y **Tú y ajustes**, una pestaña para cada una." },
         { type: "p", text: "Toca la última pestaña (**Banda**) o tu foto arriba a la derecha. De arriba abajo:" },
         {
           type: "list",
           items: [
-            "Tu rol y el nombre de la banda, con **Cambiar banda** (consulta [[several-bands]]).",
+            "Tu rol y el nombre de la banda, con **Cambiar banda** (consulta [[several-bands]]). Para crear otra, ábrelo y toca **Nueva banda**.",
             "**Busca una herramienta o un ajuste**: escribe lo que necesitas y ábrelo desde ahí. Donde hay poco espacio el campo dice solo **Buscar**.",
-            "**La banda**: **Miembros**, **Repertorio**, **Equipo**, **Tareas**, **Riders y escenario** y **Archivos de la banda**, cada uno con una línea que dice cómo está todo, como **Todo en orden**. Los admins ven también **Contratos y docs**, **Precios y presupuestos** y **Datos de la banda**. **Nueva banda** crea otra.",
-            "**Solo tú**: tu perfil, **Mis canciones**, **Mi dinero**, **Conciertos como sustituto** (solo si otras bandas te piden tocar como sustituto), **Notificaciones**, **Sincronizar calendario** y **Privacidad y cuenta**.",
-            "**El plan de tu banda**: una tarjeta para los admins y para el miembro cuyo plan paga la banda. Tócala para abrir **Plan**. Los demás miembros ven el plan en la última línea de **Solo tú**.",
-            "**La app**: **Ajustes** (tema, idioma, unidades, sin conexión: consulta [[settings-overview]]), **Ayuda y soporte** y **Exportar mis datos**.",
+            "Pestaña **La banda**: **Repertorio**, **Tareas**, **Riders y escenario**, **Equipo**, **Miembros** y **Archivos de la banda**, cada uno con una línea que dice cómo está todo, como **Todo en orden**. En **Solo los admins**, los admins ven también **Precios y presupuestos**, **Contratos y docs**, **Datos de la banda** y **Plan**.",
+            "Pestaña **Tú y ajustes**: tu perfil, **Mis canciones**, **Mi dinero**, **Conciertos como sustituto** (solo si otras bandas te piden tocar como sustituto), **Notificaciones**, **Sincronizar calendario**, **Privacidad y cuenta** (con **Exportar mis datos**), **Ajustes** (tema, idioma, unidades, sin conexión: consulta [[settings-overview]]) y **Ayuda y soporte**.",
+            "**El plan de tu banda**: los admins lo abren con **Plan** en **La banda**. Los demás miembros lo ven ahí en una línea; el miembro cuyo plan paga la banda tiene también la línea **Plan**.",
             "**Cerrar sesión**, con tu correo y la versión de la app debajo.",
           ],
         },
@@ -610,7 +614,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "El nombre de la banda y la búsqueda se quedan en la mitad superior; el resto se desplaza en la inferior." },
-            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "Tu perfil (**Editar perfil**) está abierto a la derecha desde el principio. Toca una sección: su lista ocupa el lado izquierdo y lo que está abierto queda a la derecha." },
+            { devices: ["tablet", "web", "duoBook", "duoLand"], text: "En **La banda**, a la derecha están **Por revisar** (o **Todo en orden**) y **Quién toca**. En **Tú y ajustes**, a la derecha está abierto tu perfil (**Editar perfil**). Toca una sección: su lista ocupa el lado izquierdo y lo que está abierto queda a la derecha." },
           ],
         },
       ],
@@ -758,7 +762,7 @@ const basics: AreaText = {
             "Para admins: un gasto nuevo de un concierto, cancelar o eliminar un concierto (con **Deshacer**) y los cambios del plano de escenario y los canales.",
           ] },
         { type: "p", text: "La franja cuenta lo que está pendiente, por ejemplo **Sin conexión · 2 cambios esperando señal**: tócala para ver la lista. Cuando vuelve la conexión se envía todo y la franja dice **De nuevo en línea · enviando 2 cambios** y después **De nuevo en línea · todo al día**. Si algo no sale, dice **Aún sin enviar: 1 cambio**: toca **Enviar ahora** para probar otra vez al momento, o el texto para ver la lista. Si ya tenías conexión, esa franja aparece pasado medio minuto." },
-        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** para un concierto, una canción, una setlist o una tarea que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins, **Reintentar** para lo que no se pudo completar. También lo encuentras en **Banda** › **Ajustes** › **Sin conexión y sincronía**." },
+        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** para un concierto, una canción, una setlist o una tarea que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins, **Reintentar** para lo que no se pudo completar. También lo encuentras en **Banda** › **Tú y ajustes** › **Ajustes** › **Sin conexión y sincronía**." },
         { type: "list", title: "Necesita conexión", items: [
             "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
             "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",
@@ -802,7 +806,7 @@ const basics: AreaText = {
       keywords: ["ajustes", "preferencias", "opciones", "configuración", "ajustes de la app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abre **Banda** (la última pestaña) y toca **Ajustes**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este dispositivo** y **Tu banda** (el plan)." },
+        { type: "p", text: "Abre **Banda** (la última pestaña) › **Tú y ajustes** y toca **Ajustes**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este dispositivo** y **Tu banda** (el plan)." },
         {
           type: "table",
           head: ["Sección", "Qué contiene", "Se aplica a"],
@@ -821,7 +825,7 @@ const basics: AreaText = {
             ["**Acerca de**", "La versión de la app", "-"],
           ],
         },
-        { type: "shot", id: "basics-settings-privacy", caption: "Banda › Privacidad y cuenta." },
+        { type: "shot", id: "basics-settings-privacy", caption: "Banda › Tú y ajustes › Privacidad y cuenta." },
         {
           type: "devices",
           rows: [
@@ -843,7 +847,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda** y toca **Notificaciones**.",
+            "Abre **Banda** › **Tú y ajustes** y toca **Notificaciones**.",
             "En la app del teléfono, activa o desactiva **Notificaciones push** (invitaciones a conciertos, sondeos, mensajes del chat). En la web no hay push: la página dice **Las notificaciones push llegan en la app del teléfono.**",
             "Justo debajo, **Mensajes del chat** apaga solo las push de los chats: las invitaciones, las encuestas y los cambios siguen llegando, y también un mensaje que te menciona. El número de no leídos se queda. Para un solo chat con mucho movimiento, ábrelo y usa **Silenciar este chat**.",
             "Activa o desactiva **Notificaciones por correo** (invitaciones y miembros nuevos por email).",
@@ -870,7 +874,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Calendario de Apple (iPhone, iPad, Mac)",
           items: [
-            "Abre **Banda** y toca **Sincronizar calendario**.",
+            "Abre **Banda** › **Tú y ajustes** y toca **Sincronizar calendario**.",
             "Toca **Calendario de Apple**.",
             "Confirma la suscripción en la app Calendario.",
           ],
@@ -921,7 +925,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Tema",
           items: [
-            "Abre **Banda**, toca **Ajustes** y luego **Apariencia**.",
+            "Abre **Banda** › **Tú y ajustes**, toca **Ajustes** y luego **Apariencia**.",
             "Toca **Claro**, **Oscuro** o **Sistema** (sigue al móvil). La línea de arriba dice **Actual: modo oscuro** o **Actual: modo claro**.",
           ],
         },
@@ -929,7 +933,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Distancia",
           items: [
-            "Abre **Banda**, toca **Ajustes** y luego **Unidades**.",
+            "Abre **Banda** › **Tú y ajustes**, toca **Ajustes** y luego **Unidades**.",
             "Toca **Kilómetros** o **Millas**.",
           ],
         },
@@ -948,7 +952,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda**, toca **Ajustes** y luego **Idioma**.",
+            "Abre **Banda** › **Tú y ajustes**, toca **Ajustes** y luego **Idioma**.",
             "Toca **Automático** para usar el idioma del móvil (la pista te dice cuál), o toca un idioma. Cada nombre está escrito en su propio idioma.",
           ],
         },
@@ -965,7 +969,7 @@ const basics: AreaText = {
       keywords: ["privacidad", "ocupado", "conciertos personales", "ocultar detalles", "términos", "política de privacidad", "estadísticas", "analytics", "seguimiento"],
       related: ["app-lock", "export-your-data", "delete-your-account", "personal-gigs", "who-sees-what"],
       body: [
-        { type: "p", text: "Abre **Banda** y toca **Privacidad y cuenta**." },
+        { type: "p", text: "Abre **Banda** › **Tú y ajustes** y toca **Privacidad y cuenta**." },
         {
           type: "list",
           items: [
@@ -993,7 +997,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda** y toca **Privacidad y cuenta**. (La página también tiene **Exportar mis datos** cerca del final).",
+            "Abre **Banda** › **Tú y ajustes** y toca **Privacidad y cuenta**.",
             "Toca **Exportar mis datos**. Durante un momento dice **Preparando tu archivo…**.",
             "Guarda o comparte el archivo desde la hoja de compartir (en la web se descarga).",
           ],
@@ -1007,6 +1011,7 @@ const basics: AreaText = {
             "Tus conciertos personales (con su precio y su cliente).",
             "Tus respuestas a los conciertos y tu propio caché en cada uno, con el título y la fecha del concierto cuando aún puedes verlo.",
             "Cómo cobras (el método y el identificador que guardaste) y tus propios pagos marcados como recibidos.",
+            "Las canciones de **Para practicar** y el día en que practicaste cada una, lo que pusiste en las canciones **Para la banda** y las bandas que dejaste.",
           ],
         },
         { type: "p", text: "Si algo falla, la app dice **No se pudieron exportar tus datos.** y no crea un archivo a medias." },
@@ -1025,7 +1030,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda** y toca **Privacidad y cuenta**.",
+            "Abre **Banda** › **Tú y ajustes** y toca **Privacidad y cuenta**.",
             "En la tarjeta roja **Eliminar cuenta**, toca **Eliminar cuenta**.",
             "En **¿Eliminar la cuenta?**, escribe `DELETE` en **Escribe DELETE para confirmar**.",
             "Toca **Eliminar**. La app cierra tu sesión.",
@@ -1047,7 +1052,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre **Banda** (la última pestaña).",
+            "Abre **Banda** (la última pestaña) › **Tú y ajustes**.",
             "Baja hasta el final y toca **Cerrar sesión**.",
           ],
         },
@@ -1066,6 +1071,7 @@ const basics: AreaText = {
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
         { type: "p", text: "**Ayuda y soporte** (en **Banda**) tiene **BandWith Academy** (estas guías, en tu idioma), **Ver el tour otra vez** y **Contacto y preguntas frecuentes**: la página de ayuda con cómo entrar, cómo unirte a una banda, cómo usar BandWith sin conexión, tus datos y cómo escribirnos. Viene con la app, así que también se abre sin conexión." },
+        { type: "p", text: "**Deja una reseña**, debajo en la página **Banda**, abre la página de tu tienda para escribirla (en el ordenador eliges la tienda)." },
         { type: "p", text: "El **?** de la parte de arriba de Inicio, Chat y Calendario abre la guía de esa pantalla." },
         { type: "p", text: "Los **Términos del servicio** y la **Política de privacidad** están en **Privacidad y cuenta**, y enlazados desde el formulario de registro." },
         { type: "p", text: "**Acerca de** muestra el logo de BandWith y la versión (**Versión** seguido del número). La página Banda también la muestra al final del todo. Indica este número cuando informes de un problema." },
@@ -1115,7 +1121,7 @@ const basics: AreaText = {
             "Toca **Empezar** en la pantalla de bienvenida y crea tu cuenta ([[create-an-account]]).",
             "En **¿Cómo empiezas?**, toca **Crear una banda**.",
             "Escribe el **Nombre de la banda**, toca lo que tocas y luego **Crear banda** ([[create-your-band]]).",
-            "En Inicio, toca **Invita a la banda** y envía una invitación al correo de cada compañero ([[invite-members]]).",
+            "En Inicio, toca **Invita a la banda** y comparte el enlace en el chat de la banda ([[invite-members]]).",
             "Toca **Añade tus canciones** para importar tu lista de canciones o empezar con unas pocas ([[import-a-song-list]]).",
             "La primera vez se abre el tour guiado: recórrelo con **Siguiente**. Antes de enviar un presupuesto, pon los cachés de los músicos y las tarifas para clientes en la página **Banda**, en **Precios y presupuestos** ([[pricing-sheet]]).",
           ],
@@ -1163,7 +1169,7 @@ const basics: AreaText = {
             ["Tablet (y navegadores de escritorio)", "Diseño ancho: columna de lista (320–420 px) con el detalle al lado en horizontal, o en vertical desde 960 px de ancho", "Navegación anclada con nombres (barra a la izquierda en horizontal, abajo en vertical), hojas centradas, Crear como menú emergente, editores en una sola pantalla para conciertos, ensayos y presupuestos nuevos."],
             ["Doble pantalla, cerrado (pantalla exterior)", "Una página, con la barra lateral en la columna del sistema", "Atrás, Buscar y tu perfil están en la barra lateral."],
             ["Doble pantalla, libro", "Dos páginas: listas a la izquierda, detalles a la derecha", "Los conciertos, ensayos y presupuestos nuevos muestran una vista previa en la página izquierda."],
-            ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Banda › Ajustes › iPhone Duo**."],
+            ["Doble pantalla, postura portátil", "Mitad de arriba (Display) para leer, mitad de abajo (Deck) para tocar", "Diseños especiales: escritorio de la banda, planificador, busca una fecha, monitor de suelo, mesa de presupuestos. Se puede desactivar en **Banda › Tú y ajustes › Ajustes › iPhone Duo**."],
             ["Doble pantalla, abierto del todo en horizontal", "Dos páginas iguales desde 860 px de ancho", "Como el modo libro, con la barra lateral al lado."],
             ["Android", "Igual que el móvil o la tablet", "Atrás del sistema y gesto de volver, **Toca otra vez para salir**, importar contactos. Se instala desde Google Play."],
             ["Web (app.bandwith.fun)", "Diseño de móvil en una ventana estrecha, diseño ancho desde 744 px", "Sin push, sin Face ID / huella, sin bloqueo de la app, sin sincronización por Bluetooth en el escenario. Escape y el Atrás del navegador cierran capas."],
@@ -1244,7 +1250,7 @@ const basics: AreaText = {
           items: [
             "Las pestañas: **Inicio**, **Calendario**, **Crear** y **Chat**. Se ocultan mientras hay una página a pantalla completa abierta.",
             "Atrás, luego las acciones de la pantalla actual (cerrar un concierto nuevo, **Abrir Live** o **Ensayar**) y luego Buscar. **Nuevo chat** conserva sus palabras, arriba en la página Chat.",
-            "Tu perfil, que abre la página Banda sobre cualquier pantalla (**Abrir perfil**).",
+            "Tu perfil, que abre la página Banda sobre cualquier pantalla (**Abrir Banda**).",
           ],
         },
         { type: "p", text: "Buscar abre un campo junto a la barra lateral. Cuando el teclado está abierto, el campo queda justo encima." },
@@ -1311,7 +1317,7 @@ const basics: AreaText = {
           type: "steps",
           title: "Desactiva la postura portátil",
           items: [
-            "Abre **Banda**, toca **Ajustes** y luego **iPhone Duo**.",
+            "Abre **Banda** › **Tú y ajustes**, toca **Ajustes** y luego **iPhone Duo**.",
             "Desactiva **Postura portátil**. El móvil medio plegado mantendrá entonces el diseño normal.",
           ],
         },
@@ -1385,7 +1391,7 @@ const basics: AreaText = {
     { q: "He olvidado mi contraseña. ¿Qué hago?", a: "En la pantalla de acceso, toca **¿Olvidaste la contraseña?** y sigue el enlace que te enviamos por email. El enlace funciona durante una hora. Consulta [[forgot-password]]." },
     { q: "Me he registrado pero no puedo entrar.", a: "Puede que una cuenta nueva necesite confirmar primero su dirección. En **Revisa tu email**, escribe el código de 6 dígitos del email; o abre el enlace de ese email en el dispositivo donde creaste la cuenta y luego entra. Consulta [[confirm-your-email]]." },
     { q: "Face ID (o la huella) ha dejado de funcionar.", a: "Entra una vez con tu contraseña para reactivar el inicio rápido. Pasa después de cambiar la contraseña o cuando caduca el acceso guardado. Consulta [[quick-sign-in]]." },
-    { q: "¿Por qué la app me pide Face ID cada vez que se abre?", a: "Es el bloqueo de la app. En las apps de móvil y de tablet lo pide cuando la app se abre después de cerrarla. Desactívalo en **Banda › Privacidad y cuenta › Bloqueo de la app**. Consulta [[app-lock]]." },
+    { q: "¿Por qué la app me pide Face ID cada vez que se abre?", a: "Es el bloqueo de la app. En las apps de móvil y de tablet lo pide cuando la app se abre después de cerrarla. Desactívalo en **Banda › Tú y ajustes › Privacidad y cuenta › Bloqueo de la app**. Consulta [[app-lock]]." },
     { q: "¿Cómo me uno a mi banda?", a: "Abre el enlace de invitación del email que te envió tu admin, o toca **Únete a una banda** en la pantalla de bienvenida y pégalo. Consulta [[join-with-an-invite]]." },
     { q: "No tengo código de invitación.", a: "Toca **Únete a una banda** y luego **¿Sin código? Buscar por email**. Después crea tu cuenta o entra con la dirección a la que se envió la invitación: la invitación aparecerá ahí. Consulta [[find-my-invite-by-email]]." },
     { q: "No se encuentra mi invitación, o ha caducado.", a: "Mira en la carpeta de spam y revisa la dirección que escribiste. Si sigue sin aparecer, pide a tu admin que te la vuelva a enviar." },
@@ -1407,7 +1413,7 @@ const basics: AreaText = {
     { term: "Te toca", definition: "La lista de arriba de Inicio con lo que te espera: respuestas, pagos, encuestas, tareas y canciones para practicar.", see: "home-screen" },
     { term: "Buzón", definition: "La lista de tus notificaciones, que se abre desde la campana.", see: "notifications-inbox" },
     { term: "Aviso urgente", definition: "La tarjeta color lima arriba de la pantalla para invitaciones a conciertos y sondeos de ensayo. Aparece aunque las push estén desactivadas.", see: "push-notifications" },
-    { term: "Menú", definition: "La página que se abre desde la última pestaña o desde tu foto: la gente y las herramientas de la banda, luego tus cosas y la app.", see: "account-menu" },
+    { term: "Menú", definition: "La página que se abre desde la última pestaña o desde tu foto: **La banda** y **Tú y ajustes**.", see: "account-menu" },
     { term: "Ciudad de origen", definition: "La ciudad desde la que viaja la banda. Los gastos de desplazamiento de los presupuestos se calculan a partir de ella.", see: "band-logo-and-details" },
     { term: "Diseño ancho", definition: "El diseño de tablet que se usa en ventanas de 744 px de ancho o más: lista y detalle lado a lado.", see: "ipad-layout" },
     { term: "Barra lateral", definition: "En un móvil de doble pantalla, la columna junto a la pantalla que contiene las pestañas, Atrás, Buscar y tu perfil.", see: "duo-closed" },

@@ -20,6 +20,8 @@ const svc = vi.hoisted(() => ({
   state: vi.fn(),
   undecline: vi.fn(),
   asked: vi.fn(),
+  people: vi.fn(),
+  status: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -34,9 +36,14 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   invitationState: svc.state,
   undeclineInvitation: svc.undecline,
   askedToJoin: svc.asked,
+  joinRequestStatus: svc.status,
 }));
 const band = vi.hoisted(() => ({ selected: null as null | { id: string } }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => (band.selected ? { selectedBand: band.selected, bands: [band.selected] } : undefined) }));
+vi.mock('@/lib/services/bandLink', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/bandLink')>()),
+  joinRequestPeople: svc.people,
+}));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', email: 'leo.work@example.com' }, profile: { id: 'me', full_name: 'Leo M.' }, refreshProfile: vi.fn() }),
 }));
@@ -49,6 +56,8 @@ import { AlreadyInBandError, InviteError } from '@/lib/services/invitations';
 beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
   svc.asked.mockResolvedValue(false);
+  svc.people.mockResolvedValue(new Map());
+  svc.status.mockResolvedValue('pending');
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -286,5 +295,50 @@ describe('291: a declined invite offers the next step', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Invite someone else' }));
     expect(open).toHaveBeenCalled();
     expect(sessionStorage.getItem('bw:members-open-invite')).toBe('1');
+  });
+});
+
+describe('349: nobody comes back unseen', () => {
+  it('the notification says that an admin removed them, next to Approve', async () => {
+    svc.people.mockResolvedValue(new Map([['r1', { name: 'Sam Lee', instrument: 'Bass', byLink: true, wasHere: 'removed' }]]));
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Close" />);
+    expect(await screen.findByText('An admin removed them from this band before.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(svc.people).toHaveBeenCalledWith(['r1']);
+  });
+});
+
+describe('368: a request that closed by itself (the person got in another way, or was taken out)', () => {
+  const notice = { id: 'n-9', type: 'system', data: { kind: 'join_request', request_id: 'r-9', name: 'Sam', band_name: 'Velvet Static' } };
+  const said = 'This request closed by itself. Nothing was changed.';
+  it('the card says so on opening, with nothing to answer', async () => {
+    svc.people.mockResolvedValue(new Map([['r-9', { name: 'Sam', instrument: null, byLink: true, wasHere: null, closed: true }]]));
+    render(<InviteNoticeActions notification={notice} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+  });
+  it('closed while the card was open: the tap says so, never “joined”', async () => {
+    svc.decide.mockResolvedValue('closed');
+    render(<InviteNoticeActions notification={notice} onLater={() => {}} laterLabel="Back" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(document.body.textContent).not.toContain('joined');
+  });
+});
+
+describe('fourth walk: a request answered already, on Home or by another admin', () => {
+  it.each([['declined', 'Request from Sam Lee declined'], ['approved', 'Sam Lee joined Velvet Static'], ['member', 'Sam Lee joined Velvet Static'], ['cancelled', 'Request withdrawn']])('%s: its notice says so, with nothing to answer', async (status, said) => {
+    svc.status.mockResolvedValue(status);
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+  });
+  it('answered on Home while the notice is open beside it', async () => {
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy();
+    svc.status.mockResolvedValue('declined');
+    window.dispatchEvent(new Event('bw:refresh-invites'));
+    expect(await screen.findByText('Request from Sam Lee declined')).toBeTruthy();
   });
 });

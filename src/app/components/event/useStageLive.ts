@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
+import { lockGate } from '@/lib/liveLock';
 import { keepOrderOffline, liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { seenRows, waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
 import { deviceAccount } from '@/lib/deviceAccount';
@@ -29,6 +30,7 @@ import {
   SEQ_AHEAD_MEASURED,
   stageClockTopic,
   stageTopic,
+  marksBySlot,
   stepOver,
   usableOffset,
   type RemovedSong,
@@ -102,6 +104,10 @@ export interface LiveSongRef {
   id?: string;
   songId?: string;
   setNumber?: number;
+  setName?: string;
+  spare?: boolean;
+  /** The song the setlist was on when a spare was opened (366). */
+  back?: boolean;
   title?: string;
   artist?: string;
   key?: string;
@@ -537,7 +543,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const gone = (missing && !settling && (guest?.id === shownId ? guest : seenRef.current.rows.find((s) => s.id === shownId))) || null;
   const goneId = gone?.id ?? null;
   const said = !!gone && !unread && !backId;
-  const ordered = useMemo(() => {
+  const asKept = useMemo(() => {
     if (!gone) return inSetlist;
     const placed = order?.includes(gone.id!)
       ? applyOrder([...inSetlist, gone], order)
@@ -546,6 +552,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     // Said where its artist was, on every screen that names it: nothing on them moves.
     return said ? all.map((s) => (s === gone ? { ...s, artist: t('Removed from the setlist') } : s)) : all;
   }, [inSetlist, order, gone, said, backId]);
+  // Set names and the Spares go by place (366).
+  const ordered = useMemo(() => marksBySlot(asKept), [asKept]);
   /** The order on this screen, for `send`. */
   const shownRef = useRef<string[]>([]);
   shownRef.current = ordered.map((s) => s.id).filter((id): id is string => !!id);
@@ -1533,8 +1541,19 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
           : saved;
       const moved = reorderRows(list, from, inOrder);
       // Its old set too, and every other song in its own.
-      const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
-      const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
+      const placedRows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
+      // Each with its set's name and Spares mark (366): a list without them leaves the server to guess.
+      const marks = new Map(current.map((s) => [s.setNumber ?? 1, { set_name: s.setName ?? null, spare: !!s.spare }]));
+      const marked = current.some((s) => s.setName || s.spare);
+      const rows = marked ? placedRows.map((r) => ({ ...r, ...marks.get(r.set_number) })) : placedRows;
+      // What it was made on, names and Spares too; a row just added on stage has its set's.
+      const nowAt = new Map(current.map((s) => [s.id, s]));
+      const seen = saved.map((s) => {
+        const at = nowAt.get(s.id);
+        const of = marks.get(s.setNumber ?? 1);
+        return { ...s, setName: at ? at.setName : of?.set_name ?? undefined, spare: at ? at.spare : of?.spare };
+      });
+      const before = seen.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber, ...(marked ? { setName: s.setName, spare: !!s.spare } : {}) }));
       // An order from before still waits here: this one takes its place, and goes the same way, over the setlist that one was made on.
       // One still being saved: after it, over it too.
       const me = deviceAccount();
@@ -1554,7 +1573,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       orderOut.current = out;
       sentOrders.current = { list, orders: [...tried, seenOf(rows)].slice(-8) };
       const owner = await sessionUserId(); // queued offline only for this account
-      const { error } = await saveStageOrder(list, rows, saved, ...(tried.length ? ([tried.map(seenRows)] as const) : []));
+      const { error } = await saveStageOrder(list, rows, seen, ...(tried.length ? ([tried.map(seenRows)] as const) : []));
       if (orderOut.current === out) orderOut.current = null;
       const newest = auto || lastOut.current === op;
       // The app went away and came back meanwhile: it is on this device, and goes from there (sent twice is once).
@@ -2073,7 +2092,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
   // Prev / Next step over the songs struck off.
-  const go = useCallback((delta: number) => select(stepOver(ordered, index, delta, skippedSet)), [select, ordered, index, skippedSet]);
+  // The setlist's song left for a spare: where Next goes back.
+  const leftRef = useRef<string | null>(null);
+  const onSpare = !!ordered[index]?.spare;
+  if (!onSpare && ordered[index]?.id) leftRef.current = ordered[index].id!;
+  const left = onSpare ? leftRef.current : null;
+  const placed = useMemo(() => (left ? ordered.map((s) => (s.id === left ? { ...s, back: true } : s)) : ordered), [ordered, left]);
+  const go = useCallback((delta: number) => select(stepOver(placed, index, delta, skippedSet)), [select, placed, index, skippedSet]);
 
   /**
    * "Start from the top" after Live opened where it was: the leader takes the
@@ -2168,9 +2193,19 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, [peekState, setFollowing]);
 
   /** Leader: move a song in the setlist; saved shortly after the last move. */
+  const moveRef = useRef<(from: number, to: number) => void>(() => undefined);
+  const orderedRef = useRef<readonly { id?: string }[]>([]);
   const move = useCallback(
     (from: number, to: number) => {
       if (!canEdit || !setlistId) return;
+      // A locked phone changes nobody's setlist: the row stays where it was, until the unlock.
+      const [row, at] = [ordered[from]?.id, ordered[to]?.id];
+      const later = () => {
+        const now = orderedRef.current;
+        const [f, t] = [now.findIndex((s) => s.id === row), now.findIndex((s) => s.id === at)];
+        if (row && at && f >= 0 && t >= 0) moveRef.current(f, t);
+      };
+      if (lockGate(later)) return;
       const next = moveItem(ordered, from, to);
       if (next === ordered) return;
       const ids = next.map((s) => s.id).filter((id): id is string => !!id);
@@ -2196,6 +2231,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     },
     [canEdit, setlistId, ordered, order, send, songId, index, flushSave, baseRows],
   );
+  moveRef.current = move;
+  orderedRef.current = ordered;
 
   /**
    * Leader: make row `id` the current song with this live `order` (a song
@@ -2407,7 +2444,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
 
   return {
     /** The setlist in its live order. */
-    songs: ordered,
+    songs: placed,
     /** The setlist as stored (its saved order). */
     savedSongs: songs,
     pendingOrder: pendingOrderNow,

@@ -149,7 +149,11 @@ describe('the timeline follows the arrangement (plan S3)', () => {
 describe('arrangement words', () => {
   it('"Verse · Chorus · Solo · Chorus" for the sheet and the setlist', () => {
     const sections = buildTimeline({ chart: VCVCSC })!.sections;
-    expect(arrangementWords([0, 1, 4, 5], sections)).toBe('Verse · Chorus · Solo · Chorus');
+    expect(arrangementWords([0, 1, 4, 5], sections, (k) => k)).toBe('Verse · Chorus · Solo · Chorus');
+    // In the words of the song page; a name the band made up stays as typed.
+    const de: Record<string, string> = { Verse: 'Strophe', Chorus: 'Refrain' };
+    const own = [{ ...sections[0], label: 'Verse' }, { ...sections[1], label: 'Chorus' }, { ...sections[2], label: 'Montuno' }];
+    expect(arrangementWords([0, 1, 2], own, (k) => de[k] ?? k)).toBe('Strophe · Refrain · Montuno');
   });
   it('builds a stored arrangement from an order', () => {
     const sections = buildTimeline({ chart: VCVCSC })!.sections;

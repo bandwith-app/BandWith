@@ -66,7 +66,7 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
 test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @smoke', async ({ app }) => {
   await openHubPage(app, 'Sub gigs');
   // The first request waiting stands open; this one is a row that opens its page.
-  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('Rehearsal') }).filter({ visible: true }).click();
   await app.settle();
   const card = app.page.getByTestId('deputy-pane');
   await card.scrollIntoViewIfNeeded();
@@ -247,7 +247,7 @@ test('the sub’s list says a rehearsal repeats and that it is a new date (#743)
   });
   await openHubPage(app, 'Sub gigs');
   // The first request waiting stands open; this one is a row that opens its page.
-  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('New rehearsal') }).filter({ visible: true }).click();
+  await app.page.locator('[data-hub-row]').filter({ hasText: app.t('Rehearsal') }).filter({ visible: true }).click();
   await app.settle();
   const card = app.page.getByTestId('deputy-pane');
   await card.scrollIntoViewIfNeeded();

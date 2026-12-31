@@ -72,7 +72,7 @@ describe('mergeAssetCounts: a count that was not read is not zero', () => {
 
   it('a recount offline keeps the numbers and the status of this band', () => {
     const before = mergeAssetCounts(none, 'b1', all);
-    expect(mergeAssetCounts(before, 'b1', nothing)).toEqual(before);
+    expect(mergeAssetCounts(before, 'b1', nothing)).toEqual({ ...before, stale: ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'] });
   });
 
   it('never the numbers of another band, nor a zero, when nothing was read', () => {

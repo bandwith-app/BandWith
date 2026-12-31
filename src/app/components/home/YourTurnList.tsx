@@ -459,7 +459,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Music />,
         kind: t('To practice'),
         title: item.title || t('Song'),
-        meta: [
+        meta: item.asked ? [item.asked.by, item.asked.words].filter(Boolean).join(': ') : [
           item.notes === 1 ? t('1 note') : t('{count} notes', { count: item.notes }),
           t('From the rehearsal of {date}', { date: shortDate(item.lastDate) }),
         ].join(' · '),

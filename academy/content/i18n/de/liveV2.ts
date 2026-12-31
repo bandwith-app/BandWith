@@ -25,17 +25,18 @@ export const liveV2Texts: AreaText['articles'] = [
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**; bei einer Probe **Probe verlassen**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
-          "Ohne Internet steht dort **Offline**, **Offline · Band über Bluetooth** oder „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
+          "Ohne Internet steht dort **Offline**, **Offline · Bluetooth** oder „Offline · …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden.",
         ],
       },
       {
         type: "list",
         title: "Die Tasten unten",
         items: [
-          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
+          "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile. Während ein Song läuft, halte die Taste eine halbe Sekunde gedrückt, um zu wechseln: Ein kurzes Tippen zeigt nur **Zum Songwechsel gedrückt halten**.",
           "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**. Während der Song läuft, steht dort **Läuft**; in der Probe ist sie **Pause**, dann **Fortsetzen**. Bei einem Song ohne BPM steht dort **Du leitest** (siehe [[live-v2-lead-a-song]]).",
           "**Stopp** hat daneben seinen eigenen Platz, für den Admin, der leitet, und ist aus, wenn nichts läuft. Halte die Taste gedrückt, um den Song für alle zu stoppen; beim Einzählen genügt ein Tipp.",
-          "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
+          "Ist ein Song zu Ende, steht auf dem Bildschirm **Ende des Songs**, und die Band bleibt dort. Die mittlere Taste der Leitung wird zu **Von vorn**, um ihn noch einmal zu spielen; mit **Weiter** genügt ein Tipp zum nächsten.",
+          "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]). Bei einem Song mit Tempo hat das Mitglied daneben auch das Taktlicht: das Tempo mit **Licht** darunter (**Taktlicht** auf breiten Bildschirmen), ein Tipp startet oder stoppt es (siehe [[stage-click]]).",
         ],
       },
       {
@@ -55,7 +56,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen beim Spielen stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören beim Spielen an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Unter Android 10 bis 14 klingelt eine App, die du bei Nicht stören zulässt, trotzdem. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem. Nach drei Stunden ohne Berührung, ohne neuen Song und ohne dass etwas spielt, klingeln Anrufe wieder, bis zur nächsten Berührung oder zum nächsten Song.",
           "Auf iPhone und iPad kann eine App keine Anrufe stummschalten. Tippe auf **So geht’s** neben **Anrufe beim Spielen stummschalten**: Mit diesen Schritten richtest du einmal einen Fokus nur für BandWith ein, der von selbst angeht, solange BandWith offen ist. Lass Dringliche Mitteilungen darin aus: Sind sie an, melden sich Erinnerungen und Lieferungen trotzdem. Dein eigenes Nicht stören bleibt, wie es ist.",
           "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
-          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Mitteilungen**.",
+          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Du & Einstellungen** › **Mitteilungen**.",
         ],
       },
       {
@@ -184,7 +185,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Wiederholen**, neben **Tap Tempo**, wiederholt den laufenden Teil (ein Vamp, ein Solo), bis du auf **Loslassen** tippst. Während er sich wiederholt, steht **Loslassen** auch über dem Song.",
           "Bei einer Fermate wartet der Song auf dich: Tippe über dem Song auf **Weiter**.",
-          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag.",
+          "Mit einem Pedal bringt ein Tritt, während die Band den Song spielt, alle zum nächsten oder vorigen Teil, auf den Schlag. Im ersten und im letzten Teil hältst du es gedrückt, um zum Song davor oder danach zu gehen.",
         ],
       },
     ],
@@ -287,9 +288,9 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Tippe unten auf **Weiter** oder **Zurück**.",
+          "Tippe unten auf **Weiter** oder **Zurück**. Während ein Song läuft, halte die Taste eine halbe Sekunde gedrückt.",
           "Wische den Song zur Seite: nach links für den nächsten Song, nach rechts für den vorigen.",
-          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um.",
+          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um. Während ein Song läuft, hält die Person, die führt, gedrückt: Ein einzelner Tritt wechselt nie den Song.",
           "Tippe auf die Leiste und wähle einen Song aus der Setlist.",
         ],
       },
@@ -410,7 +411,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Das Tempo finden",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**. Beim ersten Mal hört die App die Datei auf deinem Gerät an: ein paar Sekunden, bei langen Songs länger.",
           "**Track** öffnet sich bei **Tempo**, mit dem Song auf seinen Takten gezeichnet. Tippe auf **Abspielen** mit eingeschaltetem **Klick**. Die App kann sich irren: Fällt der hohe Klick auf den ersten Schlag jedes Takts? Dann tippe auf **Im Tempo**. Wenn nicht, bringt dich **Nicht im Takt** zur 1.",
           "Ist das Tempo selbst falsch, zu schnell oder zu langsam? Öffne die Tempozeile und tippe auf **Halb** oder **Doppelt**, oder klopfe das Tempo auf **Tap**. **Neu suchen** hört die Datei noch einmal an.",
           "Lässt sich die Datei auf mehrere Arten zählen, wählst du: **Nehmen** übernimmt eine, **Behalten** lässt, was da ist, und jede hat ihren Button zum Anhören. Nennt der Song ein anderes BPM als die Datei, fragt die App, welches stimmt: **Playback-Tempo** oder **Song-Tempo**.",
@@ -444,7 +445,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Gut zu wissen",
         items: [
           "Takte, Takt 1 und Tempowechsel gehören zu dieser Datei. Legst du eine andere an den Song, bittet die Zeile **Text mitlaufen lassen**, das Tempo erneut zu prüfen.",
-          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber.",
+          "Das Einzählen nutzt das Tempo von Takt 1. Zählt das Playback selbst ein, sagt die App das unter **Einzählen**: **Dieses Einzählen nehmen** legt keine Klicks darüber. Spielt vor Takt 1 das Schlagzeug der Aufnahme selbst, schalte dort **Schlagzeug vor Takt 1** ein: Das Einzählen zeigt die Zahlen, und unser Klick bleibt stumm, sobald die Aufnahme zu hören ist, wenn das abspielende Handy sie bereit hat. Aktualisiere die App auf allen Handys.",
           "Ein Song ohne Tempowechsel läuft mit einem BPM.",
           "Die Tempowechsel gelten nicht, solange die Band ihre eigene Reihenfolge der Teile spielt (siehe [[live-v2-arrangement]]).",
           "Mit Pro kann die App den Klick auch getrennt spielen, auf einer Seite, im Takt mit dem Playback. Das Playback so, wie es ist, bleibt kostenlos.",
@@ -517,7 +518,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Den Songtext öffnen",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**.",
           "Tippe auf **Songtext**. Die Überschrift fragt **Läuft der Songtext mit?** Ein Punkt auf einem Reiter heißt, dort ist noch etwas zu prüfen.",
         ],
       },
@@ -585,7 +586,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Die Teile abgleichen",
         items: [
-          "Öffne die Seite des Songs und tippe auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**, dann auf **Teile**.",
+          "Öffne die Seite des Songs und tippe auf **Optionen** (•••) und dort auf **Song ändern**. Unter **Details**, bei **Track**, tippe auf **Text mitlaufen lassen**, dann auf **Teile**.",
           "Jeder Teil hat seine Takte: − und + machen ihn kürzer oder länger. Tippe einen Teil an, um ihn umzubenennen oder mit dem Papierkorb zu entfernen, wenn die Datei ihn überspringt.",
           "Zum Teilen spiele ab oder tippe an diesem Takt auf die Zeichnung, dann auf den Button, der dort einen Teil beginnt.",
           "Oder tippe auf **Beim Abspielen antippen**: die Datei spielt, und du tippst auf **Tap**, wenn jeder Teil beginnt. **Eins zurück** nimmt zurück, **Fertig** behält das Markierte.",

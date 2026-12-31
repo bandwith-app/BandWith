@@ -7,6 +7,7 @@ import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
 import { sendPushToUsers } from './notifications';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import { personName } from '@/lib/personName';
+import { lineupNames } from './lineupNames';
 import { isDirectChatBetween, type DirectChatFacts } from '@/lib/directChat';
 import { t, loadLocale, translate } from '@/lib/i18n';
 import { mentionedUserIds } from '@/lib/chatMentions';
@@ -979,6 +980,18 @@ export const createChat = async (
  * (audit 07 #11). `clearedAt`: when the reader deleted this chat; left out,
  * it is looked up (only when a row is a reply).
  */
+/**
+ * Whoever left the band closed their profile to it, and their old messages said "Member": the name alone comes from the
+ * gigs they played with it. A message never waits for more than its own reading, and never fails for a name.
+ */
+const namesOfThoseGone = async (ids: string[]): Promise<Map<string, string>> => {
+  try {
+    return ids.length > 0 ? await lineupNames(ids) : new Map();
+  } catch {
+    return new Map();
+  }
+};
+
 const withReplies = async (chatId: string, rows: Message[], clearedAt?: string | null): Promise<Message[]> => {
   const ids = replyTargetIds(rows);
   if (ids.length === 0) return rows;
@@ -1018,12 +1031,27 @@ const withReplies = async (chatId: string, rows: Message[], clearedAt?: string |
       if (missing.length > 0) {
         const { data: people } = await supabase.from('profiles').select('id, full_name, email, avatar_url').in('id', missing);
         for (const p of (people || []) as NonNullable<Message['sender']>[]) known.set(p.id, p);
+        for (const [id, full_name] of await namesOfThoseGone(missing.filter((a) => !!a && !known.has(a)) as string[])) known.set(id, { id, full_name } as NonNullable<Message['sender']>);
       }
       for (const q of targets) q.sender = known.get(q.sender_id);
     }
     return attachReplies(rows, targets, cut);
   } catch {
     return rows;
+  }
+};
+
+/**
+ * A quoted message as the server has it now, for a reply kept on the device: 'gone' when it was deleted for
+ * everyone, null when there is no answer (offline).
+ */
+export const getQuotedNow = async (chatId: string, id: string): Promise<{ content: string } | 'gone' | null> => {
+  try {
+    const { data, error } = await supabase.from('messages').select('*').eq('chat_id', chatId).eq('id', id).maybeSingle();
+    if (error) return null;
+    return !data || data.deleted === true ? 'gone' : { content: data.content };
+  } catch {
+    return null;
   }
 };
 
@@ -1097,6 +1125,7 @@ export const getMessages = async (
         .select('id, full_name, email, avatar_url')
         .in('id', senderIds);
       const byId = new Map((senders || []).map((p: any) => [p.id, p]));
+      for (const [id, full_name] of await namesOfThoseGone(senderIds.filter((id) => !byId.has(id)))) byId.set(id, { id, full_name });
       for (const m of rows as any[]) {
         if (!m.sender && byId.has(m.sender_id)) m.sender = byId.get(m.sender_id);
       }
@@ -1128,7 +1157,11 @@ export const sendMessage = async (
   // message whose sender is gone, #282) counts as not given, like undefined.
   expectedSenderId?: string | null,
   // A file already in the bucket chat-files (299): the message carries it.
-  extra?: { file?: { path: string; name: string; size: number; mime: string } },
+  extra?: {
+    file?: { path: string; name: string; size: number; mime: string };
+    /** The server has it: said before the others are told, which takes a moment more. */
+    onSaved?: (message: Message) => void;
+  },
 ): Promise<{ data: Message | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -1155,37 +1188,44 @@ export const sendMessage = async (
     
     // Ensure the sender is an active participant (keeping cleared_at: older
     // messages stay deleted for them; the new message makes the chat reappear)
-    await supabase
+    const seated = supabase
       .from('chat_participants')
       .upsert(
         { chat_id: chatId, user_id: user.id },
         { onConflict: 'chat_id,user_id' }
       );
-
     // Get ALL participants for this chat
-    const { data: participants, error: partError } = await supabase
+    const people = () => supabase
       .from('chat_participants')
       .select('user_id')
       .eq('chat_id', chatId);
+    // Asked together: one after the other, a message took a second and a half to leave.
+    const inBand = chat.band_id && (chat.type === 'band' || chat.type === 'event')
+      ? supabase.from('band_members').select('user_id, joined_at, role').eq('band_id', chat.band_id).or(ACTIVE_MEMBER)
+      : null;
+    const onLineup = chat.type === 'event' && chat.event_id
+      ? supabase.from('event_members').select('user_id, status, created_at').eq('event_id', chat.event_id)
+      : null;
+    const [, seats, bandRead, lineupRead] = await Promise.all([seated, people(), inBand, onLineup]);
+    let { data: participants, error: partError } = seats;
+    // Read before this account had its place back, the list may be short: read again.
+    if (!partError && !(participants || []).some((p: any) => p.user_id === user.id)) ({ data: participants, error: partError } = await people());
     
     if (partError) {
       console.warn('[sendMessage] Could not get participants:', partError);
     }
 
     // Ensure missing participants are restored based on chat type
+    const there = new Set((participants || []).map((p: any) => p.user_id));
     if (chat.type === 'band' && chat.band_id) {
-      const { data: bMembers } = await supabase
-        .from('band_members')
-        .select('user_id, joined_at')
-        .eq('band_id', chat.band_id)
-        .or(ACTIVE_MEMBER);
-      if (bMembers && bMembers.length > 0) {
+      const missing = (bandRead?.data || []).filter((bm) => !there.has(bm.user_id));
+      if (missing.length > 0) {
         const { error: addError } = await supabase
           .from('chat_participants')
           .upsert(
             // Read up to the day they joined: a new row with nothing read counted
             // the chat's whole history on their icon. Rows already there are kept.
-            bMembers.map(bm => ({ chat_id: chatId, user_id: bm.user_id, last_read_at: bm.joined_at ?? null })),
+            missing.map(bm => ({ chat_id: chatId, user_id: bm.user_id, last_read_at: bm.joined_at ?? null })),
             { onConflict: 'chat_id,user_id', ignoreDuplicates: true }
           );
         if (addError) console.warn('[sendMessage] Could not add the band to its chat:', addError.message);
@@ -1195,10 +1235,7 @@ export const sendMessage = async (
       // the server) and still in the band: a lineup row outlives leaving the
       // band (175 / 181; Codex review #291 r3; the server skips them too,
       // 193). Lineup, membership or the gig's band unknown: nobody is restored.
-      const { data: eMembers, error: lineupError } = await supabase
-        .from('event_members')
-        .select('user_id, status, created_at')
-        .eq('event_id', chat.event_id);
+      const { data: eMembers = null, error: lineupError = null } = lineupRead ?? {};
       if (lineupError) console.warn('[sendMessage] Could not read the lineup:', lineupError.message);
       const onGig = lineupError
         ? []
@@ -1206,7 +1243,8 @@ export const sendMessage = async (
             .filter((em) => !!em.user_id && !isOffTheGig(em.status))
             .map((em) => em.user_id as string);
       // Membership or the gig's band unknown: nobody is restored (round 9).
-      const lineup = await stillInBand(await gigBandId(chat.event_id, chat.band_id), onGig, { failClosed: true });
+      const missing = onGig.filter((id) => !there.has(id));
+      const lineup = missing.length > 0 ? await stillInBand(await gigBandId(chat.event_id, chat.band_id), missing, { failClosed: true }) : [];
       if (lineup.length > 0) {
         const { error: addError } = await supabase
           .from('chat_participants')
@@ -1271,40 +1309,17 @@ export const sendMessage = async (
         }
       }
     } else if (chat.type === 'band' && chat.band_id) {
-      const { data: bm, error: bmError } = await supabase
-        .from('band_members')
-        .select('id')
-        .eq('band_id', chat.band_id)
-        .eq('user_id', user.id)
-        .or(ACTIVE_MEMBER)
-        .maybeSingle();
-      if (bmError) throw bmError;
+      if (bandRead?.error) throw bandRead.error;
 
-      if (!bm) {
+      if (!(bandRead?.data || []).some((m) => m.user_id === user.id)) {
         return { data: null, error: new ChatRuleError(t('You can only message in bands you are an active member of.')) };
       }
     } else if (chat.type === 'event' && chat.event_id) {
-      let allowed = false;
-      if (chat.band_id) {
-        const { data: bm, error: bmError } = await supabase
-          .from('band_members')
-          .select('role')
-          .eq('band_id', chat.band_id)
-          .eq('user_id', user.id)
-          .or(ACTIVE_MEMBER)
-          .maybeSingle();
-        if (bmError) throw bmError;
-        if (bm?.role === 'admin') allowed = true;
-      }
+      if (bandRead?.error) throw bandRead.error;
+      let allowed = (bandRead?.data || []).some((m) => m.user_id === user.id && m.role === 'admin');
       if (!allowed) {
-        const { data: em, error: emError } = await supabase
-          .from('event_members')
-          .select('id, status')
-          .eq('event_id', chat.event_id)
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (emError) throw emError;
-        if (em && !isOffTheGig(em.status)) allowed = true;
+        if (lineupRead?.error) throw lineupRead.error;
+        allowed = (lineupRead?.data || []).some((em) => em.user_id === user.id && !isOffTheGig(em.status));
       }
       if (!allowed) {
         return { data: null, error: new ChatRuleError(t('You can only message in events you are participating in.')) };
@@ -1356,20 +1371,16 @@ export const sendMessage = async (
     if (isWordsRefusal(error)) return { data: null, error: new ChatWordsError(extra?.file ? 'file' : 'text') };
     if (error) throw error;
     if (!data) throw new Error('Message not saved');
-
-    // Update chat's updated_at
-    await supabase
-      .from('chats')
-      .update({ updated_at: new Date().toISOString() })
-      .eq('id', chatId);
+    extra?.onSaved?.(data as Message);
 
     // Send push notifications AND create in-app notifications for other participants
     try {
       // Re-fetch all participants to ensure restored members are notified
-      const { data: updatedParts } = await supabase
-        .from('chat_participants')
-        .select('user_id')
-        .eq('chat_id', chatId);
+      const [{ data: updatedParts }] = await Promise.all([
+        supabase.from('chat_participants').select('user_id').eq('chat_id', chatId),
+        // Update chat's updated_at
+        supabase.from('chats').update({ updated_at: new Date().toISOString() }).eq('id', chatId),
+      ]);
 
       const otherParticipants = (updatedParts || participants || [])
         .map((p: any) => p.user_id)
@@ -1893,6 +1904,7 @@ export const searchChatsAndMessages = async (
         .select('id, full_name, email')
         .in('id', senderIds);
       (senderProfiles || []).forEach((p: { id: string; full_name?: string | null; email?: string | null }) => senders.set(p.id, personName(p, t('Unknown'))));
+      for (const [id, name] of await namesOfThoseGone(senderIds.filter((id) => !senders.has(id)))) senders.set(id, name);
     }
     results.push(...visibleMessages.map((msg) => asResult(msg, chatMap.get(msg.chat_id), user.id, (id) => senders.get(id))));
 

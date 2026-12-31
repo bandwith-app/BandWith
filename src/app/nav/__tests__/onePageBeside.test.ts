@@ -41,7 +41,6 @@ const WHO: Record<string, 'rule' | 'nav' | 'list' | 'whole' | 'form'> = {
   'src/app/components/songs/SongPage.tsx': 'list',
   'src/app/components/songs/editor/SongAddPage.tsx': 'list',
   'src/app/components/ui/LayerBoundary.tsx': 'list', // in the place of the page that failed to draw
-  'src/app/views/AnalyticsView.tsx': 'list',
   'src/app/views/ContractsView.tsx': 'list',
   'src/app/views/InventoryView.tsx': 'list',
   'src/app/views/SetlistManagerView.tsx': 'list',

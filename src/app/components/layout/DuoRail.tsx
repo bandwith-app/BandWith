@@ -231,7 +231,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
     }
     return personInitials(profile, 'ME');
   })();
-  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile')));
+  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close Band') : t('Open Band')));
 
   // A newly active search opens its field when it asks to (e.g. "Search events");
   // otherwise a change of screen closes it.
@@ -506,7 +506,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
           onLeft ? 'origin-left' : 'origin-right',
           !fieldVisible && 'pointer-events-none',
         )}
-        style={onDeck ? {
+        style={{ background: 'var(--card)', ...(onDeck ? {
           // Above the Deck's bottom bar, across the Deck.
           bottom: 'calc(max(12px, calc(var(--safe-bottom, 0px) - 4px)) + 56px)',
           left: 12,
@@ -517,7 +517,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
             ? { left: 'calc(var(--bw-rail-w) / 2 + 24px + 8px)' }
             : { right: 'calc(var(--bw-rail-w) / 2 + 24px + 8px)' }),
           width: 'min(399px, calc(100vw - var(--bw-rail-w) - 36px))',
-        }}
+        }) }}
       >
         <span className="sr-only">{search?.label}</span>
         {search?.busy ? (

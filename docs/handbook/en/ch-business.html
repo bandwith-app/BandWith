@@ -244,7 +244,7 @@
   <p>Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and <b class="ui">Open the quote</b> (see <a data-ref="notifications-inbox">The notifications inbox</a>).</p>
   <p>When a notification says that the client wants to accept, they tried, but the gig's date or time is no longer the one on the quote. It opens the quote: tap <b class="ui">Use</b>, under <b class="ui">The gig’s date</b> (or <b class="ui">The gig’s time</b>), then <b class="ui">Send</b>, and they can accept.</p>
   <aside class="note warning"><b class="ui">New link</b> and <b class="ui">Turn off link</b> ask first, because the client's current link stops working right away.</aside>
-  <p>A quote never sent shows <b class="ui">Send</b> here instead.</p>
+  <p>A quote never sent shows <b class="ui">Send</b> here instead. So does a sent quote you give to another client (another client name, or an email or phone replaced or removed): the old link stops working, and the new client sees only their own conversation once you send it. Changing only spaces or capital letters in the name keeps the link. Contracts made from the quote keep the name written on them. If the email or phone is still the old one, the form says so before you save. When you send, you see where it goes, with <b class="ui">Change</b> beside it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use <b class="ui">Options</b> › <b class="ui">Make a copy</b>.</p>
   <p>If the client accepted an earlier version, the quote says what is not the same (for example “Accepted: $6,000. Your quote says $6,200.”). When all of it can go back (a price can’t), <b class="ui">Keep what the client accepted</b> (<b class="ui">Keep it</b> when it is the button at the bottom) puts the quote back to it. <b class="ui">Ask the client about the change</b> opens a reply with the question already written: read it, then send it. The gig says it too (<b class="ui">The client accepted an earlier version</b>, with <b class="ui">Open the quote</b>), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted; a price that isn’t the same stays as on your quote, and they say so before you send them.</p>
 
   <h3 id="art-record-client-answer" data-roles="admin">Record an answer given by phone or in person</h3>
@@ -335,7 +335,7 @@
   </ol>
   <p>The warning explains: <b class="ui">Back to a quote: the gig leaves the musicians' calendars until you confirm it again. Their answers are kept.</b> If you recorded the yes yourself, the linked quote goes back to where it was before it: <b class="ui">Viewed</b> or <b class="ui">Sent</b> if the client had it, <b class="ui">Draft</b> if it was never shared. If the client said yes on their page, their yes stays and the date is on hold again.</p>
   <p>When it can't go back, the app says why, <b class="ui">Can’t go back: the deposit is already paid</b>, the client already paid in full, or the gig was already played.</p>
-  <p>Rehearsals and personal gigs have no <b class="ui">Revert to quote</b>: they never were quotes.</p>
+  <p>Only a gig that came from a quote has <b class="ui">Revert to quote</b>: gigs created from scratch, rehearsals and personal gigs never were quotes.</p>
   <aside class="note tip">A member who opens a link to the gig in the meantime sees <b class="ui">Not confirmed yet</b>; the gig comes back to their calendar as soon as it is confirmed again.</aside>
 
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Edit, copy or delete a quote</h3>
@@ -504,7 +504,7 @@
       <tr><td><b class="ui">Played {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists what clients paid, what was sent to the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Open Money flow</b>; on a phone, open <b class="ui">More tools</b> and tap <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
+  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists what clients paid, what was sent to the musicians and the entries typed by hand, by day. Tap a gig’s line to open the gig. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Money flow</b>, under <b class="ui">More tools</b>. Tap <b class="ui">+</b> (<b class="ui">Add transaction</b>) to add an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
   <ul>
     <li>What is on the gigs is already in: client payments, and what you sent to musicians. It goes by the day the money moved, not by the gig’s date.</li>
     <li>Money sent to a musician who hasn’t confirmed it yet is in <b class="ui">Money out</b>, and a line says how much. If the payout is undone, it comes out at once.</li>
@@ -516,7 +516,7 @@
 
   <h3 id="art-add-a-transaction" data-roles="admin">Record income or an expense</h3>
   <ol class="steps">
-    <li>On Home, tap <b class="ui">Booked {year}</b>, then <b class="ui">Open Money flow</b>. On a phone, tap <b class="ui">Money flow</b> under <b class="ui">More tools</b>.</li>
+    <li>On Home, tap <b class="ui">Booked {year}</b>, then <b class="ui">Money flow</b>, under <b class="ui">More tools</b>.</li>
     <li>Tap <b class="ui">+</b> (<b class="ui">Add transaction</b>) at the top right.</li>
     <li>Pick <b class="ui">Income</b> or <b class="ui">Expense</b>.</li>
     <li>Type a <b class="ui">Description</b> (for example <b class="ui">Jazz Night @ Blue Note</b>), the <b class="ui">Amount</b> and the <b class="ui">Date</b>.</li>
@@ -551,7 +551,7 @@
     <li>Tap <b class="ui">Save</b>.</li>
   </ol>
   <p>A new band starts with the currency picked when it was created. Every money label in the app follows the band currency; each quote keeps the currency it was created with.</p>
-  <aside class="note tip">Kilometres or miles is a personal setting, not a band one: <b class="ui">Band › App settings › Units</b>. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.</aside>
+  <aside class="note tip">Kilometres or miles is a personal setting, not a band one: <b class="ui">Band › You &amp; settings › App settings › Units</b>. It only changes how distances and rates are shown on your device; saved quotes and prices stay the same.</aside>
 
   <h3 id="art-what-members-see-of-money" data-roles="admin,member,deputy">What members see of money</h3>
   <aside class="note privacy">Members and subs see only their own fee and the logistics. They never see other people's fees, quote totals, the gig price, the client or the band finances. This is enforced by the database, not only hidden in the app.</aside>
@@ -574,9 +574,10 @@
 
   <h3 id="art-my-money" data-roles="member,admin">My money: your gigs, fees and statement</h3>
   <p><b class="ui">My money</b> is each member’s own account with the band: every gig with their fee, and whether it was paid. Every member has it, admins included.</p>
+  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>My money for the year: paid, owed, coming up and every gig with your fee.</figcaption></figure>
   <ol class="steps">
     <li>On Home, members tap <b class="ui">Coming up</b> or <b class="ui">Played {year}</b>.</li>
-    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">My money</b> under <b class="ui">Only you</b>: that is the way for admins too.</li>
+    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">My money</b> under <b class="ui">You &amp; settings</b>: that is the way for admins too.</li>
     <li>Or, under <b class="ui">Your turn</b>, tap <b class="ui">Open</b> on <b class="ui">You're owed {amount}</b>: My money opens on that gig.</li>
   </ol>
   <ul>
@@ -594,11 +595,9 @@
     <div data-role="admin">Has <b class="ui">My money</b> too, on their own page and on their own row of the member stats in Analytics. For another musician, an admin downloads the statement from the gig (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>).</div>
   </div>
   <aside class="note privacy">The sheet says <b class="ui">Only you and the band’s admins see this.</b> Other musicians’ fees, the gig price and the band fund never appear here.</aside>
-  <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>My money for the year: paid, owed, coming up and every gig with your fee.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Money (Analytics)</h3>
   <p>On Home, under <b class="ui">Band tools</b>, tap <b class="ui">Analytics</b>. The screen is called <b class="ui">Money</b>, with the band name and the year above it. It covers the current calendar year. What needs you comes first, the numbers after.</p>
-  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: the clients who owe you, the musicians you owe, and the year.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Part of the page</th><th>What it shows</th></tr></thead>
     <tbody>
@@ -614,10 +613,11 @@
       <tr><td><b class="ui">Exports &amp; year-end</b></td><td>CSV files by payment date and the year’s totals per musician, see <a data-ref="exports-and-year-end">exports and the year-end pack</a>.</td></tr>
     </tbody>
   </table>
+  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: the clients who owe you, the musicians you owe, and the year.</figcaption></figure>
   <aside class="note privacy">Analytics is opened from an admin-only button. The amounts, the payouts and the exports come from data only admins can read.</aside>
   <div class="devnote" data-devices="phone">On a phone the first lists are open; the year and what sits under <b class="ui">More tools</b> are closed, one line each: tap a line to open it.</div>
-  <div class="devnote" data-devices="tablet">On a tablet the page is in two columns: what needs you and the year on the left, the rest on the right.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">With a dual-screen phone open, the parts from <b class="ui">Money in and out</b> down move to the second screen, titled <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="tablet,web">On a tablet on its side and on a computer the parts are a list on the left, each with its total, and the one you tap opens beside it, <b class="ui">Money flow</b> too. It opens on what needs you first. Held upright, the page is one column, like on a phone.</div>
+  <div class="devnote" data-devices="duoBook">With a dual-screen phone open, the list is on the first screen and the part you tap on the second.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the year’s numbers sit on the top half.</div>
 
   <h3 id="art-money-overview" data-roles="admin">Money overview: booked, collected and expected profit</h3>
@@ -646,7 +646,8 @@
     <div data-role="member">Sees none of it. A member’s own gigs and fees are in <a data-ref="my-money">My money</a>.</div>
   </div>
   <aside class="note privacy">The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.</aside>
-  <div class="devnote" data-devices="tablet">On a tablet the page is in two columns: clients who owe you, the musicians you owe and the year on the left; money in and out, profit per gig, the kinds of event, the musicians and the exports on the right.</div>
+  <div class="devnote" data-devices="tablet,web">On a tablet on its side and on a computer, tap <b class="ui">This year</b> in the list on the left: the six numbers open beside it. <b class="ui">Profit per gig</b>, <b class="ui">Musicians</b> and the other parts are rows of the same list.</div>
+  <div class="devnote" data-devices="duoBook">With a dual-screen phone open, the list is on the first screen and the part you tap on the second.</div>
   <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>The first two lists of Money: the clients who owe you, late ones first, and the musicians you owe.</figcaption></figure>
 
   <h3 id="art-exports-and-year-end" data-roles="admin">Exports and the year-end pack</h3>
@@ -796,8 +797,8 @@
     <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Money</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
     <dt>Can a member change their own fee?</dt>
     <dd>No. Only admins change fees and payouts.</dd>
-    <dt>Why can't I revert a rehearsal to a quote?</dt>
-    <dd>Rehearsals and personal gigs never were quotes, so they have no <b class="ui">Revert to quote</b>.</dd>
+    <dt>Why does this gig have no Revert to quote?</dt>
+    <dd>Only a gig that came from a quote has it. Gigs created from scratch, rehearsals and personal gigs never were quotes.</dd>
     <dt>Can clients pay the deposit online?</dt>
     <dd>Through your own Stripe payment link, set on the Band page, in Prices &amp; quotes, Branding &amp; payment: the client page and the PDF show it, and the money goes straight to you. When it arrives, tap Mark received on the accepted quote.</dd>
     <dt>Members don't see Contracts. Is something wrong?</dt>

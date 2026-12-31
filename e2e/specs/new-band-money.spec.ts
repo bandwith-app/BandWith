@@ -304,7 +304,8 @@ test.describe('another band, made in London', () => {
 
   test('@smoke starts in pounds, and one tap makes it euros', async ({ app }) => {
     await openHub(app);
-    const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
+    await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(app.t('Switch band')) }).click();
+    const entry = app.page.getByRole('dialog', { name: app.t('Your bands'), exact: true }).getByRole('button', { name: app.t('New band') });
     await entry.scrollIntoViewIfNeeded();
     await entry.click();
     const name = app.page.getByLabel(app.t('Band name')).filter({ visible: true }).last();
