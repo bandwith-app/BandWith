@@ -510,7 +510,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Einen gelöschten Gig kannst du nicht wiederherstellen. Um einen Gig abzusagen und Geld und Notizen zu behalten, nutze **Gig absagen**." },
-        { type: "note", tone: "tip", text: "Geht der Gig stattdessen zurück in die Verhandlung, nutze **Zurück zum Angebot** in **Optionen**: Er verschwindet aus den Kalendern der Musiker, ihre Antworten bleiben aber erhalten. Siehe [[create-a-quote]]." },
+        { type: "note", tone: "tip", text: "Geht ein Gig, der aus einem Angebot entstanden ist, stattdessen zurück in die Verhandlung, nutze **Zurück zum Angebot** in **Optionen**: Er verschwindet aus den Kalendern der Musiker, ihre Antworten bleiben aber erhalten. Siehe [[create-a-quote]]." },
         { type: "p", text: "Ohne Empfang funktionieren **Gig absagen** und das Löschen eines Gigs trotzdem: Die App zeigt es sofort, mit **Rückgängig**, und sendet es, sobald du wieder online bist. Ein abgesagter Gig sagt **Auf diesem Gerät abgesagt. Die Besetzung erfährt es, sobald du wieder online bist.** Hat inzwischen jemand anders den Gig geändert (ihn zum Beispiel verschoben), wird es nicht ausgeführt: Du entscheidest. Einen Termin zu löschen, der noch ein Angebot ist, oder einen einzelnen Termin einer wiederkehrenden Probe abzusagen, braucht eine Verbindung." },
       ],
     },
@@ -623,7 +623,7 @@ const gigs: AreaText = {
             "**EVENT-CHAT**, für Admins und alle, die zugesagt haben ([[event-and-rehearsal-chats]]).",
           ],
         },
-        { type: "p", text: "Unter **Optionen** finden Admins **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender dieses Geräts hinzufügen**, **Zu Google Kalender hinzufügen**, **Diesen Gig teilen**, **Zurück zum Angebot**, **Gig absagen** und **Diesen Gig löschen** ([[edit-a-gig]], [[delete-a-gig]]). Mitglieder finden **Zum Kalender dieses Geräts hinzufügen**, **Zu Google Kalender hinzufügen** und **Aus diesem Gig aussteigen**." },
+        { type: "p", text: "Unter **Optionen** finden Admins **Titel, Datum und Zeiten bearbeiten**, **Zum Kalender dieses Geräts hinzufügen**, **Zu Google Kalender hinzufügen**, **Diesen Gig teilen**, **Zurück zum Angebot** (bei einem Gig, der aus einem Angebot entstanden ist), **Gig absagen** und **Diesen Gig löschen** ([[edit-a-gig]], [[delete-a-gig]]). Mitglieder finden **Zum Kalender dieses Geräts hinzufügen**, **Zu Google Kalender hinzufügen** und **Aus diesem Gig aussteigen**." },
         { type: "p", text: "Ein vergangener Gig zeigt **VERGANGENER GIG** und behält **SETLIST ANSEHEN** und **EVENT-CHAT**. Admins ändern ihn weiterhin in seinen Teilen oder entfernen ihn mit **Aus dem Archiv entfernen** unter **Optionen**." },
         {
           type: "devices",

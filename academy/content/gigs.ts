@@ -519,7 +519,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'warning', text: 'Deleting a gig can’t be undone. To call off a gig and keep its money and notes, use **Cancel gig**.' },
-        { type: 'note', tone: 'tip', text: 'If the gig goes back to negotiation instead, use **Revert to quote** in **Options**: it leaves the musicians’ calendars but keeps their answers. See [[create-a-quote]].' },
+        { type: 'note', tone: 'tip', text: 'If a gig that came from a quote goes back to negotiation instead, use **Revert to quote** in **Options**: it leaves the musicians’ calendars but keeps their answers. See [[create-a-quote]].' },
         { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Canceled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or canceling one date of a repeating rehearsal, needs a connection.' },
       ],
     },
@@ -632,7 +632,7 @@ const gigs: AreaModule = {
             '**EVENT CHAT**, for admins and for who said yes ([[event-and-rehearsal-chats]]).',
           ],
         },
-        { type: 'p', text: 'In **Options**, admins find **Edit title, date & times**, **Add to this device\'s calendar**, **Add to Google Calendar**, **Share this gig**, **Revert to quote**, **Cancel gig** and **Delete this gig** ([[edit-a-gig]], [[delete-a-gig]]). Members find **Add to this device\'s calendar**, **Add to Google Calendar** and **Drop out of this gig**.' },
+        { type: 'p', text: 'In **Options**, admins find **Edit title, date & times**, **Add to this device\'s calendar**, **Add to Google Calendar**, **Share this gig**, **Revert to quote** (on a gig that came from a quote), **Cancel gig** and **Delete this gig** ([[edit-a-gig]], [[delete-a-gig]]). Members find **Add to this device\'s calendar**, **Add to Google Calendar** and **Drop out of this gig**.' },
         { type: 'p', text: 'A past gig says **PAST GIG** and keeps **VIEW SETLIST** and **EVENT CHAT**. Admins still change it on its parts, or take it away with **Remove from archive** in **Options**.' },
         {
           type: 'devices',

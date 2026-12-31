@@ -510,7 +510,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "La suppression d’un concert est irréversible. Pour annuler un concert en gardant son argent et ses notes, utilise **Annuler le concert**." },
-        { type: "note", tone: "tip", text: "Si le concert repart plutôt en négociation, utilise **Repasser en devis** dans **Options** : il quitte le calendrier des musiciens mais garde leurs réponses. Voir [[create-a-quote]]." },
+        { type: "note", tone: "tip", text: "Si un concert né d’un devis repart plutôt en négociation, utilise **Repasser en devis** dans **Options** : il quitte le calendrier des musiciens mais garde leurs réponses. Voir [[create-a-quote]]." },
         { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue à ton retour en ligne.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou annuler une seule date d’une répétition qui se répète, demande une connexion." },
       ],
     },
@@ -623,7 +623,7 @@ const gigs: AreaText = {
             "**CHAT ÉVÉNEMENT**, pour les admins et ceux qui ont dit oui ([[event-and-rehearsal-chats]]).",
           ],
         },
-        { type: "p", text: "Dans **Options**, les admins trouvent **Modifier le titre, la date et les horaires**, **Ajouter au calendrier de cet appareil**, **Ajouter à Google Agenda**, **Partager ce concert**, **Repasser en devis**, **Annuler le concert** et **Supprimer ce concert** ([[edit-a-gig]], [[delete-a-gig]]). Les membres trouvent **Ajouter au calendrier de cet appareil**, **Ajouter à Google Agenda** et **Me retirer de ce concert**." },
+        { type: "p", text: "Dans **Options**, les admins trouvent **Modifier le titre, la date et les horaires**, **Ajouter au calendrier de cet appareil**, **Ajouter à Google Agenda**, **Partager ce concert**, **Repasser en devis** (sur un concert né d’un devis), **Annuler le concert** et **Supprimer ce concert** ([[edit-a-gig]], [[delete-a-gig]]). Les membres trouvent **Ajouter au calendrier de cet appareil**, **Ajouter à Google Agenda** et **Me retirer de ce concert**." },
         { type: "p", text: "Un concert passé affiche **CONCERT PASSÉ** et garde **VOIR LA SETLIST** et **CHAT ÉVÉNEMENT**. Les admins le modifient encore dans ses parties, ou l’enlèvent avec **Retirer des archives** dans **Options**." },
         {
           type: "devices",

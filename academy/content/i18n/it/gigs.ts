@@ -510,7 +510,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Eliminare un gig non si può annullare. Per annullare un gig e tenerne soldi e note, usa **Annulla il gig**." },
-        { type: "note", tone: "tip", text: "Se invece il gig torna in trattativa, usa **Torna a preventivo** in **Opzioni**: sparisce dal calendario dei musicisti ma le loro risposte restano. Vedi [[create-a-quote]]." },
+        { type: "note", tone: "tip", text: "Se invece un gig nato da un preventivo torna in trattativa, usa **Torna a preventivo** in **Opzioni**: sparisce dal calendario dei musicisti ma le loro risposte restano. Vedi [[create-a-quote]]." },
         { type: "p", text: "Senza segnale, **Annulla il gig** e l’eliminazione di un gig funzionano lo stesso: l’app lo mostra subito, con **Annulla**, e lo invia quando torni online. Un gig annullato dice **Annullato su questo dispositivo. La formazione viene avvisata quando torni online.** Se intanto qualcun altro ha cambiato il gig (per esempio lo ha spostato), non viene eseguito: decidi tu. Per eliminare una data che è ancora un preventivo, o annullare una sola data di una prova che si ripete, serve la connessione." },
       ],
     },
@@ -623,7 +623,7 @@ const gigs: AreaText = {
             "**CHAT EVENTO**, per gli admin e per chi ha detto sì ([[event-and-rehearsal-chats]]).",
           ],
         },
-        { type: "p", text: "In **Opzioni** gli admin trovano **Modifica titolo, data e orari**, **Aggiungi al calendario di questo dispositivo**, **Aggiungi a Google Calendar**, **Condividi questo gig**, **Torna a preventivo**, **Annulla il gig** e **Elimina questo gig** ([[edit-a-gig]], [[delete-a-gig]]). I membri trovano **Aggiungi al calendario di questo dispositivo**, **Aggiungi a Google Calendar** e **Ritirati da questo gig**." },
+        { type: "p", text: "In **Opzioni** gli admin trovano **Modifica titolo, data e orari**, **Aggiungi al calendario di questo dispositivo**, **Aggiungi a Google Calendar**, **Condividi questo gig**, **Torna a preventivo** (su un gig nato da un preventivo), **Annulla il gig** e **Elimina questo gig** ([[edit-a-gig]], [[delete-a-gig]]). I membri trovano **Aggiungi al calendario di questo dispositivo**, **Aggiungi a Google Calendar** e **Ritirati da questo gig**." },
         { type: "p", text: "Un gig passato dice **GIG PASSATO** e conserva **VEDI SCALETTA** ed **CHAT EVENTO**. Gli admin lo modificano ancora nelle sue parti, o lo tolgono con **Rimuovi dall’archivio** in **Opzioni**." },
         {
           type: "devices",

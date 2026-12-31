@@ -510,7 +510,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Não dá para desfazer a exclusão de um show. Para cancelar um show e manter o dinheiro e as notas, use **Cancelar show**." },
-        { type: "note", tone: "tip", text: "Se o show voltar para negociação, use **Voltar a orçamento** em **Opções**: ele sai dos calendários dos músicos, mas mantém as respostas deles. Veja [[create-a-quote]]." },
+        { type: "note", tone: "tip", text: "Se um show que nasceu de um orçamento voltar para negociação, use **Voltar a orçamento** em **Opções**: ele sai dos calendários dos músicos, mas mantém as respostas deles. Veja [[create-a-quote]]." },
         { type: "p", text: "Sem sinal, **Cancelar show** e excluir um show continuam funcionando: o app mostra na hora, com **Desfazer**, e envia quando você volta a ficar online. Um show cancelado diz **Cancelado neste dispositivo. A formação é avisada quando você voltar a ficar online.** Se alguém mudou o show nesse meio-tempo (mudou a data, por exemplo), não é feito: você decide. Excluir uma data que ainda é um orçamento, ou cancelar uma única data de um ensaio que se repete, precisa de conexão." },
       ],
     },
@@ -623,7 +623,7 @@ const gigs: AreaText = {
             "**CHAT DO EVENTO**, para os admins e para quem disse sim ([[event-and-rehearsal-chats]]).",
           ],
         },
-        { type: "p", text: "Em **Opções**, os admins têm **Editar título, data e horários**, **Adicionar ao calendário deste dispositivo**, **Adicionar ao Google Agenda**, **Compartilhar este show**, **Voltar a orçamento**, **Cancelar show** e **Excluir este show** ([[edit-a-gig]], [[delete-a-gig]]). Os membros têm **Adicionar ao calendário deste dispositivo**, **Adicionar ao Google Agenda** e **Desistir deste show**." },
+        { type: "p", text: "Em **Opções**, os admins têm **Editar título, data e horários**, **Adicionar ao calendário deste dispositivo**, **Adicionar ao Google Agenda**, **Compartilhar este show**, **Voltar a orçamento** (em um show que nasceu de um orçamento), **Cancelar show** e **Excluir este show** ([[edit-a-gig]], [[delete-a-gig]]). Os membros têm **Adicionar ao calendário deste dispositivo**, **Adicionar ao Google Agenda** e **Desistir deste show**." },
         { type: "p", text: "Um show passado mostra **SHOW PASSADO** e mantém **VER SETLIST** e **CHAT DO EVENTO**. Os admins ainda o mudam nas suas partes, ou o tiram com **Remover do arquivo** em **Opções**." },
         {
           type: "devices",

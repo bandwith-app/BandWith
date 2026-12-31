@@ -5,12 +5,13 @@ import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-li
 // edit, calendar, revert to quote, delete / drop out leave the page body and
 // the header. Phones also get the Overview · Setlist · Rider & stage · Money
 // jump row in the pinned bar.
+const saved = vi.hoisted(() => ({ quotes: null as null | Record<string, unknown>[] }));
 vi.mock('@/lib/supabase', () => {
-  const builder = () => {
+  const builder = (table?: unknown) => {
     const b: any = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === 'then') {
-          const p = Promise.resolve({ data: null, error: null });
+          const p = Promise.resolve({ data: table === 'quotes' ? saved.quotes : null, error: null });
           return p.then.bind(p);
         }
         return b;
@@ -19,7 +20,7 @@ vi.mock('@/lib/supabase', () => {
     });
     return b;
   };
-  return { supabase: new Proxy({}, { get: () => () => builder() }), isDemoMode: false };
+  return { supabase: new Proxy({}, { get: () => (table?: unknown) => builder(table) }), isDemoMode: false };
 });
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -73,10 +74,18 @@ const openOptions = async () => {
 };
 const rows = (sheet: HTMLElement) => within(sheet).getAllByRole('button').map((b) => b.getAttribute('data-action')).filter(Boolean);
 
-afterEach(cleanup);
+/** The gig came from a quote. */
+const fromAQuote = () => {
+  saved.quotes = [{ id: 'q-1', status: 'sent', converted_to_event_id: '0b5f2c1e-7d3a-4c9b-8e21-5a6f7c8d9e01', musicians: [] }];
+};
+afterEach(() => {
+  cleanup();
+  saved.quotes = null;
+});
 
 describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
   it('admin, upcoming gig: edit, calendar, share, revert and delete are in Options, not on the page', async () => {
+    fromAQuote();
     render(
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />,
     );
@@ -92,7 +101,15 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
     expect(screen.queryByTestId('add-to-calendar')).toBeNull();
   });
 
+  it('a gig written from scratch has no Revert to quote: it never was one', async () => {
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={vi.fn()} onEdit={vi.fn()} />);
+    const sheet = await openOptions();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(rows(sheet)).toEqual(['live', 'edit', 'calendar', 'calendar-google', 'share', 'delete']);
+  });
+
   it('Revert to quote asks first, then reverts', async () => {
+    fromAQuote();
     const onRevertQuote = vi.fn();
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} onRevertQuote={onRevertQuote} />);
     fireEvent.click(within(await openOptions()).getByRole('button', { name: 'Revert to quote' }));

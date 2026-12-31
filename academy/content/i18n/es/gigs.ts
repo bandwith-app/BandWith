@@ -507,7 +507,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "warning", text: "Eliminar un concierto no se puede deshacer. Para anular un concierto y conservar su dinero y sus notas, usa **Cancelar concierto**." },
-        { type: "note", tone: "tip", text: "Si el concierto vuelve a estar en negociación, usa **Volver a presupuesto** en **Opciones**: sale de los calendarios de los músicos pero conserva sus respuestas. Consulta [[create-a-quote]]." },
+        { type: "note", tone: "tip", text: "Si un concierto que nació de un presupuesto vuelve a estar en negociación, usa **Volver a presupuesto** en **Opciones**: sale de los calendarios de los músicos pero conserva sus respuestas. Consulta [[create-a-quote]]." },
         { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. Se avisa a la formación cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o cancelar una sola fecha de un ensayo que se repite, necesita conexión." },
       ],
     },
@@ -618,7 +618,7 @@ const gigs: AreaText = {
             "**CHAT DEL EVENTO**, para los admins y para quien dijo que sí ([[event-and-rehearsal-chats]]).",
           ],
         },
-        { type: "p", text: "En **Opciones**, los admins tienen **Editar título, fecha y horarios**, **Añadir al calendario de este dispositivo**, **Añadir a Google Calendar**, **Compartir este concierto**, **Volver a presupuesto**, **Cancelar concierto** y **Eliminar este concierto** ([[edit-a-gig]], [[delete-a-gig]]). Los miembros tienen **Añadir al calendario de este dispositivo**, **Añadir a Google Calendar** y **Retirarme de este concierto**." },
+        { type: "p", text: "En **Opciones**, los admins tienen **Editar título, fecha y horarios**, **Añadir al calendario de este dispositivo**, **Añadir a Google Calendar**, **Compartir este concierto**, **Volver a presupuesto** (en un concierto que nació de un presupuesto), **Cancelar concierto** y **Eliminar este concierto** ([[edit-a-gig]], [[delete-a-gig]]). Los miembros tienen **Añadir al calendario de este dispositivo**, **Añadir a Google Calendar** y **Retirarme de este concierto**." },
         { type: "p", text: "Un concierto pasado dice **CONCIERTO PASADO** y conserva **VER SETLIST** y **CHAT DEL EVENTO**. Los admins aún lo cambian en sus partes, o lo quitan con **Quitar del archivo** en **Opciones**." },
         {
           type: "devices",

@@ -51,7 +51,7 @@ stateDiagram-v2
 | `tentativeQuote` | Jazz Club Night is a quote: Confirm gig, no Revert to quote (Options). |
 | `confirmed` | "Quote confirmed as Gig!" with UNDO; the event is confirmed. |
 | `undone` | UNDO: the event is a quote (tentative) again. |
-| `noRevert` | A past gig (Uptown Fest Opening) or a rehearsal: no Revert to quote (Options). *(EventDetail.tsx canRevertToQuote / isPast)* |
+| `noRevert` | A past gig (Uptown Fest Opening), a gig that never was a quote, or a rehearsal: no Revert to quote (Options). *(EventDetail.tsx canRevertToQuote / isPast)* |
 
 ## Events
 

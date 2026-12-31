@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { SEED, eventOption, openEvent, quotePage } from '../support/flows';
+import { SEED, eventOption, eventOptionRows, openEvent, quotePage } from '../support/flows';
 
 /**
  * 12-20 #142 #144 #161: the band records the client's answer from the quote.
@@ -78,4 +78,13 @@ test('#161: "Revert to quote" with the deposit paid says why it can\'t', async (
   await app.check('revert refused: deposit already paid');
   const gig = (await app.readDb()).events.find((e) => e.title === SEED.wedding)!;
   expect(gig.status).toBe('confirmed');
+});
+
+test('a gig written from scratch has no "Revert to quote"; one that came from a quote does @smoke', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  await expect.poll(() => eventOptionRows(app)).toContain('delete');
+  expect(await eventOptionRows(app)).not.toContain('revert');
+  await app.page.reload();
+  await openEvent(app, SEED.wedding);
+  await expect.poll(() => eventOptionRows(app)).toContain('revert');
 });

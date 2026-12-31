@@ -2078,8 +2078,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !cancelledDate && !gigCancelled && !isQuote && !isPast && !!event.eventId && /^[0-9a-f-]{36}$/i.test(event.eventId) && (isPersonalGig || userResponse !== 'declined')
       ? occurrenceDate(event.date)
       : null;
-  // Back to a quote: band gigs only (a rehearsal or a personal gig never was one).
-  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig;
+  // Back to a quote: only a gig that came from one (one written from scratch has nothing to go back to).
+  const canRevertToQuote = !!onRevertQuote && !isRehearsal && !isPersonalGig && !!linkedQuote;
   // Who runs the event: its admins, or the owner of a personal gig (past: admins).
   const canManage = isPast ? isAdmin : isAdmin || isPersonalGig;
   // Members drop out of what they said yes to (a pending gig invite is
