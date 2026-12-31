@@ -1016,6 +1016,7 @@ const basics: AreaText = {
             "Deine privaten Gigs (mit Preis und Kunde).",
             "Deine Antworten auf Gigs und deine eigene Gage bei jedem, mit Titel und Datum des Gigs, soweit du sie noch sehen kannst.",
             "Wie du bezahlt wirst (die Methode und die Kennung, die du gespeichert hast) und deine eigenen Auszahlungen, die als erhalten markiert sind.",
+            "Die Songs aus **Zum Üben** und der Tag, an dem du sie geübt hast, was du **Für die Band** in Songs eingetragen hast, und die Bands, die du verlassen hast.",
           ],
         },
         { type: "p", text: "Schlägt etwas fehl, meldet die App **Deine Daten konnten nicht exportiert werden.** und erstellt keine unvollständige Datei." },

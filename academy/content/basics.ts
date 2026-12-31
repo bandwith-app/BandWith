@@ -1023,6 +1023,7 @@ const basics: AreaModule = {
             "Your personal gigs (with their price and client).",
             "Your answers to gigs and your own fee on each, with the gig's title and date where you can still see it.",
             "How you get paid (the method and the handle you saved) and your own payouts marked as received.",
+            "The songs in your **To practice** and the day you practiced each, what you put on songs **For the band**, and the bands you left.",
           ],
         },
         { type: "p", text: "If anything fails, the app says **Couldn’t export your data.** and makes no partial file." },

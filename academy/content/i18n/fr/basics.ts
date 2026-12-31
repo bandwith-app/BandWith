@@ -1016,6 +1016,7 @@ const basics: AreaText = {
             "Tes concerts perso (avec leur prix et leur client).",
             "Tes réponses aux concerts et ton propre cachet pour chacun, avec le titre et la date du concert quand tu peux encore les voir.",
             "Ta façon d’être payé (le moyen et l’identifiant que tu as enregistrés) et tes propres paiements marqués comme reçus.",
+            "Les morceaux de **À travailler** et le jour où tu les as travaillés, ce que tu as mis sur les morceaux **Pour le groupe** et les groupes que tu as quittés.",
           ],
         },
         { type: "p", text: "En cas d’échec, l’app affiche **Impossible d’exporter tes données.** et ne crée aucun fichier partiel." },

@@ -1011,6 +1011,7 @@ const basics: AreaText = {
             "Tus conciertos personales (con su precio y su cliente).",
             "Tus respuestas a los conciertos y tu propio caché en cada uno, con el título y la fecha del concierto cuando aún puedes verlo.",
             "Cómo cobras (el método y el identificador que guardaste) y tus propios pagos marcados como recibidos.",
+            "Las canciones de **Para practicar** y el día en que practicaste cada una, lo que pusiste en las canciones **Para la banda** y las bandas que dejaste.",
           ],
         },
         { type: "p", text: "Si algo falla, la app dice **No se pudieron exportar tus datos.** y no crea un archivo a medias." },

@@ -1016,6 +1016,7 @@ const basics: AreaText = {
             "I tuoi gig personali (con prezzo e cliente).",
             "Le tue risposte ai gig e il tuo compenso per ciascuno, con titolo e data del gig quando puoi ancora vederlo.",
             "Come vieni pagato (il metodo e il recapito che hai salvato) e i tuoi pagamenti segnati come ricevuti.",
+            "I brani in **Da studiare** e il giorno in cui li hai provati, quello che hai messo sui brani **Per la band** e le band che hai lasciato.",
           ],
         },
         { type: "p", text: "Se qualcosa non va, l’app dice **Impossibile esportare i tuoi dati.** e non crea un file parziale." },
