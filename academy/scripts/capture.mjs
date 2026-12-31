@@ -268,11 +268,13 @@ const SONG = (title) => `js:(() => { const r = [...document.querySelectorAll('[d
  * under the tab bar, and Home stays behind the Band page with the same words.
  */
 const TOOL = (name) => `js:(() => { const e = [...document.querySelectorAll('button,a,[role=button]')].filter((x) => new RegExp('^${name}\\\\b').test((x.getAttribute('aria-label') || x.innerText || '').trim()) && x.getBoundingClientRect().width > 0).pop(); e.scrollIntoView({ block: 'center' }); e.click(); return true; })()`;
+/** The Band page's second half (a tap that does nothing where it is already there). */
+const YOU = [`js:(() => { [...document.querySelectorAll('[role=tab]')].find((e) => /^You & settings/.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0)?.click(); return true; })()`, 'wait:1000'];
 /** Suggestions from members: the lyrics correction for Paper Boats (its row names the artist too, and there is a second one for the song). */
 const PAPER_BOATS_LYRICS = `js:(() => { const e = [...document.querySelectorAll('button')].filter((x) => /^Paper Boats[^]*lyrics correction/i.test(x.innerText.trim()) && x.getBoundingClientRect().width > 0).pop(); if (!e) throw new Error('no lyrics correction for Paper Boats'); e.click(); return true; })()`;
-/** A song's editor: the song's page, its menu (a tap; always there on a big screen), Edit song, then one of its three parts (Details, Lyrics & chords, Chart). */
+/** A song's editor: the song's page, its menu (a tap; always there on a big screen), Options, Edit song, then one of its three parts (Details, Lyrics & chords, Chart). */
 const SONG_MENU = `js:(() => { [...document.querySelectorAll('[data-way-in][aria-expanded=false]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return true; })()`;
-const SONG_EDITOR = (title, part) => [TOOL('Repertoire'), 'wait:1500', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
+const SONG_EDITOR = (title, part) => [TOOL('Repertoire'), 'wait:1500', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', 'clickin:[role=dialog]|Edit song',
   `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', `clickin:[role=tablist][aria-label="Editor"]|${part}`, 'wait:800'];
 /** A song's Options at Ready to play: a row of its own while something is missing, under More when the song is ready. */
 const SONG_READY = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), of = (w) => [...d.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
@@ -440,7 +442,7 @@ const RECIPES = {
   'live-offline-ready': ['seed:live', 'seed:ready', 'seed:usd', 'push:event|Rooftop Session', 'click:Offline: 4 of 5 members ready', 'wait:600', CENTER('[role=group][aria-label=Offline]')],
   // Two setlists kept (tonight's gig and tomorrow's rehearsal), then Band › App settings › Offline & sync with Automatic download on.
   'settings-offline-live': ['seed:live', 'seed:focus', 'member', 'push:event|Rooftop Session', 'click:Back', 'wait:800', 'push:event|Weekly rehearsal', 'click:Back', 'wait:800',
-    'click:Band', 'wait:1200', 'click:App settings', 'wait:1200', 'click:Offline & sync', 'wait:1000', 'click:Automatic download', 'wait:800'],
+    'click:Band', 'wait:1200', ...YOU, 'click:App settings', 'wait:1200', 'click:Offline & sync', 'wait:1000', 'click:Automatic download', 'wait:800'],
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's question on Home, answered; the admin's Who's free on the quote's event.
   // The question sits in Home's Your turn and is answered there: "You said you're free", with Undo and Add a note.
@@ -450,22 +452,22 @@ const RECIPES = {
   'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
   'basics-home-admin': ['wait:300'],
   'basics-menu': ['click:Band', 'wait:1200'],
-  'basics-menu@duoClosed': ['click:LM, Open profile', 'wait:1200'],
-  'basics-menu@duoBook': ['click:LM, Open profile', 'wait:1200'],
-  'basics-menu@duoLaptop': ['click:LM, Open profile', 'wait:1200'],
+  'basics-menu@duoClosed': ['click:LM, Open Band', 'wait:1200'],
+  'basics-menu@duoBook': ['click:LM, Open Band', 'wait:1200'],
+  'basics-menu@duoLaptop': ['click:LM, Open Band', 'wait:1200'],
   // Paid plans (docs switch plans): the plan's card in Band, then Plan for an admin on Free, with the trial, the checkout and the meters.
-  'plans-screen': ['seed:plans', 'click:Band', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
+  'plans-screen': ['seed:plans', 'click:Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
   // The limit sheet, as a refused send opens it (bw:plan-limit, src/lib/planLimit.ts).
   'plans-limit': ['seed:plans', 'wait:1500', "js:(window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: 'client_events_month' } })), true)", 'wait:1500'],
-  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Band', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
   // On the Duo Band opens from the rail's profile button (the demo user's initials).
-  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
-  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500'],
-  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
-  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open profile', 'wait:1200', 'click:Your band’s plan', 'wait:1500', 'top:Bandleader|16'],
-  'basics-settings-privacy': ['click:Band', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
-  'basics-settings-privacy@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
-  'basics-settings-privacy@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
+  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
+  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
+  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
+  'basics-settings-privacy': ['click:Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
+  'basics-settings-privacy@duoClosed': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
+  'basics-settings-privacy@duoBook': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   // With no open poll above it, the month and the first cards (or the day's agenda) fit the screen.
   'calendar-month': ['seed:nopoll', 'click:Calendar', 'wait:1200'],
@@ -487,12 +489,12 @@ const RECIPES = {
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'top:Add songs to Set 1|22', 'wait:800'],
   'music-setlist-editor@wide': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
-  'people-deputy-gigs': ['click:Band', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
-  'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
-  'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
+  'people-deputy-gigs': ['click:Band', 'wait:1200', ...YOU, 'click:Sub gigs', 'wait:1200'],
+  'people-deputy-gigs@duoClosed': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Sub gigs', 'wait:1200'],
+  'people-deputy-gigs@duoBook': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Sub gigs', 'wait:1200'],
   'people-gear': ['click:Band', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
-  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
-  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800', 'click:Edit Acoustic guitar', 'wait:1200', SCROLL_TOP, 'wait:400'],
+  'people-gear@duoClosed': ['click:LM, Open Band', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
+  'people-gear@duoBook': ['click:LM, Open Band', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800', 'click:Edit Acoustic guitar', 'wait:1200', SCROLL_TOP, 'wait:400'],
   // The quote's own page: what the client asked and what happened. Its card is in Your turn (Home, under it, names the quote too).
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Spring gala', 'wait:1800'],
   'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', `js:([...document.querySelectorAll('button')].filter((b) => b.innerText.trim().toLowerCase() === 'send' && b.getBoundingClientRect().width > 0).pop().click(), true)`, 'wait:4000'],
