@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Pause, Play } from '@/app/components/icons';
+import { Pause, Play, WifiOff } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
@@ -118,15 +118,20 @@ export const RehearsalSessionBar: React.FC<{
             <span
               role="timer"
               aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })}
-              className="bw-num text-[28px] leading-none font-medium"
+              // Past the hour, smaller where the buttons stand close: "1:02:04" went under Pause.
+              className={cn('bw-num text-[28px] leading-none font-medium whitespace-nowrap', (seconds >= 3600 || waits) && '@max-[520px]:text-[20px] @max-[520px]:leading-[28px]')}
               style={{ ...MONO, color: status === 'live' ? accentColor : 'rgba(255,255,255,0.7)' }}
             >
               {formatClock(seconds)}
+              {/* Beside the clock, where there is always room: a line of its own pushed the song down at the first pause.
+                  In words on a wide bar. (Only its text changes, so screen readers announce it.) */}
+              {waits && canControl && <WifiOff aria-hidden data-waits="" className={cn('inline-block align-middle w-4 h-4 ml-2 text-white/70', seconds >= 3600 && '@max-[520px]:hidden')} />}
             </span>
-            <span className="bw-label-xs text-white/70" role="status">
+            <span className="sr-only" role="status">{waits && canControl ? t('Saved when back online') : ''}</span>
+            <span className="bw-label-xs text-white/70 flex gap-1.5" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
               {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
-              {waits && canControl ? <span className="block">{t('Saved when back online')}</span> : null}
+              {waits && canControl && <span aria-hidden data-room={t('Saved when back online')} className="hidden @min-[900px]:inline [.bw-large-text_&]:hidden whitespace-nowrap before:content-['·_'attr(data-room)]" />}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
                 only its text changes, so screen readers announce it (#296 round 10). */}

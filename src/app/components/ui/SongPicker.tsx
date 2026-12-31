@@ -368,13 +368,14 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                     >
                       <DotCheck checked={isChecked} />
                       <span className={cn('flex-1 min-w-0 flex flex-col gap-1.5', tickWords(isChecked))}>
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className={cn(SONG_TITLE, 'min-w-0')}>{song.title}</span>
+                        {/* The set's name may be long (40 letters): it goes under the title, which stays whole. */}
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                          <span className={cn(SONG_TITLE, 'min-w-0 max-w-full')}>{song.title}</span>
                           {inSet && (
                             <Tag className="bg-sheet-foreground/[0.12] text-sheet-foreground">{t('In set')}</Tag>
                           )}
                           {!inSet && elsewhere?.[song.id] && (
-                            <Tag variant={isChecked ? 'accent' : undefined} className={isChecked ? undefined : 'bg-sheet-foreground/[0.12] text-sheet-foreground'}>
+                            <Tag variant={isChecked ? 'accent' : undefined} className={cn('max-w-full h-auto min-h-4 whitespace-normal [overflow-wrap:anywhere]', !isChecked && 'bg-sheet-foreground/[0.12] text-sheet-foreground')}>
                               {isChecked
                                 ? elsewhere[song.id] === t('Spares') ? t('Moves from the spares') : t('Moves from {set}', { set: elsewhere[song.id] })
                                 : elsewhere[song.id] === t('Spares') ? t('In the spares') : t('In {set}', { set: elsewhere[song.id] })}

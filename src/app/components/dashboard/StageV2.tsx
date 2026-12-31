@@ -695,11 +695,17 @@ export const Toggle: React.FC<{ on: boolean; accent: string; className?: string 
   </span>
 );
 
-/** "Instrumental interlude with…· Bar 1": a section's name longer than two rows keeps its bar in sight. */
-const shortPlace = (place: string) => {
-  const at = place.lastIndexOf(' · ');
-  const name = at > 0 ? place.slice(0, at) : place;
-  return name.length > 28 ? `${name.slice(0, 26).trimEnd()}…${at > 0 ? place.slice(at) : ''}` : place;
+/** Where Resume goes on from. A long section's name ("Instrumental interlude with guitar solo") keeps to one line, and its bar stays in sight. */
+const Place: React.FC<{ text: string }> = ({ text }) => {
+  const at = text.lastIndexOf(' · ');
+  if (at <= 18) return <NoteText text={text} />;
+  return (
+    <>
+      {/* Never asks for room of its own: it pushed Next off the screen. */}
+      <span className="block w-0 min-w-full truncate" title={text.slice(0, at)}><NoteText text={text.slice(0, at)} /></span>
+      <span className="block">{text.slice(at + 3)}</span>
+    </>
+  );
 };
 
 const StateButton: React.FC<{
@@ -816,7 +822,7 @@ const StateButton: React.FC<{
             style={start.style}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
-            {words(t('Resume'), place && <NoteText text={shortPlace(place)} />, undefined, false, true)}
+            {words(t('Resume'), place && <Place text={place} />, undefined, false, true)}
           </button>
           <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
             {t('From the top')}

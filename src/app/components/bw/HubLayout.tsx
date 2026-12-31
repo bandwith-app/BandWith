@@ -275,10 +275,10 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {heading}
             {lead}
             {(searchField || (primary && !nothing)) && (
-              // Search with the one primary beside it (a/19 a/23).
-              <div data-hub-find className="flex items-center gap-3">
-                {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
-                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary(two ? 'outline' : 'primary')}</div>}
+              // Search with the one primary beside it (a/19 a/23); on its own line where a long button would cut even "Rechercher".
+              <div data-hub-find className="flex flex-wrap items-center gap-3">
+                {searchField && <div className="flex-[999_1_10.5rem] min-w-0">{searchField}</div>}
+                {primary && !nothing && <div className={cn('bw-hub-book-primary', searchField ? 'flex-[1_0_auto] max-w-full' : 'flex-1')}>{primary(two ? 'outline' : 'primary')}</div>}
               </div>
             )}
             {tabList}

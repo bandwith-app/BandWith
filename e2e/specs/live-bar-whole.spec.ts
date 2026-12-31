@@ -137,3 +137,62 @@ test.describe('a bar with no chord', () => {
     expect(await now.locator('[data-v2-next-chord]').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(28);
   });
 });
+
+for (const lang of ['fr', 'es', 'de'] as const) {
+  test.describe(`rehearsal timer, ${lang}`, () => {
+    test.use({ role: 'admin', autoOpen: false, lang });
+
+    test('past the hour the clock stands clear of its buttons, and with no signal nothing moves @smoke', async ({ app, context }) => {
+      test.skip(isLaptop(), 'the flat half has its own');
+      test.slow();
+      await openWithFocusSongs(app, { minutesAgo: 62 });
+      await openEvent(app, WEEKLY);
+      await openLive(app);
+      const song = app.page.locator('[data-stage-song-body]').filter({ visible: true }).first();
+      const top = async () => Math.round((await song.boundingBox())!.y);
+      const clear = () => timerBar(app).evaluate((bar) => {
+        const range = document.createRange();
+        const clock = bar.querySelector('[role="timer"]')!;
+        range.selectNodeContents(clock);
+        const c = range.getBoundingClientRect();
+        return [...bar.querySelectorAll('button')].map((b) => b.getBoundingClientRect()).filter((b) => b.top < c.bottom && b.bottom > c.top && b.left < c.right).length === 0;
+      });
+      expect(await clear()).toBe(true);
+      const before = await top();
+      await context.setOffline(true);
+      await timerBar(app).getByRole('button', { name: app.t('Pause timer') }).click();
+      await expect(timerBar(app).getByText(app.t('Saved when back online'))).toBeAttached({ timeout: 15_000 });
+      await app.page.screenshot({ path: test.info().outputPath('waits.png') });
+      expect(await clear()).toBe(true);
+      expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+    });
+  });
+}
+
+test.describe('a section with a very long name', () => {
+  test.use({ role: 'admin', autoOpen: false, lang: 'de' });
+  test('Resume keeps to the height of its bar @smoke @desktop', async ({ app }) => {
+    const long = 'Instrumental interlude with guitar solo and audience singalong';
+    const sections = [{ label: long, bars: ['C', 'F', 'G', 'C'].map(bar) }, { label: 'Chorus', bars: ['F', 'G'].map(bar) }];
+    await openLiveOn(app, WEEKLY, { bpm: 120, chart: { ...chart, sections }, lyrics: `# ${long}\n[C]Lanterns in the [F]rain\n[G]Paper boats go [C]by\n# Chorus\n[F]Paper boats go [G]by` });
+    await big(app.page).click();
+    await state(app.page, 'pause');
+    await app.page.waitForTimeout(1200);
+    await big(app.page).click();
+    await state(app.page, 'paused');
+    await app.settle();
+    const resume = app.page.locator('[data-v2-transport] button[data-state="paused"]').filter({ visible: true }).first();
+    await app.page.screenshot({ path: test.info().outputPath('long.png') });
+    expect(await resume.evaluate((e) => ({ out: e.scrollHeight - e.clientHeight, tall: Math.round(e.getBoundingClientRect().height) }))).toEqual({ out: 0, tall: expect.any(Number) });
+    expect((await resume.boundingBox())!.height).toBeLessThanOrEqual(84);
+    await expect(resume).toContainText(/Takt/i);
+    // The others keep their place on the screen, Next too.
+    const past = await app.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-v2-transport] button')].filter((e) => e.checkVisibility()).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { said: e.getAttribute('aria-label') ?? e.textContent, out: Math.round(Math.max(r.right - window.innerWidth, -r.left, e.scrollWidth - e.clientWidth)) };
+      }),
+    );
+    expect(past.filter((x) => x.out > 1), JSON.stringify(past)).toEqual([]);
+  });
+});

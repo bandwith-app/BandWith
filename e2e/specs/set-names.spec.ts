@@ -227,3 +227,25 @@ test.describe('member', () => {
     await shot(app, 'member');
   });
 });
+
+test('@smoke @desktop a long set name leaves the songs\' titles whole when choosing', async ({ app }) => {
+  const panel = await edit(app);
+  await nameSet(app, panel, app.t('Set {n}', { n: 1 }), 'Last set, after the cake and the speeches');
+  await panel.getByRole('button', { name: app.t('Add spares') }).filter({ visible: true }).first().click();
+  await app.settle();
+  const picker = dialog(app);
+  await expect(picker.getByText(/after the cake/).first()).toBeVisible();
+  await shot(app, 'long-set-name');
+  // A title stands on the lines its own words need, never one letter under the other, and nothing goes past the edge.
+  const titles = await picker.locator('button[aria-pressed]').evaluateAll((rows) =>
+    rows.map((r) => {
+      const title = r.querySelector<HTMLElement>('.break-words, [class*="bw-"]')!;
+      const box = r.getBoundingClientRect();
+      const words = [...r.querySelectorAll<HTMLElement>('span')].find((x) => x.childElementCount === 0 && !!x.textContent?.trim())!;
+      const line = parseFloat(getComputedStyle(words).lineHeight) || parseFloat(getComputedStyle(words).fontSize) * 1.3;
+      return { said: words.textContent, lines: Math.round(words.getBoundingClientRect().height / line), needs: words.textContent!.trim().split(/\s+/).length, past: Math.round(r.scrollWidth - box.width), t: !!title };
+    }),
+  );
+  expect(titles.length).toBeGreaterThan(3);
+  expect(titles.filter((x) => x.lines > Math.min(3, x.needs) || x.past > 1), JSON.stringify(titles)).toEqual([]);
+});
