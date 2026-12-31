@@ -4,6 +4,7 @@ import { Pause, Play } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
 import {
@@ -29,6 +30,20 @@ export function useSessionSeconds(state: SessionState | null, status: SessionSta
     return () => window.clearInterval(id);
   }, [status, state]);
   return state ? elapsedSeconds(state, now) : 0;
+}
+
+/** A save on its way takes a second or two: said only with no internet, or once it is clearly not going through. */
+const SAVE_MS = 6000;
+function useWaitsToSave(unsaved: boolean): boolean {
+  const online = useOnline();
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    setLong(false);
+    if (!unsaved) return;
+    const id = window.setTimeout(() => setLong(true), SAVE_MS);
+    return () => window.clearTimeout(id);
+  }, [unsaved]);
+  return unsaved && (!online || long);
 }
 
 /** "1 h 52 min", "45 min". */
@@ -57,6 +72,7 @@ export const RehearsalSessionBar: React.FC<{
   const t = useT();
   const { status, state, canControl } = session;
   const seconds = useSessionSeconds(state, status);
+  const waits = useWaitsToSave(session.unsaved);
   const [confirmEnd, setConfirmEnd] = useState(false);
   useEffect(() => {
     if (status !== 'live' && status !== 'paused') setConfirmEnd(false);
@@ -102,7 +118,7 @@ export const RehearsalSessionBar: React.FC<{
             <span className="bw-label-xs text-white/70 truncate" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
               {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
-              {session.unsaved && canControl ? ` · ${t('Saved when back online')}` : ''}
+              {waits && canControl ? ` · ${t('Saved when back online')}` : ''}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
                 only its text changes, so screen readers announce it (#296 round 10). */}

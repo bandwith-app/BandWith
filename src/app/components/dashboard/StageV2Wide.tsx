@@ -220,6 +220,15 @@ const WhereLines: React.FC<{ follow: FollowTempo; over?: boolean; whole?: boolea
   );
 };
 
+/**
+ * The chords and where we are, side by side in a deck: each has its share whatever the chords say now, or the lines beside
+ * them went on more rows and moved the song. At the largest text one under the other: beside the chords a long section name
+ * took so many rows that NOW was under the bar (Dec 31).
+ */
+const DECK_ROW = 'flex items-end gap-4 [.bw-large-text_&]:flex-col [.bw-large-text_&]:flex-nowrap [.bw-large-text_&]:items-stretch [.bw-large-text_&]:gap-2';
+const CHORDS_SHARE = 'shrink-0 w-[65%] [.bw-large-text_&]:w-full';
+const WHERE_SHARE = 'flex-1 text-right [.bw-large-text_&]:flex-none [.bw-large-text_&]:text-left';
+
 /** One segment per section, labelled under it, the one playing lit. */
 export const SectionMap: React.FC<{ follow: FollowTempo; accent: string; labels?: boolean; className?: string }> = ({ follow, accent, labels = true, className }) => {
   const t = useT();
@@ -635,9 +644,9 @@ export const StageV2TopDeck: React.FC<{
         })}
       </ol>
       <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
-      <div className="flex items-end justify-between gap-4 min-h-0">
-        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always className="shrink-0 max-w-[65%]" />
-        <WhereLines follow={follow} over={over} className="text-right" />
+      <div className={cn(DECK_ROW, 'min-h-0')}>
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always className={CHORDS_SHARE} />
+        <WhereLines follow={follow} over={over} className={WHERE_SHARE} />
       </div>
       <SectionMap follow={follow} accent={accent} />
       <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
@@ -680,11 +689,11 @@ export const StageV2LaptopDeck: React.FC<{
   const cue = <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} large={!regia} />;
   const music = (
     <>
-      <div className="flex items-end justify-between gap-4">
-        <div data-whole className="shrink-0 max-w-[65%]">
+      <div className={DECK_ROW}>
+        <div data-whole className={CHORDS_SHARE}>
           <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always={!regia} />
         </div>
-        <WhereLines follow={follow} over={over && !regia} whole className="text-right" />
+        <WhereLines follow={follow} over={over && !regia} whole className={WHERE_SHARE} />
       </div>
       <div data-whole>
         <SectionMap follow={follow} accent={accent} />

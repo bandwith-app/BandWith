@@ -103,3 +103,42 @@ for (const size of [1, 2])
     // The closed Duo on its side has room for "From the top" only.
     if (test.info().project.name !== 'duo-closed-landscape') await expect(page.getByText(app.t('End of the song'), { exact: true }).filter({ visible: true })).toHaveCount(1);
   });
+
+/** The walk of Dec 31: longer words than English's, where the bar and the panel have the least room. */
+for (const [lang, size, first] of [['es', 1, 'Verse'], ['es', 2, 'Verse'], ['de', 2, 'Instrumental interlude with guitar solo']] as const)
+  test.describe(`${lang}, text ${size * 100}%, ${first}`, () => {
+    test.use({ lang });
+    test('the whole bar stays on the screen and the song’s place still, to the end @smoke @desktop', async ({ app }) => {
+      test.skip(size > 1 && /phone|android|closed/.test(test.info().project.name), 'said in the bar there');
+      test.slow();
+      if (size > 1) await textZoom(app.page, size);
+      const words = (s: string) => s.replace('Verse', first);
+      const sections = [{ ...chart.sections[0], label: first }, chart.sections[1], { label: 'Bridge', bars: ['C', 'F'].map(bar) }];
+      await openLiveOn(app, SEED.gigToday, { bpm: 200, chart: { ...chart, sections }, lyrics: words(`${lyrics}\n# Bridge\n[C]Home by [F]morning`) });
+      const { page } = app;
+      const at = () =>
+        page.evaluate(() => {
+          const seen = (what: string) => [...document.querySelectorAll<HTMLElement>(what)].filter((e) => e.checkVisibility());
+          const bar = seen('[data-v2-transport]')[0].getBoundingClientRect();
+          const over = seen('[data-v2-transport] button').map((e) => Math.round(e.getBoundingClientRect().right - Math.min(bar.right, window.innerWidth))).filter((x) => x > 1);
+          const map = seen('[data-v2-section-map]')[0]?.getBoundingClientRect();
+          return { over, map: map ? Math.round(map.top) : 0, inSight: !map || map.bottom <= (map.right > bar.left + 1 && map.left < bar.right - 1 ? bar.top : window.innerHeight) + 1 };
+        });
+      const before = await at();
+      await big(page).click();
+      await page.waitForTimeout(1500);
+      const counting = await at();
+      await page.waitForTimeout(3500);
+      const playing = await at();
+      await state(page, 'play');
+      await app.settle();
+      const ended = await at();
+      const said = JSON.stringify({ before, counting, playing, ended });
+      for (const x of [before, counting, playing, ended]) expect(x.over, `the bar’s buttons: ${said}`).toEqual([]);
+      for (const x of [counting, playing, ended]) {
+        expect(Math.abs(x.map - counting.map), `the sections: ${said}`).toBeLessThanOrEqual(2);
+        expect(x.inSight, `the sections over the bar: ${said}`).toBe(true);
+      }
+      await page.screenshot({ path: test.info().outputPath('ended.png') });
+    });
+  });

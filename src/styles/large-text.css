@@ -977,9 +977,16 @@
       padding-block: 6px;
     }
   }
-  @container (min-width: 440px) and (max-width: 640px) {
+  /* Up to a tablet's column: its words alone, a little smaller, so the longest ("PRINCIPIO") leaves Options its place. */
+  @container (min-width: 440px) and (max-width: 800px) {
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-inline: 8px;
+    }
     .bw-large-text [data-v2-transport] [data-again] > svg {
       display: none;
+    }
+    .bw-large-text [data-v2-transport] [data-again] [data-play-words] {
+      font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
     }
   }
   @container (max-width: 439.98px) {

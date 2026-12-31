@@ -607,7 +607,7 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: bool
         {play && (
           <span aria-hidden data-play-room data-again={again || undefined} className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
-            <span data-play-words className={cn(words, wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
+            <span data-play-words className={cn(words, again ? 'whitespace-normal' : wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
           </span>
         )}
         {pause && (
@@ -718,7 +718,7 @@ const StateButton: React.FC<{
   const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
     <span data-bar-words className="flex flex-col min-w-0">
       {/* `data-play-words`: "Play in sync", whole at the largest text (large-text.css). */}
-      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'))} style={{ ...MONO, color }}>
+      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && !play?.again && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'))} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
