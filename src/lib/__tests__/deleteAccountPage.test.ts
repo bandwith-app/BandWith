@@ -15,7 +15,7 @@ describe('legal/delete-account.html', () => {
   const page = read('public/legal/delete-account.html');
   it('names the app, the in-app steps, a way without the app, and what is kept', () => {
     expect(page).toMatch(/<h1>Delete your BandWith account<\/h1>/);
-    expect(page).toContain('Settings › Privacy &amp; account');
+    expect(page).toContain('Band › You &amp; settings › Privacy &amp; account');
     expect(page).toContain('mailto:ciao@bandwith.fun');
     expect(page).toMatch(/id="what-is-deleted"/);
     expect(page).toMatch(/id="what-is-kept"[\s\S]*Backups are overwritten within 30 days/);
