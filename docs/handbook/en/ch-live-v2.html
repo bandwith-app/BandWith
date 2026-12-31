@@ -18,10 +18,11 @@
   </ul>
   <p class="steps-title">The buttons at the bottom</p>
   <ul>
-    <li><b class="ui">Prev</b> and <b class="ui">Next</b> go to the previous and the next song. On a narrow screen they are arrows only.</li>
+    <li><b class="ui">Prev</b> and <b class="ui">Next</b> go to the previous and the next song. On a narrow screen they are arrows only. While a song is playing, hold the button for half a second to change song: a tap only says <b class="ui">Hold to change song</b>.</li>
     <li>The button in the middle changes with the moment. For the admin who leads it is <b class="ui">Play</b>. While the song plays it says <b class="ui">Playing</b>; in a rehearsal it is <b class="ui">Pause</b>, then <b class="ui">Resume</b>. On a song with no BPM it says <b class="ui">Leading</b> (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</li>
     <li><b class="ui">Stop</b> has its own place beside it, for the admin who leads, and is off when nothing plays. Hold it to stop the song for everyone; during the count-in a tap is enough.</li>
-    <li>For a member it is <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b> (see <a data-ref="live-v2-follow-the-leader">Follow the leader, look ahead and come back</a>).</li>
+    <li>For a member it is <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b> (see <a data-ref="live-v2-follow-the-leader">Follow the leader, look ahead and come back</a>). On a song with a tempo, the member also has the beat light beside it: the tempo with <b class="ui">Light</b> under it (<b class="ui">Beat light</b> on a wide screen), tap to start or stop (see <a data-ref="stage-click">Use the beat light</a>).</li>
+    <li>When a song has played out, the bar says <b class="ui">End of the song</b> and stays there. The leader’s middle button becomes <b class="ui">From the top</b>, to play it again; <b class="ui">Next</b> goes on with a tap.</li>
   </ul>
   <p class="steps-title">Over the song</p>
   <ul>
@@ -35,7 +36,7 @@
     <li>On Android, tap <b class="ui">Allow</b> beside <b class="ui">Silence calls and notifications while you play</b>, once, and turn on the access for BandWith. From then on Do Not Disturb turns on when you play and off after: calls and other apps stay silent. On Android 10 to 14, an app let through Do Not Disturb still rings. On an older phone an incoming call can still show on the screen, and if the phone’s own Do Not Disturb is already on, it decides who can ring. Alarms still ring. After three hours with no touch, no new song and nothing playing, calls ring again until the next touch or song.</li>
     <li>On iPhone and iPad an app can’t silence calls. Tap <b class="ui">How</b> beside <b class="ui">Silence calls while you play</b>: the steps make a Focus just for BandWith, once, and it turns on by itself while BandWith is open. Keep Time Sensitive Notifications off in it: with them on, reminders and deliveries still sound. The phone’s own Do Not Disturb stays as it is.</li>
     <li>On a computer, Do Not Disturb is turned on by hand: a web page can’t silence other programs.</li>
-    <li>The row shows before the first song, never over one that has started. Once closed, it is in <b class="ui">Band</b> › <b class="ui">Notifications</b>.</li>
+    <li>The row shows before the first song, never over one that has started. Once closed, it is in <b class="ui">Band</b> › <b class="ui">You &amp; settings</b> › <b class="ui">Notifications</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Leads. The middle button is <b class="ui">Play</b> (in a rehearsal, then <b class="ui">Pause</b>), with <b class="ui">Stop</b> beside it, and going to another song moves the whole band.</div>
@@ -101,7 +102,7 @@
   <ul>
     <li><b class="ui">Hold</b>, beside <b class="ui">Tap tempo</b>, repeats the section being played (a vamp, a solo) until you tap <b class="ui">Let go</b>. While it repeats, <b class="ui">Let go</b> is also over the song.</li>
     <li>At a fermata the song waits for you: tap <b class="ui">Go on</b> over the song.</li>
-    <li>With a pedal, while the band plays the song, a press moves everyone to the next or the previous section, on the beat.</li>
+    <li>With a pedal, while the band plays the song, a press moves everyone to the next or the previous section, on the beat. In the first and the last section, keep it down to go to the song before or after.</li>
   </ul>
 
   <h3 id="art-live-v2-follow-the-leader" data-roles="member">Follow the leader, look ahead and come back</h3>
@@ -144,9 +145,9 @@
   <h3 id="art-live-v2-step-songs" data-roles="admin,member">Go to another song: buttons, swipe, pedals and Undo</h3>
   <p>There are four ways to go to another song while you play. Songs skipped tonight are stepped over.</p>
   <ul>
-    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b> at the bottom.</li>
+    <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b> at the bottom. While a song plays, hold it for half a second.</li>
     <li>Swipe the song sideways: to the left for the next song, to the right for the previous one.</li>
-    <li>Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first.</li>
+    <li>Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first. While a song plays, whoever leads keeps it down: a single press never changes the song.</li>
     <li>Tap the strip and pick a song from the setlist.</li>
   </ul>
   <div class="roles">
@@ -199,7 +200,7 @@
   <p>With a file on the song (its recording, or a backing track), the app can listen to it and find its BPM, where bar 1 is and every speed-up or slow-down. The highlight, the chords, the beat light and the count-in then follow it bar by bar on every phone.</p>
   <p class="steps-title">Find the tempo</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.</li>
+    <li>Open the song's page, open <b class="ui">Options</b> (•••) and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>. The first time, the app listens to the file on your device: it takes a few seconds, more for a long song.</li>
     <li><b class="ui">Track</b> opens on <b class="ui">Tempo</b>, with the song drawn on its bars. Tap <b class="ui">Play</b> with <b class="ui">Click</b> on. The app can get it wrong: does the high click fall on the first beat of each bar? Then tap <b class="ui">In time</b>. If not, <b class="ui">Not in time</b> takes you to the 1.</li>
     <li>Is the tempo itself wrong, too fast or too slow? Open the tempo's row and tap <b class="ui">Half</b> or <b class="ui">Double</b>, or tap along on <b class="ui">Tap</b>. <b class="ui">Find it again</b> listens to the file once more.</li>
     <li>When the file can be counted in more than one way, you choose: <b class="ui">Use</b> takes one, <b class="ui">Keep</b> leaves what there is, and each has its button to hear it. When the song says another BPM than the file, the app asks which one is right: <b class="ui">Track tempo</b> or <b class="ui">Song tempo</b>.</li>
@@ -220,7 +221,7 @@
   <p class="steps-title">Good to know</p>
   <ul>
     <li>The bars, bar 1 and the tempo changes belong to that file. Put another file on the song and the <b class="ui">Make the words follow</b> row asks you to check the tempo again.</li>
-    <li>The count-in uses the tempo of bar 1. If the backing track counts in by itself, the app says it under <b class="ui">Count-in</b>: <b class="ui">Use that count</b> adds no clicks over it.</li>
+    <li>The count-in uses the tempo of bar 1. If the backing track counts in by itself, the app says it under <b class="ui">Count-in</b>: <b class="ui">Use that count</b> adds no clicks over it. If the recording’s own drums play before bar 1, turn on <b class="ui">Drums before bar 1</b> there: the count shows its numbers and our click stays silent once the recording is heard, when the phone that plays it has it ready. Update the app on every phone.</li>
     <li>A song with no tempo changes plays at one BPM.</li>
     <li>The tempo changes are not used while the band plays its own order of sections (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</li>
     <li>With Pro, the app can also play the click apart, on one side, in time with the track. The track as it is stays free.</li>
@@ -254,7 +255,7 @@
   <p><b class="ui">Track</b> places every line on the bars, from the chords and the sections. Listen once and correct what comes in early or late: the screens then follow the lines where they're sung.</p>
   <p class="steps-title">Open the lyrics</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>.</li>
+    <li>Open the song's page, open <b class="ui">Options</b> (•••) and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>.</li>
     <li>Tap <b class="ui">Lyrics</b>. The heading asks <b class="ui">Do the lyrics follow?</b> A dot on a tab means there is still something to check there.</li>
   </ol>
   <p class="steps-title">Listen and move a line</p>
@@ -287,7 +288,7 @@
   <p>A file that skips sections (a short version, a piece of a medley) doesn't match the song as written. <b class="ui">Ready to play</b> then says “The track looks much shorter than the lyrics (a cut version?).” In <b class="ui">Track</b>, on <b class="ui">Sections</b>, say what the file plays: the screens follow it on every phone, bar by bar.</p>
   <p class="steps-title">Match the sections</p>
   <ol class="steps">
-    <li>Open the song's page and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>, then <b class="ui">Sections</b>.</li>
+    <li>Open the song's page, open <b class="ui">Options</b> (•••) and tap <b class="ui">Edit song</b>. In <b class="ui">Details</b>, under <b class="ui">Track</b>, tap <b class="ui">Make the words follow</b>, then <b class="ui">Sections</b>.</li>
     <li>Each section has its bars: − and + make it shorter or longer. Tap a section to rename it, or to take it out with the bin when the file skips it.</li>
     <li>To cut one in two, play or tap the song's drawing at that bar, then tap the button that starts a section there.</li>
     <li>Or tap <b class="ui">Tap them while it plays</b>: the file plays, and you tap <b class="ui">Tap</b> as each section starts. <b class="ui">One back</b> takes a tap back, <b class="ui">Done</b> keeps what you marked.</li>

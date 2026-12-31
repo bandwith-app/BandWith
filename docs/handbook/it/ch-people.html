@@ -36,7 +36,7 @@
   <ol class="steps">
     <li>In <b class="ui">Members</b> toccare <b class="ui">Invite the band</b> in fondo. Il link della band è pronto.</li>
     <li>Toccare <b class="ui">Share</b> e scegliere la chat della band. Dove il dispositivo non può condividere, il pulsante è <b class="ui">Copy</b>.</li>
-    <li>Ogni persona apre il link nel browser, si registra o accede con qualsiasi email, indica nome e strumento e chiede di entrare. L'app può arrivare dopo.</li>
+    <li>Ogni persona apre il link nel browser, si registra con qualsiasi email, indica nome e strumento e chiede di entrare. Chi ha già BandWith tocca <b class="ui">Sign in</b> e usa la stessa email: la band compare anche nella sua app appena un admin dice sì. L'app può arrivare dopo.</li>
     <li>L'admin riceve una notifica e una scheda <b class="ui">Join request</b>. Toccando <b class="ui">Approve</b> la persona entra come membro. Le richieste attendono anche in <b class="ui">Members</b>, sotto <b class="ui">Asked to join</b>.</li>
   </ol>
   <p class="steps-title">Da sapere sul link</p>
@@ -44,6 +44,7 @@
     <li>Funziona per 30 giorni e il pannello indica fino a quando. Prima dell'approvazione si vedono solo il nome della band, il logo e chi ha condiviso il link.</li>
     <li><b class="ui">Make a new link</b> e <b class="ui">Turn off the link</b> fermano il link condiviso. Chi lo apre legge che non funziona più; chi ha già chiesto resta nell'elenco.</li>
     <li>Chi viene rifiutato non può chiedere di nuovo per 30 giorni. Chi è già stato nella band è segnalato nella richiesta.</li>
+    <li>Con un link possono chiedere 20 persone al giorno. Quando è al completo il pannello lo dice e arriva una notifica: <b class="ui">Make a new link</b> e si riparte.</li>
     <li>Con il link nessuno diventa admin: per questo c'è <b class="ui">One person by email</b>.</li>
     <li>I membri vedono <b class="ui">Someone missing?</b> alla fine dell'elenco, con l'admin a cui chiedere.</li>
   </ul>
@@ -143,7 +144,7 @@
     <li>Il pannello <b class="ui">Leave {band}?</b> avverte che si perde l'accesso a eventi, chat e repertorio della band. <b class="ui">Leave band</b> conferma, <b class="ui">Cancel</b> annulla.</li>
   </ol>
   <p>Gli altri ricevono <b class="ui">{name} left {band}</b>. L'app passa all'altra band dell'utente o, se non ne ha, alla sua Home. Una riga dice che cosa è rimasto: i suoi brani ci sono ancora, i brani, i gig, le registrazioni e gli spartiti della band no. Per rientrare serve un nuovo invito. I propri posti nei gig ancora da fare risultano rifiutati e gli admin vengono avvisati di quali gig hanno bisogno di qualcuno.</p>
-  <aside class="note warning">Anche l'eliminazione dell'account (<b class="ui">Band › Privacy &amp; account › Delete account</b>) fa uscire da tutte le band. Chi è l'unico admin di una band deve prima passarla a qualcun altro: lo propone l'app.</aside>
+  <aside class="note warning">Anche l'eliminazione dell'account (<b class="ui">Band › You &amp; settings › Privacy &amp; account › Delete account</b>) fa uscire da tutte le band. Chi è l'unico admin di una band deve prima passarla a qualcun altro: lo propone l'app.</aside>
 
   <h2>Pagina del membro, compensi e dati della band</h2>
 
@@ -174,7 +175,7 @@
     <li>Si tocca <b class="ui">Save</b>. Il compenso predefinito vale per i nuovi gig.</li>
   </ol>
   <p>Un member che apre la propria riga vede <b class="ui">Your default fee in this band: {fee}</b>, se ne ha uno.</p>
-  <p>Il proprio strumento principale è nel profilo: nella pagina <b class="ui">Band</b>, toccare il proprio nome sotto <b class="ui">Only you</b>, poi sceglierlo in <b class="ui">Instruments / roles</b>. La pagina lo mostra accanto al nome.</p>
+  <p>Il proprio strumento principale è nel profilo: nella pagina <b class="ui">Band</b>, toccare il proprio nome sotto <b class="ui">You &amp; settings</b>, poi sceglierlo in <b class="ui">Instruments / roles</b>. La pagina lo mostra accanto al nome.</p>
   <p>Lo strumento accanto a ogni nome in <b class="ui">Members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei sostituti raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">I compensi predefiniti seguono la regola sul denaro: gli admin li vedono tutti, un member solo il proprio.</aside>
 
@@ -305,7 +306,7 @@
   <ul>
     <li>Senza una band, e ancora senza brani o date proprie, <b class="ui">Sub gigs</b> è la schermata Home. Il riquadro <b class="ui">Playing in a band too?</b> offre <b class="ui">Set up your band</b> e <b class="ui">Sign out</b>.</li>
     <li>Nella propria Home, una richiesta è la prima riga di <b class="ui">Your turn</b>: <b class="ui">Answer</b> la apre qui. Un gig a cui si è detto sì è in <b class="ui">Next up</b> e in <b class="ui">Coming up</b>. Anche il <b class="ui">Calendar</b> li mostra, con il nome della band e il proprio compenso: un gig o una prova a cui si è detto sì, e una richiesta a cui non si è ancora risposto, con <b class="ui">Answer</b>. Un giorno a cui si è detto sì conta come occupato quando si guardano altre date; lo vede solo il sostituto.</li>
-    <li>Con una band: nella pagina <b class="ui">Band</b>, <b class="ui">Sub gigs</b> è sotto <b class="ui">Only you</b>, con quante band hanno scritto (“Requests from {count} bands”).</li>
+    <li>Con una band: nella pagina <b class="ui">Band</b>, <b class="ui">Sub gigs</b> è sotto <b class="ui">You &amp; settings</b>, con quante band hanno scritto (“Requests from {count} bands”).</li>
     <li>Toccando una notifica per sostituti si apre direttamente sulla richiesta.</li>
   </ul>
   <p class="steps-title">Ogni richiesta</p>
