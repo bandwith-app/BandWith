@@ -111,7 +111,14 @@ const KEY_PREFIX = 'bw:rehearsal_notes_outbox:';
 export const OUTBOX_EVENT = 'bw:rehearsal-notes-outbox';
 /** A change the server has now, told just before it leaves the outbox: a list read earlier takes it in, whoever sent it. */
 export const NOTE_SENT = 'bw:rehearsal-note-sent';
+/** What went in this visit, in order: a list read before it, or kept on this device, takes it in. */
+const gone: NoteSent[] = [];
+/** Where the list of what went is now: taken before a read, given back to `takeSent` with its rows. */
+export const sentMark = () => gone.length;
+export const takeSent = (rows: RehearsalNote[], userId: string | null | undefined, bandId: string | null | undefined, since = 0): RehearsalNote[] =>
+  applyOps(rows, gone.slice(since).filter((g) => g.userId === userId && (g.op.kind !== 'save' || g.op.note.bandId === bandId)).map((g) => g.op), userId);
 const tellSent = (userId: string, op: NoteOp) => {
+  gone.push({ userId, op });
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<NoteSent>(NOTE_SENT, { detail: { userId, op } }));
 };
 export interface NoteSent {

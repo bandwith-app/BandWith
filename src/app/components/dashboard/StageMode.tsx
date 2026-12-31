@@ -1542,7 +1542,8 @@ const StageScreen: React.FC<StageModeProps> = ({
     ) : undefined;
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
   const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) => {
-    const saysEnd = !!p.onOptions && follow.active;
+    // Beside the stage manager's card there may be no room for it: there the bar says it.
+    const saysEnd = !!p.onOptions && follow.active && !regiaInDeck;
     // Under the stage manager's own screen: its bar is the one.
     return regiaFull ? null : live && regiaRuns ? (
       // This device plays the band's audio: its Play is the only one on screen (Dec 27, two at once).
@@ -1770,6 +1771,7 @@ const StageScreen: React.FC<StageModeProps> = ({
             leader={!!live?.isLeader}
             onStay={live?.stayHere}
             follow={follow}
+            over={songOver}
             me={v2Me}
             crew={crew}
             onSelect={goToSong}
@@ -1794,6 +1796,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                 skipped={live?.skipped}
                 place={place}
                 follow={follow}
+                over={songOver}
                 me={v2Me}
                 crew={crew}
                 onSelect={goToSong}
@@ -2348,7 +2351,7 @@ const StageScreen: React.FC<StageModeProps> = ({
                   }
                   deck={
                     <TransposeProvider semitones={semitones} songKey={lyricsKey}>
-                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={
+                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} over={songOver} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={
                         <div className="flex flex-col gap-2">
                           {/* The page under this pose is covered: its one-time and silence rows are here, at the hands. */}
                           {lockOffer && <LockOfferRow />}

@@ -4,7 +4,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 const read = vi.fn();
 vi.mock('@/lib/services/rehearsalNotes', async (real) => ({ ...(await real<object>()), fetchOpenBandNotes: (...a: unknown[]) => read(...a), fetchMyHiddenNotes: async () => new Set() }));
 
-import { bandNotesChanged, useBandNotes } from '../useBandNotes';
+const pack = vi.fn();
+vi.mock('@/lib/livePackStore', async (real) => ({ ...(await real<object>()), openBandNotesFromPacks: (...a: unknown[]) => pack(...a) }));
+
+import { bandNotesChanged, clearBandNotesCache, useBandNotes } from '../useBandNotes';
 import { flushOutbox, queueNoteOp } from '@/lib/rehearsalNotesOutbox';
 
 const ask = (id: string) => ({ id, bandId: 'b', eventId: '', date: '2026-12-30', sessionId: null, songId: 's1', songTitle: 'Paper Boats', preset: null, section: null, body: 'The ending', scope: 'members', status: 'open', markedAtS: null, createdBy: 'a', okBy: null, okAt: null, createdAt: '2026-12-30T10:00:00Z', assignees: [{ userId: 'me', practisedAt: null }] });
@@ -59,6 +62,25 @@ it('practiced with no signal, sent later by the app itself: never back to not pr
     await sent;
   });
   expect(seen).not.toContain(false);
+  expect(practised(song)).toBe(true);
+  const home = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(home.result.current.loaded).toBe(true));
+  expect(practised(home)).toBe(true);
+});
+
+it('the app opened with no signal (its list is the copy on the device): sent later, still practiced, there and on a screen opened after', async () => {
+  clearBandNotesCache();
+  read.mockReset().mockResolvedValue(null);
+  pack.mockResolvedValue([ask('n2')]);
+  const song = renderHook(() => useBandNotes('b', 'me'));
+  await waitFor(() => expect(song.result.current.notes).toHaveLength(1));
+  const practised = (r: typeof song) => !!r.result.current.notes[0]?.assignees[0].practisedAt;
+  act(() => void queueNoteOp('me', { kind: 'practised', id: 'n2', userId: 'me', value: true }));
+  const ok = async () => ({ error: null });
+  await act(async () => void (await flushOutbox('me', { save: ok, remove: ok, practised: ok, ok })));
+  // The reads after it get no answer: the old copy is asked for again.
+  await waitFor(() => expect(pack.mock.calls.length).toBeGreaterThan(1));
+  await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
   expect(practised(song)).toBe(true);
   const home = renderHook(() => useBandNotes('b', 'me'));
   await waitFor(() => expect(home.result.current.loaded).toBe(true));

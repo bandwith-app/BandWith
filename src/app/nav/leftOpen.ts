@@ -158,7 +158,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
   /** The lists scrolled away from their open row, and which row it was; and how far down each is. Read as they scroll: at
    *  the turn the screen has its new size already, and a taller one has pulled the list down. */
   const away = useRef(new WeakMap<HTMLElement, Element>());
-  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number; words: number }>());
+  const down = useRef(new WeakMap<HTMLElement, LeftScroll & { mark: string; when: number; words: string }>());
   useEffect(() => {
     const timers = new Map<HTMLElement, number>();
     const scrolled = (e: Event) => {
@@ -168,7 +168,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       timers.set(el, window.setTimeout(() => {
         timers.delete(el);
         if (!el.isConnected) return;
-        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now(), words: el.textContent!.length });
+        down.current.set(el, { at: el.scrollTop, tall: el.scrollHeight, mark: el.dataset.leftScroll!, when: Date.now(), words: el.textContent! });
         const found = litIn(el);
         if (found && !found.seen) away.current.set(el, found.lit);
         else away.current.delete(el);
@@ -208,7 +208,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       }
       // As last scrolled, if it holds the same things since: at the turn the taller screen has pulled it down already, or
       // the search the keyboard is on has pulled it up. Longer or shorter (a search cleared, rows that came): as it is now.
-      const same = read?.words === el.textContent!.length ? read : null;
+      const same = read?.words === el.textContent! ? read : null;
       places.current.set(mark, {
         key: layer.key,
         at: same ? same.at : el.scrollTop,

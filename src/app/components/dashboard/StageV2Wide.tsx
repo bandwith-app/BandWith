@@ -172,12 +172,12 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
 
 // ── Where in the song ──────────────────────────────────────────────────────
 
-/** "Verse 1 · Bar 7" and "Pre-chorus in 2 bars" / "Song ends in 8 bars". Nothing once the song is over. */
-function useWhere(follow: FollowTempo, t: T) {
+/** "Verse 1 · Bar 7" and "Pre-chorus in 2 bars" / "Song ends in 8 bars". Once `over` (nothing of it sounds any more): "End of the song". */
+function useWhere(follow: FollowTempo, t: T, over: boolean) {
   const frame = useFollowFrame(follow);
   const tl = follow.ctx?.timeline;
   if (!follow.active || !frame || !tl) return null;
-  if (frame.status.kind === 'end') return { here: t('End of the song'), then: null };
+  if (frame.status.kind === 'end') return over ? { here: t('End of the song'), then: null } : null;
   // Paused: the same words as Resume. Otherwise as gigs have always read it.
   const sec = frame.section != null && frame.section >= 0 ? tl.sections[frame.section] : undefined;
   const name = sec?.label ? sectionLabel(sec.label, t) : frame.label ? sectionLabel(frame.label, t) : null;
@@ -192,9 +192,9 @@ function useWhere(follow: FollowTempo, t: T) {
  * Where in the song, on its two lines. All they will say in this song is there too, unseen: what stands over them never moves
  * with the words (at the largest text the second line came with the song, and took its room from the setlist: Dec 31).
  */
-const WhereLines: React.FC<{ follow: FollowTempo; whole?: boolean; className?: string }> = ({ follow, whole, className }) => {
+const WhereLines: React.FC<{ follow: FollowTempo; over?: boolean; whole?: boolean; className?: string }> = ({ follow, over = false, whole, className }) => {
   const t = useT();
-  const where = useWhere(follow, t);
+  const where = useWhere(follow, t, over);
   const tl = follow.ctx?.timeline;
   const room = useMemo(() => {
     const names = [...new Set((tl?.sections ?? []).map((s) => s.label).filter((x): x is string => !!x))].map((x) => sectionLabel(x, t));
@@ -521,6 +521,8 @@ export const StageV2Rail: React.FC<{
   /** "Harbor Lights · Hoboken, NJ" */
   place?: string | null;
   follow: FollowTempo;
+  /** The song is over: said where the song is. */
+  over?: boolean;
   me?: CrewMember;
   crew?: CrewMember[];
   onSelect: (i: number) => void;
@@ -532,7 +534,7 @@ export const StageV2Rail: React.FC<{
   /** Under the setlist's name. */
   says?: React.ReactNode;
   className?: string;
-}> = ({ songs, index, skipped, place, follow, me, crew = [], onSelect, accent, chordSource = null, next, rows, says, className }) => {
+}> = ({ songs, index, skipped, place, follow, over, me, crew = [], onSelect, accent, chordSource = null, next, rows, says, className }) => {
   const t = useT();
   const line = setlistLine(songs, index, skipped);
   const nextIndex = line?.next?.index ?? -1;
@@ -553,7 +555,7 @@ export const StageV2Rail: React.FC<{
         <AllSongsRow />
         {/* Both are there before Play: what comes in with it takes no row from the setlist above. */}
         <NowNextChord follow={follow} accent={accent} source={chordSource} always />
-        <WhereLines follow={follow} />
+        <WhereLines follow={follow} over={over} />
         <SectionMap follow={follow} accent={accent} labels={false} />
       </div>
     </aside>
@@ -571,6 +573,8 @@ export const StageV2TopDeck: React.FC<{
   leader: boolean;
   onStay?: () => void;
   follow: FollowTempo;
+  /** The song is over: said where the song is. */
+  over?: boolean;
   me?: CrewMember;
   crew?: CrewMember[];
   onSelect: (i: number) => void;
@@ -584,7 +588,7 @@ export const StageV2TopDeck: React.FC<{
   /** As in SetlistRows. */
   guard?: SetlistRowsProps['guard'];
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, guard, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, over, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, guard, className }) => {
   const t = useT();
   const line = setlistLine(songs, index, skipped);
   const nextIndex = line?.next?.index ?? -1;
@@ -633,7 +637,7 @@ export const StageV2TopDeck: React.FC<{
       <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always className="shrink-0 max-w-[65%]" />
-        <WhereLines follow={follow} className="text-right" />
+        <WhereLines follow={follow} over={over} className="text-right" />
       </div>
       <SectionMap follow={follow} accent={accent} />
       <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
@@ -655,6 +659,8 @@ export const StageV2LaptopDeck: React.FC<{
   index: number;
   skipped?: ReadonlySet<string>;
   follow: FollowTempo;
+  /** The song is over: said where the song is. */
+  over?: boolean;
   me?: CrewMember;
   crew?: CrewMember[];
   accent: string;
@@ -664,7 +670,7 @@ export const StageV2LaptopDeck: React.FC<{
   children?: React.ReactNode;
   /** Prev, Play, Stop, Next: always on the screen, whatever is over it scrolls (Dec 27, at 200% "Now" pushed Stop off it). */
   bar?: React.ReactNode;
-}> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, regia, children, bar }) => {
+}> = ({ songs, index, skipped, follow, over, me, crew, accent, chordSource = null, regia, children, bar }) => {
   const t = useT();
   // Under the Regia card the music gets what room is left: each part shows whole or not at all
   // (gate 2, 12-03: "NEXT · VERSE 2 IN 17 BARS" showed cut in half above the transport).
@@ -678,7 +684,7 @@ export const StageV2LaptopDeck: React.FC<{
         <div data-whole className="shrink-0 max-w-[65%]">
           <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always={!regia} />
         </div>
-        <WhereLines follow={follow} whole className="text-right" />
+        <WhereLines follow={follow} over={over && !regia} whole className="text-right" />
       </div>
       <div data-whole>
         <SectionMap follow={follow} accent={accent} />

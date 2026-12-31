@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
+import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, takeSent, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { oneAskEach, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { tellIfLost, type Kept } from './useRehearsalNotes';
@@ -42,6 +42,8 @@ const withSent = (notes: RehearsalNote[], { op, userId }: NoteSent, bandId: stri
 if (typeof window !== 'undefined')
   window.addEventListener(NOTE_SENT, (e) => {
     const sent = (e as CustomEvent<NoteSent>).detail;
+    // Another account's, as it signed out: not in what this one reads.
+    if (!isDeviceAccount(sent.userId)) return;
     // A read on its way may be older than it. What is kept is read again when asked for.
     reading.clear();
     for (const [bandId, hit] of cache) cache.set(bandId, { at: 0, notes: withSent(hit.notes, sent, bandId) });
@@ -127,13 +129,13 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const asks = useRef(0);
 
   const load = useCallback(
-    async (force = false) => {
+    async (force = false, withHidden = force) => {
       if (!on) return;
       const mine = run.current;
       const here = () => mine !== 0 && run.current === mine;
       const hit = cache.get(bandId!);
       const hiddenHit = hiddenCache.get(userId!);
-      if (force || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
+      if (withHidden || !hiddenHit || Date.now() - hiddenHit.at >= FRESH_MS) {
         // A read that fails (throws) is no signal, like one that answers null.
         void fetchMyHiddenNotes(userId!)
           .catch(() => null)
@@ -158,7 +160,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         // No signal: the band's notes kept in its live packs (plan §3.1).
         const kept = await openBandNotesFromPacks(userId, bandId!).catch(() => null);
         if (!here()) return;
-        if (kept) setSaved(withOkHere(kept));
+        if (kept) setSaved(withOkHere(takeSent(kept, userId, bandId)));
         setUnread(!kept);
         setLoaded(true);
         return;
@@ -195,7 +197,8 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       const { detail } = e as CustomEvent<NoteSent>;
       if (detail.userId !== userId) return;
       setSaved((rows) => withSent(rows, detail, bandId!));
-      void load(true);
+      // (What I hid is this device's own copy already.)
+      if (detail.op.kind !== 'hide') void load(true, false);
     };
     window.addEventListener(OUTBOX_EVENT, sync);
     window.addEventListener(NOTE_SENT, sent);
