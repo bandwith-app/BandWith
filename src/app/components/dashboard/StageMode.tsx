@@ -1556,6 +1556,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
         held={songPlays}
+        told={stepHint.told}
         over={songOver}
         onOptions={p.onOptions}
         style={p.style}
@@ -1570,6 +1571,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         onPrev={() => stepSong(-1)}
         onNext={() => stepSong(1)}
         held={songPlays}
+        told={stepHint.told}
         at={Math.max(0, current)}
         onPlay={playSong}
         onPause={pauseSong}
@@ -1620,9 +1622,10 @@ const StageScreen: React.FC<StageModeProps> = ({
     v2Layout === 'rail' ? 'col-start-2 row-start-2 self-end justify-self-center z-10 bg-black' : split && 'col-start-2 row-start-1 row-span-3 self-end justify-self-center z-10 bg-black',
   );
   /** The last song is over: over its words, or in Laptop pose on the flat half, whole over the transport. */
-  const setEnd = (className?: string) =>
+  const setEnd = (className?: string, over?: boolean) =>
     live?.v2 && (
       <StageSetEnd
+        over={over}
         follow={follow}
         songs={songs}
         index={Math.max(0, current)}
@@ -2215,7 +2218,7 @@ const StageScreen: React.FC<StageModeProps> = ({
               )}
               {/* Sticky: where the whole column scrolls (a phone on its side), following the line keeps it in view. */}
               <FollowStrip follow={follow} accent={accentColor} className="pb-2 sticky top-0 z-[1] bg-black" noStart={!!live?.v2 && countUi.forceable} compact={v2Song} noStatus={v2Wide} />
-              {!laptopSong && setEnd('shrink-0 mb-3 sticky top-0 z-[2]')}
+              {!laptopSong && setEnd('sticky top-0 z-[2]', true)}
               {live?.v2 && !v2Wide && (
                 <StageUpNext
                   follow={follow}

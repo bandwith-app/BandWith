@@ -308,12 +308,16 @@ export const StageV2Strip: React.FC<{
                 <span data-v2-strip-next data-one-row className="flex [container-type:inline-size] items-center gap-1 min-w-0 max-w-full basis-full @min-[700px]:basis-0 @min-[700px]:grow">
                   {line.ends ? (
                     <>
-                      {/* Where the line is short of letters (larger text), "Next" is its arrow. */}
-                      <span className="shrink-0 whitespace-pre">
-                        {lastOf(t, line.ends, songs[index])}
-                        {line.next && <span className="@max-[20em]:hidden">{` · ${t('Next', { context: 'song' })} · `}</span>}
-                      </span>
-                      {line.next && <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[20em]:block" aria-hidden />}
+                      {/* The next song's name matters more than the set's. Where the line is short of letters the
+                          set's end is said in two words and "Next" is its arrow; a long set name is cut first. */}
+                      <span className={cn('@max-[26em]:hidden', songs[index]?.setName ? 'min-w-[7em] truncate [flex-shrink:999]' : 'shrink-0 whitespace-pre')}>{lastOf(t, line.ends, songs[index])}</span>
+                      <span aria-hidden data-short={t('Set end')} className="hidden @max-[26em]:block shrink-0 whitespace-pre before:content-[attr(data-short)]" />
+                      {line.next && (
+                        <>
+                          <span className="shrink-0 whitespace-pre @max-[32em]:hidden">{` · ${t('Next', { context: 'song' })} · `}</span>
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[32em]:block" aria-hidden />
+                        </>
+                      )}
                     </>
                   ) : line.next ? (
                     <span className="shrink-0 whitespace-pre">{`${t('Next', { context: 'song' })} · `}</span>
@@ -454,6 +458,8 @@ export const StageV2Transport: React.FC<{
   /** A song plays: Prev and Next are held. `at`: the song looked at. */
   held?: boolean;
   at?: number;
+  /** A pedal pressed short meanwhile: the same words as a short press on Next. */
+  told?: boolean;
   onPlay: () => void;
   /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
   onPause?: () => void;
@@ -485,7 +491,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, held = false, at, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ byBand, onTheOne, state, canPrev, canNext, onPrev, onNext, held = false, at, told = false, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, playRoom, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   const step = useStepHint(held);
   const playWraps = !!(beside && onOptions && playRoom);
@@ -527,7 +533,7 @@ export const StageV2Transport: React.FC<{
         pointed.current = false;
       }}
     >
-      <StepHint show={step.told} />
+      <StepHint show={step.told || told} />
       {/* Its room stays while the song goes: nothing above the bar moves. */}
       {onTheOne && (
         <p data-on-the-one className={cn('bw-button-sm text-[14px] @min-[440px]:text-[16px] text-center text-balance text-white/80 px-2 pb-2', state.kind !== 'play' && 'invisible')} style={MONO}>

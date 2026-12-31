@@ -3,7 +3,7 @@
  * card in the last section (or the last 8 bars) with the next song's key, BPM and start
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { SongPlace } from '@/app/components/strong/SongRows';
 import { AccText } from '@/app/components/ui/Accidentals';
@@ -163,19 +163,22 @@ export const StageSetEnd: React.FC<{
   onExit: () => void;
   accent: string;
   sounding?: boolean;
+  /** Over the song, in no room of its own: no word moves for it, and it lies clear of the lit line. */
+  over?: boolean;
   className?: string;
-}> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, className }) => {
+}> = ({ follow, songs, index, skipped, playedOut, onExit, accent, sounding, over, className }) => {
   const t = useT();
   const atRehearsal = useAtRehearsal();
   const frame = useFollowFrame(follow);
-  if (!follow.v2 || frame?.status.kind !== 'end') return null;
-  const line = setlistLine(songs, index, skipped);
-  if (!line || line.next) return null;
+  const line = follow.v2 && frame?.status.kind === 'end' ? setlistLine(songs, index, skipped) : null;
+  const shown = !!line && !line.next;
+  const card = useClearOfLit(!!over && shown);
+  if (!shown) return null;
   const seen = (s: LineSong) => !!s.id && !!playedOut?.has(s.id);
   const set = songs.filter((s) => !s.spare);
   const played = set.every((s) => seen(s) || (!!s.id && !!skipped?.has(s.id))) ? set.filter(seen).length : 0;
-  return (
-    <div data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', className)}>
+  const body = (
+    <div ref={card} data-v2-set-end role="status" className={cn('rounded-[24px] bg-[#0E0E0E] border border-white/15 px-5 py-4 flex flex-wrap items-center gap-4', over ? 'absolute inset-x-0 top-0' : className)}>
       <div className="flex-1 min-w-[180px]">
         <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
         {played > 0 && <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>}
@@ -185,4 +188,36 @@ export const StageSetEnd: React.FC<{
       </button>
     </div>
   );
+  return over ? <div className={cn('relative h-0 shrink-0', className)}>{body}</div> : body;
 };
+
+/** A card laid over the song: at the top of its room, or just under the lit line when that is where the line is. */
+function useClearOfLit(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!on) return;
+    let frame = 0;
+    const place = () => {
+      frame = 0;
+      const card = ref.current;
+      const room = card?.parentElement;
+      if (!card || !room) return;
+      const at = room.getBoundingClientRect().top;
+      const lit = Array.from(room.parentElement?.querySelectorAll('[data-follow-now][data-line], [data-follow-now][data-cell], [data-follow-now][data-structure-section]') ?? [])
+        .map((e) => e.getBoundingClientRect())
+        .find((r) => r.height > 0);
+      card.style.top = lit && lit.top < at + card.offsetHeight + 8 && lit.bottom > at ? `${Math.round(lit.bottom - at + 8)}px` : '';
+    };
+    const look = () => void (frame ||= requestAnimationFrame(place));
+    place();
+    // (The line settles a moment after the last bar, and the song can be scrolled by hand.)
+    const id = window.setInterval(look, 500);
+    document.addEventListener('scroll', look, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearInterval(id);
+      document.removeEventListener('scroll', look, true);
+    };
+  }, [on]);
+  return ref;
+}

@@ -146,6 +146,14 @@ it('a pedal in the last section: one press changes nothing while the song runs; 
   release('PageDown');
 });
 
+it('a pedal pressed short in the last section says what the finger on Next is told', () => {
+  stage(playing());
+  expect(screen.queryByText('Hold to change song')).toBeNull();
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.keyUp(window, { key: 'ArrowRight' });
+  expect(screen.getByText('Hold to change song')).toBeTruthy();
+});
+
 /** An event of a pointer, with what the browser says of it. */
 const pointer = (el: HTMLElement, shape: Record<string, unknown>) => {
   for (const kind of ['pointerDown', 'pointerUp'] as const) {
