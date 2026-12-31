@@ -175,6 +175,7 @@
 # In production already (Dec 30, 2026: up to 364 for release 2.1.0, 365 to 371 the same evening, ahead of 2.2): everything above this line.
 # Until 372 Export my data leaves out the bands left, any member can read who practiced a song, and an account deleted leaves its
 # name in the notice of its request to join. Its header has a data step apart, for the notices of before: NOT run with it, its own yes.
+# 372 went in on Dec 31, 2026, 7:04 AM ET, its check all true: nothing of 2.2 is left to apply.
 # until then: rpc bw_my_past_bands
 372 #833 feat/words-2-2 c4485119
 # == second half: release day (checklist, step 5): nothing in this release

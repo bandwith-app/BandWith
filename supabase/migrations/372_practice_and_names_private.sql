@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 372: who practiced is for the admins, a deleted account leaves no name in a join request, my past bands (2.2)
 -- ----------------------------------------------------------------------------
--- DRAFT: not applied anywhere. It goes in with the owner's yes, like every migration of the release.
+-- Applied to production on Dec 31, 2026, 7:04 AM ET, with the owner's yes, after a fresh backup. The data step below had nothing to change (0).
 --
 --  1. Ask to practice (370): who a song was asked of, and who practiced it, is read by the band's admins and by each
 --     person about themselves. Until now every member could read it, though no screen showed it to them.
