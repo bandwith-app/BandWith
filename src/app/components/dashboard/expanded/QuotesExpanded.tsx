@@ -398,9 +398,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // Review M2: the open new quote's way to drop the draft it keeps on the device.
   const wizardDiscardRef = useRef<(() => void) | null>(null);
   // The to-do list of the device draft the new quote's editor is on.
+  /** "+" over a copy not saved yet, with nothing typed. */
+  const [askCopy, setAskCopy] = useState(false);
   const [newQuoteTasks, setNewQuoteTasks] = useState<QuoteTemplateTask[] | undefined>(undefined);
   useEffect(() => {
-    if (!isCreating) setNewQuoteTasks(undefined);
+    if (isCreating) return;
+    setNewQuoteTasks(undefined);
+    setAskCopy(false);
   }, [isCreating]);
   // The editor closed under the question (its save ended): nothing left to ask, the other quote opens,
   // once the share sheet of the one just saved is closed too.
@@ -430,12 +434,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     // Beside the list with a quote being changed: asked about first, then the new one opens. (One already being
     // written is the new quote.)
     if (isCreating) {
-      // (Not while it saves, which would close the new one; nor over a copy not saved yet, which would go unasked.)
-      if (editingQuote && !savingRef.current && !(unsavedCopyRef.current && !hasUnsavedChanges()))
-        runGuarded(() => {
-          closeEditor();
-          setWantsNew(true);
-        });
+      // (Not while it saves, which would close the new one.)
+      if (!editingQuote || savingRef.current) return;
+      const go = () => {
+        closeEditor();
+        setWantsNew(true);
+      };
+      // A copy not saved yet would go with its editor: asked too, though nothing was typed.
+      if (unsavedCopyRef.current && !hasUnsavedChanges()) setAskCopy(true);
+      else runGuarded(go);
       return;
     }
     setFocusWhileEditing(null);
@@ -1686,6 +1693,18 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               setIsCreating(false);
               setEditingQuote(null);
               if (next) setSelectedQuote(quotes.find((x) => x.id === next.id) ?? next);
+            }}
+          />
+
+          <UnsavedChangesSheet
+            open={askCopy && isCreating && !beneath}
+            title={t('Start a new quote?')}
+            body={t('The copy {number} isn’t saved yet. Keep editing, or discard it and start a new quote.', { number: String(editingQuote?.quoteNumber ?? '') })}
+            onKeepEditing={() => setAskCopy(false)}
+            onDiscard={() => {
+              setAskCopy(false);
+              closeEditor();
+              setWantsNew(true);
             }}
           />
 

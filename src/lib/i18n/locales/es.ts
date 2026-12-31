@@ -7496,6 +7496,8 @@ const dict: Dictionary = {
   "Open another quote?": "¿Abrir otro presupuesto?",
   "You are editing {current}. Keep editing, or discard your changes and open {next}.": "Estás editando {current}. Sigue editándolo, o descarta los cambios y abre {next}.",
   "You are writing a new quote. Keep editing, or discard it and open {next}.": "Estás escribiendo un presupuesto nuevo. Sigue editándolo, o descártalo y abre {next}.",
+  "Start a new quote?": "¿Empezar un presupuesto nuevo?",
+  "The copy {number} isn’t saved yet. Keep editing, or discard it and start a new quote.": "La copia {number} aún no está guardada. Sigue editándola, o descártala y empieza un presupuesto nuevo.",
   "the other quote": "el otro presupuesto",
   "Your fee stays. This lineup comes to {amount}.": "Tu precio se mantiene. Con esta formación el cálculo da {amount}.",
   "Recalculate": "Recalcular",

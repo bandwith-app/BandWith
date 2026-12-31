@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useIsPresent } from 'motion/react';
 import { handleBackFromStack, takeBackMark } from '@/lib/backStack';
 import { hasUnsavedChanges, runGuarded } from '@/lib/unsavedGuard';
 import { placeOnScreen } from './useNav';
@@ -77,7 +78,10 @@ const hidden = (sheet: Element) => {
 };
 /** The guide, opened with "?" from the list: read in front of a form, which stays as it is under it. */
 const GUIDE = '[data-over-forms]';
+const QUESTION = '[data-leave-question]';
 const guideCame = (before: Seen, now: Seen) => [...now.pages].some((el) => !before.pages.has(el) && el.matches(GUIDE));
+/** The row asked by itself ("Open another quote?"): the form under the question is that question's, not asked twice. */
+const askedByRow = (before: Seen, now: Seen) => [...now.sheets].some((el) => !before.sheets.has(el) && (el.matches(QUESTION) || !!el.querySelector(QUESTION)));
 const brought = (before: Seen, now: Seen) =>
   now.place !== before.place ||
   [...now.lit].some((el) => !before.lit.has(el) && before.all.has(el)) ||
@@ -127,7 +131,7 @@ function onClick(e: MouseEvent) {
     const left = there.filter((p) => open.has(p));
     if (!left.length) return;
     const now = look(before);
-    const forms = guideCame(before, now);
+    const forms = guideCame(before, now) || askedByRow(before, now);
     if (brought(before, now)) return leave(left.filter((p) => !(forms && p.typed) && !returnedTo(p, before.place, now.place)), keeps);
     if (Date.now() < until) timer = window.setTimeout(check, LOOK_MS);
   };
@@ -167,9 +171,12 @@ export function useLeavesForNotice(shown: boolean, close: () => void, back?: () 
   }, [shown]);
 }
 
-export function useLeavesWithList(shown: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false, back }: Options = {}): void {
+export function useLeavesWithList(asked: boolean, close: () => void, { ownRow = false, typed = false, ofTheModel = false, back }: Options = {}): void {
   const latest = useRef(close);
   latest.current = close;
+  // Saved or discarded and still fading out: it has left. (Closed again, it took away the new page that had come in its place.)
+  const present = useIsPresent();
+  const shown = asked && present;
   useLeavesForNotice(shown && !ofTheModel, close, back);
   useEffect(() => {
     if (!shown) return;

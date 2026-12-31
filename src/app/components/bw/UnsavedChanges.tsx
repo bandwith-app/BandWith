@@ -105,7 +105,7 @@ export const UnsavedChangesSheet: React.FC<{
       }
     >
       {error && <FormError className="mb-3">{error}</FormError>}
-      <p className="bw-body-md text-muted-foreground">
+      <p data-leave-question="" className="bw-body-md text-muted-foreground">
         {body ?? t('Your changes are only on this device until you save them. Members are notified once, after you save.')}
       </p>
     </BwSheet>

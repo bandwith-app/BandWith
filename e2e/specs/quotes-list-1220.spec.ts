@@ -142,6 +142,28 @@ test('Duplicate opens the copy at once, valid from today, waiting for its date (
   expect(String(copy.valid_until) > today).toBe(true);
 });
 
+test('beside the list: + over a copy not saved yet asks before the copy goes @smoke @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'the list beside the quote');
+  const { page } = app;
+  const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
+  const wizard = page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
+  const quotes = async () => (await app.readDb()).quotes.length;
+  await openQuote(app, GALA);
+  const before = await quotes();
+  await quoteMore(app, 'Make a copy');
+  await expect(wizard).toBeVisible();
+  await app.settle();
+  await seen('New quote').click();
+  await expect(page.getByText(app.t('Start a new quote?')).filter({ visible: true })).toBeVisible();
+  await seen('Keep editing').click();
+  await expect(wizard).toBeVisible();
+  expect(await quotes()).toBe(before + 1);
+  await seen('New quote').click();
+  await seen('Discard').click();
+  await expect.poll(quotes).toBe(before);
+  await expect(wizard).toBeVisible();
+});
+
 test('Pricing › Sets & add-ons: a service opens whole, description included (#137)', async ({ app }) => {
   await app.editDb((db) => {
     const band = (db as Record<string, Row[]>).bands[0] as { pricing_settings: Row };

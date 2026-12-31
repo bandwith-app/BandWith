@@ -1822,7 +1822,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
   // A message that arrives live has no profile on it: the name comes from who is in the chat.
-  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
+  // Mine, just sent, has none either: my own name, as it reads once the chat is opened again.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || (id && id === user?.id && user.user_metadata?.full_name) || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;

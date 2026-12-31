@@ -428,3 +428,47 @@ test('beside the list: the guide opens over the quote being written, another row
   await expect(ask).toHaveCount(0);
   await expect(client(app, 'Client')).toHaveValue('');
 });
+
+for (const [field, value] of [['Client', 'Harbor Events'], ['Client email', 'new@harbor-events.com']] as const) {
+  test(`beside the list: + over a sent quote with a changed ${field}, saved, still opens the new quote @smoke @desktop`, async ({ app }) => {
+    test.skip(!['ipad-landscape', 'desktop', 'duo-book'].includes(test.info().project.name), 'the list beside the quote');
+    const { page } = app;
+    const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+    await app.open();
+    await editQuote(app, GALA);
+    await client(app, field).fill(value);
+    await seen('New quote').last().click();
+    await page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).last().click();
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: test.info().outputPath('after.png') });
+    // The client's own sheet comes first, when there is one to send.
+    const send = page.getByText(app.t('Send the update'), { exact: true }).filter({ visible: true });
+    if (await send.count()) await page.keyboard.press('Escape');
+    await app.settle();
+    await page.screenshot({ path: test.info().outputPath('end.png') });
+    await expect(client(app, 'Client')).toHaveValue('');
+  });
+}
+
+test('beside the list: one question at a time, with the guide in front and over a copy not saved yet @smoke @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop'].includes(test.info().project.name), 'the list beside the quote, and "?" in its bar');
+  const { page } = app;
+  const seen = (name: string) => page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
+  const question = page.locator('[data-leave-question]').filter({ visible: true });
+  await app.open();
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  await page.locator('.bw-expanded-bar').filter({ visible: true }).last().getByRole('button', { name: app.t('Help for this screen') }).click();
+  await expect(page.locator('[data-over-forms]')).toBeVisible();
+  await page.locator('.bw-pane-hub').last().getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first().click();
+  await expect(question).toHaveCount(1);
+  await page.waitForTimeout(900);
+  await expect(question).toHaveCount(1);
+  await expect(question).toBeInViewport();
+  await seen('Keep editing').last().click();
+  await expect(question).toHaveCount(0);
+  await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  await seen('New quote').last().click();
+  await seen('Discard').last().click();
+  await expect(client(app, 'Client')).toHaveValue('');
+});
