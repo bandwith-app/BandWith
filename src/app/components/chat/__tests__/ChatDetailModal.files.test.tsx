@@ -524,3 +524,30 @@ describe('ChatDetailModal: files and links', () => {
     expect(toRow()).toBeGreaterThan(before);
   });
 });
+
+/** GitHub's check, Dec 31: words sent as soon as the chat opened were saved, and gone from the screen until it was opened again. */
+describe('ChatDetailModal: while the messages are still loading', () => {
+  it('what I send and what comes in stay when the page lands', async () => {
+    let land = () => {};
+    // No band check to pass: the composer is there at once.
+    svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'direct', participants: [participant('me', 'Me')] }, error: null });
+    svc.getMessages.mockImplementation(() => new Promise((done) => { land = () => done({ data: range(50, 52), error: null }); }));
+    svc.sendMessage.mockImplementation(async (chatId: string, content: string, _t: string, _r: unknown, clientId: string, _a: unknown, extra: { onSaved?: (m: Message) => void }) => {
+      const data: Message = { ...msg(200, 'me'), id: 'saved-1', chat_id: chatId, content, client_id: clientId };
+      extra?.onSaved?.(data);
+      return { data, error: null };
+    });
+    render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+    await settle();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Doors at seven' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await settle(50);
+    await act(async () => rt.onMessage?.({ ...msg(201), content: 'See you there' }));
+    expect(svc.sendMessage).toHaveBeenCalledTimes(1);
+    land();
+    await settle(50);
+    expect(screen.getByText('message 50')).toBeTruthy();
+    expect(screen.getAllByText('Doors at seven')).toHaveLength(1);
+    expect(screen.getAllByText('See you there')).toHaveLength(1);
+  });
+});

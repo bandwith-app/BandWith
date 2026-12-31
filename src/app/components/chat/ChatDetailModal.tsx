@@ -1090,6 +1090,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const loadMessages = async () => {
     const id = chat.id;
     setLoading(true);
+    const known = new Set(messagesRef.current.map((m) => m.id));
     const { data, error } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
     const outbox = await listChatOutbox(user?.id);
     const kept = !data && freshChatRef.current !== id && readUnanswered(error) ? await readCopy<Message[]>(`chat:${id}`, null) : null;
@@ -1097,7 +1098,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (chatIdRef.current !== id) return;
     if (data) freshChatRef.current = id;
     setSavedAt(kept?.savedAt ?? null);
-    if (data ?? kept) setMessages(withOutbox(data ?? kept!.value, outbox, id));
+    // What was written, or came in, while the page was on its way stays: a message
+    // sent as soon as the chat opened was saved, and gone from the screen.
+    if (data ?? kept) setMessages(prev => withOutbox(restartFromLatest(prev, data ?? kept!.value, known), outbox, id));
     else setMessages(prev => withOutbox(prev, outbox, id));
     // Opened online: what waited goes now.
     if (data) void flushRef.current();
