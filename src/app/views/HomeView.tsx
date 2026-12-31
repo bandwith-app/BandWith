@@ -193,6 +193,8 @@ interface HomeViewProps {
   onFilterEvents?: (filter: string) => void;
   /** date: the date tapped, for one date of a repeating rehearsal (Codex #297 B1). */
   onSelectEvent?: (eventId: string, date?: string) => void;
+  /** Two columns: the gig or rehearsal open beside, its row is lit. */
+  openEvent?: { eventId?: string; date?: string } | null;
   /** 250: open a residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   /** "Go live" on the next gig: opens it in Stage mode. */
@@ -418,6 +420,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onViewChange,
   onFilterEvents,
   onSelectEvent: onSelectOwn,
+  openEvent,
   onOpenResidency,
   onGoLive,
   isAdmin: _isAdminProp = true,
@@ -1287,6 +1290,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       repeat: !!seriesOfRow(event),
       value: upcomingValue(event),
       date: rawDate ? String(rawDate).slice(0, 10) : undefined,
+      open: !!openEvent?.eventId && openEvent.eventId === eventId && String(openEvent.date ?? '').slice(0, 10) === String(rawDate ?? '').slice(0, 10),
       onOpen: () => (onSelectEvent && eventId ? onSelectEvent(eventId, rawDate || undefined) : onViewChange?.('Events')),
     };
   });

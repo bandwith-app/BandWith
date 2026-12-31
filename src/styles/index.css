@@ -1498,7 +1498,7 @@ html[data-keyboard-covers] .bw-poll-cta {
 @media (orientation: landscape) and (max-height: 500px) {
   .bw-rep-find {
     display: flex !important;
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
     gap: 8px;
   }
@@ -1513,13 +1513,19 @@ html[data-keyboard-covers] .bw-poll-cta {
   .bw-rep-kind > * {
     flex: none;
   }
-  /* The chips scroll sideways in what is left; the search stays wide enough to write in. */
+  /* The chips are as wide as their words: "My songs" was cut, or gone in larger text. Of many bands they take half the
+     row and scroll; where the row is too short for the three (larger text) the last goes on the next line. */
   .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    max-width: max(50%, 330px);
     margin-inline: 0;
     padding-inline: 0;
   }
-  .bw-rep-find > :last-child {
+  .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+    max-width: 100%;
+  }
+  .bw-rep-find > :last-child:not([role="tablist"]) {
+    flex: 1 1 130px;
     min-width: 130px;
   }
 }

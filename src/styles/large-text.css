@@ -8,6 +8,17 @@
   .bw-large-text [data-held-size] {
     font-size: calc(var(--held-size) * min(1, 1.2 / var(--bw-text-scale))) !important;
   }
+  /* A person's or a band's initials keep to their circle (wholeWords.ts, FACE). */
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]):is(.bw-label-xs, .bw-label-sm, .bw-label-md) {
+    font-size: calc(12px * min(1, 1.2 / var(--bw-text-scale)));
+  }
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]):is(.bw-h3, :has(> .bw-h3:only-child)) {
+    --face: calc(18px * min(1, 1.2 / var(--bw-text-scale)));
+    font-size: var(--face);
+  }
+  .bw-large-text .rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a, [data-held-size]) > .bw-h3:only-child {
+    font-size: var(--face);
+  }
   .bw-large-text [data-nav-tile] {
     container-type: inline-size;
   }
@@ -531,18 +542,30 @@
     overflow-wrap: anywhere;
   }
 
+  /* Live, the end of the setlist over the song: where it would take most of the room, in one row, as large as without larger text. */
+  .bw-large-text [data-v2-set-end][data-tight] {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] > div {
+    min-width: 0;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] :is(p, button) {
+    font-size: calc(18px / var(--bw-text-scale));
+    line-height: 1.2;
+  }
+  .bw-large-text [data-v2-set-end][data-tight] button {
+    min-height: 48px;
+    padding-inline: 18px;
+    white-space: nowrap;
+  }
+
   /* A phone on its side: whose songs, and the button beside the list (184 px wide), with their longest word whole. */
   @media (orientation: landscape) and (max-height: 500px) {
     /* The band chosen is whole; the search says only "Search" there. */
     .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
       flex-grow: 2;
-    }
-    /* The closed Duo on its side: no room beside Songs and Setlists for a band's name, a line of their own. */
-    :root[data-bw-rail-host] .bw-large-text .bw-rep-find {
-      flex-wrap: wrap;
-    }
-    :root[data-bw-rail-host] .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
-      flex-basis: calc(130px * var(--bw-text-scale));
     }
     .bw-large-text .bw-rep-find .rounded-full > input {
       font-size: calc(17px / var(--bw-text-scale)) !important;

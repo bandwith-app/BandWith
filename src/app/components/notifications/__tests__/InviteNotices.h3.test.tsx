@@ -21,6 +21,7 @@ const svc = vi.hoisted(() => ({
   undecline: vi.fn(),
   asked: vi.fn(),
   people: vi.fn(),
+  status: vi.fn(),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/services/invitations', async (orig) => ({
@@ -35,6 +36,7 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   invitationState: svc.state,
   undeclineInvitation: svc.undecline,
   askedToJoin: svc.asked,
+  joinRequestStatus: svc.status,
 }));
 const band = vi.hoisted(() => ({ selected: null as null | { id: string } }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => (band.selected ? { selectedBand: band.selected, bands: [band.selected] } : undefined) }));
@@ -55,6 +57,7 @@ beforeEach(() => {
   for (const f of Object.values(svc)) f.mockReset();
   svc.asked.mockResolvedValue(false);
   svc.people.mockResolvedValue(new Map());
+  svc.status.mockResolvedValue('pending');
   sessionStorage.clear();
 });
 afterEach(cleanup);
@@ -320,5 +323,22 @@ describe('368: a request that closed by itself (the person got in another way, o
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(await screen.findByText(said)).toBeTruthy();
     expect(document.body.textContent).not.toContain('joined');
+  });
+});
+
+describe('fourth walk: a request answered already, on Home or by another admin', () => {
+  it.each([['declined', 'Request from Sam Lee declined'], ['approved', 'Sam Lee joined Velvet Static']])('%s: its notice says so, with nothing to answer', async (status, said) => {
+    svc.status.mockResolvedValue(status);
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByText(said)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+  });
+  it('answered on Home while the notice is open beside it', async () => {
+    render(<InviteNoticeActions notification={joinRequest} onLater={() => {}} laterLabel="Back" />);
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeTruthy();
+    svc.status.mockResolvedValue('declined');
+    window.dispatchEvent(new Event('bw:refresh-invites'));
+    expect(await screen.findByText('Request from Sam Lee declined')).toBeTruthy();
   });
 });

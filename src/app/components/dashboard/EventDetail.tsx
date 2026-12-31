@@ -3302,7 +3302,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // A fact, not a button: words, no pill (2.0). They take the hero's own text color.
   const chip = (label: React.ReactNode, key?: React.Key, extra?: string) => (
-    <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap', extra)}>
+    <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap [.bw-large-text_&]:whitespace-normal [.bw-large-text_&]:max-w-full', extra)}>
       {label}
     </span>
   );

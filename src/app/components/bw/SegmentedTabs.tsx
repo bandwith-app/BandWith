@@ -65,10 +65,15 @@ const chipsIn = (row: HTMLElement) => {
   const tops = new Set(Array.from(row.children, (c) => (c as HTMLElement).offsetTop));
   if (tops.size > 2 || row.scrollWidth > row.clientWidth) row.removeAttribute('data-two-lines');
 };
-/** A row pushed aside: what is cut at its start fades, so it doesn't read as another word ("My songs" was "Songs"). */
+/**
+ * A row pushed aside: what is cut at its start fades, so it doesn't read as another word ("My songs" was "Songs").
+ * The fade ends with the cut chip: the one after it, often the one chosen, stays whole.
+ */
 const fadeStart = (row: HTMLElement) => {
   const start = row.getBoundingClientRect().left;
-  row.toggleAttribute('data-pushed', Array.from(row.children, (c) => c.getBoundingClientRect()).some((c) => c.left < start - 1 && c.right > start + 4));
+  const cut = Array.from(row.children, (c) => c.getBoundingClientRect()).find((c) => c.left < start - 1 && c.right > start + 4);
+  row.toggleAttribute('data-pushed', !!cut);
+  if (cut) row.style.setProperty('--bw-cut', `${Math.min(64, Math.round(cut.right - start))}px`);
 };
 
 export function SegmentedTabs<V extends string>({
@@ -131,7 +136,7 @@ export function SegmentedTabs<V extends string>({
       onScroll={chips ? (e) => fadeStart(e.currentTarget) : undefined}
       className={cn(
         chips
-          ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5 data-[two-lines]:flex-wrap data-[pushed]:[mask-image:linear-gradient(to_right,transparent,#000_64px)]'
+          ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5 data-[two-lines]:flex-wrap data-[pushed]:[mask-image:linear-gradient(to_right,transparent,#000_var(--bw-cut,64px))]'
           : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
         fit && 'group/tabs self-start w-fit max-w-full overflow-x-auto scrollbar-hide data-[tight=wrap]:flex-wrap data-[tight=wrap]:rounded-[26px]',
         className,

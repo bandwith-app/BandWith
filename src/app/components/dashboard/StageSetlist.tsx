@@ -191,32 +191,67 @@ export const StageSetEnd: React.FC<{
   return over ? <div className={cn('relative h-0 shrink-0', className)}>{body}</div> : body;
 };
 
-/** A card laid over the song: at the top of its room, or just under the lit line when that is where the line is. */
+/** The air between the card and what is beside it. */
+const CARD_AIR = 8;
+
+/** Where the card lies, from the top of its room: at the foot, or at the top when the lit line is at the foot; whole in both. */
+export function cardTop(room: number, card: number, lit?: { top: number; bottom: number }): number {
+  const foot = Math.max(0, room - card - CARD_AIR);
+  if (!lit) return foot;
+  const over = (top: number) => Math.max(0, Math.min(top + card + CARD_AIR, lit.bottom) - Math.max(top - CARD_AIR, lit.top));
+  // The song is over: where both cover some of the line (the largest text), the one that covers less.
+  return over(foot) <= over(0) ? foot : 0;
+}
+
+/**
+ * A card laid over the song: at the foot of its room, over the buttons, and the song can be scrolled that much
+ * further, so every word can be read. At the top while the lit line stands at the foot, until the song is scrolled by hand.
+ */
 function useClearOfLit(on: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!on) return;
-    let frame = 0;
+    const card = ref.current;
+    const room = card?.parentElement;
+    const column = room?.parentElement;
+    if (!on || !card || !room || !column) return;
+    const song = column.querySelector<HTMLElement>('[data-stage-song-body]');
+    let byHand = false;
     const place = () => {
-      frame = 0;
-      const card = ref.current;
-      const room = card?.parentElement;
-      if (!card || !room) return;
       const at = room.getBoundingClientRect().top;
-      const lit = Array.from(room.parentElement?.querySelectorAll('[data-follow-now][data-line], [data-follow-now][data-cell], [data-follow-now][data-structure-section]') ?? [])
-        .map((e) => e.getBoundingClientRect())
-        .find((r) => r.height > 0);
-      card.style.top = lit && lit.top < at + card.offsetHeight + 8 && lit.bottom > at ? `${Math.round(lit.bottom - at + 8)}px` : '';
+      // At the largest text the page around it scrolls too: the foot is what is seen of it, over the buttons.
+      let end = window.innerHeight;
+      for (let box: HTMLElement | null = column; box; box = box.parentElement) {
+        if (box === column || getComputedStyle(box).overflowY !== 'visible') end = Math.min(end, box.getBoundingClientRect().bottom);
+      }
+      const lit = byHand
+        ? undefined
+        : Array.from(column.querySelectorAll('[data-follow-now][data-line], [data-follow-now][data-cell], [data-follow-now][data-structure-section]'))
+            .map((e) => e.getBoundingClientRect())
+            .find((r) => r.height > 0);
+      // The largest text on a narrow page: the card would take most of the song's room, so its words are held smaller.
+      if (card.offsetHeight > (end - at) / 2) card.setAttribute('data-tight', '');
+      card.style.top = `${Math.round(cardTop(end - at, card.offsetHeight, lit && { top: lit.top - at, bottom: lit.bottom - at }))}px`;
+      // Only then: with more room under it the song would move by itself.
+      if (song && byHand) song.style.paddingBottom = `${card.offsetHeight + 3 * CARD_AIR}px`;
     };
-    const look = () => void (frame ||= requestAnimationFrame(place));
     place();
-    // (The line settles a moment after the last bar, and the song can be scrolled by hand.)
-    const id = window.setInterval(look, 500);
-    document.addEventListener('scroll', look, true);
+    // The line settles a moment after the last bar; from then on the card stays where it is.
+    const settling = window.setInterval(place, 300);
+    const settled = window.setTimeout(() => window.clearInterval(settling), 2000);
+    const scrolled = () => {
+      byHand = true;
+      place();
+    };
+    column.addEventListener('wheel', scrolled, { passive: true });
+    column.addEventListener('touchmove', scrolled, { passive: true });
+    window.addEventListener('resize', place);
     return () => {
-      cancelAnimationFrame(frame);
-      window.clearInterval(id);
-      document.removeEventListener('scroll', look, true);
+      window.clearInterval(settling);
+      window.clearTimeout(settled);
+      column.removeEventListener('wheel', scrolled);
+      column.removeEventListener('touchmove', scrolled);
+      window.removeEventListener('resize', place);
+      if (song) song.style.paddingBottom = '';
     };
   }, [on]);
   return ref;

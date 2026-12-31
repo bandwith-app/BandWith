@@ -3,7 +3,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import { onLeaveCancelled } from '@/lib/unsavedGuard';
-import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand } from '@/lib/services/invitations';
+import { AlreadyInBandError, decideJoinRequest, InviteError, inviteToBand, joinRequestStatus, type JoinRequestStatus } from '@/lib/services/invitations';
 import { joinRequestPeople, type JoinRequestPerson } from '@/lib/services/bandLink';
 import { joinRequestPast } from './JoinRequestsPrompt';
 
@@ -123,16 +123,42 @@ export const InviteNoticeActions: React.FC<{
   const [error, setError] = React.useState<string | null>(null);
   // Nobody comes back unseen (349): said here too, where it can be approved with one tap.
   const [person, setPerson] = React.useState<JoinRequestPerson | undefined>();
+  // Answered already, on Home's card or by another admin: what became of it, and no buttons.
+  const [answer, setAnswer] = React.useState<JoinRequestStatus | null>(null);
   const requestId = kind === 'join_request' ? String(d.request_id) : null;
   React.useEffect(() => {
     let alive = true;
     setPerson(undefined);
-    if (requestId) void joinRequestPeople([requestId]).then((people) => { if (alive) setPerson(people.get(requestId)); });
-    return () => { alive = false; };
+    setAnswer(null);
+    if (!requestId) return;
+    const read = () =>
+      void Promise.all([joinRequestPeople([requestId]), joinRequestStatus(requestId).catch(() => null)]).then(([people, status]) => {
+        if (!alive) return;
+        setPerson(people.get(requestId));
+        setAnswer(status);
+      });
+    read();
+    // Answered elsewhere while this is open (the card on Home).
+    window.addEventListener('bw:refresh-invites', read);
+    return () => {
+      alive = false;
+      window.removeEventListener('bw:refresh-invites', read);
+    };
   }, [requestId]);
   const past = joinRequestPast({ person }, t);
   const closedWords = t('This request closed by itself. Nothing was changed.');
-  const over = done ?? (person?.closed ? { text: closedWords, warn: false } : null);
+  const outcome = (status: JoinRequestStatus | null) =>
+    status === 'closed'
+      ? closedWords
+      : status === 'approved'
+        ? t('{name} joined {band}', { name, band })
+        : status === 'declined'
+          ? t('Request from {name} declined', { name })
+          : status === 'expired'
+            ? t('This request expired with its invite.')
+            : null;
+  const answered = outcome(person?.closed ? 'closed' : answer);
+  const over = done ?? (answered ? { text: answered, warn: false } : null);
 
   const decide = async (approve: boolean) => {
     if (busy) return;
@@ -142,15 +168,9 @@ export const InviteNoticeActions: React.FC<{
       const status = await decideJoinRequest(String(d.request_id), approve);
       setDone({
         text:
-          status === 'closed'
-            ? closedWords
-            : status === (approve ? 'approved' : 'declined')
-            ? approve
-              ? t('{name} joined {band}', { name, band })
-              : t('Request from {name} declined', { name })
-            : status === 'expired'
-              ? t('This request expired with its invite.')
-              : t('Another admin already answered this request.'),
+          status === (approve ? 'approved' : 'declined') || status === 'closed' || status === 'expired'
+            ? outcome(status)!
+            : t('Another admin already answered this request.'),
       });
       window.dispatchEvent(new Event('bw:refresh-invites'));
     } catch (e) {

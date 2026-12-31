@@ -19,7 +19,9 @@ const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display:not([dat
 const ON_A_LINE = '.truncate, .whitespace-nowrap, [class*="line-clamp-"]';
 const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], [class*="bw-value"], .font-bold, .font-semibold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
 /** Sizes of their own, or not words; tabs that make their own room (SegmentedTabs `fit`: closer, without counts, on two lines). */
-const NOT_OURS = '[data-fits-itself] *, [data-preview="true"], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])';
+/** A person's or a band's initials in their circle: a face, not a word (large-text.css holds its size). */
+const FACE = '.rounded-full:is(.w-7.h-7, .w-8.h-8, .w-9.h-9, .w-10.h-10, .w-11.h-11, .w-12.h-12):not(button, a)';
+const NOT_OURS = '[data-fits-itself] *, [data-preview="true"], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])' + `, ${FACE}`;
 /** Never smaller than this, as seen (px): a word that still doesn't fit wraps. */
 const SMALLEST = 15;
 /** A page's name in the bar at the top, large in the page already: down to its size at the normal text before the bar gets a second row. */
