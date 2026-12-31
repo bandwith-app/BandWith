@@ -75,8 +75,11 @@ export const playForAll = (regia: StageRegia, sync: RegiaSync | undefined, i: nu
 /** The file left part way through, to go on from there: paused, or read again since (stereo, the key) at its place. */
 export const leftPaused = (regia: StageRegia) => regia.status === 'paused' || (regia.status === 'ready' && regia.positionMs > 0);
 
-/** Something plays: Stop answers. (Paused, only beside its own song; ended, nothing is left to stop.) */
-export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (leftPaused(regia) && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
+/** Something plays: Stop answers. (Paused, only beside its own song, and not the band's: that has Resume and From the top; ended, nothing is left to stop.) */
+export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (leftPaused(regia) && !cued && !sync?.paused) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
+
+/** Stop ends it for everyone: the band's own playhead or count, not a file sounding here alone while the band is paused. */
+export const stopsAll = (sync: RegiaSync | undefined) => !!sync?.stop && !sync.paused;
 
 /** Ends what plays: the band's playhead with the recording; for who doesn't lead, only the recording here. */
 export const stopAll = (regia: StageRegia, sync: RegiaSync | undefined) => {
@@ -191,7 +194,8 @@ export const RegiaTransport: React.FC<{
     playForAll(regia, sync, on);
     onSent?.();
   };
-  const fileAlone = leftPaused(regia) && at.here;
+  // (The band paused: its button is From the top, for everyone. The file alone started, and the band stayed paused.)
+  const fileAlone = leftPaused(regia) && at.here && !at.paused;
   // Its file isn't made yet: Play waits, and the line over the bar says so and offers the file as it is.
   const waits = state.kind === 'play' && regia.waits?.(on);
   const preparing = waits && regia.mix?.state === 'preparing';

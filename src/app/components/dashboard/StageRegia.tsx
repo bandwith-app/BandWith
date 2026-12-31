@@ -591,7 +591,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
         className={cn('@container flex flex-col rounded-[20px] bg-[#0E0E0E] px-4', tight ? 'gap-1 py-2' : 'gap-2 py-3', className)}
       >
         {/* Label and status share the Turn off button's height (the setlist below keeps its room on short screens). */}
-        <div data-regia-head className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
+        {/* (On the Duo's flat half there is room for one line: the button on a line of its own pushed the bar off it.) */}
+        <div data-regia-head data-one-row={laptop ? '' : undefined} className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
           <Volume2 className="w-4 h-4 shrink-0 @max-[340px]:hidden" style={{ color: accent }} aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col">
             <span className="bw-label-xs text-white [overflow-wrap:anywhere]">{t('Playback')}</span>

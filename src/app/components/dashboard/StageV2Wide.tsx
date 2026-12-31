@@ -729,7 +729,8 @@ export const StageV2LaptopDeck: React.FC<{
   if (regia) {
     return (
       <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 h-full min-h-0 text-white">
-        <div className="shrink-0 flex flex-col">{regia}</div>
+        {/* Large text: rather than push the bar off the screen, the card scrolls. */}
+        <div className="shrink-0 [.bw-large-text_&]:shrink [.bw-large-text_&]:min-h-0 [.bw-large-text_&]:overflow-y-auto overscroll-contain flex flex-col [&>*]:shrink-0">{regia}</div>
         <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-2.5" data-v2-laptop-music>
           {music}
         </div>
@@ -743,9 +744,10 @@ export const StageV2LaptopDeck: React.FC<{
         {music}
         <div data-v2-deck-bottom className="mt-auto flex flex-col gap-3">
           {cue}
-          <div>{children}</div>
         </div>
       </div>
+      {/* The rehearsal's buttons are always whole too: under a long section name they were half under the bar. */}
+      <div className="shrink-0 pt-3 empty:hidden">{children}</div>
       <div className="shrink-0">{bar}</div>
     </div>
   );

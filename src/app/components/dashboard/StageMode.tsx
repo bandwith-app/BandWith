@@ -87,7 +87,7 @@ import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { HoldButton, NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, StopRow, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
-import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, StopButton, type BandReach, type RegiaSync } from './StageRegiaTransport';
+import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, stopsAll, StopButton, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import { drumsToken } from '@/lib/track/plan';
 import type { CountFile } from '@/lib/countIn';
 import { enterScreen } from '@/lib/appAnalytics';
@@ -1518,7 +1518,7 @@ const StageScreen: React.FC<StageModeProps> = ({
   // Something plays, and this phone can end it: the Stop beside the main button, and the one to tap in Options.
   const songOn = countUi.counting || (!!live?.playhead?.state?.on && !setFinished);
   const stopRow =
-    regiaOn && canStop(regia!, regiaSync, false) ? { forAll: !!regiaSync?.stop, press: () => stopAll(regia!, regiaSync) }
+    regiaOn && canStop(regia!, regiaSync, false) ? { forAll: stopsAll(regiaSync), press: () => stopAll(regia!, regiaSync) }
     : live?.v2 && live.isLeader && songOn ? { forAll: true, press: stopSong } : null;
   const optionsTop = stopRow || (followRow && regiaRuns) || regiaRows ? (
     <>

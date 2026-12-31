@@ -1,8 +1,8 @@
 import React from 'react';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { RegiaTransport, type RegiaSync } from '../StageRegiaTransport';
+import { canStop, RegiaTransport, stopsAll, type RegiaSync } from '../StageRegiaTransport';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -49,5 +49,28 @@ describe("the stage manager's Stop, the band paused", () => {
     expect(stop()).toBeEnabled();
     rerender(bar(regia({ status: 'ready', positionMs: 0 }), { ...paused, counting: true, stop: vi.fn() }));
     expect(stop()).toBeEnabled();
+  });
+});
+
+describe("the stage manager's From the top, the band paused", () => {
+  it('counts in the whole band, whatever the file was left at: not the file alone, the band still paused (walk 14)', () => {
+    for (const left of [{ status: 'paused' }, { status: 'ready', positionMs: 3900 }, { status: 'ready', positionMs: 0 }] as Partial<StageRegia>[]) {
+      const play = vi.fn(() => true);
+      const r = regia(left);
+      render(bar(r, { ...paused, play }));
+      act(() => void vi.advanceTimersByTime(1000));
+      fireEvent.click(screen.getByRole('button', { name: /From the top/ }));
+      expect(play).toHaveBeenCalledWith(0);
+      expect(r.toggle).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it('Options has no "Stop the song for everyone" for a band that is paused already', () => {
+    expect(canStop(regia({ status: 'paused' }), paused, false)).toBe(false);
+    // A file sounding here alone: ended here, and it says so.
+    expect(canStop(regia({}), paused, false)).toBe(true);
+    expect(stopsAll({ ...paused, stop: vi.fn() })).toBe(false);
+    expect(stopsAll(playing)).toBe(true);
   });
 });

@@ -408,3 +408,98 @@ for (const lang of ['es', 'de', 'fr'] as const) {
     });
   });
 }
+
+/** Every button of the bar (and of the rehearsal's row on the Duo's flat half) wholly on the screen, none under the bar. */
+const whole = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    const seen = (e: Element) => (e as HTMLElement).checkVisibility();
+    const bar = [...document.querySelectorAll<HTMLElement>('[data-v2-transport]')].filter(seen).pop()!;
+    const top = bar.getBoundingClientRect().top;
+    const past = [...bar.querySelectorAll('button')].filter(seen).filter((b) => {
+      const r = b.getBoundingClientRect();
+      return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.left < -1;
+    });
+    const under = [...document.querySelectorAll('[data-deck-row="rehearsal"] button')].filter(seen).filter((b) => {
+      const r = b.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.bottom - 6);
+      return r.bottom > top + 1 || !(at && b.contains(at));
+    });
+    return [...past.map((b) => `off: ${b.getAttribute('aria-label') ?? b.textContent}`), ...under.map((b) => `cut: ${b.textContent}`)];
+  });
+const LONG = 'Instrumental interlude with guitar solo and audience singalong';
+const interlude = { bpm: 120, chart: { ...chart, sections: [{ label: LONG, bars: ['C', 'F', 'G', 'C'].map(bar) }, { label: 'Chorus', bars: ['F', 'G'].map(bar) }] }, lyrics: `# ${LONG}\n[C]Lanterns in the [F]rain\n[G]Paper boats go [C]by\n# Chorus\n[F]Paper boats go [G]by` };
+
+for (const [lang, size] of [['en', 1], ['en', 2], ['de', 2], ['es', 2]] as const) {
+  test.describe(`a rehearsal from Start to the next song, ${lang}, text ${size * 100}%`, () => {
+    test.use({ role: 'admin', autoOpen: false, lang });
+    const begin = async (page: import('@playwright/test').Page, name: string) => {
+      // (On the Duo's flat half the page under it has one too.)
+      const start = page.getByRole('button', { name, exact: true }).filter({ visible: true }).last();
+      await expect(start).toBeEnabled();
+      await start.click();
+      await expect(start).toBeHidden();
+    };
+
+    test('the leader, a long section name: the bar and the timer’s buttons stay whole @smoke @desktop', async ({ app }) => {
+      test.slow();
+      const { page } = app;
+      if (size > 1) await textZoom(page, size);
+      await openLiveOn(app, WEEKLY, interlude);
+      await begin(page, app.t('Start rehearsal'));
+      await big(page).click();
+      await state(page, 'pause');
+      await app.settle();
+      await page.screenshot({ path: test.info().outputPath('playing.png') });
+      expect(await whole(page)).toEqual([]);
+      await big(page).click();
+      await state(page, 'paused');
+      await app.settle();
+      await page.screenshot({ path: test.info().outputPath('paused.png') });
+      expect(await whole(page)).toEqual([]);
+    });
+
+    test('the stage manager: From the top starts the band again; the bar whole there, on the next song and back in Live @smoke @desktop', async ({ app }) => {
+      test.slow();
+      const { page } = app;
+      if (size > 1) await textZoom(page, size);
+      await page.context().route('**/bar-e2e/**', (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: silence(), headers: { 'access-control-allow-origin': '*' } }));
+      await openLiveOn(app, WEEKLY, interlude);
+      await page.evaluate(() => {
+        const db = JSON.parse(localStorage.getItem('bw-demo-db-v7')!);
+        db.songs.forEach((s: { audio_url?: string }, i: number) => (s.audio_url = `https://media.example/bar-e2e/${i}.wav`));
+        localStorage.setItem('bw-demo-db-v7', JSON.stringify(db));
+      });
+      await page.reload();
+      await app.settle();
+      await openEvent(app, WEEKLY);
+      await intoLive(app);
+      await app.settle();
+      await begin(page, app.t('Start rehearsal'));
+      await (await liveControl(app, page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Playback: run the tracks from here')).click();
+      await app.settle();
+      const row = page.locator('[data-v2-transport]').filter({ visible: true }).last();
+      const main = row.locator('[data-state]');
+      const paused = async () => {
+        await expect(main).toHaveAttribute('data-state', 'pause', { timeout: 15_000 });
+        await page.waitForTimeout(1200);
+        await main.click();
+        await expect(main).toHaveAttribute('data-state', 'paused');
+        await page.waitForTimeout(1200);
+      };
+      await main.click();
+      await paused();
+      await row.locator('[data-from-top]').click();
+      // Counted in and playing for everyone: the file alone sounded, and the band stayed paused.
+      await paused();
+      expect(await whole(page)).toEqual([]);
+      await row.getByRole('button', { name: app.t('Next', { context: 'song' }) }).filter({ visible: true }).last().click();
+      await app.settle();
+      await page.screenshot({ path: test.info().outputPath('next.png') });
+      expect(await whole(page)).toEqual([]);
+      await page.getByRole('button', { name: app.t('Back to rehearsal') }).filter({ visible: true }).last().click();
+      await app.settle();
+      await page.screenshot({ path: test.info().outputPath('back.png') });
+      expect(await whole(page)).toEqual([]);
+    });
+  });
+}

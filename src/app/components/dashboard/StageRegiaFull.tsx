@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
+import { canStop, cueSays, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, stopsAll, type BandReach, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -360,8 +360,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const bandIs = away ? t('On your own') : reach === 'none' ? t('No signal: the band isn’t following you') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
-  // A phone at large text: no room for a sentence over the bar, which would leave no word of the song. Its first half is said over the name.
-  const roomFor = (px: number) => layout !== 'strip' || (sideways ? scale < 1.25 : h / scale >= px);
+  // At large text, a phone or the Duo's half: no room for a sentence over the bar, which would leave no word of the song (on the Duo
+  // the bar itself went off the screen). Its first half is said over the name.
+  const roomFor = (px: number) => (layout !== 'strip' && scale < 1.25) || (layout === 'strip' && sideways ? scale < 1.25 : h / scale >= px);
   const cueShort = !roomFor(480);
   // Shorter still: a warning in two or three words, right under the song.
   const tight = !roomFor(400);
@@ -637,7 +638,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <>
           <RegiaOptionsEntry
             regia={regia}
-            stop={canStop(regia, sync, cued) ? { forAll: !!sync?.stop, press: () => {
+            stop={canStop(regia, sync, cued) ? { forAll: stopsAll(sync), press: () => {
               setOptionsOpen(false);
               stopAll(regia, sync);
             } } : undefined}

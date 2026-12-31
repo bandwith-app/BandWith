@@ -1042,7 +1042,10 @@
     .bw-large-text [data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
       font-size: calc(12px * min(1, 1.25 / var(--bw-text-scale)));
     }
-    /* (The Duo as a book: Options is in the bar too.) */
+    /* (The Duo as a book: Options is in the bar too, and "Synchron abspielen" lost its last letter to a third line.) */
+    .bw-large-text [data-with-options][data-with-stop] [data-play-words] {
+      font-size: calc(12px * min(1, 1.05 / var(--bw-text-scale)));
+    }
     .bw-large-text [data-with-options][data-with-stop][data-paused] :is(.bw-button-sm, .bw-label-xs) {
       font-size: calc(12px * min(1, 1.02 / var(--bw-text-scale)));
     }
