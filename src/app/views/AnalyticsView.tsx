@@ -805,9 +805,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   useLeftOpen('analytics', 'picked', picked, setPicked, { scope, ready: known, inList: true });
   const pickBeside = usePickBeside();
   /** One column: a card opened is the part being read, beside the list once the screen has two. */
+  const openParts = useRef<MoneyPart[]>([]);
   const onReadCard = useCallback((testId: string, open: boolean) => {
     const part = (Object.keys(CARD_OF) as MoneyPart[]).find((id) => CARD_OF[id]?.includes(testId));
-    if (part) setPicked((was) => (open ? part : was === part ? null : was));
+    if (!part) return;
+    // Several can be open: folding the last one leaves the one opened before it.
+    openParts.current = [...openParts.current.filter((x) => x !== part), ...(open ? [part] : [])];
+    setPicked((was) => (open ? part : was === part ? openParts.current[openParts.current.length - 1] ?? null : was));
   }, []);
   // One column again with a part read beside the list: that one is open, and in sight.
   const wasTwo = useRef(two);
@@ -815,6 +819,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   if (wasTwo.current !== two) {
     wasTwo.current = two;
     read.current = two || !picked ? null : CARD_OF[picked] ?? null;
+    openParts.current = read.current && picked ? [picked] : [];
   }
   useLayoutEffect(() => {
     const card = !two && read.current ? document.querySelector<HTMLElement>(read.current.map((id) => `[data-testid="${id}"]`).join()) : null;

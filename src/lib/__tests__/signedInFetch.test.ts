@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
 import { isDefiniteRefusal } from '../liveOutbox';
 import { isOfflineError } from '../offline/networkErrors';
-import { signedInFetch } from '../signedInFetch';
+import { signedInFetch, TOKEN_WAIT_MS } from '../signedInFetch';
 
 const KEY = 'sb_publishable_test';
 const sent = (f: ReturnType<typeof vi.fn>, i = 0) => new Headers((f.mock.calls[i][1] as RequestInit).headers).get('Authorization');
@@ -26,6 +26,26 @@ describe('signedInFetch', () => {
     expect(net).not.toHaveBeenCalled();
     expect(isOfflineError(error)).toBe(true);
     expect(isDefiniteRefusal(error)).toBe(false);
+  });
+
+  it('a page being read ends at once, not after three more tries', async () => {
+    const net = answer();
+    const token = vi.fn(async () => null);
+    const { data, error } = await client(net, { hasSession: async () => true, token }).from('events').select('*');
+    expect(data).toBeNull();
+    expect(isOfflineError(error)).toBe(true);
+    expect(token).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sign-in server that never answers is not waited for all over again', async () => {
+    vi.useFakeTimers();
+    try {
+      const asked = client(answer(), { hasSession: async () => true, token: () => new Promise(() => {}) }).from('events').insert({ id: 1 }).then((r) => r.error);
+      await vi.advanceTimersByTimeAsync(TOKEN_WAIT_MS);
+      expect(isOfflineError(await asked)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renewed meanwhile, it goes out as the person', async () => {

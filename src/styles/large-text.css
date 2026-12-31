@@ -977,7 +977,7 @@
       padding-block: 6px;
     }
   }
-  /* The setlist is over: "Leading" is enough beside Stop. Its second line made the bar taller, and the words moved. */
+  /* Beside Stop "Leading" is enough: its second line made the bar taller, and the words moved as the setlist ended. */
   @container (max-width: 800px) {
     .bw-large-text [data-v2-transport][data-with-stop] [data-band-follows] {
       display: none;

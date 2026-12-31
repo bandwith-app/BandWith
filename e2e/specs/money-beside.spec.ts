@@ -287,4 +287,13 @@ test('a card opened on one column is the part beside the list on two, and open a
   await app.settle();
   await wide();
   await expect(page.getByTestId('money-row-profit')).not.toHaveAttribute('aria-current', 'true');
+  // Two open, the last one folded away: the one still open.
+  await narrow();
+  const types = page.getByTestId('money-by-type').filter({ visible: true });
+  await card.getByRole('button').first().click();
+  await types.getByRole('button').first().click();
+  await types.getByRole('button').first().click();
+  await app.settle();
+  await wide();
+  await expect(page.getByTestId('money-row-profit')).toHaveAttribute('aria-current', 'true');
 });
