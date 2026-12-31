@@ -490,6 +490,12 @@ for (const [lang, size] of [['en', 1], ['en', 2], ['de', 2], ['es', 2]] as const
       await app.settle();
       await page.screenshot({ path: test.info().outputPath('offline.png') });
       expect(await whole(page)).toEqual([]);
+      // Another song looked at: the same.
+      await row.getByRole('button', { name: app.t('Next', { context: 'song' }) }).filter({ visible: true }).last().click();
+      await app.settle();
+      await expect(row.locator('[data-state="play"]')).toContainText(app.t('Only here'));
+      await page.screenshot({ path: test.info().outputPath('offline-next.png') });
+      expect(await whole(page)).toEqual([]);
       await page.context().setOffline(false);
       await expect(row.locator('[data-state="play"]')).not.toContainText(app.t('Only here'), { timeout: 20_000 });
     });

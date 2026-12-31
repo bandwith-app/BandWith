@@ -138,7 +138,7 @@ export type BandReach = 'all' | 'bluetooth' | 'none';
 /** What Play in sync does with a song that is only cued here. `stops`: what Stop, held, would end. */
 export const cueSays = (t: ReturnType<typeof useT>, reach: BandReach, stops?: string) =>
   reach === 'none'
-    ? stops ? t('Play in sync starts only on this device. Hold Stop to end {title}.', { title: stops }) : t('Play in sync starts only on this device.')
+    ? stops ? t('Play starts only on this device. Hold Stop to end {title}.', { title: stops }) : t('Play starts only on this device.')
     : reach === 'bluetooth'
       ? stops ? t('Play in sync brings only who follows you by Bluetooth. Hold Stop to end {title}.', { title: stops }) : t('Play in sync brings only who follows you by Bluetooth.')
       : stops ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: stops }) : t('Play in sync sends everyone here.');
@@ -199,7 +199,7 @@ export const RegiaTransport: React.FC<{
   // (The band paused: its button is From the top, for everyone. The file alone started, and the band stayed paused.)
   const fileAlone = leftPaused(regia) && at.here && !at.paused;
   // No signal: nobody hears Play but this device, and it says so before the press (walk 14b: "Play in sync", with the band in silence).
-  const alone = reach === 'none' && !cued;
+  const alone = reach === 'none';
   // Its file isn't made yet: Play waits, and the line over the bar says so and offers the file as it is.
   const waits = state.kind === 'play' && regia.waits?.(on);
   const again = over && at.synced && on === index;

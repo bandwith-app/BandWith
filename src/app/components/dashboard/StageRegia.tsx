@@ -550,7 +550,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
         full: notice,
         short:
           regia.error?.kind === 'load' || (regia.error?.kind !== 'no-audio' && shownFailed)
-            ? t('“{title}” can’t be played.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
+            ? t((regia.error?.kind === 'load' ? regia.error.reason : shownFailed) === 'slow' ? '“{title}” isn’t loading.' : '“{title}” can’t be played.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
             : notice,
       }
     : null;
@@ -847,11 +847,12 @@ interface StripProps {
 }
 
 /** Where the Regia's file is, ticking while it plays: "1:12 / 3:58". */
-function useTrackClock({ state, receivedAt }: StripProps['nowPlaying'], clockOffset?: number | null): string {
+function useTrackClock({ state, receivedAt }: StripProps['nowPlaying'], clockOffset?: number | null): { clock: string; ended: boolean } {
   useTick(state.playing);
   const shared = clockOffset != null && state.zeroAt != null;
   const pos = shared ? regiaPosition(state, receivedAt, nowMs(), clockOffset) : regiaPosition(state, receivedAt, Date.now(), null);
-  return `${formatClock(pos)}${state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}`;
+  // Quiet at its very end: it ran out, nobody paused it.
+  return { clock: `${formatClock(pos)}${state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}`, ended: !state.playing && !!state.durationMs && pos >= state.durationMs - 250 };
 }
 
 /**
@@ -860,16 +861,16 @@ function useTrackClock({ state, receivedAt }: StripProps['nowPlaying'], clockOff
  */
 export const TrackHint: React.FC<Pick<StripProps, 'nowPlaying' | 'clockOffset'>> = ({ nowPlaying, clockOffset }) => {
   const t = useT();
-  const clock = useTrackClock(nowPlaying, clockOffset);
-  return <span data-v2-track>{`${nowPlaying.state.playing ? t('Track + band') : t('Paused')} · ${clock}`}</span>;
+  const { clock, ended } = useTrackClock(nowPlaying, clockOffset);
+  return <span data-v2-track>{`${nowPlaying.state.playing ? t('Track + band') : ended ? t('End of the song') : t('Paused')} · ${clock}`}</span>;
 };
 
 /** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
 export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
   const t = useT();
   const { state } = nowPlaying;
-  const clock = useTrackClock(nowPlaying, clockOffset);
-  const label = state.playing ? t('Now playing') : t('Paused');
+  const { clock, ended } = useTrackClock(nowPlaying, clockOffset);
+  const label = state.playing ? t('Now playing') : ended ? t('End of the song') : t('Paused');
   return (
     <div className={cn('flex items-center gap-3 shrink-0 min-h-11', className)} role="status" aria-live="off">
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={state.playing ? { backgroundColor: accent } : { border: '1px solid rgba(255,255,255,0.6)' }} />

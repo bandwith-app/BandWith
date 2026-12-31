@@ -19,7 +19,10 @@ tags: [smoke, ios, android]
     file: ../subflows/open-event.yaml
     env:
       TITLE: rooftop session
-- assertVisible: "(?i).*things still open.*"
+# Under the times, the set map and the tiles: below the fold on a phone.
+- scrollUntilVisible:
+    element: "(?i).*things still open.*"
+    centerElement: true
 - takeScreenshot: smoke-03-gig
 - tapOn: "Back"
 # Back keeps the calendar's scroll position: the month header may be off screen.

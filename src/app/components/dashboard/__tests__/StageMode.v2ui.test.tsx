@@ -683,6 +683,10 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(above()).toBe(before);
     rerender(ui(file({ playing: false })));
     expect(transport()).toHaveTextContent('Paused · 1:12 / 3:58');
+    // Run out: nobody paused it (walk 16).
+    rerender(ui(file({ playing: false, positionMs: 238_000 })));
+    expect(transport()).toHaveTextContent('End of the song · 3:58 / 3:58');
+    expect(transport()).not.toHaveTextContent('Paused');
     // The leader is on another song than the file: the transport says what it always does.
     rerender(ui(file({ songId: 'r2' })));
     expect(transport()).not.toHaveTextContent('1:12');

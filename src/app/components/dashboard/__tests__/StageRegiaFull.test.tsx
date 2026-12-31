@@ -292,7 +292,7 @@ describe('Playback, full screen (StageRegiaFull)', () => {
     const cueNext = () => fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
     const cut = (over: Partial<StageLiveControls> = {}) => live({ connected: false, ...over });
     const line = () => layer().querySelector('[data-regia-cue]');
-    const play = () => within(layer()).getByRole('button', { name: /^Play in sync/ });
+    const play = () => within(layer()).getByRole('button', { name: /^Play · / });
 
     it('nobody on Bluetooth: Offline stays, and Play starts only here, on the screen and out loud', () => {
       render(stage(regia(), cut()));
@@ -301,9 +301,9 @@ describe('Playback, full screen (StageRegiaFull)', () => {
       expect(heading()).toHaveTextContent('Offline');
       expect(within(layer()).queryByText('Cued · not sent')).toBeNull();
       expect(line()).toHaveTextContent('No signal: the band isn’t following you');
-      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      expect(line()).toHaveTextContent('Play starts only on this device.');
       expect(layer().textContent).not.toMatch(/everyone|The band still sees/i);
-      expect(play().getAttribute('aria-label')).toBe('Play in sync · 02 · Low Tide in Red Hook · Play in sync starts only on this device.');
+      expect(play().getAttribute('aria-label')).toBe('Play · 02 · Low Tide in Red Hook · Play starts only on this device.');
     });
 
     it('the song on screen: Play, and only on this device, before the press (walk 14b)', () => {
@@ -321,7 +321,7 @@ describe('Playback, full screen (StageRegiaFull)', () => {
         fireEvent(window, new Event('offline'));
         cueNext();
         expect(heading()).toHaveTextContent('Offline');
-        expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+        expect(line()).toHaveTextContent('Play starts only on this device.');
       } finally {
         if (was) Object.defineProperty(window.navigator, 'onLine', was);
         else delete (window.navigator as { onLine?: boolean }).onLine;
@@ -342,14 +342,14 @@ describe('Playback, full screen (StageRegiaFull)', () => {
       cueNext();
       expect(heading()).toHaveTextContent('Offline');
       expect(heading()).not.toHaveTextContent('Bluetooth');
-      expect(line()).toHaveTextContent('Play in sync starts only on this device.');
+      expect(line()).toHaveTextContent('Play starts only on this device.');
     });
 
     it('a song playing, another cued: Stop still says what it ends', () => {
       render(stage(regia({ status: 'playing', loadedId: 'r1', positionMs: 5000 }), cut()));
       cueNext();
       expect(heading()).toHaveTextContent('Offline');
-      expect(line()).toHaveTextContent('Play in sync starts only on this device. Hold Stop to end Harbor Lights.');
+      expect(line()).toHaveTextContent('Play starts only on this device. Hold Stop to end Harbor Lights.');
     });
 
     it('nothing cued: Offline, and no line', () => {
