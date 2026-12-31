@@ -375,8 +375,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     : cued
     ? { text: cueShort ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
     // The band plays it, and nothing comes from here: a song with no recording, or whose file can't be played.
-    : at.synced && !at.playing && (!shown.audio || !!notice)
-      ? { text: t('No audio'), lit: false }
+    : at.synced && !at.playing && (!shown.audio || !!notice || regia.waits?.(shownIndex))
+      ? { text: shown.audio && !notice && regia.mix?.state === 'preparing' ? t('Preparing…') : t('No audio'), lit: false }
     : (at.playing || at.synced) && !at.silent
       ? { text: t('Playing in sync'), lit: true }
       : at.paused || sync?.bandPaused || (at.here && regia.status === 'paused')

@@ -154,6 +154,16 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(said()).toHaveTextContent('Playing in sync');
   });
 
+  it('its file in tonight’s key is still being made, or couldn’t be: "Preparing…", "No audio", never "Playing in sync"', () => {
+    const said = () => layer().querySelector('[data-v2-title-row], [data-v2-strip]')!;
+    const at = (state: 'preparing' | 'failed') => <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live(playingOne).controls} regia={regia({ waits: (i: number) => i === 0, mix: { title: 'Harbor Lights', state, key: 'G', to: 'A' } as unknown as StageRegia['mix'] })} onClose={vi.fn()} />;
+    const { rerender } = render(at('preparing'));
+    expect(said()).toHaveTextContent('Preparing…');
+    expect(said()).not.toHaveTextContent('Playing in sync');
+    rerender(at('failed'));
+    expect(said()).toHaveTextContent('No audio');
+  });
+
   it('while the band follows the song on the playhead, Stop, held, stops it for everyone; the big button only says it plays', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
     const { controls, playhead } = live(head);

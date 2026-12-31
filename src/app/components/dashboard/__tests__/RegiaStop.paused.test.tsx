@@ -81,3 +81,20 @@ it('the leader paused the band, this device only runs the tracks: the bar says s
   rerender(bar(regia({ status: 'ready', positionMs: 0 }), { ...paused, paused: undefined }));
   expect(document.querySelector('[data-state="play"]')).not.toHaveTextContent('Paused');
 });
+
+it('no signal: "Only here" also when the song is over, and when Play goes on to the next one (eighth review)', () => {
+  const next = { id: 'r2', songId: 's2', title: 'Low Tide', key: 'D', duration: '3:20' };
+  const at = (r: StageRegia, sync: RegiaSync, over: boolean) => (
+    <RegiaTransport reach="none" regia={r} songs={[song, next]} index={0} sync={sync} over={over} canPrev={false} canNext onPrev={vi.fn()} onNext={vi.fn()} accent="#D4FB46" />
+  );
+  const play = () => document.querySelector('[data-state="play"]')!;
+  const { rerender } = render(at(regia({ status: 'ended', nextIndex: 1 }), { ...playing, songId: null }, false));
+  expect(play()).toHaveTextContent('Only here · Next: Low Tide');
+  expect(play()).not.toHaveTextContent('Play in sync');
+  rerender(at(regia({ status: 'ready', positionMs: 0 }), { ...playing, songId: null }, true));
+  expect(play()).toHaveTextContent('Only here');
+  expect(play()).not.toHaveTextContent('Play in sync');
+  rerender(at(regia({ status: 'ready', positionMs: 0 }), playing, true));
+  expect(play()).toHaveTextContent('From the top');
+  expect(play()).toHaveTextContent('Only here');
+});
