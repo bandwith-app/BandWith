@@ -123,7 +123,8 @@ Readable iOS stacks need the dSYMs. The Xcode phase **Crash reports dSYM upload*
 
 **Android**
 - The Crashlytics Gradle plugin is applied only when `android/app/google-services.json` is present (also local-only).
-- R8 is off (`minifyEnabled false`), so no mapping upload is needed.
+- R8 is on for the Google Play build only (build type `play`; rules in `android/app/proguard-rules.pro`). With `google-services.json` in place, the Crashlytics plugin uploads the mapping during `bundlePlay`, and the bundle carries it for the Play Console too, so stacks stay readable. The tester APK (`release`) and debug builds are not minified.
+- A plain start doesn't prove an R8 build: without the rule for Capacitor's annotations the app opens, then crashes at the first permission check. After changing the rules, a plugin or R8 itself, call the native plugins on an emulator with the `play` build.
 
 ## Builds
 
