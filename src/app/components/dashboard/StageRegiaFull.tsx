@@ -362,7 +362,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
   // At large text, a phone or the Duo's half: no room for a sentence over the bar, which would leave no word of the song (on the Duo
   // the bar itself went off the screen). Its first half is said over the name.
-  const roomFor = (px: number) => (layout !== 'strip' && scale < 1.25) || (layout === 'strip' && sideways ? scale < 1.25 : h / scale >= px);
+  const roomFor = (px: number) => (layout !== 'strip' || sideways ? scale < 1.25 || (layout !== 'strip' && h / scale >= px) : h / scale >= px);
   const cueShort = !roomFor(480);
   // Shorter still: a warning in two or three words, right under the song.
   const tight = !roomFor(400);

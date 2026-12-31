@@ -678,6 +678,9 @@ export const StageV2TopDeck: React.FC<{
   );
 };
 
+/** What is over the bar of the flat half: at large text, short of room (a row to resume, to lock, to silence), it scrolls and the bar stays. */
+const DECK_OVER_BAR = 'shrink-0 empty:hidden [.bw-large-text_&]:shrink [.bw-large-text_&]:min-h-0 [.bw-large-text_&]:overflow-y-auto overscroll-contain -mx-4 px-4';
+
 /**
  * Duo in Laptop pose (plan part D: B's deck on the flat half): NOW / NEXT, where
  * we are, the section map, the next song's cue, then the transport (children).
@@ -734,7 +737,8 @@ export const StageV2LaptopDeck: React.FC<{
         <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-2.5" data-v2-laptop-music>
           {music}
         </div>
-        <div className="shrink-0">{children}{bar}</div>
+        <div className={cn(DECK_OVER_BAR, '-mb-3')}>{children}</div>
+        <div className="shrink-0">{bar}</div>
       </div>
     );
   }
@@ -747,7 +751,7 @@ export const StageV2LaptopDeck: React.FC<{
         </div>
       </div>
       {/* The rehearsal's buttons are always whole too: under a long section name they were half under the bar. */}
-      <div className="shrink-0 pt-3 empty:hidden">{children}</div>
+      <div className={cn(DECK_OVER_BAR, 'pt-3')}>{children}</div>
       <div className="shrink-0">{bar}</div>
     </div>
   );
