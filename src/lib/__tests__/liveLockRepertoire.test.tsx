@@ -113,7 +113,9 @@ describe('a song in a setlist, locked', () => {
     fireEvent.click(rowOf(page, 'a'));
     const tabs = within(page).getByRole('tablist', { name: 'Song view' });
     expect(tabs.className).toContain('overflow-x-auto');
-    expect(tabs.className).not.toContain('flex-wrap');
+    // Two lines are for larger text only (SegmentedTabs, chipsIn).
+    expect(tabs.className.split(/\s+/)).not.toContain('flex-wrap');
+    expect(tabs.hasAttribute('data-two-lines')).toBe(false);
   });
 });
 
