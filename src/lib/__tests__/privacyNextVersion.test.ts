@@ -12,7 +12,7 @@ const pages = {
   es: { page: es, says: ['Entrar con el enlace de una banda:', 'Canciones para practicar:', 'Marcas para la banda:', 'Antiguos miembros:', 'El enlace de una banda:', 'esperan respuesta durante 30 días', 'Las marcas que escribiste para la banda'], way: 'Banda › Tú y ajustes › Privacidad y cuenta' },
 };
 
-const day = (page: string) => /class="muted">[^<]*?(\d{1,2}) /.exec(page)?.[1];
+const day = (page: string) => /class="muted">[^<]*?(\d{1,2})°? /.exec(page)?.[1];
 
 describe('the legal pages and what 2.2 keeps', () => {
   for (const [lang, { page, says, way }] of Object.entries(pages)) {
