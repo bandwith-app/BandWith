@@ -216,6 +216,8 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     const last = lines[Math.min(lines.length - 1, lines.indexOf(el) + AHEAD)] ?? el;
     const ends = Math.max(r.bottom, last.getBoundingClientRect().bottom);
     if (r.top >= top + pinned && ends <= bottom) return;
+    // No strip over the song and it is at its top, its first line whole: Play moves no word.
+    if (!now.bottom && box.scrollTop <= 0 && r.top >= boxTop && r.bottom <= bottom) return;
     // A third of the way down what can be read, as the follow scroll puts it, if the lines after it fit there.
     const room = Math.max(0, bottom - top - (ends - r.top));
     let gap = Math.max(GAP, pinned, room / 3);

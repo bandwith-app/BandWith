@@ -527,9 +527,10 @@ const CountInOverlay: React.FC<{
   const lookRef = React.useRef(() => {});
   lookRef.current = () => {
     if (!counts) return;
-    setInBar(barOnScreen());
+    const said = barOnScreen();
+    setInBar(said);
     if (canStop) setOwnStop(!stopOnScreen());
-    if (strip && rootRef.current) hideCut(rootRef.current.getBoundingClientRect());
+    if (strip && !said && rootRef.current) hideCut(rootRef.current.getBoundingClientRect());
   };
   React.useLayoutEffect(() => lookRef.current());
   React.useEffect(() => {
@@ -553,7 +554,8 @@ const CountInOverlay: React.FC<{
     const el = rootRef.current;
     // The bar says it: nothing over the song.
     if (counts && !strip) setCountInStrip({ songId, bottom: 0 });
-    if (!strip || !el) return;
+    // (The bar says it: this strip goes before it is painted, and the song makes no room for it.)
+    if (!strip || !el || barOnScreen()) return;
     const stop = watchSize(el, () => {
       const r = el.getBoundingClientRect();
       setCountInStrip({ songId, bottom: Math.round(r.bottom), ...(beside ? { left: Math.round(r.left), right: Math.round(r.right) } : null) });
