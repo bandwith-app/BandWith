@@ -74,3 +74,10 @@ describe("the stage manager's From the top, the band paused", () => {
     expect(stopsAll(playing)).toBe(true);
   });
 });
+
+it('the leader paused the band, this device only runs the tracks: the bar says so (walk 14b)', () => {
+  const { rerender } = render(bar(regia({ status: 'ready', positionMs: 0 }), { ...paused, paused: undefined, bandPaused: true }));
+  expect(document.querySelector('[data-state="play"]')).toHaveTextContent('Paused');
+  rerender(bar(regia({ status: 'ready', positionMs: 0 }), { ...paused, paused: undefined }));
+  expect(document.querySelector('[data-state="play"]')).not.toHaveTextContent('Paused');
+});

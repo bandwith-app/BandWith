@@ -10473,6 +10473,7 @@ const dict: Dictionary = {
   "{count} songs without a duration: tap one, then Edit, for an exact total.": "{count} Songs ohne Dauer: Tipp einen an, dann Ändern, für eine genaue Summe.",
   "Back online": "Wieder online",
   "No signal: the band isn’t following you": "Kein Empfang: Die Band folgt dir nicht",
+  "Only here": "Nur hier",
   "Play in sync starts only on this device.": "Synchron abspielen startet nur auf diesem Gerät.",
   "Play in sync starts only on this device. Hold Stop to end {title}.": "Synchron abspielen startet nur auf diesem Gerät. Halte Stopp, um {title} zu stoppen.",
   "Play in sync brings only who follows you by Bluetooth.": "Synchron abspielen bringt nur alle hierher, die dir per Bluetooth folgen.",

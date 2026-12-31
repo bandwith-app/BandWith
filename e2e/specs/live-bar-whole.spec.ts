@@ -458,10 +458,9 @@ for (const [lang, size] of [['en', 1], ['en', 2], ['de', 2], ['es', 2]] as const
       expect(await whole(page)).toEqual([]);
     });
 
-    test('the stage manager: From the top starts the band again; the bar whole there, on the next song and back in Live @smoke @desktop', async ({ app }) => {
-      test.slow();
+    /** The rehearsal going, the tracks run from here, every song with a (silent) recording. */
+    const tracks = async (app: import('../fixtures').App) => {
       const { page } = app;
-      if (size > 1) await textZoom(page, size);
       await page.context().route('**/bar-e2e/**', (r) => r.fulfill({ status: 200, contentType: 'audio/wav', body: silence(), headers: { 'access-control-allow-origin': '*' } }));
       await openLiveOn(app, WEEKLY, interlude);
       await page.evaluate(() => {
@@ -477,6 +476,29 @@ for (const [lang, size] of [['en', 1], ['en', 2], ['de', 2], ['es', 2]] as const
       await begin(page, app.t('Start rehearsal'));
       await (await liveControl(app, page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Playback: run the tracks from here')).click();
       await app.settle();
+    };
+
+    test('the stage manager with no signal: Play says that only this device hears it @smoke', async ({ app }) => {
+      test.slow();
+      const { page } = app;
+      if (size > 1) await textZoom(page, size);
+      await tracks(app);
+      const row = page.locator('[data-v2-transport]').filter({ visible: true }).last();
+      await expect(row.locator('[data-state="play"]')).toContainText(app.t('Play in sync'));
+      await page.context().setOffline(true);
+      await expect(row.locator('[data-state="play"]')).toContainText(app.t('Only here'));
+      await app.settle();
+      await page.screenshot({ path: test.info().outputPath('offline.png') });
+      expect(await whole(page)).toEqual([]);
+      await page.context().setOffline(false);
+      await expect(row.locator('[data-state="play"]')).not.toContainText(app.t('Only here'), { timeout: 20_000 });
+    });
+
+    test('the stage manager: From the top starts the band again; the bar whole there, on the next song and back in Live @smoke @desktop', async ({ app }) => {
+      test.slow();
+      const { page } = app;
+      if (size > 1) await textZoom(page, size);
+      await tracks(app);
       const row = page.locator('[data-v2-transport]').filter({ visible: true }).last();
       const main = row.locator('[data-state]');
       const paused = async () => {
@@ -500,6 +522,19 @@ for (const [lang, size] of [['en', 1], ['en', 2], ['de', 2], ['es', 2]] as const
       await app.settle();
       await page.screenshot({ path: test.info().outputPath('back.png') });
       expect(await whole(page)).toEqual([]);
+      // The card off the top of the column: its strip keeps its height, and doesn't cover the card under it.
+      const card = page.locator('[data-regia-card]').filter({ visible: true }).last();
+      const strip = page.locator('[data-regia-pinned]');
+      if (await card.count()) {
+        await card.evaluate((e) => {
+          let at = e.parentElement;
+          while (at && at.scrollHeight <= at.clientHeight + 40) at = at.parentElement;
+          at?.scrollBy(0, e.getBoundingClientRect().top - at.getBoundingClientRect().top + 40);
+        });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: test.info().outputPath('strip.png') });
+        if (await strip.count()) expect((await strip.boundingBox())!.height).toBeLessThanOrEqual(58);
+      }
     });
   });
 }

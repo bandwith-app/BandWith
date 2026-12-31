@@ -129,7 +129,7 @@ export const RELEASES: WhatsNewRelease[] = [
   {
     // 2.2. `shippedAt` gets its day when it is out for everyone, as 2.1's did.
     id: '2027-01-app-2-2',
-    shippedAt: null,
+    shippedAt: '2027-01-01',
     items: [
       {
         id: 'band-page',

@@ -374,9 +374,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ? { text: goneSays, lit: false, elsewhere: true }
     : cued
     ? { text: cueShort ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
+    // The band plays it, and nothing comes from here: a song with no recording, or whose file can't be played.
+    : at.synced && !at.playing && (!shown.audio || !!notice)
+      ? { text: t('No audio'), lit: false }
     : (at.playing || at.synced) && !at.silent
       ? { text: t('Playing in sync'), lit: true }
-      : at.paused || (at.here && regia.status === 'paused')
+      : at.paused || sync?.bandPaused || (at.here && regia.status === 'paused')
         ? { text: t('Paused'), lit: false }
       : { text: removed ? t('Removed from the setlist') : role ?? t('Playback'), lit: false };
   const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;

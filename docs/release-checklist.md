@@ -115,7 +115,7 @@ bw_apply 372
 
 **How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd` (without `--yes` the CLI may refuse to change a hosted project). Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
 
-**The day of the release** is written in: `site/src/content/release.ts` (V22), `src/lib/whatsNew.ts` (`shippedAt`), and "Last updated" of `public/legal/{privacy,privacy-it,privacy-es,terms,delete-account}.html` (January 2, 2027 until then).
+**The day of the release** is written in: `site/src/content/release.ts` (V22), `src/lib/whatsNew.ts` (`shippedAt`), and "Last updated" of `public/legal/{privacy,privacy-it,privacy-es,terms,delete-account}.html` (January 1, 2027 for 2.2).
 
 ### Step 1 · The database (the owner's first yes)
 

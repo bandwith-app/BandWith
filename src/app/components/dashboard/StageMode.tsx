@@ -1488,6 +1488,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         // Rehearsals: Pause and Resume, as in Live.
         pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
         paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
+        bandPaused: follow.paused && !live.isLeader,
         // Both over, the song and its file: nothing to stop, the bar goes on with the next one.
         songId: live.playhead?.state?.on && !(songEnded && regia?.status === 'ended') ? live.playhead.state.songId ?? null : null,
       }

@@ -377,6 +377,8 @@ export const RegiaPinned: React.FC<{
     <div
       data-regia-pinned
       data-regia-head
+      // At large text too it keeps its height: taller, it covered the card under it (walk 14b). The song and its time are enough.
+      data-one-row
       className="@container sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
       // Its own height, given back: the column's content doesn't move when it shows (4 px: the column's gap).
       style={{ marginBottom: 'calc(-3.5rem - 4px)', borderColor: accent }}
@@ -402,9 +404,9 @@ export const RegiaPinned: React.FC<{
           </span>
         ) : (
           <span className="flex-1 min-w-0 flex flex-col">
-            <span className="bw-label-xs text-white truncate">{t('Playback')}</span>
+            <span className={cn('bw-label-xs text-white truncate', title && '[.bw-large-text_&]:hidden')}>{t('Playback')}</span>
             <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
-              {title && <span className="truncate min-w-0">{title}</span>}
+              {title && <span data-preview="true" className="truncate min-w-0">{title}</span>}
               <span className="shrink-0">{formatClock(regia.positionMs)}</span>
             </span>
           </span>

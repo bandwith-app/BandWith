@@ -39,6 +39,8 @@ export interface RegiaSync {
   pause?: () => void;
   /** …and paused: Resume from `place`; From the top is `play`. */
   paused?: { songId: string; place: string; resume: () => void };
+  /** Who leads paused the band; this device only runs the tracks. */
+  bandPaused?: boolean;
 }
 
 /** Where the player is, for the song looked at. */
@@ -196,6 +198,8 @@ export const RegiaTransport: React.FC<{
   };
   // (The band paused: its button is From the top, for everyone. The file alone started, and the band stayed paused.)
   const fileAlone = leftPaused(regia) && at.here && !at.paused;
+  // No signal: nobody hears Play but this device, and it says so before the press (walk 14b: "Play in sync", with the band in silence).
+  const alone = reach === 'none' && !cued && on === index && !over;
   // Its file isn't made yet: Play waits, and the line over the bar says so and offers the file as it is.
   const waits = state.kind === 'play' && regia.waits?.(on);
   const preparing = waits && regia.mix?.state === 'preparing';
@@ -225,12 +229,12 @@ export const RegiaTransport: React.FC<{
         onStayOwn={() => {}}
         play={{
           again: over && at.synced && on === index,
-          label: preparing ? t('Preparing…') : over && at.synced && on === index ? t('From the top') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
-          spoken: preparing ? t('Preparing…') : cued || on !== index ? [t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
+          label: preparing ? t('Preparing…') : over && at.synced && on === index ? t('From the top') : fileAlone || alone ? t('Play', { context: 'live' }) : t('Play in sync'),
+          spoken: preparing ? t('Preparing…') : cued || on !== index ? [t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : alone ? `${t('Play', { context: 'live' })} · ${t('Only here')}` : t('Play in sync'),
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : over && at.synced && !saysEnd ? t('End of the song') : undefined}
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : over && at.synced && !saysEnd ? t('End of the song') : sync?.bandPaused && !cued ? t('Paused') : alone ? t('Only here') : undefined}
         onTheOne={on === index && sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
         beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} over={over && at.synced} paused={at.paused} />}
         prevAs={

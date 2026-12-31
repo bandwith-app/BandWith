@@ -142,6 +142,18 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(r.play).toHaveBeenCalledWith(2);
   });
 
+  it('the band plays a song with no recording, or whose file can’t be played: "No audio", never "Playing in sync" (walk 14b)', () => {
+    const silent = songs.map((x) => ({ ...x, audio: undefined }));
+    const { rerender } = render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={silent} bandId="b1" live={live(playingOne).controls} regia={regia()} onClose={vi.fn()} />);
+    const said = () => layer().querySelector('[data-v2-title-row], [data-v2-strip]')!;
+    expect(said()).toHaveTextContent('No audio');
+    expect(said()).not.toHaveTextContent('Playing in sync');
+    rerender(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live(playingOne).controls} regia={regia({ error: { kind: 'load', title: 'Harbor Lights', reason: 'network' } as unknown as StageRegia['error'] })} onClose={vi.fn()} />);
+    expect(said()).toHaveTextContent('No audio');
+    rerender(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live(playingOne).controls} regia={regia({ status: 'playing', loadedId: 'r1' })} onClose={vi.fn()} />);
+    expect(said()).toHaveTextContent('Playing in sync');
+  });
+
   it('while the band follows the song on the playhead, Stop, held, stops it for everyone; the big button only says it plays', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
     const { controls, playhead } = live(head);

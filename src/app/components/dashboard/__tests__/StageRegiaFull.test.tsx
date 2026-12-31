@@ -306,6 +306,13 @@ describe('Playback, full screen (StageRegiaFull)', () => {
       expect(play().getAttribute('aria-label')).toBe('Play in sync · 02 · Low Tide in Red Hook · Play in sync starts only on this device.');
     });
 
+    it('the song on screen: Play, and only on this device, before the press (walk 14b)', () => {
+      render(stage(regia(), cut()));
+      const button = within(layer()).getByRole('button', { name: 'Play · Only here' });
+      expect(button).toHaveTextContent('Only here');
+      expect(button).not.toHaveTextContent('Play in sync');
+    });
+
     it('the device says it has no signal while the channel still believes it is there: the same', () => {
       const was = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
       Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: false });
