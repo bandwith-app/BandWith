@@ -320,6 +320,36 @@ describe('band chat: people, read by, composer, mentions', () => {
     expect(screen.queryByText(/Waiting for connection/)).toBeNull();
   });
 
+  it('one still waiting from before goes first, then the new one', async () => {
+    svc.sendMessage.mockImplementationOnce(async () => ({ data: null, error: new TypeError('Failed to fetch') }));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    await settle(200);
+    expect(sentWords()).toEqual(['First']);
+    await write('Second');
+    await settle(5000);
+    expect(sentWords()).toEqual(['First', 'First', 'Second']);
+    expect(screen.queryByText(/Waiting for connection/)).toBeNull();
+  });
+
+  it('a hiccup after the chat was closed and opened again: the one written next still waits for it', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementationOnce(() => new Promise((done) => answers.push(done)));
+    svc.sendMessage.mockImplementation(async (...a: unknown[]) => saved(`s-${a[1]}`, String(a[1]), a[4]));
+    const first = render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    await write('First');
+    first.unmount();
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle(50);
+    await write('Second');
+    answers[0]({ data: null, error: { message: 'hiccup', code: 'XX000' } });
+    await settle(5000);
+    expect(sentWords()).toEqual(['First', 'First', 'Second']);
+  });
+
   it('B-10: Options can mute this chat (mine only), then unmute it', async () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();

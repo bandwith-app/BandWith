@@ -1254,7 +1254,7 @@ describe('ChatDetailModal offline: who may write', () => {
   it('two waiting messages: the one deleted while the first is sending never goes out', async () => {
     bandChat();
     offline();
-    svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    const net = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     svc.sendMessage.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();
@@ -1264,22 +1264,23 @@ describe('ChatDetailModal offline: who may write', () => {
       await settle();
     }
     expect(screen.getAllByText('Waiting for connection')).toHaveLength(2);
-    const secondId = svc.sendMessage.mock.calls[1][4];
+    // The second waits behind the first: not even tried ahead of it.
+    expect(svc.sendMessage).toHaveBeenCalledTimes(1);
 
     let land: (v: unknown) => void = () => {};
     svc.sendMessage.mockImplementationOnce(() => new Promise((res) => { land = res; }));
     svc.sendMessage.mockResolvedValue({ data: { ...msg(501, 'me'), content: 'Second: never mind' }, error: null });
+    net.mockRestore();
     await act(async () => { window.dispatchEvent(new Event('online')); });
     await settle();
-    expect(svc.sendMessage).toHaveBeenCalledTimes(3);
+    expect(svc.sendMessage).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('button', { name: /^Delete unsent message: Second/ }));
     const first = { ...msg(500, 'me'), content: 'First: load-in at 5' };
     latest = [...latest, first]; // the server's page has it from now on
     await act(async () => { land({ data: first, error: null }); });
     await settle();
     await settle();
-    const flushed = svc.sendMessage.mock.calls.slice(2).map((c) => c[4]);
-    expect(flushed).not.toContain(secondId);
+    expect(svc.sendMessage.mock.calls.map((c) => c[1])).not.toContain('Second: never mind');
     expect(screen.queryByText('Second: never mind')).toBeNull();
     expect(screen.getAllByText('First: load-in at 5')).toHaveLength(1);
   });

@@ -63,7 +63,7 @@ import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
-import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, beginChatFileSend, chatWaitsAhead, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
@@ -80,6 +80,9 @@ import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 type SendOutcome = 'sent' | 'queued' | 'failed';
 /** The last send of each chat, while it goes: also with the chat closed, or opened again meanwhile. */
 const chatSends = new Map<string, Promise<SendOutcome>>();
+/** How many are going out in a chat, from this screen or from the one closed a moment ago. */
+const chatSending = new Map<string, number>();
+const sendingIn = (chatId: string) => chatSending.get(chatId) ?? 0;
 
 /**
  * Chat keyboard: it stays up while you read and tap around the chat. It
@@ -1220,7 +1223,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const notSaved = t('Couldn’t save this message offline: it hasn’t been sent.');
     const unsaved = () => {
       setSendError(notSaved);
-      if (!opts.fromQueue && sendsWaiting.current === 1 && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+      if (!opts.fromQueue && sendingIn(sentFrom) <= 1 && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
         // The text goes back into the composer, nothing is lost.
         setMessages(prev => prev.filter(m => m.id !== pending.id));
         setNewMessage(pending.content);
@@ -1323,7 +1326,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           outcome = 'queued';
           setSendError(t('No connection. It’s sent when you’re back online.'));
           setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
-        } else if (kept && sendsWaiting.current > 1 && !isRefusal(error)) {
+        } else if (kept && sendingIn(sentFrom) > 1 && !isRefusal(error)) {
           // A hiccup with others written after it: it waits, and so do they, for the outbox to send them in order.
           outcome = 'queued';
           setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
@@ -1342,7 +1345,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // r7 B7). A hiccup with the composer on screen and empty: back there.
         // Never once the chat was closed (Codex 11-22): there is no composer,
         // so it is kept as "Not sent" below, not dropped.
-        if (mountedRef.current && sendsWaiting.current === 1 && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+        if (mountedRef.current && sendingIn(sentFrom) <= 1 && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
@@ -1382,29 +1385,35 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // A send from the screen: an outbox flush waits for it (Claude #291 r5).
     const release = beginChatSend();
     sendsWaiting.current += 1;
+    chatSending.set(pending.chat_id, sendingIn(pending.chat_id) + 1);
     setSending(true);
     const { chat_id: chatId, client_id: clientId, sender_id: author } = pending;
     const before = chatSends.get(chatId);
-    const kept = before && !opts.fromQueue && clientId && author
-      ? putChatOutbox(author, { chatId, clientId, body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null })
-      : null;
+    const keep = () => putChatOutbox(author, { chatId, clientId: clientId ?? '', body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null });
+    const inTurn = !opts.fromQueue && !!clientId && !!author;
+    const kept = before && inTurn ? keep() : null;
+    let behind = !!before;
     const turn = async (): Promise<SendOutcome> => {
       const last = await before;
-      if (kept && (await kept)) {
+      const onDevice = !!(await kept);
+      if (onDevice) {
         const mine = (await listChatOutbox(author)).find((x) => x.clientId === clientId);
         // Deleted while it waited (the chat was closed and opened again), or gone out with the outbox.
-        if (!mine || mine.refused !== undefined) return 'sent';
-        // The one before waits for the network: this one after it, never ahead.
-        if (last === 'queued') {
-          if (chatIdRef.current === chatId) setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
-          return 'queued';
-        }
+        if (!mine || mine.refused !== undefined) return last ?? 'sent';
+      }
+      // One written before it still waits for the network: this one after it, never ahead.
+      if (inTurn && (last === 'queued' || (await chatWaitsAhead(author, { chatId, clientId: clientId!, createdAt: pending.created_at }))) && (onDevice || (await keep()))) {
+        behind = true;
+        if (chatIdRef.current === chatId) setMessages(prev => markSendFailed(prev, pending.id, { queued: true }));
+        return 'queued';
       }
       return deliver(pending, opts);
     };
     const done = turn().finally(() => {
       release();
       sendsWaiting.current -= 1;
+      if (sendingIn(chatId) > 1) chatSending.set(chatId, sendingIn(chatId) - 1);
+      else chatSending.delete(chatId);
       if (sendsWaiting.current === 0) setSending(false);
     });
     const mine = done.catch((): SendOutcome => 'failed');
@@ -1413,7 +1422,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (chatSends.get(chatId) !== mine) return;
       chatSends.delete(chatId);
       // Several wait, with the network there: the outbox sends them, in order.
-      if (before && outcome === 'queued' && author && navigator.onLine) void flushChatOutbox(author);
+      if (behind && outcome === 'queued' && author && navigator.onLine) void flushChatOutbox(author);
     });
     return done;
   };
@@ -1681,7 +1690,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           uploaded = true;
         }
         // The words written before it go first.
-        if ((await chatSends.get(chatId)) === 'queued' && kept) {
+        if (kept && ((await chatSends.get(chatId)) === 'queued' || (await chatWaitsAhead(uid, { chatId, clientId, createdAt: pending.created_at })))) {
           queueMicrotask(() => void flushChatOutbox(uid));
           return waits();
         }

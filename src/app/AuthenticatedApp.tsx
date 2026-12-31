@@ -727,11 +727,14 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
       setFlowBeside(true);
       setMoneyAsk({ part: 'flow' });
       swapHub('card', { id: 'analytics' });
+    } else if (flowBeside && !isAdmin) {
+      // Another band, where the person is a member: Money flow isn't theirs.
+      setFlowBeside(false);
     } else if (!moneyBeside && flowBeside && showAnalytics) {
       setFlowBeside(false);
       swapHub('analytics', { id: 'card', arg: 'finance' }, { over: true });
     }
-  }, [moneyBeside, flowCard, flowBeside, showAnalytics, swapHub]);
+  }, [moneyBeside, flowCard, flowBeside, showAnalytics, swapHub, isAdmin]);
   // Money closed, whichever way: the next time it opens as it was left, not on what was asked for once.
   useEffect(() => {
     if (showAnalytics || flowCard) return;

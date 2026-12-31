@@ -162,7 +162,7 @@ describe('words that are never cut', () => {
   it('a name cut after two lines keeps the foot of its "g" and "p" (My money, 12-30)', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/index.css', 'utf8');
-    expect(css).toMatch(/:is\(\.bw-row-title,[^{]*:is\(\.truncate, \[class\*="line-clamp-"\]\)[^{]*\{\s*padding-bottom: 0\.16em;\s*margin-bottom: -0\.16em;/);
+    expect(css).toMatch(/:is\(\.bw-row-title,[^{]*:is\(\.truncate, \[class\*="line-clamp-"\]\)[^{]*\{\s*padding-bottom: 0\.12em;\s*margin-bottom: -0\.12em;/);
   });
 
   it('large text, small phone: room for a word before it gets smaller', async () => {

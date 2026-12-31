@@ -727,6 +727,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const [picked, setPicked] = useState<MoneyPart | null>(ask?.part ?? null);
   /** One column: My money stands over the page. On two it is a page beside the list (`picked`): turned, it stays open. */
   const [mineOver, setMineOver] = useState(false);
+  useEffect(() => setMineOver(false), [bandId]);
   const openMine = () => {
     setPicked('mine');
     setMineOver(true);
