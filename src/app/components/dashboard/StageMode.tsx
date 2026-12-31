@@ -1541,9 +1541,10 @@ const StageScreen: React.FC<StageModeProps> = ({
       <StageClickButton bar bpm={currentSong?.bpm} running={clickRunning} following={clickRunning && !click.mine} hidden={clickHidden} onPress={pressClick} accent={accentColor} />
     ) : undefined;
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
-  const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
+  const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) => {
+    const saysEnd = !!p.onOptions && follow.active;
     // Under the stage manager's own screen: its bar is the one.
-    regiaFull ? null : live && regiaRuns ? (
+    return regiaFull ? null : live && regiaRuns ? (
       // This device plays the band's audio: its Play is the only one on screen (Dec 27, two at once).
       <RegiaTransport
         reach={reach}
@@ -1558,6 +1559,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         held={songPlays}
         told={stepHint.told}
         over={songOver}
+        saysEnd={saysEnd}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -1581,13 +1583,14 @@ const StageScreen: React.FC<StageModeProps> = ({
         onTheOne={onTheOne ? t('Press on the one') : undefined}
         // As on the stage manager's screen: Stop always in the same place, held.
         beside={live.isLeader ? <StopButton counting={countUi.counting} over={songOver} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : memberBeat}
-        play={live.isLeader ? { label: songOver ? t('From the top') : t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
-        playHint={songOver && live.isLeader ? t('End of the song') : undefined}
+        play={live.isLeader ? { again: songOver, label: songOver ? t('From the top') : t('Play', { context: 'live' }), spoken: byBand ? t('Play: the song starts at once') : t('Play: count in the band, then the song starts') } : undefined}
+        // Beside the song (the setlist, the deck) it is said already.
+        playHint={songOver && live.isLeader && !saysEnd ? t('End of the song') : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
         onTake={takeLeadNow}
         hint={
-          track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : songOver && !live.isLeader ? t('End of the song') : trackOn ? t('Track + band') : undefined
+          track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : songOver && !live.isLeader && !saysEnd ? t('End of the song') : trackOn ? t('Track + band') : undefined
         }
         leaderName={live.leaderName}
         onOptions={p.onOptions}
@@ -1596,6 +1599,7 @@ const StageScreen: React.FC<StageModeProps> = ({
         className={p.className}
       />
     ) : null;
+  };
 
   // The setlist's rows say the same on every screen of the stage: "Up next", how the recording is doing here, how long it is.
   const heads = liveHeads(songs, t);

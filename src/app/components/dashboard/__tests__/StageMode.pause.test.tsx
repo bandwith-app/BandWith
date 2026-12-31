@@ -381,7 +381,8 @@ describe('a rehearsal: pause, and go on from there', () => {
     show({ start: playing(30_000) });
     expect(big()).toHaveAttribute('data-state', 'play');
     expect(big()).toHaveTextContent('From the top');
-    expect(big()).toHaveTextContent('End of the song');
+    // Once on the screen: beside the song here (a phone says it under From the top).
+    expect(screen.getAllByText('End of the song')).toHaveLength(1);
     expect(big()).not.toHaveTextContent('Playing');
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(last()).toMatchObject({ on: false });
@@ -389,7 +390,7 @@ describe('a rehearsal: pause, and go on from there', () => {
 
   it('over: whoever follows reads that it has ended', () => {
     show({ start: playing(30_000), leader: false });
-    expect(document.querySelector('[data-v2-transport]')).toHaveTextContent('End of the song');
+    expect(screen.getAllByText('End of the song')).toHaveLength(1);
   });
 
   it('over: after it, one press of a pedal goes on', () => {

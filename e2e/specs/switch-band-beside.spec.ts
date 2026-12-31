@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { hubRow, openHub } from '../support/hub';
+import { textZoom } from '../support/textZoom';
 
 /**
  * Two columns (the Duo open on its side, a tablet on its side, a computer): Band keeps a page open
@@ -54,3 +55,24 @@ for (const beside of ['Edit profile', 'Prices & quotes'] as const) {
     await expect.poll(() => onTop(form.getByRole('textbox').first()), { message: 'the new band’s name can be tapped' }).toBe(true);
   });
 }
+
+test.describe('in German, with the phone’s largest text', () => {
+  test.use({ lang: 'de', autoOpen: false });
+  test('@smoke New band and Join a band hold all their words', async ({ app }) => {
+    await textZoom(app.page, 2);
+    await app.open();
+    await openHub(app);
+    await app.settle();
+    const sheet = await switchBand(app);
+    for (const name of ['New band', 'Join a band']) {
+      const button = sheet.getByRole('button', { name: app.t(name) });
+      await button.scrollIntoViewIfNeeded();
+      expect(await button.evaluate((el) => {
+        const words = document.createRange();
+        words.selectNodeContents(el);
+        const [w, b] = [words.getBoundingClientRect(), el.getBoundingClientRect()];
+        return Math.max(b.top - w.top, w.bottom - b.bottom, b.left - w.left, w.right - b.right);
+      }), name).toBeLessThanOrEqual(0);
+    }
+  });
+});

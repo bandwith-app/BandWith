@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHiddenNotesVersion, withoutHidden } from './hiddenNotes';
 import { fetchMyHiddenNotes, fetchOpenBandNotes } from '@/lib/services/rehearsalNotes';
-import { applyHidden, applyOps, OUTBOX_EVENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp } from '@/lib/rehearsalNotesOutbox';
+import { applyHidden, applyOps, OUTBOX_EVENT, NOTE_SENT, queueNoteOp, readOutbox, flushOutbox, sendUnkept, type NoteOp, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { oneAskEach, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { tellIfLost, type Kept } from './useRehearsalNotes';
@@ -35,6 +35,17 @@ function readBand(bandId: string): Promise<RehearsalNote[] | null> {
   reading.set(bandId, mine);
   return mine;
 }
+
+/** A change that just went, whoever sent it (the app itself when the signal is back): part of what was read before it. */
+const withSent = (notes: RehearsalNote[], { op, userId }: NoteSent, bandId: string) =>
+  op.kind === 'save' && op.note.bandId !== bandId ? notes : applyOps(notes, [op], userId);
+if (typeof window !== 'undefined')
+  window.addEventListener(NOTE_SENT, (e) => {
+    const sent = (e as CustomEvent<NoteSent>).detail;
+    // A read on its way may be older than it. What is kept is read again when asked for.
+    reading.clear();
+    for (const [bandId, hit] of cache) cache.set(bandId, { at: 0, notes: withSent(hit.notes, sent, bandId) });
+  });
 
 /**
  * The notes I hid from Home (200), as last read, kept on this device: shown
@@ -180,14 +191,22 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
     };
     document.addEventListener('visibilitychange', back);
     window.addEventListener(BAND_NOTES_CHANGED, reread);
+    const sent = (e: Event) => {
+      const { detail } = e as CustomEvent<NoteSent>;
+      if (detail.userId !== userId) return;
+      setSaved((rows) => withSent(rows, detail, bandId!));
+      void load(true);
+    };
     window.addEventListener(OUTBOX_EVENT, sync);
+    window.addEventListener(NOTE_SENT, sent);
     return () => {
       run.current = 0;
+      window.removeEventListener(NOTE_SENT, sent);
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener(BAND_NOTES_CHANGED, reread);
       window.removeEventListener(OUTBOX_EVENT, sync);
     };
-  }, [on, load, userId]);
+  }, [on, load, userId, bandId]);
 
   // A note deleted with Undo still open (case 62) is off the list already.
   const hiddenV = useHiddenNotesVersion();

@@ -140,6 +140,8 @@ export const RegiaTransport: React.FC<{
   told?: boolean;
   /** The song on the band is over by its own line, nothing sounding. */
   over?: boolean;
+  /** It is said beside the song: not here again. */
+  saysEnd?: boolean;
   /** Changes when the song looked at changed by itself: no tap already on its way counts. */
   guard?: string;
   /** Play sent everyone to a song. */
@@ -148,7 +150,7 @@ export const RegiaTransport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ regia, songs, index, cued = false, reach = 'all', sync, canPrev, canNext, onPrev, onNext, held, told, over = false, guard, onSent, onOptions, accent, className, style }) => {
+}> = ({ regia, songs, index, cued = false, reach = 'all', sync, canPrev, canNext, onPrev, onNext, held, told, over = false, saysEnd = false, guard, onSent, onOptions, accent, className, style }) => {
   const t = useT();
   const song = songs[index];
   const at = regiaHere(regia, song, cued, sync);
@@ -203,12 +205,13 @@ export const RegiaTransport: React.FC<{
         onFollow={() => {}}
         onStayOwn={() => {}}
         play={{
+          again: over && at.synced && on === index,
           label: preparing ? t('Preparing…') : over && at.synced && on === index ? t('From the top') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
           spoken: preparing ? t('Preparing…') : cued || on !== index ? [t('Play in sync'), reach === 'all' ? t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title }) : `${pad2(on + 1)} · ${songs[on].title} · ${cueSays(t, reach)}`].join(' · ') : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
         playRoom={t('Play in sync')}
         // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : over && at.synced ? t('End of the song') : undefined}
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : over && at.synced && !saysEnd ? t('End of the song') : undefined}
         onTheOne={on === index && sync?.onTheOne && !fileAlone ? t('Press on the one') : undefined}
         beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} over={over && at.synced} />}
         prevAs={

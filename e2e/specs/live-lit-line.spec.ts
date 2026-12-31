@@ -1,7 +1,8 @@
 import { test, expect } from '../fixtures';
 import { largeText } from '../support/largeText';
+import { textZoom } from '../support/textZoom';
 import { SEED } from '../support/flows';
-import { big, openLiveOn } from '../support/liveBand';
+import { big, openLiveOn, state } from '../support/liveBand';
 
 /** The line being sung, with its chords, is whole on the screen for as long as it is lit. */
 test.use({ role: 'admin', autoOpen: false });
@@ -73,4 +74,32 @@ for (const size of [1, 2])
         }),
     );
     expect(moved).toEqual([]);
+  });
+
+for (const size of [1, 2])
+  test(`the song ends and nothing moves: the bar as tall, the end said once, text ${size * 100}% @smoke`, async ({ app }) => {
+    // A phone at the largest text: the bar says it, a line taller, with nothing left to read.
+    test.skip(size > 1 && /phone|android|closed/.test(test.info().project.name), 'said in the bar there');
+    test.slow();
+    // The phone's own size, from the start: the words that only keep the room are as large as the ones on them.
+    if (size > 1) await textZoom(app.page, size);
+    await openLiveOn(app, SEED.gigToday, { bpm: 200, chart: { ...chart, sections: [...chart.sections, { label: 'Bridge', bars: ['C', 'F'].map(bar) }] }, lyrics: `${lyrics}\n# Bridge\n[C]Home by [F]morning` });
+    const { page } = app;
+    const at = () =>
+      page.evaluate(() => {
+        const tall = (what: string) => [...document.querySelectorAll<HTMLElement>(what)].filter((e) => e.checkVisibility()).map((e) => Math.round(e.getBoundingClientRect().height))[0] ?? 0;
+        return { bar: tall('[data-v2-transport]'), list: tall('[data-v2-rail] ol'), song: tall('[data-stage-song-body]') };
+      });
+    await big(page).click();
+    await page.waitForTimeout(1500);
+    const counting = await at();
+    await page.waitForTimeout(3500);
+    const playing = await at();
+    await state(page, 'play');
+    await app.settle();
+    const over = await at();
+    // (A pixel or two: the letters of a line that changes.)
+    for (const k of ['bar', 'list', 'song'] as const) for (const then of [playing, over]) expect(Math.abs(then[k] - counting[k]), `${k}: ${JSON.stringify({ counting, playing, over })}`).toBeLessThanOrEqual(2);
+    // The closed Duo on its side has room for "From the top" only.
+    if (test.info().project.name !== 'duo-closed-landscape') await expect(page.getByText(app.t('End of the song'), { exact: true }).filter({ visible: true })).toHaveCount(1);
   });

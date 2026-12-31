@@ -474,7 +474,7 @@ export const StageV2Transport: React.FC<{
   /** Somebody in the band counts: said on a line of its own over the bar, whole at every width (walk 8, C3). */
   onTheOne?: string;
   /** Play in one line: "Play", the stage manager's "Play in sync", and all it says out loud. */
-  play?: { label: string; spoken: string };
+  play?: { label: string; spoken: string; again?: boolean };
   /** The longest thing Play says in this bar ("Play in sync"): its room whatever it says now, on two lines where the bar is not wide (PLAY_WRAPS). */
   playRoom?: string;
   /** Beside the main button: Stop, to hold, for who leads and the stage manager. On a wide bar the four fill it, as wide as each other (the main one never less than its words); whatever it says, what is around it stays where it is. */
@@ -567,7 +567,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </StepButton>}
-      <MainCell beside={beside} play={playWraps ? playRoom : play?.label} pause={!!onPause} wraps={playWraps}>
+      <MainCell beside={beside} play={playWraps ? playRoom : play?.label} again={!playWraps && play?.again && !playHint} pause={!!onPause} wraps={playWraps}>
       <StateButton byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
       <StepButton
@@ -596,7 +596,7 @@ export const StageV2Transport: React.FC<{
  * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
  * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
  */
-const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, pause, wraps, children }) => {
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: boolean; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, again, pause, wraps, children }) => {
   const t = useT();
   if (!beside) return <>{children}</>;
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
@@ -605,7 +605,7 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: bool
       <div data-main-room className={cn('flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]', wraps && PLAY_WRAPS.main)}>
         {children}
         {play && (
-          <span aria-hidden data-play-room className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
+          <span aria-hidden data-play-room data-again={again || undefined} className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
             <span data-play-words className={cn(words, wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
           </span>
@@ -699,7 +699,7 @@ const StateButton: React.FC<{
   onStayOwn: () => void;
   onTake?: () => void;
   playHint?: string;
-  play?: { label: string; spoken: string };
+  play?: { label: string; spoken: string; again?: boolean };
   hint?: React.ReactNode;
   leaderName?: string | null;
   accent: string;
@@ -770,7 +770,7 @@ const StateButton: React.FC<{
       );
     case 'play':
       return (
-        <button type="button" data-state="play" onClick={press(onPlay)} aria-label={play?.spoken ?? t('Play: count in the band, then the song starts')} className={cn(base, start.className)} style={start.style}>
+        <button type="button" data-state="play" data-again={(play?.again && !playHint) || undefined} onClick={press(onPlay)} aria-label={play?.spoken ?? t('Play: count in the band, then the song starts')} className={cn(base, start.className)} style={start.style}>
           {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
           <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {/* In a narrow bar it wraps at the dot: never "120" on one line and "BPM" on the next. */}

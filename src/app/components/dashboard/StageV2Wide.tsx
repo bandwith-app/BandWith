@@ -11,7 +11,7 @@
  *
  * The transport stays A's (StageV2Transport, with Options).
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccText, NoteText } from '@/app/components/ui/Accidentals';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
@@ -176,7 +176,8 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
 function useWhere(follow: FollowTempo, t: T) {
   const frame = useFollowFrame(follow);
   const tl = follow.ctx?.timeline;
-  if (!follow.active || !frame || !tl || frame.status.kind === 'end') return null;
+  if (!follow.active || !frame || !tl) return null;
+  if (frame.status.kind === 'end') return { here: t('End of the song'), then: null };
   // Paused: the same words as Resume. Otherwise as gigs have always read it.
   const sec = frame.section != null && frame.section >= 0 ? tl.sections[frame.section] : undefined;
   const name = sec?.label ? sectionLabel(sec.label, t) : frame.label ? sectionLabel(frame.label, t) : null;
@@ -186,6 +187,38 @@ function useWhere(follow: FollowTempo, t: T) {
   const then = frame.status.kind === 'last' ? (left === 1 ? t('Song ends in 1 bar') : t('Song ends in {n} bars', { n: left })) : statusText(frame.status, t);
   return { here, then };
 }
+
+/**
+ * Where in the song, on its two lines. All they will say in this song is there too, unseen: what stands over them never moves
+ * with the words (at the largest text the second line came with the song, and took its room from the setlist: Dec 31).
+ */
+const WhereLines: React.FC<{ follow: FollowTempo; whole?: boolean; className?: string }> = ({ follow, whole, className }) => {
+  const t = useT();
+  const where = useWhere(follow, t);
+  const tl = follow.ctx?.timeline;
+  const room = useMemo(() => {
+    const names = [...new Set((tl?.sections ?? []).map((s) => s.label).filter((x): x is string => !!x))].map((x) => sectionLabel(x, t));
+    return {
+      here: [t('End of the song'), ...names.map((section) => t('{section} · Bar {n}', { section, n: 10 }))],
+      then: [t('Song ends in {n} bars', { n: 10 }), ...names.map((section) => t('Next: {section} in {n} bars', { section, n: 10 }))],
+    };
+  }, [tl, t]);
+  if (!where && !follow.canFollow) return null;
+  const line = (said: string | null | undefined, most: string[], look?: string) => (
+    <span data-whole={whole ? '' : undefined} className={cn('grid [&>*]:[grid-area:1/1]', look)}>
+      <span>{said ? <NoteText text={said} /> : null}</span>
+      {most.map((x) => (
+        <span key={x} aria-hidden data-where-room={x} className="invisible before:content-[attr(data-where-room)]" />
+      ))}
+    </span>
+  );
+  return (
+    <p data-v2-where className={cn('bw-label-xs min-w-0', className)} style={MONO}>
+      {line(where?.here, room.here)}
+      {line(where?.then, room.then, 'text-white/60')}
+    </p>
+  );
+};
 
 /** One segment per section, labelled under it, the one playing lit. */
 export const SectionMap: React.FC<{ follow: FollowTempo; accent: string; labels?: boolean; className?: string }> = ({ follow, accent, labels = true, className }) => {
@@ -501,7 +534,6 @@ export const StageV2Rail: React.FC<{
   className?: string;
 }> = ({ songs, index, skipped, place, follow, me, crew = [], onSelect, accent, chordSource = null, next, rows, says, className }) => {
   const t = useT();
-  const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
   const nextIndex = line?.next?.index ?? -1;
   const nextCue = useStartCue(songs[nextIndex], me, crew);
@@ -521,12 +553,7 @@ export const StageV2Rail: React.FC<{
         <AllSongsRow />
         {/* Both are there before Play: what comes in with it takes no row from the setlist above. */}
         <NowNextChord follow={follow} accent={accent} source={chordSource} always />
-        {(where || follow.canFollow) && (
-          <p className="bw-label-xs flex flex-wrap gap-x-3" style={MONO}>
-            <span>{where?.here ?? '\u00a0'}</span>
-            <span className="text-white/60">{where?.then}</span>
-          </p>
-        )}
+        <WhereLines follow={follow} />
         <SectionMap follow={follow} accent={accent} labels={false} />
       </div>
     </aside>
@@ -559,7 +586,6 @@ export const StageV2TopDeck: React.FC<{
   className?: string;
 }> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, guard, className }) => {
   const t = useT();
-  const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
   const nextIndex = line?.next?.index ?? -1;
   return (
@@ -607,12 +633,7 @@ export const StageV2TopDeck: React.FC<{
       <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always className="shrink-0 max-w-[65%]" />
-        {where && (
-          <p className="bw-label-xs text-right min-w-0" style={MONO}>
-            <span className="block"><NoteText text={where.here} /></span>
-            <span className="block text-white/60"><NoteText text={where.then} /></span>
-          </p>
-        )}
+        <WhereLines follow={follow} className="text-right" />
       </div>
       <SectionMap follow={follow} accent={accent} />
       <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
@@ -645,7 +666,6 @@ export const StageV2LaptopDeck: React.FC<{
   bar?: React.ReactNode;
 }> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, regia, children, bar }) => {
   const t = useT();
-  const where = useWhere(follow, t);
   // Under the Regia card the music gets what room is left: each part shows whole or not at all
   // (gate 2, 12-03: "NEXT · VERSE 2 IN 17 BARS" showed cut in half above the transport).
   const musicRef = useRef<HTMLDivElement>(null);
@@ -658,12 +678,7 @@ export const StageV2LaptopDeck: React.FC<{
         <div data-whole className="shrink-0 max-w-[65%]">
           <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always={!regia} />
         </div>
-        {where && (
-          <p className="bw-label-xs text-right min-w-0" style={MONO}>
-            <span data-whole className="block"><NoteText text={where.here} /></span>
-            <span data-whole className="block text-white/60"><NoteText text={where.then} /></span>
-          </p>
-        )}
+        <WhereLines follow={follow} whole className="text-right" />
       </div>
       <div data-whole>
         <SectionMap follow={follow} accent={accent} />

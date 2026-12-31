@@ -109,6 +109,15 @@ export function applyHidden(saved: ReadonlySet<string>, ops: NoteOp[], userId: s
 
 const KEY_PREFIX = 'bw:rehearsal_notes_outbox:';
 export const OUTBOX_EVENT = 'bw:rehearsal-notes-outbox';
+/** A change the server has now, told just before it leaves the outbox: a list read earlier takes it in, whoever sent it. */
+export const NOTE_SENT = 'bw:rehearsal-note-sent';
+const tellSent = (userId: string, op: NoteOp) => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent<NoteSent>(NOTE_SENT, { detail: { userId, op } }));
+};
+export interface NoteSent {
+  userId: string;
+  op: NoteOp;
+}
 
 /** Members' ideas (371) a sent ask said yes to: answered for good, whatever a list read before it still says. */
 const ideasSent = new Set<string>();
@@ -442,6 +451,7 @@ export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
         // A refused version of this note stays until the person removes it,
         // whatever was saved since (#296 round 6).
         sent++;
+        tellSent(userId, op);
       }
       writeOutbox(userId, readAllOps(userId).filter((o) => JSON.stringify(o) !== same));
     }
@@ -477,6 +487,7 @@ export async function sendUnkept(userId: string, op: NoteOp, api: OutboxApi): Pr
         return mine;
       }
       if (next.kind === op.kind) mine = true;
+      tellSent(userId, next);
       if (next.kind === 'save') unkept.delete(unkeptKey(userId, next.note.id));
       // Sent: the version of it that waited goes, never to be sent after this one.
       const old = new Set(waiting.filter((o) => next.kind === 'delete' || o.kind === next.kind).map((o) => JSON.stringify(o)));

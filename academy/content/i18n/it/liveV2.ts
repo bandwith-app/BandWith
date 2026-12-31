@@ -35,7 +35,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce. Mentre un brano suona, tieni premuto il pulsante per mezzo secondo per cambiare brano: un tocco dice solo **Tieni premuto per cambiare brano**.",
           "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**. Mentre il brano suona dice **In riproduzione**; in prova è **Pausa**, poi **Riprendi**. Su un brano senza BPM dice **Guidi tu** (vedi [[live-v2-lead-a-song]]).",
           "**Stop** ha il suo posto lì accanto, per l’admin che guida, ed è spento quando non suona niente. Tienilo premuto per fermare il brano per tutti; durante il conteggio basta un tocco.",
-          "Quando un brano è finito, la barra dice **Fine del brano** e resta lì. Il pulsante al centro di chi guida diventa **Dall’inizio**, per risuonarlo; con **Avanti** basta un tocco per proseguire.",
+          "Quando un brano è finito, lo schermo dice **Fine del brano** e resta lì. Il pulsante al centro di chi guida diventa **Dall’inizio**, per risuonarlo; con **Avanti** basta un tocco per proseguire.",
           "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]). Sui brani con un tempo, il membro ha lì accanto anche la luce del tempo: il tempo con scritto **Luce** (**Luce del tempo** sugli schermi larghi), un tocco per avviarla o fermarla (vedi [[stage-click]]).",
         ],
       },

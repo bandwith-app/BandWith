@@ -11,15 +11,14 @@ import {
   applyOps,
   dismissRejected as dismissRejectedNote,
   flushOutbox,
-  OUTBOX_EVENT,
+  NOTE_SENT, OUTBOX_EVENT,
   queueNoteOp,
   readOutbox,
   readRejected,
   sendUnkept,
   type NoteOp,
   type RejectedNote,
-  type OutboxApi,
-} from '@/lib/rehearsalNotesOutbox';
+  type OutboxApi, type NoteSent } from '@/lib/rehearsalNotesOutbox';
 
 const api: OutboxApi = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk, hide: setNoteHidden };
 
@@ -167,12 +166,19 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     };
     sync();
     const onOnline = () => void flush();
+    // Part of the list the moment it went: the next read is a moment away.
+    const sent = (e: Event) => {
+      const { detail } = e as CustomEvent<NoteSent>;
+      if (detail.userId === userId) setSaved((rows) => applyOps(rows, [detail.op], userId));
+    };
+    window.addEventListener(NOTE_SENT, sent);
     window.addEventListener(OUTBOX_EVENT, sync);
     window.addEventListener('online', onOnline);
     const id = window.setInterval(() => {
       if (readOutbox(userId).length) void flush();
     }, RETRY_MS);
     return () => {
+      window.removeEventListener(NOTE_SENT, sent);
       window.removeEventListener(OUTBOX_EVENT, sync);
       window.removeEventListener('online', onOnline);
       window.clearInterval(id);

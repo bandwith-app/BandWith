@@ -664,7 +664,7 @@
   }
   /* Every round button with words in it is as tall as they are, never less than it was: on two lines they lay on its edges
      ("Missing info", "Add songs to Set 1", a filter in the Calendar). One as wide as it is tall has an icon and stays. */
-  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, [data-nav-tab])) {
+  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12, .h-\[52px\]):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, .w-\[52px\], [data-nav-tab], [data-tab-key])) {
     height: auto;
     padding-block: 4px;
     line-height: 1.15;
@@ -675,6 +675,7 @@
   .bw-large-text :where(button, a).rounded-full:where(.h-10) { min-height: 40px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-11) { min-height: 44px; }
   .bw-large-text :where(button, a).rounded-full:where(.h-12) { min-height: 48px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-\[52px\]) { min-height: 52px; }
   /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
   .bw-large-text button.h-7.whitespace-nowrap {
     height: auto;
@@ -966,6 +967,25 @@
     .bw-large-text [data-v2-transport] .bw-label-xs {
       font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
       line-height: 1.15;
+    }
+  }
+  /* "From the top" on two lines, in the room Play had: the bar never grows as a song ends. */
+  @container (min-width: 440px) {
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-block: 6px;
+    }
+  }
+  @container (min-width: 440px) and (max-width: 640px) {
+    .bw-large-text [data-v2-transport] [data-again] > svg {
+      display: none;
+    }
+  }
+  @container (max-width: 439.98px) {
+    .bw-large-text [data-v2-transport] [data-again] {
+      padding-block: 6px;
+    }
+    .bw-large-text [data-v2-transport][data-with-stop] [data-again] [data-play-words] {
+      font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
     }
   }
   /* A phone's, with Stop beside: what it says fits its room in every language ("EINZÄHLEN", "RIPRODUZIONE"), so Stop stays beside it. */

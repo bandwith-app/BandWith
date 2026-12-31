@@ -243,6 +243,26 @@ test('@smoke @desktop a member with no signal: both wait on the device, and go w
   await expect.poll(async () => (await ideas(app)).map((g) => g.status), { timeout: 20_000 }).toEqual(['pending']);
 });
 
+test('@smoke @desktop practiced with no signal: still so when it is back', async ({ app }) => {
+  await app.setRole('member');
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await openFor(app);
+  await forSheet(app).getByRole('button', { name: app.t('Add'), exact: true }).click();
+  await expect(forSheet(app)).toBeHidden();
+  await expect.poll(async () => (await asks(app)).length).toBe(1);
+  await app.page.context().setOffline(true);
+  await asked(app).getByRole('button', { name: app.t('Mark practiced') }).click();
+  const done = asked(app).getByRole('button', { name: app.t('Practiced'), exact: true });
+  await expect(done).toBeVisible();
+  await app.settle();
+  await app.page.context().setOffline(false);
+  await expect.poll(async () => !!(await asks(app))[0].people[0].practised_at, { timeout: 20_000 }).toBe(true);
+  // What the screen read before the signal went is not what it says now.
+  await app.page.waitForTimeout(1500);
+  await expect(done).toBeVisible();
+});
+
 test.describe('in German, with the phone’s largest text', () => {
   test.use({ lang: 'de' });
   test('@smoke @desktop nothing is cut: who it is for, the idea in the list, and the sheet that answers it', async ({ app }) => {

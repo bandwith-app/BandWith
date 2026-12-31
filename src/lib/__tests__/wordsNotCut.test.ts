@@ -187,7 +187,7 @@ describe('words that are never cut', () => {
     expect(rows).toContain('data-sort-row');
     expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
     // A round button is as tall as its words.
-    expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12\)[^{]*\{\s*height: auto;/);
+    expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12, \.h-\\\[52px\\\]\)[^{]*\{\s*height: auto;/);
     // The stage manager's Play at 320: words before the triangle.
     expect(css).toMatch(/button > svg:has\(\+ span > \[data-play-words\]\) \{\s*display: none;/);
     // Buttons and words at the end of a row that wraps: never wider than the row ("$300 after the gig", "No fee set").
