@@ -458,8 +458,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const nothingTyped = () => !!editingQuote && !unsavedCopyRef.current && !savingRef.current && !hasUnsavedChanges();
   // Once the share sheet of the one just saved is closed, as for another quote above.
   const [wantsNew, setWantsNew] = useState(false);
+  const [republishing, setRepublishing] = useState(false);
+  const [heldShare, setHeldShare] = useState<(() => void) | null>(null);
   useEffect(() => {
-    if (!wantsNew || isCreating || sharingQuote) return;
+    if (!heldShare || isCreating || sharingQuote) return;
+    setHeldShare(null);
+    heldShare();
+  }, [heldShare, isCreating, sharingQuote]);
+  useEffect(() => {
+    if (!wantsNew || isCreating || sharingQuote || republishing) return;
     setWantsNew(false);
     startNewQuote();
   });
@@ -799,7 +806,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
         if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
-        republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
+        // A new quote waiting for this one ("+") lets the client's sheet come first, but not for long on a slow signal.
+        setRepublishing(true);
+        window.setTimeout(() => setRepublishing(false), 4000);
+        void republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band', existing.clientName).then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
           if (pubError && isGigMismatchError(pubError)) notify(t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.'), 'error');
@@ -808,10 +818,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           else if (version && version > 1) notify(t('The client’s page now shows version {n}.', { n: version }), 'success');
           const step = shareStepAfterEdit(opts, republished);
           if (!step) return;
-          setSharingKind(step.kind);
-          setSharingAutoSend(step.autoSend);
-          setSharingQuote(saved);
-        });
+          const share = () => {
+            setSharingKind(step.kind);
+            setSharingAutoSend(step.autoSend);
+            setSharingQuote(saved);
+          };
+          // Never over a quote being written meanwhile: once its editor is closed.
+          if (editorOpenRef.current) setHeldShare(() => share);
+          else share();
+        }).finally(() => setRepublishing(false));
         return true;
       }
 
