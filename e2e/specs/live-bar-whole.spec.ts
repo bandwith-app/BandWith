@@ -383,3 +383,28 @@ for (const lang of ['en', 'es'] as const) {
     });
   }
 }
+
+for (const lang of ['es', 'de', 'fr'] as const) {
+  test.describe(`Start rehearsal, ${lang}, the largest text`, () => {
+    test.use({ role: 'admin', autoOpen: false, lang });
+    test('its words are inside the button, Mark and Notes on the screen @smoke', async ({ app }) => {
+      test.skip(isLaptop(), 'the flat half has its own');
+      await textZoom(app.page, 2);
+      await openLiveOn(app, WEEKLY, own);
+      const start = app.page.getByRole('button', { name: app.t('Start rehearsal'), exact: true }).filter({ visible: true }).first();
+      await expect(start).toBeEnabled();
+      await app.settle();
+      await app.page.screenshot({ path: test.info().outputPath('start.png') });
+      const seen = await start.evaluate((b) => {
+        const words = document.createRange();
+        words.selectNodeContents(b.querySelector('span')!);
+        const w = words.getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        const row = [...b.closest('section')!.parentElement!.querySelectorAll('button')].map((x) => Math.round(x.getBoundingClientRect().right - innerWidth));
+        return { left: Math.round(w.left - r.left), right: Math.round(r.right - w.right), row };
+      });
+      expect(Math.min(seen.left, seen.right), JSON.stringify(seen)).toBeGreaterThanOrEqual(10);
+      expect(Math.max(...seen.row), JSON.stringify(seen)).toBeLessThanOrEqual(0);
+    });
+  });
+}

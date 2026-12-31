@@ -2005,11 +2005,11 @@ const StageScreen: React.FC<StageModeProps> = ({
           // A phone sideways: the bars above a song's chart or lyrics leave it no
           // height, so the whole column scrolls and the chart gets its full length.
           showLyrics && !split && '[@media(max-height:520px)_and_(min-width:600px)]:overflow-y-auto [@media(max-height:520px)_and_(min-width:600px)]:overscroll-contain [@media(max-height:520px)_and_(min-width:600px)]:-mx-2 [@media(max-height:520px)_and_(min-width:600px)]:px-2')} aria-label={t('Setlist')}>
-          {/* One line before the rehearsal starts: Start, Mark, Notes. Running, the timer has its own. */}
+          {/* One line before the rehearsal starts: Start, Mark, Notes (at the largest text two, where Start's words ran out of it). Running, the timer has its own. */}
           {(session || notes) && (
-            <div className={cn('shrink-0 pb-2', startBeside ? 'flex items-center gap-2 min-w-0' : 'flex flex-col gap-2 empty:hidden')}>
+            <div className={cn('shrink-0 pb-2', startBeside ? 'flex items-center gap-2 min-w-0 [.bw-large-text_&]:flex-wrap' : 'flex flex-col gap-2 empty:hidden')}>
               {session && (
-                <RehearsalSessionBar session={session} accentColor={accentColor} onShowSummary={() => setSummaryAsked(true)} className={cn(startBeside && 'flex-1 min-w-0')} />
+                <RehearsalSessionBar session={session} accentColor={accentColor} onShowSummary={() => setSummaryAsked(true)} className={cn(startBeside && 'flex-1 min-w-0 [.bw-large-text_&]:basis-[220px]')} />
               )}
               {notes && (
                 <RehearsalNotesBar
