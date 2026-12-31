@@ -416,7 +416,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const openQuote = (q: MockQuote) => {
     fromHome.current = null;
     setPick((p) => ({ n: p.n + 1 }));
-    if (!isCreating || nothingTyped()) {
+    if (!isCreating || (q.id !== editingQuote?.id && nothingTyped())) {
       if (isCreating) closeEditor();
       setFocusWhileEditing(null);
       setSelectedQuote(q);
@@ -430,7 +430,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     // Beside the list with a quote being changed: asked about first, then the new one opens. (One already being
     // written is the new quote.)
     if (isCreating) {
-      if (editingQuote)
+      // (Not while it saves, which would close the new one; nor over a copy not saved yet, which would go unasked.)
+      if (editingQuote && !savingRef.current && !(unsavedCopyRef.current && !hasUnsavedChanges()))
         runGuarded(() => {
           closeEditor();
           setWantsNew(true);

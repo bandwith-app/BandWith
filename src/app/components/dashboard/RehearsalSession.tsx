@@ -126,7 +126,7 @@ export const RehearsalSessionBar: React.FC<{
             <span className="bw-label-xs text-white/70" role="status">
               {/* The song has its own Pause (12-22): this one says it is the timer's. */}
               {status === 'ended' ? statusLabel(status, t) : <InRoomOf other={status === 'paused' ? statusLabel('live', t) : t('Timer paused')}>{status === 'paused' ? t('Timer paused') : statusLabel(status, t)}</InRoomOf>}
-              {waits && canControl ? t('Saved when back online') : ''}
+              {waits && canControl ? <span className="block">{t('Saved when back online')}</span> : null}
             </span>
             {/* A Start here met a rehearsal that had already ended (Claude r8 B1b). Always there,
                 only its text changes, so screen readers announce it (#296 round 10). */}

@@ -322,7 +322,7 @@ export const StageV2Strip: React.FC<{
                   ) : line.next ? (
                     // At the largest text its arrow is enough: "SIGUIENTE · H…" didn't say which song.
                     <>
-                      <span className="shrink-0 whitespace-pre @max-[14em]:hidden">{`${t('Next', { context: 'song' })} · `}</span>
+                      <span className="shrink-0 whitespace-pre @max-[14em]:sr-only">{`${t('Next', { context: 'song' })} · `}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0 hidden @max-[14em]:block" aria-hidden />
                     </>
                   ) : (

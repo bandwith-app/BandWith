@@ -107,6 +107,12 @@ function useNowNext(follow: FollowTempo, source: ChordSource = null, always = fa
 /** How wide a chord is, in its own letters' size (an estimate a little over the real width). */
 const chordEm = (chord: string) => [...chord].reduce((w, c) => w + (/[mMwW]/.test(c) ? 0.95 : /[ijl/♭()|]/.test(c) ? 0.45 : 0.68), 0);
 
+/** "N.C." is read out in words. */
+const ChordSign: React.FC<{ chord: string }> = ({ chord }) => {
+  const t = useT();
+  return chord === 'N.C.' ? <><span aria-hidden>{chord}</span><span className="sr-only">{t('No chord')}</span></> : <AccText text={chord} />;
+};
+
 /** The lime NOW box and NEXT with its beats. Before the song runs: nothing, or with `always` its first chord. */
 export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?: 'md' | 'lg'; source?: ChordSource; always?: boolean; className?: string }> = ({
   follow,
@@ -142,7 +148,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
         {next && (next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: next.beats }))}
       </p>
       <p data-v2-next-chord={next ? '' : undefined} className="font-semibold leading-none whitespace-nowrap normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
-        {next ? <AccText text={next.chord} /> : '\u00a0'}
+        {next ? <ChordSign chord={next.chord} /> : '\u00a0'}
       </p>
     </div>
   );
@@ -155,7 +161,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
         <div className="[grid-area:1/1] self-end px-4 pt-2 pb-3 min-w-0">
           <p className="bw-label-xs text-white/60" style={MONO}>{t('First chord')}</p>
           <p data-v2-next-chord className="font-semibold leading-none whitespace-nowrap normal-case" style={{ fontSize: big, color: accent }}>
-            <AccText text={nn.next.chord} />
+            <ChordSign chord={nn.next.chord} />
           </p>
         </div>
         {/* The room NOW and NEXT take from GO. */}
