@@ -128,7 +128,8 @@ export const RehearsalSessionBar: React.FC<{
                 : ''}
             </span>
           </span>
-          <span className="flex items-center gap-2 ml-auto shrink-0">
+          {/* The question and its two answers never leave the screen: they wrap ("Terminer maintenant" on a phone). */}
+          <span className={cn('flex items-center gap-2 ml-auto', canControl && confirmEnd ? 'flex-wrap justify-end min-w-0' : 'shrink-0')}>
             {canControl && confirmEnd ? (
               <>
                 <span className="bw-label-xs text-white">{t('End rehearsal?')}</span>

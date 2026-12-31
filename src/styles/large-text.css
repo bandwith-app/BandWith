@@ -983,6 +983,16 @@
       display: none;
     }
   }
+  /* Paused, there is one more button and the place it goes on from: Stop, off, is its sign alone, or Options left the screen. */
+  @container (min-width: 440px) {
+    .bw-large-text [data-v2-transport][data-paused] button:disabled [data-stop-word],
+    .bw-large-text [data-v2-transport][data-paused] [data-state='paused'] > svg {
+      display: none;
+    }
+    .bw-large-text [data-v2-transport][data-paused] :is([data-state='paused'] .bw-label-xs, [data-from-top]) {
+      font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+  }
   /* Up to a tablet's column: its words alone, a little smaller, so the longest ("PRINCIPIO") leaves Options its place. */
   @container (min-width: 440px) and (max-width: 800px) {
     .bw-large-text [data-v2-transport] [data-again] {

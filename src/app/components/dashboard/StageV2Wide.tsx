@@ -105,6 +105,9 @@ function useNowNext(follow: FollowTempo, source: ChordSource = null, always = fa
   return { starting: frame.status.kind === 'starting', still: false, now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
 }
 
+/** How wide a chord is, in its own letters' size (an estimate a little over the real width). */
+const chordEm = (chord: string) => [...chord].reduce((w, c) => w + (/[mMwW]/.test(c) ? 0.95 : /[ijl/♭()|]/.test(c) ? 0.45 : 0.68), 0);
+
 /** The lime NOW box and NEXT with its beats. Before the song runs: nothing, or with `always` its first chord. */
 export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?: 'md' | 'lg'; source?: ChordSource; always?: boolean; className?: string }> = ({
   follow,
@@ -116,9 +119,21 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
 }) => {
   const t = useT();
   const nn = useNowNext(follow, source, always);
+  const { semitones, flats } = useTranspose();
+  // One size for the whole song, where its longest two chords in a row are whole side by side: "B♭maj7/D" cut to "B♭m…"
+  // is another chord (Dec 31), and a size that changed with them would move the song.
+  const widest = useMemo(() => {
+    const em = (list: string[]) => {
+      const w = list.map((c) => chordEm(c === 'N.C.' ? t('No chord') : chordLabel(transposeChord(c, semitones, flats))));
+      return Math.max(1, ...w.map((x, i) => x + 0.75 * (w[i + 1] ?? w[0])));
+    };
+    const all = follow.songChords;
+    return all ? Math.max(em(all.chart), em(all.lyric)) : 1;
+  }, [follow.songChords, semitones, flats, t]);
   const over = useFollowFrame(follow)?.status.kind === 'end' && follow.active;
   if (!nn) return null;
-  const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
+  // (50 px: the lime's sides and the gap.)
+  const big = `min(${size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)'}, (100cqi - 50px) / ${widest.toFixed(2)} / var(--bw-text-scale, 1))`;
   // NEXT comes and goes, its beats count down: its room is always there, with its words on as many rows as they need
   // (large text), so the song under it stands still.
   const nextUp = (next: { chord: string; beats: number } | null) => (
@@ -127,7 +142,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
       <p className="bw-label-xs text-white/60 [grid-area:1/1] self-end" style={MONO}>
         {next && (next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: next.beats }))}
       </p>
-      <p data-v2-next-chord={next ? '' : undefined} className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
+      <p data-v2-next-chord={next ? '' : undefined} className="font-semibold leading-none whitespace-nowrap normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
         {next ? <AccText text={next.chord} /> : '\u00a0'}
       </p>
     </div>
@@ -136,10 +151,11 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
     return (
       // Before Play and while it counts nothing sounds yet: the first chord stands where NOW lights up, and at GO
       // the lime comes under it. The chord being read doesn't move.
-      <div key="first" data-v2-now-next className={cn('grid min-w-0', className)}>
+      <div data-fits-itself className={cn('@container min-w-0', className)}>
+      <div key="first" data-v2-now-next className="grid min-w-0">
         <div className="[grid-area:1/1] self-end px-4 pt-2 pb-3 min-w-0">
           <p className="bw-label-xs text-white/60" style={MONO}>{t('First chord')}</p>
-          <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: big, color: accent }}>
+          <p data-v2-next-chord className="font-semibold leading-none whitespace-nowrap normal-case" style={{ fontSize: big, color: accent }}>
             <AccText text={nn.next.chord} />
           </p>
         </div>
@@ -152,11 +168,13 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
           {nextUp(null)}
         </div>
       </div>
+      </div>
     );
   }
   return (
     // The song is over: its room stays (the setlist above doesn't move), an empty NOW doesn't.
-    <div key="now" data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible', className)}>
+    <div data-fits-itself className={cn('@container min-w-0', className)}>
+    <div key="now" data-v2-now-next className={cn('flex items-end gap-4 min-w-0', over && 'invisible')}>
       <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
@@ -166,6 +184,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
         </p>
       </div>
       {nextUp(nn.next)}
+    </div>
     </div>
   );
 };

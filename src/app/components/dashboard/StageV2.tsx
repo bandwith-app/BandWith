@@ -443,6 +443,8 @@ const PLAY_WRAPS = {
   main: '@min-[440px]:[&>:first-child]:[contain:inline-size]',
   prev: '@max-[640px]:hidden @max-[800px]:[.bw-large-text_&]:hidden',
 };
+/** "From the top" with Options in a narrow bar (the Duo as a book): its words have all the room ("DALL’INIZ…", Dec 31). */
+const AGAIN_TIGHT = { sign: '@min-[300px]:@max-[560px]:hidden', words: '@min-[300px]:@max-[560px]:text-[13px] @min-[300px]:@max-[560px]:leading-tight' };
 /** The bar's calm buttons (Prev, Next, the stage manager's Stop). */
 /** The corners of every button of the bar. */
 export const BAR_SHAPE = 'rounded-[28px]';
@@ -567,8 +569,8 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </StepButton>}
-      <MainCell beside={beside} play={playWraps ? playRoom : play?.label} again={!playWraps && play?.again && !playHint} pause={!!onPause} wraps={playWraps}>
-      <StateButton byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
+      <MainCell tight={!!onOptions} beside={beside} play={playWraps ? playRoom : play?.label} again={!playWraps && play?.again && !playHint} pause={!!onPause} wraps={playWraps}>
+      <StateButton tight={!!onOptions} byBand={byBand} state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} onTake={onTake} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} wrapPlay={playWraps} />
       </MainCell>
       <StepButton
         held={held}
@@ -596,7 +598,7 @@ export const StageV2Transport: React.FC<{
  * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
  * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
  */
-const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: boolean; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, again, pause, wraps, children }) => {
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: boolean; tight?: boolean; pause?: boolean; wraps?: boolean; children: React.ReactNode }> = ({ beside, play, again, tight, pause, wraps, children }) => {
   const t = useT();
   if (!beside) return <>{children}</>;
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
@@ -606,8 +608,8 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; again?: bool
         {children}
         {play && (
           <span aria-hidden data-play-room data-again={again || undefined} className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
-            <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
-            <span data-play-words className={cn(words, again ? 'whitespace-normal' : wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
+            <Play className={cn('w-6 h-6 shrink-0 @max-[300px]:hidden', again && tight && AGAIN_TIGHT.sign)} />
+            <span data-play-words className={cn(words, again ? cn('whitespace-normal', tight && AGAIN_TIGHT.words) : wraps ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
           </span>
         )}
         {pause && (
@@ -707,9 +709,11 @@ const StateButton: React.FC<{
   wrapSub?: boolean;
   /** Play may take two lines (PLAY_WRAPS). */
   wrapPlay?: boolean;
+  /** Options is in the bar too (AGAIN_TIGHT). */
+  tight?: boolean;
   /** Somebody in the band counts: Play and Resume start at once. */
   byBand?: boolean;
-}> = ({ byBand, state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false, wrapPlay = false }) => {
+}> = ({ byBand, tight = false, state, onPlay, onPause, onResume, place, onFollow, onStayOwn, onTake, playHint, play, hint, leaderName, accent, wrapSub = false, wrapPlay = false }) => {
   const t = useT();
   const base = 'relative min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -718,7 +722,7 @@ const StateButton: React.FC<{
   const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
     <span data-bar-words className="flex flex-col min-w-0">
       {/* `data-play-words`: "Play in sync", whole at the largest text (large-text.css). */}
-      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && !play?.again && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'))} style={{ ...MONO, color }}>
+      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm @min-[440px]:text-[16px]', wrap || subWhole ? 'whitespace-normal' : 'truncate', wrap && state.kind === 'play' && !play?.again && (wrapPlay ? PLAY_WRAPS.words : '@min-[440px]:whitespace-nowrap'), tight && state.kind === 'play' && play?.again && AGAIN_TIGHT.words)} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
@@ -772,7 +776,7 @@ const StateButton: React.FC<{
       return (
         <button type="button" data-state="play" data-again={(play?.again && !playHint) || undefined} onClick={press(onPlay)} aria-label={play?.spoken ?? t('Play: count in the band, then the song starts')} className={cn(base, start.className)} style={start.style}>
           {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
-          <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+          <Play className={cn('w-6 h-6 shrink-0 @max-[300px]:hidden', tight && play?.again && !playHint && AGAIN_TIGHT.sign)} />
           {/* In a narrow bar it wraps at the dot: never "120" on one line and "BPM" on the next. */}
           {words(play?.label ?? t('Play', { context: 'live' }), playHint?.replace(' BPM', '\u00a0BPM'), undefined, !!play)}
         </button>

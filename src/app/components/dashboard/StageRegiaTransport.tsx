@@ -103,7 +103,7 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-14 @min-[440px]:min-h-16 min-w-14 @max-[300px]:min-w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[440px]:hidden @max-[640px]:[.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
+      <span data-stop-word className="@max-[440px]:hidden @max-[640px]:[.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
     </HoldButton>
   );
 };

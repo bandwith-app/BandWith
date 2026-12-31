@@ -336,6 +336,8 @@ export interface FollowTempo {
   chords: boolean;
   /** Live v2: the first chord of the chart and of the lyrics, before anything plays. */
   firstChord?: { chart?: string; lyric?: string };
+  /** Live v2: every chord of the song, one after the other (NOW and NEXT keep one size, with room for the longest two). */
+  songChords?: { chart: string[]; lyric: string[] };
   /** Live v2: one Follow (no "Follow the tempo" switch); the switch hides the moving highlight. */
   v2: boolean;
   /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
@@ -413,6 +415,7 @@ export function useFollowTempo(opts: {
   const [simple] = useSimplifiedChords();
   const chordSync = useMemo(() => (fullSync && simple ? simplifyChordSync(fullSync) : fullSync), [fullSync, simple]);
   const passing = useMemo(() => (fullSync && simple ? passingChords(fullSync) : null), [fullSync, simple]);
+  const songChords = useMemo(() => (chordSync ? { chart: chordSync.chart.map((c) => c.chord), lyric: chordSync.lyric.map((c) => c.chord) } : undefined), [chordSync]);
   const state = playhead?.state ?? null;
   const offset = playhead?.offset ?? 0;
   const active = available && on && !!ctx && !!state && inPlace(state) && (state.songId ?? null) === (song?.id ?? null);
@@ -630,6 +633,7 @@ export function useFollowTempo(opts: {
     fromBpm: state?.bpm,
     tap,
     chords: !!chordSync,
+    songChords,
     firstChord: chordSync ? { chart: chordSync.chart[0]?.chord, lyric: chordSync.lyric[0]?.chord } : undefined,
     v2,
     syncAt,
