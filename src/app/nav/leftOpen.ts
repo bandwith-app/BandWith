@@ -122,8 +122,69 @@ const keysInFront = (nav: Nav, state: NavState) =>
     .filter((l) => !!l && keyInFront(nav, state, l.id) === l.key)
     .map((l) => l!.key);
 
+const WORDS = 'repertoire words';
+
+interface TurnedScroll extends LeftScroll {
+  /** Whose opening it is of. */
+  key: number;
+  /** What was scrolled: still there after the turn, it kept its place by itself. */
+  el: HTMLElement;
+}
+
+/**
+ * The tablet turned, the Duo folded or opened (`shape`): some lists are drawn anew for the other shape, and started
+ * from their top, far from the row open beside them. As far down as it was, in proportion (rows are wider or narrower).
+ * A song's words keep their own place, by the line.
+ */
+function useScrollOnTurn(nav: Nav, shape: string | null): void {
+  const { state } = nav;
+  const places = useRef(new Map<string, TurnedScroll>());
+  const last = useRef(shape);
+  if (last.current !== shape) {
+    last.current = shape;
+    const here = layers(topOf(state));
+    for (const [mark, was] of places.current) if (!here.some((l) => l?.key === was.key)) places.current.delete(mark);
+    for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+      const mark = el.dataset.leftScroll!;
+      const layer = layerIn(topOf(state), layerOf(mark));
+      // One hidden under what is open on this shape keeps the place it had.
+      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight });
+    }
+  }
+  const drawn = useRef(shape);
+  useEffect(() => {
+    if (drawn.current === shape) return;
+    drawn.current = shape;
+    let frame = 0;
+    const began = Date.now();
+    const look = () => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
+        const mark = el.dataset.leftScroll!;
+        const was = places.current.get(mark);
+        if (was?.el === el || mark.startsWith(WORDS) || !el.getClientRects().length) continue;
+        if (was?.at) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
+        // The row open beside the list is in sight.
+        const lit = el.querySelector<HTMLElement>('[aria-current="true"]');
+        if (!lit) continue;
+        const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
+        if (row.top < box.top || row.bottom > box.bottom) el.scrollTop += row.top - box.top - (box.height - row.height) / 2;
+      }
+      frame = Date.now() - began < HOLD_MS ? requestAnimationFrame(look) : 0;
+    };
+    look();
+    const stop = () => cancelAnimationFrame(frame);
+    const touched = ['pointerdown', 'wheel', 'touchstart', 'keydown', 'push-navigate'] as const;
+    touched.forEach((k) => window.addEventListener(k, stop, { capture: true, passive: true }));
+    return () => {
+      stop();
+      touched.forEach((k) => window.removeEventListener(k, stop, true));
+    };
+  }, [shape]);
+}
+
 /** The place in the scroll of every list and page marked with `leftScroll`. Once, by AuthenticatedApp. */
-export function useLeftScroll(nav: Nav): void {
+export function useLeftScroll(nav: Nav, shape: string | null = null): void {
+  useScrollOnTurn(nav, shape);
   const { state } = nav;
   const front = keysInFront(nav, state);
   const shown = useRef({ state, front });

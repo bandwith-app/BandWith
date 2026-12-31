@@ -749,6 +749,8 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   useSheetUp(open);
   const errorInView = useErrorInView();
 
+  // Over Live nothing else can be tapped: its Next stood beside the sheet, where the rail is on other pages.
+  const overLive = open && !!document.querySelector('[data-bw-stage]');
   const sheet = (
     <AnimatePresence initial={appear}>
       {open && (
@@ -758,7 +760,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', closesAnywhere && 'bw-scrim-whole')}
+            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', closesAnywhere && 'bw-scrim-whole', overLive && 'bw-scrim-live')}
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />

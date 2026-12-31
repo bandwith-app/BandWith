@@ -239,6 +239,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-rail-host] .bw-rail-clear {
   right: var(--bw-rail-w) !important;
 }
+/* Live has no rail: under a sheet of its own, all of it waits. */
+:root[data-bw-rail-host]:not([data-bw-posture="tabletop"]) .bw-rail-sheet.bw-scrim-live.inset-0 {
+  left: 0 !important;
+  right: 0 !important;
+}
 /* The rail's column is also the system's safe area: a layer that already
    stops at the rail must not pad that safe area again (expanded dashboard
    cards lost another 84pt on the closed iPhone Duo). */

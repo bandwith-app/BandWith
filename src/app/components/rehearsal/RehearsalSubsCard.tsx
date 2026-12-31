@@ -23,7 +23,8 @@ export interface RehearsalSubsCardProps {
   forEventId: string | undefined;
   /** Unset: every booked sub of the gig. */
   subIds: string[] | undefined;
-  onChange: (next: { forEventId: string | undefined; subIds: string[] | undefined }) => void;
+  /** `filled`: ticked by themselves (every booked sub), by nobody's hand. */
+  onChange: (next: { forEventId: string | undefined; subIds: string[] | undefined; filled?: boolean }) => void;
   /** A poll: every booked sub is asked for dates, so there is nothing to tick. */
   askAll?: boolean;
   className?: string;
@@ -92,7 +93,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         // First time for this gig: every booked sub is ticked.
         const cur = latest.current;
         if (cur.forEventId === forEventId && cur.subIds === undefined && !askAll) {
-          cur.onChange({ forEventId, subIds: data.map((s) => s.deputy_id) });
+          cur.onChange({ forEventId, subIds: data.map((s) => s.deputy_id), filled: true });
         }
       })
       .catch(() => live && setSubsFailed(true));

@@ -277,7 +277,7 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
 
   // Accept says "You're going" for a rehearsal, "You're in" for a gig (Dec 20 feedback, case 77).
   for (const [name, green] of [
-    ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? (seriesSeen(ev)?.repeats ? t("You're in for all its dates") : t("You're going")) : eventTypeOf(ev) === 'quote' ? answerDoneText('declined', undefined, told.bandId) : t("You're in")`],
+    ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? (seriesSeen(ev)?.repeats ? t("You're in for all its dates") : t("You're going")) : eventTypeOf(ev) === 'quote' ? answerDoneText('confirmed', undefined, told.bandId, true) : t("You're in")`],
   ] as const) {
     it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
       const fn = body(name);

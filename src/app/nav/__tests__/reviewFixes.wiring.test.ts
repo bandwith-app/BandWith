@@ -144,7 +144,7 @@ describe('12-25: the gig page says what I answered', () => {
   it('"dropped out" only after a Going; a yes to a quote is not "You\'re in"', () => {
     expect(app.match(/t\('You dropped out of this event\.'\)/g)).toHaveLength(1); // answerDoneText's own
     expect(app).toContain("answerDoneText('declined', told.previousStatus, told.bandId), told.bandId");
-    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('declined', undefined, told\.bandId\) : t\("You're in"\)/);
+    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('confirmed', undefined, told\.bandId, true\) : t\("You're in"\)/);
   });
 });
 

@@ -274,11 +274,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
             <span className="min-w-0 truncate">{[t('Locked', { context: 'live' }), place.bandName].filter(Boolean).join(' · ')}</span>
           </span>
         </div>
-        {bandPlays && (
-          <div role="status" data-band-plays="" className="flex items-center rounded-2xl border border-accent px-4 py-3">
-            <p className="flex-1 min-w-0 bw-body-md">{t('The band is playing')}</p>
-          </div>
-        )}
+        {bandPlays && <BandPlays />}
         <h1 className="bw-display-lg">{openSetlist ? openSetlist.name : t('Repertoire')}</h1>
         {night && <p className="bw-label-sm text-muted-foreground">{songCount(inSetCount(night))}</p>}
         {shelf && !openSetlist && (
@@ -429,7 +425,7 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
           <div className={cn('h-full', open && 'invisible')}>{list}</div>
           {open && (
             <div className="absolute inset-0 bg-background">
-              <LockedSong key={open.song.id} listed={open} play={playButton} onBack={() => setPicked(null)} />
+              <LockedSong key={open.song.id} listed={open} play={playButton} onBack={() => setPicked(null)} toLive={bandPlays ? backToLive : undefined} />
             </div>
           )}
         </div>
@@ -439,8 +435,18 @@ export const LockedRepertoire: React.FC<{ place: LivePlace }> = ({ place }) => {
   );
 };
 
+/** Said wherever the person is in here: on the list, and on a song alone on its page. */
+const BandPlays: React.FC = () => {
+  const t = useT();
+  return (
+    <div role="status" data-band-plays="" className="flex items-center rounded-2xl border border-accent px-4 py-3">
+      <p className="flex-1 min-w-0 bw-body-md">{t('The band is playing')}</p>
+    </div>
+  );
+};
+
 /** One song to read: its words, chords or chart, as the band has them. No file, no note of anybody's own. */
-const LockedSong: React.FC<{ listed: Listed; onBack?: () => void; play: (x: Listed, className?: string) => React.ReactNode }> = ({ listed, onBack, play }) => {
+const LockedSong: React.FC<{ listed: Listed; onBack?: () => void; /** The band is playing, and the list that says it is under this page. */ toLive?: () => void; play: (x: Listed, className?: string) => React.ReactNode }> = ({ listed, onBack, toLive, play }) => {
   const t = useT();
   const { song, ownKey } = listed;
   // As Live: the setlist's key, then mine on top; the words move from the song's own.
@@ -467,6 +473,7 @@ const LockedSong: React.FC<{ listed: Listed; onBack?: () => void; play: (x: List
           <SongFactsRow artist={song.artist} songKey={shownKey} own={ownKey ?? (mine ? key : undefined)} bpm={song.bpm} state={song.status === 'learning' ? t('Learning') : null} />
         </div>
       </header>
+      {toLive && <div className="shrink-0 px-5 pb-3"><BandPlays /></div>}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-6">
         <TransposeProvider semitones={semitones} songKey={written}>
           <SongBody song={content} view={view} size={size.size} songId={song.id} title={song.title} />
@@ -483,6 +490,11 @@ const LockedSong: React.FC<{ listed: Listed; onBack?: () => void; play: (x: List
           </button>
           {song.audio_url && play(listed)}
         </span>
+        {toLive && (
+          <PillButton size="main" variant="primary" icon={<Play className="w-[18px] h-[18px] shrink-0" />} className="w-full" onClick={toLive}>
+            {t('Back to Live')}
+          </PillButton>
+        )}
       </footer>
     </article>
   );

@@ -979,6 +979,8 @@ const backdrop = (el: HTMLElement | null): string => {
 
 /** After the player scrolls by hand, the song stays where they put it for a moment. */
 const HANDS_OFF_MS = 4000;
+/** A line put on screen is looked at again this long after. */
+const SETTLED_MS = 900;
 /** Live v2: how long the leader holds a bar / line for "Sync here", and how far the finger may wander. */
 export const SYNC_PRESS_MS = 550;
 /** Live v2: an unanswered "Sync the band here?" goes away after this long (the band stays where it is). Not while paused. */
@@ -1027,6 +1029,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   // What the last placement used: placed again when the pinned row changes, or when the song's box
   // changes height (Stage's strip under the Regia card is 43 px during the count-in, then 125).
   const placedPin = useRef<Element | null>(null);
+  /** When the line lit was last put on screen (0: looked at again since). */
+  const placedAt = useRef(0);
   const placedBox = useRef<{ box: HTMLElement; ro: ResizeObserver | null; resized: boolean } | null>(null);
   // What is pinned above the row (its `top`): measured again when the box scrolls or something sticky
   // comes or goes, as Stage's sideways head does once the Stage manager card scrolls away (gate 3, N5).
@@ -1268,6 +1272,17 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const second = heldLine && line ? line : null;
     const target = (second && heldLine) ?? line ?? cell ?? structureChord ?? structure;
     if (!target) return;
+    /** Once, a moment after it was placed: what is over the words settled since (the count's strip, the buttons), or the
+     *  scroll was cut short on a slow phone, and the line lit is not whole on screen. Not after a hand on the words. */
+    const outOfSight = (lit: Element) => {
+      const placed = placedAt.current;
+      if (!placed || Date.now() - placed < SETTLED_MS) return false;
+      placedAt.current = 0;
+      const box = placedBox.current?.box;
+      if (!box?.isConnected || touchedAt.current > placed) return false;
+      const [r, b] = [lit.getBoundingClientRect(), box.getBoundingClientRect()];
+      return r.height > 0 && r.height <= box.clientHeight && (r.top < b.top - 2 || r.bottom > b.top + box.clientHeight + 2);
+    };
     /** The song starts here (nothing of it followed yet). */
     const begins = !lastTarget.current?.isConnected;
     const joined = !!second && target === lastTarget.current && pin === placedPin.current && !placedBox.current?.resized;
@@ -1287,11 +1302,12 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         }
         placedBox.current = watch;
       }
-    } else if (second === lastSecond.current && pin === placedPin.current && !placedBox.current?.resized) return;
+    } else if (second === lastSecond.current && pin === placedPin.current && !placedBox.current?.resized && !outOfSight(second ?? target)) return;
     lastTarget.current = target;
     lastSecond.current = second;
     placedPin.current = pin;
     if (placedBox.current) placedBox.current.resized = false;
+    placedAt.current = Date.now();
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
     const box = placedBox.current?.box;
     if (!box || !box.isConnected) return;

@@ -388,10 +388,11 @@ const RECIPES = {
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
   // Under the two lists the Analytics picture shows: the year's six numbers, open.
   'money-overview': [TOOL('Analytics'), 'wait:2500', 'click:This year', 'wait:800', 'top:This year · {year}|90', 'wait:400'],
-  'money-overview@wide': ['click:Analytics', 'wait:2500', 'top:This year · {year}|90', 'wait:400'],
+  // Money in two columns: This year is a page beside the list.
+  'money-overview@wide': ['click:Analytics', 'wait:2500', 'clickin:[data-testid=money-page]|This year', 'wait:1200'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
   'exports-year-end': [TOOL('Analytics'), 'wait:2000', 'click:Exports & year-end', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
-  'exports-year-end@wide': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
+  'exports-year-end@wide': ['click:Analytics', 'wait:2000', 'clickin:[data-testid=money-page]|Exports & year-end', 'wait:800', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -456,15 +457,15 @@ const RECIPES = {
   'basics-menu@duoBook': ['click:LM, Open Band', 'wait:1200'],
   'basics-menu@duoLaptop': ['click:LM, Open Band', 'wait:1200'],
   // Paid plans (docs switch plans): the plan's card in Band, then Plan for an admin on Free, with the trial, the checkout and the meters.
-  'plans-screen': ['seed:plans', 'click:Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
+  'plans-screen': ['seed:plans', 'click:Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
   // The limit sheet, as a refused send opens it (bw:plan-limit, src/lib/planLimit.ts).
   'plans-limit': ['seed:plans', 'wait:1500', "js:(window.dispatchEvent(new CustomEvent('bw:plan-limit', { detail: { key: 'client_events_month' } })), true)", 'wait:1500'],
-  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader': ['seed:plans', 'seed:leader', 'click:Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
   // On the Duo Band opens from the rail's profile button (the demo user's initials).
-  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
-  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
-  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
-  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', ...YOU, 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-screen@duoClosed': ['seed:plans', 'click:LM, Open Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
+  'plans-screen@duoBook': ['seed:plans', 'click:LM, Open Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500'],
+  'plans-bandleader@duoClosed': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
+  'plans-bandleader@duoBook': ['seed:plans', 'seed:leader', 'click:LM, Open Band', 'wait:1200', 'clickin:[data-testid=plan-row]|Plan', 'wait:1500', 'top:Bandleader|16'],
   'basics-settings-privacy': ['click:Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|120'],
   'basics-settings-privacy@duoClosed': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],
   'basics-settings-privacy@duoBook': ['click:LM, Open Band', 'wait:1200', ...YOU, 'click:Privacy & account', 'wait:1000', 'top:Personal gigs stay private|92'],

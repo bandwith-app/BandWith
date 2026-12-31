@@ -157,6 +157,22 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
     expect(data.audienceIds).toEqual(['u1', 'u2']);
     expect(data.setlist.map((s: { id: string }) => s.id)).toEqual([S3, S1]);
   });
+
+  it('…and leaving with nothing touched asks nothing; a sub unticked by hand does', async () => {
+    const forGig = { id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: [S3, S1] };
+    const ready = async () => within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/, pressed: true });
+    const onClose = vi.fn();
+    const { unmount } = render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn(async () => true)} forGig={forGig} currentUserId="u1" />);
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.queryByText('Save this rehearsal as a draft?')).toBeNull();
+    unmount();
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn(async () => true)} forGig={forGig} currentUserId="u1" />);
+    fireEvent.click(await ready());
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Save this rehearsal as a draft?')).toBeTruthy();
+  });
 });
 
 // 330: a setlist can play a song in its own key; its rehearsal was made in the song's old one.

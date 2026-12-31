@@ -717,8 +717,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   // ── Drafts ──────────────────────────────────────────────────
-  // What the user typed (the roster and the duration fill in by themselves).
-  const snapshotOf = (d: RehearsalState, end: string) => JSON.stringify({ ...d, members: undefined, duration: undefined, endTime: end, newTaskText: newTaskText.trim() });
+  // What the user typed (the roster, the duration and the gig's subs fill in by themselves).
+  const [filledSubs, setFilledSubs] = useState<string | null>(null);
+  const subsKey = (ids?: string[]) => [...(ids ?? [])].sort().join();
+  const snapshotOf = (d: RehearsalState, end: string) => JSON.stringify({ ...d, members: undefined, duration: undefined, subIds: filledSubs !== null && subsKey(d.subIds) === filledSubs ? undefined : d.subIds, endTime: end, newTaskText: newTaskText.trim() });
   const typedSnapshot = snapshotOf(data, endTime);
   const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
@@ -982,7 +984,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       fixedGig={forGig ? { id: forGig.id, title: forGig.title, date: forGig.date } : null}
       forEventId={data.forEventId}
       subIds={data.subIds}
-      onChange={({ forEventId, subIds }) => setData(prev => ({ ...prev, forEventId, subIds }))}
+      onChange={({ forEventId, subIds, filled }) => {
+        if (filled) setFilledSubs(subsKey(subIds));
+        setData(prev => ({ ...prev, forEventId, subIds }));
+      }}
     />
   ) : null;
   const invitesSubs = !!data.forEventId && (data.subIds?.length ?? 0) > 0;
