@@ -47,8 +47,7 @@ for (const zoom of [1, 2]) test(`the end of the setlist moves no words${zoom > 1
   await page.waitForTimeout(800);
   const after = await read();
   expect(after.card).toBe(true);
-  // (Twice the size on the open Duo the buttons' words take one more line once the music has stopped.)
-  if (zoom === 1 || test.info().project.name !== 'duo-book') expect(Math.abs(after.y - before.y), JSON.stringify({ before, after })).toBeLessThanOrEqual(2);
+  expect(Math.abs(after.y - before.y), JSON.stringify({ before, after })).toBeLessThanOrEqual(2);
   // (Twice the size, a phone on its side has no room for the line and the card both.)
   if (zoom === 1) expect(after.covered).toBeLessThanOrEqual(0);
   // The one thing left to do can be tapped, and the first and the last words can be read by scrolling.

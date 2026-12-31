@@ -811,7 +811,7 @@ const StateButton: React.FC<{
     case 'leading':
       return (
         <div data-state="leading" role="status" className={cn(base, 'text-white')}>
-          {words(t('Leading'), hint ?? t('The band follows you'), accent)}
+          {words(t('Leading'), hint ?? <span data-band-follows>{t('The band follows you')}</span>, accent)}
         </div>
       );
     case 'following':

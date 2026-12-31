@@ -977,6 +977,12 @@
       padding-block: 6px;
     }
   }
+  /* The setlist is over: "Leading" is enough beside Stop. Its second line made the bar taller, and the words moved. */
+  @container (max-width: 800px) {
+    .bw-large-text [data-v2-transport][data-with-stop] [data-band-follows] {
+      display: none;
+    }
+  }
   /* Up to a tablet's column: its words alone, a little smaller, so the longest ("PRINCIPIO") leaves Options its place. */
   @container (min-width: 440px) and (max-width: 800px) {
     .bw-large-text [data-v2-transport] [data-again] {
