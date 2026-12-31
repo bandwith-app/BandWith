@@ -35,6 +35,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "**Anterior** y **Siguiente** van a la canción anterior y a la siguiente. En una pantalla estrecha son solo flechas. Mientras suena una canción, mantén pulsado el botón medio segundo para cambiar: un toque solo dice **Mantén pulsado para cambiar de canción**.",
           "El botón del centro cambia según el momento. Para el admin que dirige es **Play**. Mientras suena la canción dice **Sonando**; en un ensayo es **Pausa**, luego **Reanudar**. En una canción sin BPM dice **Diriges tú** (ver [[live-v2-lead-a-song]]).",
           "**Detener** tiene su propio sitio al lado, para el admin que dirige, y está apagado cuando no suena nada. Mantenlo pulsado para parar la canción para todos; durante la cuenta basta un toque.",
+          "Cuando una canción ha terminado, la barra dice **Fin de la canción** y se queda ahí. El botón del centro de quien dirige pasa a ser **Desde el principio**, para tocarla otra vez; con **Siguiente** basta un toque para seguir.",
           "Para un miembro es **Siguiendo**, **Volver ya** o **Seguir** (ver [[live-v2-follow-the-leader]]). En una canción con tempo, el miembro tiene al lado también la luz del pulso: el tempo con **Luz** debajo (**Luz del pulso** en pantallas anchas); un toque la inicia o la detiene (consulta [[stage-click]]).",
         ],
       },
@@ -287,7 +288,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "list",
         items: [
-          "Toca **Siguiente** o **Anterior** abajo.",
+          "Toca **Siguiente** o **Anterior** abajo. Mientras suena una canción, mantenlo pulsado medio segundo.",
           "Desliza la canción de lado: hacia la izquierda para la canción siguiente, hacia la derecha para la anterior.",
           "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas. En una partitura con las páginas quietas, primero pasan sus páginas. Mientras suena una canción, quien dirige lo mantiene pulsado: una sola pulsación nunca cambia de canción.",
           "Toca la franja y elige una canción de la setlist.",

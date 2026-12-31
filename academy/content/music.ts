@@ -1083,7 +1083,7 @@ const music: AreaModule = {
       summary: "Mark a breath, a hold, a word to remember, or draw by hand on the words or the chart: for yourself, or, if you are an admin, for the whole band.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["pencil", "write on the song", "highlight", "marker", "breath mark", "draw", "annotations", "my marks", "eraser"],
+      keywords: ["pencil", "write on the song", "highlight", "marker", "breath mark", "draw", "annotations", "my marks", "eraser", "band marks", "for the band"],
       related: ["read-a-song", "my-notes-and-files", "chord-editor"],
       body: [
         { type: "note", tone: "privacy", text: "What you write for yourself is only yours: nobody else in the band sees it, admins included. An admin can also write **For the band**: everyone in it sees those marks, in blue, and only admins change them." },
@@ -1417,7 +1417,7 @@ const music: AreaModule = {
       summary: "How setlists, the sets inside them and saved setlists relate to gigs.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["sets", "set 1", "set 2", "template", "saved setlist", "gig setlist"],
+      keywords: ["sets", "set 1", "set 2", "template", "saved setlist", "gig setlist", "spares", "set name", "encore"],
       related: ["build-a-setlist", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist"],
       body: [
         { type: "p", text: "A setlist is an ordered list of band songs, split into sets (Set 1, Set 2…), for example before and after a break. A song is in a setlist once." },
@@ -1639,7 +1639,7 @@ const music: AreaModule = {
       summary: "A black, glanceable screen for playing: the current song's lyrics or chords, the setlist and, on gig day, the run of show. It works at gigs and at rehearsals.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["stage", "gig day", "live", "run of show", "go live", "performance mode", "rehearsal", "Live", "rehearsal live", "big chords", "lyrics only", "full screen", "options"],
+      keywords: ["stage", "gig day", "live", "run of show", "go live", "performance mode", "rehearsal", "Live", "rehearsal live", "big chords", "lyrics only", "full screen", "options", "ask to practice", "homework"],
       related: ["live-lock", "lead-stage-mode", "follow-in-stage-mode", "stage-manager", "stage-click", "stage-bluetooth-sync", "live-mode-offline", "voice-parts", "stage-mode-on-devices"],
       body: [
         {

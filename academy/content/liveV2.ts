@@ -40,6 +40,7 @@ export const liveV2Articles: Article[] = [
           "**Prev** and **Next** go to the previous and the next song. On a narrow screen they are arrows only. While a song is playing, hold the button for half a second to change song: a tap only says **Hold to change song**.",
           "The button in the middle changes with the moment. For the admin who leads it is **Play**. While the song plays it says **Playing**; in a rehearsal it is **Pause**, then **Resume**. On a song with no BPM it says **Leading** (see [[live-v2-lead-a-song]]).",
           "**Stop** has its own place beside it, for the admin who leads, and is off when nothing plays. Hold it to stop the song for everyone; during the count-in a tap is enough.",
+          "When a song has played out, the bar says **End of the song** and stays there. The leader’s middle button becomes **From the top**, to play it again; **Next** goes on with a tap.",
           "For a member it is **Following**, **Back now** or **Follow** (see [[live-v2-follow-the-leader]]). On a song with a tempo, the member also has the beat light beside it: the tempo with **Light** under it (**Beat light** on a wide screen), tap to start or stop (see [[stage-click]]).",
         ],
       },
@@ -292,7 +293,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "list",
         items: [
-          "Tap **Next** or **Prev** at the bottom.",
+          "Tap **Next** or **Prev** at the bottom. While a song plays, hold it for half a second.",
           "Swipe the song sideways: to the left for the next song, to the right for the previous one.",
           "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first. While a song plays, whoever leads keeps it down: a single press never changes the song.",
           "Tap the strip and pick a song from the setlist.",
