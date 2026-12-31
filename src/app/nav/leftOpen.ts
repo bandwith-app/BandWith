@@ -129,7 +129,17 @@ interface TurnedScroll extends LeftScroll {
   key: number;
   /** What was scrolled: still there after the turn, it kept its place by itself. */
   el: HTMLElement;
+  /** The list was scrolled away from the row open beside it: it stays away. */
+  away: boolean;
 }
+
+/** The row open beside the list, and whether it is in sight. */
+const litIn = (el: HTMLElement) => {
+  const lit = el.querySelector<HTMLElement>('[aria-current="true"]');
+  if (!lit) return null;
+  const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
+  return { lit, row, box, seen: row.top >= box.top - 1 && row.bottom <= box.bottom + 1 };
+};
 
 /**
  * The tablet turned, the Duo folded or opened (`shape`): some lists are drawn anew for the other shape, and started
@@ -139,6 +149,26 @@ interface TurnedScroll extends LeftScroll {
 function useScrollOnTurn(nav: Nav, shape: string | null): void {
   const { state } = nav;
   const places = useRef(new Map<string, TurnedScroll>());
+  /** The lists scrolled away from their open row, and which row it was. Read as they scroll: at the turn the screen has its new size already. */
+  const away = useRef(new WeakMap<HTMLElement, Element>());
+  useEffect(() => {
+    let timer = 0;
+    const scrolled = (e: Event) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement) || !el.dataset.leftScroll || el.dataset.leftScroll.startsWith(WORDS)) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const found = el.isConnected ? litIn(el) : null;
+        if (found && !found.seen) away.current.set(el, found.lit);
+        else away.current.delete(el);
+      }, 150);
+    };
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('scroll', scrolled, true);
+    };
+  }, []);
   const last = useRef(shape);
   if (last.current !== shape) {
     last.current = shape;
@@ -148,7 +178,7 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       const mark = el.dataset.leftScroll!;
       const layer = layerIn(topOf(state), layerOf(mark));
       // One hidden under what is open on this shape keeps the place it had.
-      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight });
+      if (layer && !mark.startsWith(WORDS) && el.getClientRects().length) places.current.set(mark, { key: layer.key, el, at: el.scrollTop, tall: el.scrollHeight, away: away.current.get(el)?.matches('[aria-current="true"]') ?? false });
     }
   }
   const drawn = useRef(shape);
@@ -161,13 +191,17 @@ function useScrollOnTurn(nav: Nav, shape: string | null): void {
       for (const el of document.querySelectorAll<HTMLElement>('[data-left-scroll]')) {
         const mark = el.dataset.leftScroll!;
         const was = places.current.get(mark);
-        if (was?.el === el || mark.startsWith(WORDS) || !el.getClientRects().length) continue;
-        if (was?.at) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
-        // The row open beside the list is in sight.
-        const lit = el.querySelector<HTMLElement>('[aria-current="true"]');
-        if (!lit) continue;
-        const [row, box] = [lit.getBoundingClientRect(), el.getBoundingClientRect()];
-        if (row.top < box.top || row.bottom > box.bottom) el.scrollTop += row.top - box.top - (box.height - row.height) / 2;
+        if (mark.startsWith(WORDS) || !el.getClientRects().length) continue;
+        if (was?.at && was.el !== el) el.scrollTop = Math.round((was.at / was.tall) * el.scrollHeight);
+        const lit = litIn(el);
+        if (!lit || lit.seen) continue;
+        if (was?.away) {
+          // Away in the list drawn for this shape too.
+          away.current.set(el, lit.lit);
+          continue;
+        }
+        const { row, box } = lit;
+        el.scrollTop += row.top - box.top - (box.height - row.height) / 2;
       }
       frame = Date.now() - began < HOLD_MS ? requestAnimationFrame(look) : 0;
     };

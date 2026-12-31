@@ -230,3 +230,72 @@ describe('at large text the timer and Mark scroll with the words, above them', (
     expect(next()).toBeNull();
   });
 });
+
+describe('the line lit is looked at again once the screen settled (Duo, largest text)', () => {
+  const T0 = 1_000_000;
+  const live = () => {
+    let line = rect(154, 46);
+    let now = T0;
+    const scrolls: number[] = [];
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-box') ? rect(0, 366) : this.getAttribute('data-line') === '0:2' ? line : rect(0, 0);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 366);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 2000);
+    HTMLElement.prototype.scrollTo = function (this: HTMLElement, o?: ScrollToOptions | number) {
+      if (typeof o === 'object') scrolls.push(o.top ?? 0);
+    } as typeof HTMLElement.prototype.scrollTo;
+    const song = () => (
+      <div data-box="" style={{ overflowY: 'auto' }}>
+        <FollowArea follow={followAt({ ...FRAME, chords: null })} accent="#d4ff3a">
+          <p data-line="0:2">Staten Island fading slow</p>
+        </FollowArea>
+      </div>
+    );
+    const { rerender } = render(song());
+    return {
+      scrolls,
+      /** The strip over the words went, or the buttons came: the line is somewhere else. */
+      moves: (top: number) => void (line = rect(top, 46)),
+      at: (ms: number) => {
+        now = T0 + ms;
+        rerender(song());
+      },
+      hand: (ms: number) => {
+        now = T0 + ms;
+        fireEvent.wheel(screen.getByText('Staten Island fading slow'));
+      },
+    };
+  };
+
+  it('pushed under the edge after it was placed: it comes back, once', () => {
+    const l = live();
+    expect(l.scrolls).toEqual([]);
+    l.moves(340);
+    l.at(300);
+    expect(l.scrolls).toEqual([]);
+    l.at(1000);
+    expect(l.scrolls).toHaveLength(1);
+    l.at(2500);
+    l.at(9000);
+    expect(l.scrolls).toHaveLength(1);
+  });
+
+  it('whole on screen: nothing moves', () => {
+    const l = live();
+    l.moves(200);
+    l.at(1000);
+    l.at(6000);
+    expect(l.scrolls).toEqual([]);
+  });
+
+  it('moved by hand: it stays where the hand left it', () => {
+    const l = live();
+    l.hand(200);
+    l.moves(700);
+    l.at(1000);
+    l.at(6000);
+    expect(l.scrolls).toEqual([]);
+  });
+});

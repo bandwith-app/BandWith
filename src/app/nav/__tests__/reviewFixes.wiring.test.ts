@@ -145,6 +145,10 @@ describe('12-25: the gig page says what I answered', () => {
     expect(app.match(/t\('You dropped out of this event\.'\)/g)).toHaveLength(1); // answerDoneText's own
     expect(app).toContain("answerDoneText('declined', told.previousStatus, told.bandId), told.bandId");
     expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('confirmed', undefined, told\.bandId, true\) : t\("You're in"\)/);
+    // From a notification too, an admin's as anybody's: free, not going.
+    expect(app).toContain("possible ? t(\"You said you're free\") : title");
+    expect(app.match(/answerSentMessage\((action === "accept_event"|true), [^;]*asksPossible\(/g)).toHaveLength(2);
+    expect(app).toContain("const done = asksPossible(n.data) ?");
   });
 });
 

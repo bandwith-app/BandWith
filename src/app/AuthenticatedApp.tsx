@@ -4037,9 +4037,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     return map;
   }, [eventMembersMap, user?.id]);
   /** What an invite answer says once sent; the page on screen stays (5, 18, 32). */
-  const answerSentMessage = (going: boolean, title?: string) =>
+  const answerSentMessage = (going: boolean, title?: string, possible = false) =>
     going
-      ? title ? t("You're going to {title}", { title }) : t("Answer sent: you're going")
+      ? possible ? t("You said you're free") : title ? t("You're going to {title}", { title }) : t("Answer sent: you're going")
       : t("Answer sent: can't make it");
   /** A notification answered: back to where it was opened from (the Inbox, 18). */
   const closeNotification = () => {
@@ -6018,7 +6018,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     if (shown.source !== 'event' || movedSinceNotice(n.data, shown)) return false;
     try {
       const { kind, noticeFailed } = await answerInvite(n, status, undefined, shown);
-      const done = shown.series?.repeats ? t("You're in for all its dates") : t("You're going");
+      const done = asksPossible(n.data) ? t("You said you're free") : shown.series?.repeats ? t("You're in for all its dates") : t("You're going");
       if (noticeFailed) sayAnswerDone([noticeFailed.outcome], done, noticeFailed.bandId, noticeFailed.retry);
       else if (kind === 'sent') setSaveToast({ message: done, type: 'success' });
       return kind === 'sent' ? true : 'unsent';
@@ -6042,6 +6042,8 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
     const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
     return !!ev && eventTypeOf(ev) === 'quote';
   };
+  /** An invitation to a date still possible: as it was sent, or as the date is now (lib/inboxAsk.ts). */
+  const asksPossible = (data?: { tentative?: unknown; event_id?: unknown } | null) => !!data?.tentative || possibleDate(String(data?.event_id ?? ''));
   const sendRowAnswer = async (eventId: string, answer: RowAnswer, shown: InviteWhen): Promise<void> => {
     try {
       const { kind, noticeFailed } = await answerInvite(rowInvite(eventId), answer === 'yes' ? 'confirmed' : 'declined', undefined, shown);
@@ -8720,14 +8722,14 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               closeNotification();
               // An availability check (still a quote): not on the calendar yet.
               const answered = action === "accept_event" || action === "decline_event";
-              const quoteCheck = answered && !!notif?.data?.tentative && !isAdminOfBand(notif.band_id || undefined);
+              const quoteCheck = answered && asksPossible(notif?.data) && !isAdminOfBand(notif?.band_id || undefined);
               const thanks = !quoteCheck ? null : action === "accept_event"
                 ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.")
                 : t("Thanks, you're not available. The admins can see your answer.");
               // The admins weren't told: say so, with Try again (#288), never the thanks alone.
               const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText(action === "accept_event" ? 'confirmed' : 'declined', failed.previous, failed.bandId, !!notif?.data?.tentative), failed.bandId, failed.retry);
-              else if (answered) setSaveToast({ message: thanks ?? answerSentMessage(action === "accept_event", notif?.data?.event_title as string | undefined), type: 'success' });
+              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText(action === "accept_event" ? 'confirmed' : 'declined', failed.previous, failed.bandId, asksPossible(notif?.data)), failed.bandId, failed.retry);
+              else if (answered) setSaveToast({ message: thanks ?? answerSentMessage(action === "accept_event", notif?.data?.event_title as string | undefined, asksPossible(notif?.data)), type: 'success' });
             }}
           />
         </AnimatePresence>
@@ -8960,7 +8962,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               const navId = rsvpNotification.data?.event_id as string;
               // An availability check (still a quote) isn't on the member's
               // calendar yet: say where it will be instead of opening it.
-              const quoteCheck = !!rsvpNotification.data?.tentative && !isAdminOfBand(rsvpNotification.band_id || undefined);
+              const quoteCheck = asksPossible(rsvpNotification.data) && !isAdminOfBand(rsvpNotification.band_id || undefined);
               // A residency's answer covers its nights: its page shows each with its own answer. Its
               // first night may be one declined before (263 keeps a no), which opened as "You can't
               // make it" right after Going (Codex 12-18 F7).
@@ -8970,9 +8972,9 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               // The page beneath stays (5, 18, 32): a line says what happened.
               const thanks = quoteCheck ? t("Thanks, you're available. It shows in your calendar as soon as it's confirmed as a gig.") : null;
               const failed = noticeFailed as NoticeFailed | null;
-              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('confirmed', undefined, failed.bandId, !!rsvpNotification.data?.tentative), failed.bandId, failed.retry);
+              if (failed) sayAnswerDone([failed.outcome], thanks ?? answerDoneText('confirmed', undefined, failed.bandId, asksPossible(rsvpNotification.data)), failed.bandId, failed.retry);
               else if (thanks) setSaveToast({ message: thanks, type: 'success' });
-              else if (navId && !openSeries) setSaveToast({ message: answerSentMessage(true, rsvpNotification.data?.event_title as string | undefined), type: 'success' });
+              else if (navId && !openSeries) setSaveToast({ message: answerSentMessage(true, rsvpNotification.data?.event_title as string | undefined, asksPossible(rsvpNotification.data)), type: 'success' });
               if (!quoteCheck && openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
             }}
             onDecline={async (note, shown, keep) => {
@@ -9000,7 +9002,7 @@ export default function AuthenticatedApp({ left, joined, onJoinedSaid }: { left?
               const navId = rsvpNotification.data?.event_id as string;
               // An availability check (still a quote) isn't on the member's
               // calendar yet: say where it will be instead of opening it.
-              const quoteCheck = !!rsvpNotification.data?.tentative && !isAdminOfBand(rsvpNotification.band_id || undefined);
+              const quoteCheck = asksPossible(rsvpNotification.data) && !isAdminOfBand(rsvpNotification.band_id || undefined);
               setRsvpNotification(null);
               const thanks = quoteCheck ? t("Thanks, you're not available. The admins can see your answer.") : null;
               const failed = noticeFailed as NoticeFailed | null;

@@ -136,3 +136,31 @@ test('@smoke the song open beside the list is in sight after the Duo is folded a
   await app.settle();
   await expect(lit).toBeInViewport({ ratio: 0.9 });
 });
+
+test('@smoke the row open beside the list is in sight after the tablet is turned and turned back', async ({ app }) => {
+  test.skip(test.info().project.name !== 'ipad-landscape', 'the tablet, sideways to upright to sideways');
+  await app.open();
+  await openRepertoire(app);
+  const last = app.page.getByTestId('rep-song-row').filter({ visible: true }).last();
+  await last.scrollIntoViewIfNeeded();
+  await last.click();
+  await app.settle();
+  const lit = app.page.locator('[data-testid="rep-song-row"][aria-current="true"]').filter({ visible: true }).first();
+  await expect(lit).toBeInViewport();
+  const { width, height } = app.page.viewportSize()!;
+  await app.page.setViewportSize({ width: height, height: width });
+  await app.settle();
+  await app.page.setViewportSize({ width, height });
+  await app.settle();
+  await expect(lit).toBeInViewport({ ratio: 0.9 });
+  // Scrolled away from by hand to look for another one: turning doesn't bring it back.
+  const list = app.page.locator('[data-left-scroll^="repertoire list"]').filter({ visible: true }).first();
+  await list.evaluate((el) => el.scrollTo(0, 0));
+  await app.page.waitForTimeout(400);
+  await expect(lit).not.toBeInViewport();
+  await app.page.setViewportSize({ width: height, height: width });
+  await app.settle();
+  await app.page.setViewportSize({ width, height });
+  await app.settle();
+  await expect(lit).not.toBeInViewport();
+});

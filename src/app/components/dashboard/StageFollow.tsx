@@ -1274,14 +1274,19 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     if (!target) return;
     /** Once, a moment after it was placed: what is over the words settled since (the count's strip, the buttons), or the
      *  scroll was cut short on a slow phone, and the line lit is not whole on screen. Not after a hand on the words. */
+    let looked = false;
+    const covered = (box: HTMLElement) =>
+      // While the band is counted in, the strip on top covers it too.
+      Math.max(pinnedCover(box, box.getBoundingClientRect().top), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
     const outOfSight = (lit: Element) => {
       const placed = placedAt.current;
       if (!placed || Date.now() - placed < SETTLED_MS) return false;
       placedAt.current = 0;
       const box = placedBox.current?.box;
       if (!box?.isConnected || touchedAt.current > placed) return false;
-      const [r, b] = [lit.getBoundingClientRect(), box.getBoundingClientRect()];
-      return r.height > 0 && r.height <= box.clientHeight && (r.top < b.top - 2 || r.bottom > b.top + box.clientHeight + 2);
+      const [r, b, over] = [lit.getBoundingClientRect(), box.getBoundingClientRect(), covered(box)];
+      looked = true;
+      return r.height > 0 && r.height <= box.clientHeight - over && (r.top < b.top + over - 2 || r.bottom > b.top + box.clientHeight + 2);
     };
     /** The song starts here (nothing of it followed yet). */
     const begins = !lastTarget.current?.isConnected;
@@ -1307,14 +1312,14 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     lastSecond.current = second;
     placedPin.current = pin;
     if (placedBox.current) placedBox.current.resized = false;
-    placedAt.current = Date.now();
+    placedAt.current = 0;
     if (Date.now() - touchedAt.current < HANDS_OFF_MS) return;
+    placedAt.current = looked ? 0 : Date.now();
     const box = placedBox.current?.box;
     if (!box || !box.isConnected) return;
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
-    // While the band is counted in, the strip on top covers it too.
-    const cover = Math.max(pinnedCover(box, boxTop), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
+    const cover = covered(box);
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
