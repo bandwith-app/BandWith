@@ -57,7 +57,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Voit **Ajouter le morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
+            { role: "admin", text: "Voit **Ajouter un morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
             { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer** ; il n’y a pas de bouton sur la liste Setlists." },
             { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer et, une fois engagé, leurs répétitions (voir [[deputy-gigs]])." },
           ],
@@ -65,8 +65,8 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; un morceau ou une setlist est toujours ouvert à côté de la liste, d’abord le morceau que tu apprends. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
-            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. Sur la page de droite, un morceau ou une setlist est ouvert dès le départ, d’abord celui que tu apprends ; touche une ligne pour en changer." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter un morceau** ; un morceau ou une setlist est toujours ouvert à côté de la liste, d’abord le morceau que tu apprends. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
+            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter un morceau** à côté, les onglets, les filtres et la liste. Sur la page de droite, un morceau ou une setlist est ouvert dès le départ, d’abord celui que tu apprends ; touche une ligne pour en changer." },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
         },
@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Depuis n’importe quelle page : **+**, puis **Nouveau morceau**, ou **Nouveau morceau** sous **Outils du groupe** à l’Accueil. La même page s’ouvre par-dessus, et enregistrer ou fermer te laisse où tu étais.",
+            "Dans le répertoire, sur **Morceaux**, touche **Ajouter un morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Depuis n’importe quelle page : **+**, puis **Nouveau morceau**, ou **Nouveau morceau** sous **Outils du groupe** à l’Accueil. La même page s’ouvre par-dessus, et enregistrer ou fermer te laisse où tu étais.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
             "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre. Avec des paroles et sans bande, la page dit ensuite **Pour faire suivre les paroles, ajoute une bande.**",
@@ -106,7 +106,7 @@ const music: AreaText = {
           type: "list",
           title: "Bon à savoir",
           items: [
-            "Si tu fermes avant d’enregistrer, ce que tu as écrit n’est pas perdu : il reste sur cet appareil et **Ajouter le morceau** le ramène, avec **Recommencer** pour vider la page. Un fichier choisi n’est pas gardé, donc l’app demande d’abord.",
+            "Si tu fermes avant d’enregistrer, ce que tu as écrit n’est pas perdu : il reste sur cet appareil et **Ajouter un morceau** le ramène, avec **Recommencer** pour vider la page. Un fichier choisi n’est pas gardé, donc l’app demande d’abord.",
             "Sans réseau, le morceau est ajouté sur cet appareil et envoyé plus tard. Les fichiers ont besoin d’une connexion : ajoute-les quand le réseau revient. Une bande choisie avant la coupure n’est pas abandonnée en silence : **Enregistrer** demande, **Attendre** ou **Enregistrer sans la bande**.",
             "Les autres du groupe reçoivent une seule push. Les morceaux qui arrivent ensemble font une seule notification, pas une chacun.",
           ],
@@ -292,7 +292,7 @@ const music: AreaText = {
           title: "L’ouvrir et le remplir",
           items: [
             "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi et réglages** sur la page **Groupe**.",
-            "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
+            "Touche **Ajouter un morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
           ],
@@ -865,7 +865,7 @@ const music: AreaText = {
           type: "steps",
           title: "Plusieurs morceaux d’un coup",
           items: [
-            "Dans **Ajouter le morceau**, touche **Plusieurs morceaux d’iReal Pro** et cherche dans le forum.",
+            "Dans **Ajouter un morceau**, touche **Plusieurs morceaux d’iReal Pro** et cherche dans le forum.",
             "Une playlist s’ouvre avec toute sa liste. Les morceaux du nom cherché arrivent cochés : coches-en d’autres, ou écris dans **Chercher un morceau** pour raccourcir une longue liste.",
             "Touche le bouton du bas : il dit combien de morceaux arrivent.",
           ],
@@ -958,7 +958,7 @@ const music: AreaText = {
           type: "steps",
           title: "Choisir dans notre liste de morceaux",
           items: [
-            "Dans **Ajouter le morceau**, tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste apparaissent sous le champ.",
+            "Dans **Ajouter un morceau**, tape quelques lettres du titre ou de l’artiste : des morceaux de notre liste apparaissent sous le champ.",
             "Touches-en un pour remplir le titre, l’artiste, le genre et la durée. Rien n’entre dans ta bibliothèque tant que tu n’ajoutes pas le morceau.",
           ],
         },
@@ -1343,7 +1343,7 @@ const music: AreaText = {
           items: [
             "**Ordre de la setlist (… morceaux)** avec la durée **Total**.",
             "Avec plusieurs sets, chaque set est un bloc : **Set 1**, **Set 2**… avec ses morceaux et sa durée, et son propre **Ajouter des morceaux au Set …**.",
-            "Le bouton ••• d’un set (**Options du Set …**) propose **Monter le set**, **Descendre le set** et **Retirer le set**. Retirer un set retire ses morceaux de la setlist ; ils restent dans la bibliothèque.",
+            "Le bouton ••• d’un set (**Options : Set …**) propose **Monter le set**, **Descendre le set** et **Retirer le set**. Retirer un set retire ses morceaux de la setlist ; ils restent dans la bibliothèque.",
             "Combien de morceaux n’ont pas de durée : ajoute-la avec Modifier pour avoir un total exact.",
           ],
         },
@@ -2469,7 +2469,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader pendant qu’on joue.",
-            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter le morceau**, sous **Sans le fichier**, ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans ta bibliothèque, et elle le dit.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter un morceau**, sous **Sans le fichier**, ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans ta bibliothèque, et elle le dit.",
             "Les modifications d’un morceau (son éditeur, ses accords) et les changements de setlist faits sur la page d’un concert.",
             "Les votes sur les dates de répétition, une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert et les changements du plan de scène et du patch : voir [[offline-mode]].",
           ],

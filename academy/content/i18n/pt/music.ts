@@ -1343,7 +1343,7 @@ const music: AreaText = {
           items: [
             "**Ordem da setlist (… músicas)** com a duração **Total**.",
             "Com mais de um set, cada set é um bloco: **Set 1**, **Set 2**… com as músicas e o tempo dele, e o seu próprio **Adicionar músicas ao Set …**.",
-            "O botão ••• de um set (**Opções do Set …**) tem **Mover set para cima**, **Mover set para baixo** e **Remover set**. Remover um set tira as músicas dele da setlist; elas continuam na biblioteca.",
+            "O botão ••• de um set (**Opções: Set …**) tem **Mover set para cima**, **Mover set para baixo** e **Remover set**. Remover um set tira as músicas dele da setlist; elas continuam na biblioteca.",
             "Quantas músicas estão sem duração: adicione uma com Editar para ter um total exato.",
           ],
         },

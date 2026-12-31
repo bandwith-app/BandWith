@@ -106,7 +106,9 @@ test('@smoke @desktop sets: name, clear, add Spares, move in and out, save, read
   await app.settle();
   await expect(spares).toContainText(app.t('Not in the total'));
   await expect(spares).toContainText(app.t('For when there’s time. Live doesn’t start them by itself.'));
-  await expect(panel.getByRole('button', { name: app.t('Add spares'), exact: true })).toHaveCount(0);
+  // They are there now: the one left is theirs, in place of the one that starts them.
+  await expect(spares.getByRole('button', { name: app.t('Add spares'), exact: true })).toHaveCount(1);
+  await expect(panel.getByRole('button', { name: app.t('Add spares'), exact: true })).toHaveCount(1);
   await shot(app, 'sets-edit');
 
   // A song of a set goes to the Spares from its row, and back.

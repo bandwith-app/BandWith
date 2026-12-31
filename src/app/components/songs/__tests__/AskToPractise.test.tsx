@@ -279,7 +279,7 @@ describe('Ask to practice, a member (371)', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('It’s in your To practice.', 'success'));
     expect(saveNote.mock.calls[0][0]).toMatchObject({ onlyMe: true, eventId: '', body: 'The bridge', preset: null, createdBy: 'u-me', assignees: [{ userId: 'u-me' }] });
     expect(suggest).not.toHaveBeenCalled();
-    expect(screen.queryByRole('radio')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('radio')).toBeNull());
   });
 
   it('only me with no signal: kept here, with the same id', async () => {
