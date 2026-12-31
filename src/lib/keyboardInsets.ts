@@ -20,6 +20,29 @@ export function isKeyboardOpen(): boolean {
   return typeof document !== 'undefined' && document.documentElement.getAttribute('data-keyboard') === 'open';
 }
 
+/** The keys on the screen are up, by the last word of the Keyboard plugin (a keyboard of its own only has a low bar). */
+let screenKeys = false;
+
+/**
+ * True while there are keys on the screen, in the app and in a browser. With a keyboard of its own (an
+ * iPad's) iOS shows at most a low bar. Its Return key says exactly what the one on the screen says, so
+ * this is the only way to tell them apart.
+ */
+export function onScreenKeysUp(): boolean {
+  if (screenKeys) return true;
+  const vv = typeof window === 'undefined' ? null : window.visualViewport;
+  return !!vv && window.innerHeight - vv.height * vv.scale > KEYS_TALL;
+}
+
+/**
+ * Enter pressed on a keyboard of its own: it sends. On the keys of the screen it adds a line. Android
+ * leaves `code` empty for the keys on the screen, whatever their height.
+ */
+export function enterSends(e: { code?: string }): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches) return true;
+  return (e.code === 'Enter' || e.code === 'NumpadEnter') && !onScreenKeysUp();
+}
+
 /** A vertical span in viewport px. */
 export interface Span {
   top: number;
@@ -407,6 +430,7 @@ export function installKeyboardInsets(): void {
     if (keyboardShown && el instanceof HTMLIFrameElement && bands) takeHalf(el, bands, FRAME_MIN);
   };
   const close = () => {
+    screenKeys = false;
     keyboardShown = false;
     keysTall = false;
     webViewWait?.stop();
@@ -551,10 +575,15 @@ export function installKeyboardInsets(): void {
       reveal();
     }, 320);
   };
-  window.addEventListener('keyboardWillShow', open);
+  const heightOf = (e: Event) => (e as Event & { keyboardHeight?: number }).keyboardHeight ?? 0;
+  window.addEventListener('keyboardWillShow', (e) => {
+    screenKeys = heightOf(e) > KEYS_TALL;
+    open();
+  });
   window.addEventListener('keyboardDidShow', (e) => {
     keyboardShown = true;
-    keysTall = ((e as Event & { keyboardHeight?: number }).keyboardHeight ?? 0) > KEYS_TALL;
+    keysTall = heightOf(e) > KEYS_TALL;
+    screenKeys = keysTall;
     giveFrameRoom();
     revealSoon();
   });

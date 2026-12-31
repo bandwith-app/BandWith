@@ -885,7 +885,7 @@ describe('ChatDetailModal', () => {
       svc.sendMessage.mockResolvedValueOnce({ data: saved, error: null });
       fireEvent.click(screen.getByRole('button', { name: /^Try again: / }));
       await settle();
-      expect(svc.sendMessage).toHaveBeenLastCalledWith('c1', 'message A', 'text', undefined, expect.any(String), 'me');
+      expect(svc.sendMessage).toHaveBeenLastCalledWith('c1', 'message A', 'text', undefined, expect.any(String), 'me', expect.anything());
       // Claude review #291 r4: the insert may have landed before the timeout;
       // Try again sends the same client id, so the server keeps one copy.
       const calls = svc.sendMessage.mock.calls;

@@ -93,6 +93,7 @@ import { personInitials, personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 import { pickerAccept } from '@/lib/filePick';
+import { enterSends } from '@/lib/keyboardInsets';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
 
@@ -148,10 +149,6 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
 /** A small button beside a message (Try again, Delete): 44 px, seen and tapped. */
 const SMALL_ACTION =
   "inline-flex items-center justify-center min-h-11 px-4 rounded-full border-[1.5px] border-foreground text-foreground bw-label-xs uppercase font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer";
-
-/** UX audit B-7: Enter sends with a mouse and keyboard; on touch, Return adds a line. */
-const enterSends = () =>
-  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
 
 /** Feedback 12-20 #223: a link in a message is a link. */
 const withLinks = (text: string, isMe: boolean) => <LinkedText text={text} linkClassName={isMe ? 'decoration-current' : 'text-accent-ink'} />;
@@ -1199,9 +1196,6 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const deliver = async (pending: Message, opts: { fromQueue?: boolean } = {}): Promise<'sent' | 'queued' | 'failed'> => {
     const sentFrom = pending.chat_id;
     const author = pending.sender_id;
-    // A send from the screen: an outbox flush waits for it (Claude #291 r5).
-    const release = beginChatSend();
-    setSending(true);
     setSendError('');
     // Kept on this device (the outbox) before the first try, until saved
     // (Claude #291 CR6 M4): a send that hangs, then the app closed, loses
@@ -1222,7 +1216,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const notSaved = t('Couldn’t save this message offline: it hasn’t been sent.');
     const unsaved = () => {
       setSendError(notSaved);
-      if (!opts.fromQueue && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+      if (!opts.fromQueue && sendsWaiting.current === 1 && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
         // The text goes back into the composer, nothing is lost.
         setMessages(prev => prev.filter(m => m.id !== pending.id));
         setNewMessage(pending.content);
@@ -1264,7 +1258,24 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         }
         return 'queued';
       }
-      const { data, error } = await sendMessage(sentFrom, pending.content, 'text', pending.reply_to_id, pending.client_id ?? undefined, author);
+      // Its bubble says "sent" as soon as the server has it: telling the others takes a moment more.
+      const settle = (data: Message) => {
+        if (chatIdRef.current !== sentFrom) return;
+        setMessages(prev => {
+          if (!prev.some(m => m.id === pending.id)) return prev;
+          // Realtime may have brought it first (a database without client_id:
+          // nothing matched the bubble): one row, never two.
+          if (prev.some(m => m.id === data.id)) return prev.filter(m => m.id !== pending.id);
+          // Keep the quote on screen if the saved row came back without it:
+          // the bubble's quote as it is now, never the words as they were
+          // when it was sent (deleted meanwhile, final re-audit 12-18 #5).
+          const quote = prev.find(m => m.id === pending.id)?.reply_to ?? pending.reply_to;
+          const saved = data.reply_to_id && !data.reply_to?.content && quote ? { ...data, reply_to: quote } : data;
+          const settled = prev.map(m => m.id === pending.id ? saved : m);
+          return saved.reply_to_id && replyGone(saved.reply_to_id, prev) ? markMessageErased(settled, saved.reply_to_id) : settled;
+        });
+      };
+      const { data, error } = await sendMessage(sentFrom, pending.content, 'text', pending.reply_to_id, pending.client_id ?? undefined, author, { onSaved: settle });
       // Someone else signed in between the check above and the send: it was
       // not sent; it waits in its writer's outbox.
       if (error instanceof ChatSenderChangedError) {
@@ -1323,7 +1334,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         // r7 B7). A hiccup with the composer on screen and empty: back there.
         // Never once the chat was closed (Codex 11-22): there is no composer,
         // so it is kept as "Not sent" below, not dropped.
-        if (mountedRef.current && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
+        if (mountedRef.current && sendsWaiting.current === 1 && (!isRefusal(error) || (error as { words?: boolean }).words) && canTextRef.current && !draftRef.current.trim() && !replyingToRef.current) {
           // Nothing new typed: the text goes back into the composer.
           setMessages(prev => prev.filter(m => m.id !== pending.id));
           setNewMessage(pending.content);
@@ -1343,26 +1354,38 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         }
         }
       } else if (data) {
-        setMessages(prev => {
-          // Realtime may have brought it first (a database without client_id:
-          // nothing matched the bubble): one row, never two.
-          if (prev.some(m => m.id === data.id)) return prev.filter(m => m.id !== pending.id);
-          // Keep the quote on screen if the saved row came back without it:
-          // the bubble's quote as it is now, never the words as they were
-          // when it was sent (deleted meanwhile, final re-audit 12-18 #5).
-          const quote = prev.find(m => m.id === pending.id)?.reply_to ?? pending.reply_to;
-          const saved = data.reply_to_id && !data.reply_to?.content && quote ? { ...data, reply_to: quote } : data;
-          const settled = prev.map(m => m.id === pending.id ? saved : m);
-          return saved.reply_to_id && replyGone(saved.reply_to_id, prev) ? markMessageErased(settled, saved.reply_to_id) : settled;
-        });
+        settle(data);
       }
 
-      if (!opts.fromQueue) inputRef.current?.focus();
       return outcome;
-    } finally {
-      release();
-      setSending(false);
+    } catch (e) {
+      // Nothing else is expected to end here: the bubble says so, with Try again, never "sending" for good.
+      console.warn('[chat] send', e);
+      const reason = t('Message not sent. Try again.');
+      if (chatIdRef.current === sentFrom) setMessages(prev => markSendFailed(prev, pending.id, { reason }));
+      return 'failed';
     }
+  };
+
+  // One at a time, in the order they were written: the composer is free at once, and a message
+  // written while the one before is still going waits its turn (kept on this device meanwhile).
+  const sendChain = useRef<Promise<unknown>>(Promise.resolve());
+  const sendsWaiting = useRef(0);
+  const send = (pending: Message, opts: { fromQueue?: boolean } = {}) => {
+    // A send from the screen: an outbox flush waits for it (Claude #291 r5).
+    const release = beginChatSend();
+    sendsWaiting.current += 1;
+    setSending(true);
+    if (sendsWaiting.current > 1 && !opts.fromQueue && pending.client_id && pending.sender_id) {
+      void putChatOutbox(pending.sender_id, { chatId: pending.chat_id, clientId: pending.client_id, body: pending.content, createdAt: pending.created_at, replyToId: pending.reply_to_id ?? null });
+    }
+    const done = sendChain.current.then(() => deliver(pending, opts)).finally(() => {
+      release();
+      sendsWaiting.current -= 1;
+      if (sendsWaiting.current === 0) setSending(false);
+    });
+    sendChain.current = done.catch(() => {});
+    return done;
   };
 
   // Back online (or the chat opened): what waits in this account's outbox
@@ -1421,7 +1444,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
   const handleSend = async () => {
     if (!canText) return;
-    if (!newMessage.trim() || sending) return;
+    if (!newMessage.trim()) return;
     if (!chat.id || chat.id === 'undefined' || chat.id === 'null') return;
 
     const messageText = newMessage.trim();
@@ -1464,7 +1487,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       sender: { id: user?.id || '', full_name: t('You') }
     };
     setMessages(prev => [...prev, optimisticMessage]);
-    await deliver(optimisticMessage);
+    inputRef.current?.focus();
+    await send(optimisticMessage);
   };
 
   const retrySend = (message: Message) => {
@@ -1478,7 +1502,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     }
     const again = { ...message, failed: false, queued: false, fail_reason: undefined };
     setMessages(prev => prev.map(m => m.id === message.id ? again : m));
-    void deliver(again, { fromQueue: true });
+    void send(again, { fromQueue: true });
   };
 
   const discardFailed = (message: Message) => {
@@ -2375,8 +2399,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 </AnimatePresence>
                 
                 {/* UX audit B-7: a textarea that grows (up to 6 lines), so a pasted
-                    address or set list keeps its lines. A hardware keyboard sends
-                    with Enter (Shift+Enter: new line); on touch, Return is a new line. */}
+                    address or set list keeps its lines. A keyboard of its own (a
+                    computer's, an iPad's) sends with Enter (Shift+Enter: new line); on the
+                    keys of the screen, Return is a new line. */}
                 <textarea
                   ref={inputRef}
                   rows={1}
@@ -2388,7 +2413,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       if (showMentionSuggestions) e.preventDefault();
                       setShowMentionSuggestions(false);
                     }
-                    else if (e.key === 'Enter' && !showMentionSuggestions && !e.shiftKey && !e.nativeEvent.isComposing && enterSends()) {
+                    else if (e.key === 'Enter' && !showMentionSuggestions && !e.shiftKey && !e.nativeEvent.isComposing && enterSends(e)) {
                       e.preventDefault();
                       void handleSend();
                     }
@@ -2423,8 +2448,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     void handleSend();
                   }
                 }}
-                disabled={!newMessage.trim() || sending}
-                icon={sending ? <Loader2 className="animate-spin" /> : <Send />}
+                disabled={!newMessage.trim()}
+                icon={<Send />}
               />
             </div>
           </>

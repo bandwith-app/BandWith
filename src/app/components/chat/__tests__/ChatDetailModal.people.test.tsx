@@ -222,6 +222,61 @@ describe('band chat: people, read by, composer, mentions', () => {
     expect(JSON.stringify(svc.sendMessage.mock.calls[0])).toContain('Load-in 5 PM\\nPark on Wythe Ave');
   });
 
+  // Owner 12-30, on an iPad with a keyboard of its own: Enter went to a new line.
+  it('a touch screen: Enter sends from a keyboard of its own, and adds a line from the keys on the screen', async () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)', media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }));
+    const viewport = { height: window.innerHeight, scale: 1, addEventListener: () => {}, removeEventListener: () => {} };
+    vi.stubGlobal('visualViewport', viewport);
+    try {
+      render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+      await settle();
+      const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+      fireEvent.change(box, { target: { value: 'On my way' } });
+      viewport.height = window.innerHeight - 330;
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      // Android's own keys say no code.
+      viewport.height = window.innerHeight;
+      fireEvent.keyDown(box, { key: 'Enter', code: '' });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      // An iPad's own keyboard: at most a low bar at the foot.
+      viewport.height = window.innerHeight - 69;
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter', shiftKey: true });
+      await settle(50);
+      expect(svc.sendMessage).not.toHaveBeenCalled();
+      fireEvent.keyDown(box, { key: 'Enter', code: 'Enter' });
+      await settle(50);
+      expect(svc.sendMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the next message can go at once: both leave, in the order they were written', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    svc.sendMessage.mockImplementation(() => new Promise((done) => answers.push(done)));
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+    const button = () => screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement;
+    fireEvent.change(box, { target: { value: 'First' } });
+    fireEvent.click(button());
+    await settle(20);
+    fireEvent.change(box, { target: { value: 'Second' } });
+    expect(button().disabled).toBe(false);
+    fireEvent.click(button());
+    await settle(20);
+    expect(box.value).toBe('');
+    expect(svc.sendMessage.mock.calls.map((c: unknown[]) => c[1])).toEqual(['First']);
+    answers[0]({ data: { id: 's1', chat_id: 'c1', sender_id: 'me', content: 'First', created_at: new Date().toISOString() }, error: null });
+    await settle(50);
+    expect(svc.sendMessage.mock.calls.map((c: unknown[]) => c[1])).toEqual(['First', 'Second']);
+    answers[1]({ data: { id: 's2', chat_id: 'c1', sender_id: 'me', content: 'Second', created_at: new Date().toISOString() }, error: null });
+    await settle(50);
+  });
+
   it('B-10: Options can mute this chat (mine only), then unmute it', async () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();
