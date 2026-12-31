@@ -44,7 +44,7 @@ describe('LivePackConsentSheet (plan §3.3)', () => {
     expect(screen.getByText(/No fees, no contracts\./)).toBeTruthy();
     expect(screen.getByText(/Only on this device, private to you/)).toBeTruthy();
     expect(screen.getByText(/About 0[.,]1 MB, plus your own files\./)).toBeTruthy();
-    expect(screen.getByText(/Band › App settings › Offline & sync/)).toBeTruthy();
+    expect(screen.getByText(/Band › You & settings › App settings › Offline & sync/)).toBeTruthy();
   });
 
   it('"Download and keep it automatic" saves the answer and downloads now', () => {
