@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { leftScroll, useLeftOpen } from '@/app/nav/leftOpen';
 import { motion } from 'motion/react';
 import { Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BarChart3, Calendar, ChevronRight, Download, TrendingUp, User, Users, Wallet } from '@/app/components/icons';
@@ -44,7 +44,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk, useAskClient } from '@/app/components/money/useAskClient';
-import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, OnItsPage, WasBeside, ProfitPerGigCard, overviewMoney, yearLine } from '@/app/components/money/MoneyOverviewCards';
+import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, OnItsPage, ReadCard, WasBeside, ProfitPerGigCard, overviewMoney, yearLine } from '@/app/components/money/MoneyOverviewCards';
 import { anyCents } from '@/lib/moneyTogether';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -804,6 +804,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   useRestingTouch(!!resting, () => setPicked(resting));
   useLeftOpen('analytics', 'picked', picked, setPicked, { scope, ready: known, inList: true });
   const pickBeside = usePickBeside();
+  /** One column: a card opened is the part being read, beside the list once the screen has two. */
+  const onReadCard = useCallback((testId: string, open: boolean) => {
+    const part = (Object.keys(CARD_OF) as MoneyPart[]).find((id) => CARD_OF[id]?.includes(testId));
+    if (part) setPicked((was) => (open ? part : was === part ? null : was));
+  }, []);
   // One column again with a part read beside the list: that one is open, and in sight.
   const wasTwo = useRef(two);
   const read = useRef<string[] | null>(null);
@@ -1003,7 +1008,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <>
         <HubLayout hub="analytics" title={t('Money')} overline={overline} onBack={onClose} actions={help} data-testid="money-page">
           <WasBeside.Provider value={read.current}>
-            <div className="flex flex-col gap-4">{page}</div>
+            <ReadCard.Provider value={onReadCard}>
+              <div className="flex flex-col gap-4">{page}</div>
+            </ReadCard.Provider>
           </WasBeside.Provider>
         </HubLayout>
         {sheets}
@@ -1026,7 +1033,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         </ScreenHeader>
 
         <div className="px-4 pt-4 flex flex-col gap-4 mx-auto w-full max-w-2xl" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-          <WasBeside.Provider value={read.current}>{page}</WasBeside.Provider>
+          <WasBeside.Provider value={read.current}>
+            <ReadCard.Provider value={onReadCard}>{page}</ReadCard.Provider>
+          </WasBeside.Provider>
         </div>
       </motion.div>
       {sheets}

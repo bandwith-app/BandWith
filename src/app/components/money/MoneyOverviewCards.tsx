@@ -64,6 +64,8 @@ export const OnItsPage = React.createContext(false);
 
 /** One column again (the tablet turned, the Duo folded): the card that was being read beside the list is open. Its testId (an admin's, a member's). */
 export const WasBeside = React.createContext<string[] | null>(null);
+/** One column: the card opened to be read (or folded away), for when the screen has two. */
+export const ReadCard = React.createContext<(testId: string, open: boolean) => void>(() => {});
 
 /**
  * A part of Money: its name small, its total big. One total is the first thing on the page (what
@@ -96,8 +98,9 @@ const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side
 export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) => {
   const alone = React.useContext(OnItsPage);
   const read = React.useContext(WasBeside);
+  const tell = React.useContext(ReadCard);
   return fold ? (
-    <FoldCard bare defaultOpen={!!testId && !!read?.includes(testId)} title={title} summary={side} testId={testId}>
+    <FoldCard bare defaultOpen={!!testId && !!read?.includes(testId)} onOpenChange={(open) => testId && tell(testId, open)} title={title} summary={side} testId={testId}>
       <div className="flex flex-col gap-4">{children}</div>
     </FoldCard>
   ) : (

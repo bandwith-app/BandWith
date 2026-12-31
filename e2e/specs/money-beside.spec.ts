@@ -254,3 +254,37 @@ test('a part read beside the list is open and in sight when the tablet is turned
   await app.settle();
   await expect(page.getByTestId('money-row-musicians')).toHaveAttribute('aria-current', 'true');
 });
+
+test('a card opened on one column is the part beside the list on two, and open again after; folded away, it is not @desktop', async ({ app }) => {
+  const name = test.info().project.name;
+  test.skip(!['ipad-portrait', 'duo-closed'].includes(name), 'one column, then two');
+  const { page } = app;
+  await app.open();
+  await openMoneyPage(app);
+  const small = page.viewportSize()!;
+  const duo = name === 'duo-closed';
+  const fold = (r: unknown, w: number, h: number) =>
+    page.evaluate(([x, vw, vh]) => (window as unknown as { __bwApplyRegions: (y: unknown) => void }).__bwApplyRegions({ ...(x as object), viewport: { w: vw, h: vh } }), [r, w, h] as const);
+  const big = duo ? { width: 951, height: 669 } : { width: small.height, height: small.width };
+  const wide = async () => {
+    await page.setViewportSize(big);
+    if (duo) await fold(DUO_BOOK, big.width, big.height);
+    await app.settle();
+  };
+  const narrow = async () => {
+    await page.setViewportSize(small);
+    if (duo) await fold(DUO_CLOSED_P, small.width, small.height);
+    await app.settle();
+  };
+  const card = page.getByTestId('money-profit').filter({ visible: true });
+  await card.getByRole('button').first().click();
+  await app.settle();
+  await wide();
+  await expect(page.getByTestId('money-row-profit')).toHaveAttribute('aria-current', 'true');
+  await narrow();
+  await expect(card.getByRole('button', { expanded: true }).first()).toBeInViewport();
+  await card.getByRole('button', { expanded: true }).first().click();
+  await app.settle();
+  await wide();
+  await expect(page.getByTestId('money-row-profit')).not.toHaveAttribute('aria-current', 'true');
+});

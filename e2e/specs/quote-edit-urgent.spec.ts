@@ -375,3 +375,21 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
     await expect(app.page.getByRole('button', { name: app.t('Recalculate') }).filter({ visible: true }).first()).toBeVisible();
   });
 });
+
+test('the list’s Back asks about the quote being written beside it @desktop', async ({ app }) => {
+  test.skip(!['ipad-landscape', 'desktop'].includes(test.info().project.name), 'the list beside the quote, with its own Back');
+  await app.open();
+  await editQuote(app, GALA);
+  await client(app, 'Client').fill('Harbor Events');
+  await app.page.locator('.bw-expanded-bar').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+  const ask = app.page.getByText(app.t('Save your changes?'), { exact: true }).filter({ visible: true });
+  await expect(ask).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('Keep editing'), exact: true }).filter({ visible: true }).last().click();
+  await expect(client(app, 'Client')).toHaveValue('Harbor Events');
+  await app.page.locator('.bw-expanded-bar').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: app.t('Discard'), exact: true }).filter({ visible: true }).last().click();
+  await app.settle();
+  // Once: the quotes are closed, and nothing asks again.
+  await expect(ask).toHaveCount(0);
+  await expect(app.page.locator('.bw-expanded-bar').filter({ visible: true })).toHaveCount(0);
+});
