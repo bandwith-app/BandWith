@@ -162,26 +162,19 @@
 362 #825 fix/people-walk 9641aabc
 363 #825 fix/people-walk 9641aabc
 364 #825 fix/people-walk 9641aabc
-# == first half: before the builds go to the stores (checklist, step 1)
-# What the new app asks for that is not there before this half (365, 366, 370, 371; the dry run checks that nothing else is
-# missing). 366, 370 and 371 go in before the app: without their columns no setlist opens and no rehearsal note is read.
-# In production already (Dec 30, 2026, release 2.1.0): everything above this line.
-# Until 365 the band has no pencil marks: what an admin writes "For the band" waits on their device, unsent, and goes then.
-# until then: col ~song_band_pencil_marks.id
 365 #833 feat/md-pencil 0a8b035d
-# Until 366 a set's name and the Spares can't be saved: it goes in before the app.
-# until then: col setlist_songs.set_name, col setlist_songs.spare
 366 #833 feat/set-names 19c0de7b
 367 #833 feat/next-points da4a84f5
-# Until 368 there is no link for the whole band: the invite page offers the personal ones, as today.
-# until then: rpc bw_band_link, rpc bw_band_link_ask, rpc bw_band_link_look, rpc bw_band_link_new, rpc bw_band_link_off, rpc bw_join_request_people, rpc bw_my_join_requests
 368 #833 feat/next-points 9ad5b09f
-# Until 369 the invite to a club or pub gig says "New event" in other languages, and a draft's confirmation tells nobody who runs playback.
 369 #833 fix/small-known 734680e9
-# Until 370 nobody can be asked to practice a song: the app says it wasn't sent.
-# until then: col ~rehearsal_notes.event_id
 370 #833 feat/song-to-band 92d78c05
-# Until 371 a member can't keep a song to practice, nor suggest it to the band: the app says it wasn't saved.
-# until then: col rehearsal_notes.only_me, col rehearsal_notes.ideas, col rehearsal_notes.idea_by
 371 #833 feat/practice-member 3ba1aa43
+# == first half: before the builds go to the stores (checklist, step 1)
+# What the new app asks for that is not there before this half (372; the dry run checks that nothing else is missing). The app
+# stays up without it: it can go in before or after the app.
+# In production already (Dec 30, 2026: up to 364 for release 2.1.0, 365 to 371 the same evening, ahead of 2.2): everything above this line.
+# Until 372 Export my data leaves out the bands left, any member can read who practiced a song, and an account deleted leaves its
+# name in the notice of its request to join. Its header has a data step apart, for the notices of before: NOT run with it, its own yes.
+# until then: rpc bw_my_past_bands
+372 #833 feat/words-2-2 c4485119
 # == second half: release day (checklist, step 5): nothing in this release

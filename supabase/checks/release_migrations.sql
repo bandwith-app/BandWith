@@ -758,6 +758,10 @@ marker(m, f, txt) AS (VALUES
   ('371', 'bw_trg_song_suggestion_notify', '''{"skip_push": true}'''),
   ('371', 'bw_notify_song_suggestion_outcome', '''practice_no'''),
   ('371', 'bw_review_song_suggestion', 'g.kind = ''practice'' AND p_decision = ''accept'''),
+  -- 372: a deleted account leaves no name in a join request; my past bands
+  ('372', 'bw_account_deletion_notifications', 'PERFORM public.bw_join_request_name_gone(p_uid); -- 372'),
+  ('372', 'bw_join_request_names_out', '- ''invited_email'' - ''instrument'' - ''request_id'')'),
+  ('372', 'bw_my_past_bands', 'WHERE p.user_id = auth.uid()'),
   -- 368: one link for the whole band
   ('368', 'bw_band_link_new', 'IF FOUND AND l.expires_at > now() AND l.token IS DISTINCT FROM p_old THEN'),
   ('368', 'bw_band_link_off', 'WHERE band_id = p_band_id AND ended_at IS NULL;'),
@@ -965,7 +969,8 @@ source(m, pr) AS (VALUES
   ('368', '#833'),
   ('369', '#833'),
   ('370', '#833'),
-  ('371', '#833')
+  ('371', '#833'),
+  ('372', '#833')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -2089,6 +2094,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conname = 'song_suggestions_kind_check' AND strpos(pg_get_constraintdef(k.oid), 'practice') > 0)
           AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname IN ('rehearsal_note_assignees_idea_taken', 'rehearsal_note_assignees_mine_gone')),
           'a note only_me is read by its author only; song_suggestions takes practice; the ask answers the ideas it says'),
+  -- 372: who practiced a song asked for is for the admins and the person; a rehearsal's note stays as it was.
+  ('372', EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.policyname = 'rehearsal_note_assignees_select' AND strpos(p.qual, 'bw_is_band_admin') > 0 AND strpos(p.qual, 'event_id IS NOT NULL') > 0)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgenabled <> 'D' AND tg.tgname = 'bw_join_request_name_gone' AND tg.tgrelid = to_regclass('public.band_join_requests'))
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_past_bands()'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_my_past_bands()'), 'EXECUTE'), true),
+          'an ask''s people are read by the admins and by each for themselves; a deleted account leaves no name in its request''s notice; bw_my_past_bands, signed in only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

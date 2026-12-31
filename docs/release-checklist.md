@@ -105,7 +105,7 @@ Every command names the project (`--remote=…`, `--project-ref …`): the relea
 
 ```sh
 bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f /tmp/bw-$1.sql; }
-bw_apply 365
+bw_apply 372
 ```
 
 - At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops instead of holding up the app: after 5 seconds, the files' own limit (3 where a file has none). It counts for each table: 325 takes about 60 of them one after another, and keeps those it has while it waits for the next. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
@@ -119,9 +119,10 @@ bw_apply 365
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 365, 366, 367, 368, 369, 370, 371
-   - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0, 345 to 348 and 350 to 364 since 2.1.0: they are not run again.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `366_set_names.sql`, `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`, `365_band_pencil_marks.sql`, `367_quote_new_name_new_link.sql`, `368_band_link.sql`, `369_notice_kind_and_playback_confirmed.sql`, `370_ask_to_practice.sql`, `371_practice_from_members.sql`: every row `ok = true`.
+1. **First half**, in this order: 372
+   - It is the whole release: there is no second half. 323, 325, 326, 327 and 330 to 344 are in since 2.0, 345 to 348 and 350 to 364 since 2.1.0, 365 to 371 since the evening of 2.1.0: they are not run again.
+   - 372 has a second part in its header, the data step (names of accounts deleted before it). It is **not** run with it: it needs the owner's own yes, and a fresh backup.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `366_set_names.sql`, `345_owner_bands_bandleader.sql`, `346_score_anchor.sql`, `347_payments_told.sql`, `348_invite_said_no.sql`, `350_answers_reminded_and_kept.sql`, `351_notices_that_reach.sql`, `352_change_accepted_quote.sql`, `353_leaving_a_band.sql`, `354_calendar_answer_needed.sql`, `355_one_night.sql`, `356_past_night_alone.sql`, `357_moved_from.sql`, `358_playback_notice.sql`, `359_gig_for_the_band.sql`, `360_song_track_plan.sql`, `361_plug_ins.sql`, `362_stage_units.sql`, `363_who_counts_in.sql`, `364_gig_needs_by_kind.sql`, `365_band_pencil_marks.sql`, `367_quote_new_name_new_link.sql`, `368_band_link.sql`, `369_notice_kind_and_playback_confirmed.sql`, `370_ask_to_practice.sql`, `371_practice_from_members.sql`, `372_practice_and_names_private.sql`: every row `ok = true`.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - The whole order, where a shorter one stops half way or leaves an old body. For these, it goes instead of what the lines below say of each. `supabase/tests/run_again.pglite.mjs` reads the orders from here and tries them: the database is the same as before. All of them on the same evening, at a quiet hour: 341, 344 and 358 stop on a body they don't know, and then nothing of that file is in.
      - **Run again: 187** → 266, 342, 344, 352
@@ -158,8 +159,9 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run 209 or 297 again alone** for this too: the venue's rider or contract reads feet or meters by the old rule. If it happens, the whole order is above.
    - **Never run 188, 235, 291, 298, 326, 330, 340 or 365 again alone** for the sets' names and the Spares: each can write back a body or a trigger without 366's lines, so a save stops keeping them, a sub's page stops showing them, or a kept copy isn't renewed. If it happens, run 366 again after it, and read its check.
    - **Never run 090, 257, 259, 273 or 288 again alone** for this too: each writes back a body without 369's line, and a club or pub gig reads "New event" in other languages, or a draft's confirmation tells nobody who runs playback. If it happens, run 369 again after it (after the others it asks for), and read its check.
-   - **Never run 132 again alone**: it writes back the rules by which a note always has a rehearsal, and an ask to practice is refused. If it happens, run 370 and 371 again after it, and read their checks.
+   - **Never run 132 again alone**: it writes back the rules by which a note always has a rehearsal, and an ask to practice is refused. If it happens, run 370, 371 and 372 again after it, and read their checks.
    - **Never run 108, 180, 267, 314, 327, 337 or 370 again alone** for this too: each writes back a body without 371's lines, and a member's idea to practice a song is refused, rings the admins' phones, or loses its own words; what a member keeps for themselves could be reported by others, and a deleted account keeps its name in the asks. If it happens, run 371 again after it (after the others it asks for), and read its check.
+   - **Never run 132 or 180 again alone** for 372 too: 132 lets any member read who practiced a song, 180 leaves a deleted account's name in the notice of its request to join. Run 372 again last, and read its check.
 2. Nine functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
    - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.
