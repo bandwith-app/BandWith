@@ -58,18 +58,19 @@ describe('pricing page', () => {
     for (const r of rows) expect(r.children).toHaveLength(4);
   });
 
-  it('every card has its button: Free starts, the paid plans show theirs off, with the day', () => {
+  it('every card has its button, and each one works: into the app, where the plan is chosen', () => {
     expect(doc.querySelector('#free .plan__act a')?.getAttribute('href')).toContain('src=site-pricing');
     for (const id of ['pro', 'bandleader']) {
-      expect(doc.querySelector(`#${id} .plan__act a`), 'no link to buy on the site').toBeNull();
-      const btn = doc.querySelector(`#${id} .plan__act button`);
-      expect(btn?.getAttribute('aria-disabled')).toBe('true');
-      expect(btn?.textContent?.trim()).toBe('From January 1, 2027');
-      const help = doc.querySelector(`#${id} .plan__soon`);
+      const btn = doc.querySelector(`#${id} .plan__act a.plan__btn`);
+      expect(btn?.getAttribute('href')).toContain('src=site-pricing');
+      const help = doc.querySelector(`#${id} .plan__how`);
       expect(help?.id && btn?.getAttribute('aria-describedby')).toBe(help?.id);
-      expect(help?.textContent).toMatch(/turns it on in the app, from January 1, 2027/);
-      expect(help?.textContent).toMatch(/The Free plan needs nothing/);
+      expect(help?.textContent).toMatch(/in the app/);
     }
+    expect(doc.querySelector('#pro .plan__btn')?.textContent?.trim()).toBe(`Try Pro free for ${FIGURES.trialDays} days`);
+    expect(doc.querySelector('#pro .plan__how')?.textContent).toMatch(/No card for the trial/);
+    expect(doc.querySelector('#bandleader .plan__how')?.textContent).toMatch(/admin of two bands/);
+    expect(doc.querySelectorAll('.plan__act [aria-disabled], .plan__act button')).toHaveLength(0);
     expect(doc.body.textContent).not.toMatch(/Chosen in the app/);
   });
 
@@ -170,9 +171,9 @@ describe('pricing page: founding bands', () => {
     expect(found?.querySelectorAll('input')).toHaveLength(0);
   });
 
-  it('the head note: paid plans from January 1, the free months for the bands created by whoever signed up before, as in the Terms (owner, 12-23)', () => {
+  it('the head note: the free months for the bands created by whoever signed up before, as in the Terms (owner, 12-23)', () => {
     expect(doc.querySelector('.prhead__note')?.textContent).toBe(
-      `Start free, no card. Paid plans from January 1, 2027. With an account made before that day, every band you create has Pro free until March 31, 2027.`,
+      `Start free, no card. With an account made before January 1, 2027, every band you create has Pro free until March 31, 2027.`,
     );
   });
 

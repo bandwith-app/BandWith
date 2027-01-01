@@ -418,7 +418,7 @@ const theFacts = () => [
   `- Name in the stores: ${STORE_NAME}`,
   `- Version: ${V22.version}, on the web since ${dayIn(V22.day, 'en')}. ${whereV22()}`,
   '- Runs on: iPhone, iPad, Android phones and tablets, any web browser',
-  `- Price: the Free plan costs $0, has everything you need to play and doesn’t expire. From ${dayIn(PLANS_START, 'en')} its limits are 1 new client event a month, 1 admin and 1 GB of storage per band; Pro and Bandleader are optional. One admin pays for the band: members and subs never pay. Amounts: ${SITE_ORIGIN}/pricing/`,
+  `- Price: the Free plan costs $0, has everything you need to play and doesn’t expire. Its limits are 1 new client event a month, 1 admin and 1 GB of storage per band; Pro and Bandleader are optional. One admin pays for the band: members and subs never pay. Amounts: ${SITE_ORIGIN}/pricing/`,
   '- Languages of the app and of the guide: English, Italian, Spanish, French, German, Portuguese. This site: English, Italian, Spanish',
   '',
   `## What’s new in BandWith 2.2`,

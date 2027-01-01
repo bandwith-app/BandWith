@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Den Namen des Tarifs und „Deine Band ist im Tarif … Den Tarif verwaltet der Admin: Du zahlst nie für die Band.“ Keine Anzeigen, Preise oder Buttons. Ein Mitglied, das für die Band zahlt, liest „Von dir bezahlt.“ und bekommt **Zahlung verwalten** oder **Abo verwalten**." },
         ],
       },
-      { type: "p", text: "Auch die Seite **Band** hat die Zeile **Tarif**. Bevor die Tarife starten, sehen Admins außerdem auf Start eine Karte mit dem Tag, an dem sie beginnen. Tippe darauf, um den Tarif zu öffnen, oder tippe auf das Kreuz, um sie auszublenden." },
+      { type: "p", text: "Auch die Seite **Band** hat die Zeile **Tarif**." },
     ],
   },
   {

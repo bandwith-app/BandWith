@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Il nome del piano e “La tua band è su … Il piano lo gestisce l’admin: tu non paghi mai per la band.” Nessun indicatore, prezzo o pulsante. Un membro che paga per la band legge “Pagato da te.” e ha **Gestisci pagamento** o **Gestisci abbonamento**." },
         ],
       },
-      { type: "p", text: "Anche la pagina **Band** ha la riga **Piano**. Prima che i piani partano, gli admin vedono anche nella Home un riquadro con il giorno in cui partono. Toccalo per aprire il piano, oppure tocca la X per nasconderlo." },
+      { type: "p", text: "Anche la pagina **Band** ha la riga **Piano**." },
     ],
   },
   {
