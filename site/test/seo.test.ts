@@ -302,10 +302,8 @@ describe('every built page', () => {
         ['Pro', FIGURES.pro.month, 'P1M'], ['Pro', FIGURES.pro.year, 'P1Y'],
         ['Bandleader', FIGURES.bandleader.month, 'P1M'], ['Bandleader', FIGURES.bandleader.year, 'P1Y'],
       ]);
-      // Nobody can buy before the plans start: no "in stock" on them, a start date instead.
       for (const o of offers.slice(1)) { expect([o.priceSpecification!.price, o.priceSpecification!.priceCurrency, o.priceCurrency]).toEqual([o.price, 'USD', 'USD']); expect(o.availability).toBeUndefined(); expect(o.availabilityStarts).toBe(PLANS_START); }
       expect(PLANS_START).toBe('2027-01-01');
-      if (b.lang === 'en') expect(b.doc.body.textContent).toMatch(/from January/);
     }
   });
 

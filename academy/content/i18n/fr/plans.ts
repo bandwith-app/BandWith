@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Le nom de la formule et « Ton groupe est en … L’admin s’occupe de la formule : tu ne paies jamais pour le groupe. » Ni jauges, ni prix, ni boutons. Un membre qui paie pour le groupe lit « Payé par toi. » et a **Gérer le paiement** ou **Gérer l’abonnement**." },
         ],
       },
-      { type: "p", text: "La page **Groupe** a aussi la ligne **Formule**. Avant le début des formules, les admins voient aussi sur l’accueil une carte avec le jour où elles commencent. Touche-la pour ouvrir la formule, ou touche la croix pour la masquer." },
+      { type: "p", text: "La page **Groupe** a aussi la ligne **Formule**." },
     ],
   },
   {

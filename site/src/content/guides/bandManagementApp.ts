@@ -68,6 +68,6 @@ export const bandManagementApp = () => hero({
   sheet('c', 'jobs', 'Six jobs, one app', 'These are real screens from BandWith.', jobs) +
   sheet('l', 'week', 'One week, five players', 'Velvet Static is a made-up New York band. You’ll know the week.', week) +
   sheet('k', 'not', 'What BandWith doesn’t do', 'Better to know now than after the first gig.', not) +
-  sheet('b', 'price', 'What it costs', 'The Free plan stays free. Paid plans from January 1, 2027.', price) +
+  sheet('b', 'price', 'What it costs', 'The Free plan stays free. Paid plans are optional.', price) +
   questions(QA) +
   nextPage('/compare/', 'Compare apps', 'Ten band apps, what each is good at and what it costs.');

@@ -37,13 +37,12 @@
 .plan--pro .plan__note { color: #000; }
 .plan__act { margin-top: auto; padding-top: 8px; }
 .plan__btn { width: 100%; }
-/* Pro and Bandleader: the button is there, off until January, and says why under it. */
-.plan__btn--soon { border-color: rgba(0,0,0,.22); color: rgba(0,0,0,.5); background: rgba(0,0,0,.04); cursor: not-allowed; }
-.plan__btn--soon:active { transform: none; }
-.plan--pro .plan__btn--soon { border-color: rgba(0,0,0,.3); color: rgba(0,0,0,.55); background: rgba(255,255,255,.28); }
-.plan__soon { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: #4a4947; text-align: center; }
-.plan--pro .plan__soon { color: #000; }
-.plan__soon--free { color: #4a4947; }
+/* Under each button: what happens next. */
+.plan__how { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: #4a4947; text-align: center; }
+.plan--pro .plan__how { color: #000; }
+/* "or use it in your browser", shown on phones: readable on the light cards and on the lime one. */
+.plan .viaweb { margin-inline: auto; color: #4a4947; }
+.plan--pro .viaweb { color: #000; }
 
 /* Monthly / Yearly: native radios in a segmented control. Yearly is checked in the HTML. */
 .prswitch { display: flex; justify-content: center; margin: 0 0 clamp(20px, 3vh, 32px); padding: 0; border: 0; min-width: 0; }

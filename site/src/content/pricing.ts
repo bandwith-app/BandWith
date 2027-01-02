@@ -58,11 +58,11 @@ export function yearlySaving(): number {
   );
 }
 
-/** Under the paid plans' button, until the page sells them (owner, 2026-12-06: from January). True before the day and after it: nothing on this static page changes with the date (test/plans-day.test.ts). */
-export const PAID_SOON = {
-  button: 'From January 1, 2027',
-  help: 'A band admin turns it on in the app, from January 1, 2027. The Free plan needs nothing.',
-};
+/** The paid plans' buttons, on sale since January 1, 2027. A plan is the band's: it is chosen in the app, on the band's Plan page, so both buttons lead there. */
+export const PAID_START = {
+  pro: { button: `Try Pro free for ${FIGURES.trialDays} days`, help: 'Sign up, create your band and open Plan in the app. No card for the trial.' },
+  bandleader: { button: 'Start free', help: 'Once you’re an admin of two bands, choose Bandleader in the app, on the Plan page.' },
+} as const;
 
 const F = FIGURES;
 

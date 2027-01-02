@@ -74,7 +74,7 @@ const qa = (): [string, string][] => [
   ['What is new in BandWith 2.2?', 'BandWith 2.2 has a new Band page, with the whole band in one place. Admins ask for songs to practice, write on a song for everyone and invite the band with one link. Sets have names. On phones and tablets, Live left untouched locks everything but the music. The update is free.'],
   ['How do I update to BandWith 2.2?', updateV2(STORE_HAS_V22)],
   ['What is new in BandWith 2.1?', 'BandWith 2.1 counts in 1 2 3 4 and opens the Calendar on the month with who’s free. A member who says yes to a gig sees their part, fee and when to leave. An admin can add a backing track the words follow, draw a stage plot and share one band rider. The update is free.'],
-  ['Does the update cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, start on January 1, 2027: <a href="/pricing/">the plans are here</a>.'],
+  ['Does the update cost anything?', 'No. The update is free, on every plan. Pro and Bandleader, for bands that work with clients or want the click apart from the backing track, are optional: <a href="/pricing/">the plans are here</a>.'],
   ['What is new in BandWith 2.0?', 'BandWith 2.0 redraws the whole app around the next thing to do. Home starts with what waits for you, a gig is one page, songs open ready to play, Live has four clear buttons and Money says who owes whom. Gigs and setlists also open with no signal. The update is free.'],
   ['Which languages is it in?', 'The app and its guide, the Academy, are in English, Italian, Spanish, French, German and Portuguese.'],
 ];
