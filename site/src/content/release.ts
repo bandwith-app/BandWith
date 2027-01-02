@@ -33,7 +33,7 @@ export const STORE_HAS_V2: StoreHas = { ios: true, android: true };
 export const inBothStores = (has: StoreHas = STORE_HAS_V2) => has.ios && has.android;
 
 export const STORE_HAS_V21: StoreHas = { ios: true, android: true };
-export const STORE_HAS_V22: StoreHas = { ios: false, android: true };
+export const STORE_HAS_V22: StoreHas = { ios: true, android: true };
 
 /** Where a version is, in one breath. */
 const where = (v: '2.0' | '2.1' | '2.2', has: StoreHas): string =>
