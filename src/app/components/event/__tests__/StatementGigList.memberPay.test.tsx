@@ -4,12 +4,17 @@
  * arrived ("I haven't received this", migration 254), which tells the admins.
  */
 import React from 'react';
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { StatementGigList } from '../StatementSheet';
 import type { StatementRow } from '@/lib/payouts';
 
-afterEach(cleanup);
+// Mid-December 2026 on the clock: a date of another year carries its year.
+beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 15, 12) }));
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const row = (over: Partial<StatementRow>): StatementRow => ({
   eventId: 'e1',
