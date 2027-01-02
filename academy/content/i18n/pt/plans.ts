@@ -95,7 +95,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "O nome do plano e “Sua banda está no … O admin cuida do plano: você nunca paga pela banda.” Sem medidores, preços nem botões. Um membro que paga pela banda lê “Pago por você.” e tem **Gerenciar pagamento** ou **Gerenciar assinatura**." },
         ],
       },
-      { type: "p", text: "A página **Banda** também tem a linha **Plano**. Antes de os planos começarem, os admins também veem na tela Início um cartão com o dia em que eles começam. Toque nele para abrir o plano, ou toque no X para escondê-lo." },
+      { type: "p", text: "A página **Banda** também tem a linha **Plano**." },
     ],
   },
   {

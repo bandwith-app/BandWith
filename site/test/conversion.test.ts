@@ -99,11 +99,11 @@ describe('every link to the app’s sign-up names its spot', () => {
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
-  it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Rehearsals the poll’s next step', () => {
+  it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Pricing one per plan, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
       const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates|whats-new)\//.test(rel) ? ['site-hero'] : [];
-      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : rel === 'film/index.html' ? ['site-film'] : [];
+      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing', 'site-pricing', 'site-pricing'] : rel === 'film/index.html' ? ['site-film'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }
   });

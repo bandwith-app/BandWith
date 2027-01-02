@@ -21,6 +21,7 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -141,7 +142,9 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(screen.queryByTestId('series-moved')).toBeNull();
   });
 
-  it.each([-20, -13])('356: a past night (%i days) changed on its own is there once: not canceled, not moved, the series on its next date', (back) => {
+  it.each([-20, -13])('356: a past night (%i days) changed on its own is there once: not canceled, not moved, the series on its next date', async (back) => {
+    // The arrows turn a month that has a width; without one (jsdom) they do nothing, and early in a month that night is in the one before.
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(360);
     localStorage.setItem('bw-calendar-month-open', '1');
     const night = daysFromNow(back);
     const s = series({ recurrence_rule: { frequency: 'weekly', interval: 1, skip_dates: [night] } });
@@ -155,7 +158,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     const day = new Date(`${night}T12:00:00`);
     if (day.getMonth() !== new Date().getMonth()) fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
     const name = day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    fireEvent.click(screen.getByRole('button', { name: `${name}, 1 event` }));
+    fireEvent.click(await screen.findByRole('button', { name: `${name}, 1 event` }));
     expect(screen.getAllByText('That night')).toHaveLength(1);
   });
 });

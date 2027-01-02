@@ -3,7 +3,7 @@
  * Plain HTML: the plans, the table and the answers are in the page for people
  * without scripts and for crawlers.
  */
-import { BILLING, COMPARE, FIGURES, FOUNDING, NEVER_PAID, PAID_SOON, PLANS, PLAN_ANSWERS, perMonth, yearlySaving, type Plan } from './pricing';
+import { BILLING, COMPARE, FIGURES, FOUNDING, NEVER_PAID, PAID_START, PLANS, PLAN_ANSWERS, perMonth, yearlySaving, type Plan } from './pricing';
 import { qaList } from './answersRender';
 import { signupUrl, viaWeb } from './site';
 
@@ -32,9 +32,9 @@ function card(p: Plan) {
   const cta =
     p.id === 'free'
       ? `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door>Start free ${arrow('arrow-up-right')}</a>${viaWeb('site-pricing')}` +
-        `<p class="plan__soon plan__soon--free">No card needed.</p>`
-      : `<button type="button" class="btn plan__btn plan__btn--soon" aria-disabled="true" aria-describedby="${p.id}-soon">${esc(PAID_SOON.button)}</button>` +
-        `<p class="plan__soon" id="${p.id}-soon">${esc(PAID_SOON.help)}</p>`;
+        `<p class="plan__how">No card needed.</p>`
+      : `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door aria-describedby="${p.id}-how">${esc(PAID_START[p.id].button)} ${arrow('arrow-up-right')}</a>${viaWeb('site-pricing')}` +
+        `<p class="plan__how" id="${p.id}-how">${esc(PAID_START[p.id].help)}</p>`;
   return (
     `<article class="plan plan--${p.id}" id="${p.id}" aria-labelledby="${p.id}-h">` +
       `<header class="plan__head"><h2 class="plan__name" id="${p.id}-h">${esc(p.name)}</h2><p class="plan__who">${esc(p.who)}</p></header>` +
@@ -66,7 +66,7 @@ export function pricingPage() {
       `<p class="label"><span class="led"></span>Plans</p>` +
       `<h1 class="h1 prhead__title" id="pr-h" data-split>Free to play. Pay when you work with clients.</h1>` +
       `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. Pro is for bands that work with clients, or want the click apart from the backing track.</p>` +
-      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans from January 1, 2027. With an account made before that day, every band you create has Pro free until March 31, 2027.</span></p>` +
+      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. With an account made before January 1, 2027, every band you create has Pro free until March 31, 2027.</span></p>` +
     `</div></section>`;
 
   const plans =

@@ -10,7 +10,7 @@ const src = (page: string, name: string) => `<a href="${SITE}/${page}.html" rel=
 
 const ROWS: [string, string, string][] = [
   ['Free plan', 'Yes, with no time limit', 'No. A 30-day trial with everything in it'],
-  ['Price for a band of five', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year) from January 1, 2027`, '$4, $6 or $8 a month ($40, $60 or $80 a year)'],
+  ['Price for a band of five', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year)`, '$4, $6 or $8 a month ($40, $60 or $80 a year)'],
   ['Songs, lyrics, setlists', 'Yes, on the Free plan', 'Yes, on every plan'],
   ['Same song on every phone', 'Yes, over the internet, or Bluetooth in the phone app', 'Yes, on up to 15 other devices'],
   ['MIDI and lights', 'No', 'Yes, with automation'],

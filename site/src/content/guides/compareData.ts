@@ -5,7 +5,7 @@
  * Read the pages again before changing a line, and move CHECKED.
  */
 import { LIMITS } from '../limits';
-import { FIGURES as F, PAID_SOON } from '../pricing';
+import { FIGURES as F } from '../pricing';
 import { byIos } from '../store';
 
 export const CHECKED = 'December 26, 2026';
@@ -15,7 +15,7 @@ export type App = { name: string; url?: string; prices?: string; says?: string; 
 
 const mine: App = {
   name: 'BandWith', ours: true, best: 'Gigging bands that quote clients, plan dates and track what each player is owed',
-  price: `$0, or Pro at ${F.pro.month} a month per band from January 1, 2027`, free: `Yes: everything you need to play, no limit on members. ${PAID_SOON.button}: ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin, ${LIMITS.free.storage} per band`,
+  price: `$0, or Pro at ${F.pro.month} a month per band`, free: `Yes: everything you need to play, no limit on members. ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin, ${LIMITS.free.storage} per band`,
   runs: byIos('Android, web. Apple app on its way', 'Apple, Android, web'),
   good: 'The quote, the lineup, the setlist and the pay belong to the same gig. Clients and subs answer from a link, and members see only their own fee.',
   limit: 'It’s new, out in 2026. No MIDI, no lights, no online payments and no e-signature.',

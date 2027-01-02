@@ -10,8 +10,8 @@ const src = (page: string, name: string) => `<a href="https://onsongapp.com/${pa
 const ROWS: [string, string, string][] = [
   ['Made for', 'Running the band: dates, people, songs, clients and pay', 'The songs: charts, sets and what you play along to'],
   ['For free', 'Free plan with no time limit: as many songs as you want, one new client event a month', 'Up to 30 songs'],
-  ['Price for one person', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year) from January 1, 2027. The plan is for the whole band`, '$3.99 a month or $29.99 a year for Essentials. $5.99 or $59.99 for Premium'],
-  ['Price for a band of five', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year) from January 1, 2027`, '$25 a month or $240 a year, with what’s in Premium'],
+  ['Price for one person', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year). The plan is for the whole band`, '$3.99 a month or $29.99 a year for Essentials. $5.99 or $59.99 for Premium'],
+  ['Price for a band of five', `$0, or Pro at ${F.pro.month} a month (${F.pro.year} a year)`, '$25 a month or $240 a year, with what’s in Premium'],
   ['Chords and lyrics', 'Yes. Each player changes the key on their own screen, and a setlist can have its own key for a song', 'Yes, with transpose and capo'],
   ['PDF charts', 'PDF pages or photos, in the order you choose. The chords in them can’t be transposed', 'Yes, and it can transpose the chords in them'],
   ['Notes on a chart', 'A marker, circles, signs, text and freehand drawing, on the words, the chart and the PDF pages. Only you see yours; an admin can also write for the whole band', 'Drawings, sticky notes and clips, on Premium'],

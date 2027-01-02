@@ -103,7 +103,7 @@ export const plansArticles: Article[] = [
           { role: "member", text: "The plan's name and “Your band is on … Your admin manages the plan; you never pay for the band.” No meters, prices or buttons. A member who pays for the band reads “Paid by you.” and gets **Manage billing** or **Manage subscription**." },
         ],
       },
-      { type: "p", text: "The **Band** page has the **Plan** row too. Before the plans start, admins also see a card on Home with the day they start. Tap it to open the plan, or tap the cross to hide it." },
+      { type: "p", text: "The **Band** page has the **Plan** row too." },
     ],
   },
   {
